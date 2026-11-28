@@ -15,7 +15,7 @@ def _plan(r, **extra):
 
 
 def test_the_rules_give_t1s_verdict_for_every_decision():
-    got = rules.walk([_plan(r) for r in ROWS])
+    got = rules.walk([_plan(r) for r in ROWS], indexes=rules.ALL_INDEXES)
     assert len(got) == 23
     for (p, v, why), r in zip(got, ROWS):
         want = r["verdict_37_5k"]
@@ -23,7 +23,7 @@ def test_the_rules_give_t1s_verdict_for_every_decision():
 
 
 def test_18_of_22_scored_trades_trade_and_the_rest_skip_with_t1s_reason():
-    got = rules.walk([_plan(r) for r in ROWS])
+    got = rules.walk([_plan(r) for r in ROWS], indexes=rules.ALL_INDEXES)
     scored = [(v, why) for (p, v, why), r in zip(got, ROWS) if r["pnl"] is not None]
     assert len(scored) == 22
     assert sum(v == "trade" for v, _ in scored) == 18
@@ -44,8 +44,9 @@ def test_cap_money_and_contract():
 def test_yesterdays_next_open_position_does_not_block_today():
     y = Plan("2026-12-07", "BANKNIFTY", "D3", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 700.0)
     t = Plan("2026-12-08", "NIFTY", "D0", "NEXTOPEN", "NIFTY26D1026000CE", 65, 150.0)
-    assert rules.verdict(t, [y]) == ("trade", "")
-    assert rules.verdict(Plan(**{**t.__dict__, "date": "2026-12-07"}), [y])[1] == rules.SKIP_OVERNIGHT
+    A = rules.ALL_INDEXES      # the overnight rule itself, on any index (flag 308's index rule has its own test)
+    assert rules.verdict(t, [y], indexes=A) == ("trade", "")
+    assert rules.verdict(Plan(**{**t.__dict__, "date": "2026-12-07"}), [y], indexes=A)[1] == rules.SKIP_OVERNIGHT
 
 
 class FakeCalc:

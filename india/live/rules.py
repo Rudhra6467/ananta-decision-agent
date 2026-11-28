@@ -24,6 +24,11 @@ SKIP_CAP = "skip: premium over Rs 37,500"
 SKIP_OVERNIGHT = "skip: one overnight position already held"
 SKIP_MONEY = "skip: the options money does not cover it"
 SKIP_NO_CONTRACT = "skip: no option contract recorded"
+# Flag 308 (Madhav, in the app, Fri 27 Nov 20:20 Toronto: yes): live options start with Bank Nifty only. Nifty failed its 20-session read
+# (records india/registrations/reads/options_line_read_2026-11-27.md) and stays on paper, unchanged, to be read again at 40 sessions.
+LIVE_INDEXES = ("BANKNIFTY",)
+ALL_INDEXES = ("NIFTY", "BANKNIFTY")
+SKIP_INDEX = "skip: this index stays on paper"
 
 
 @dataclass(frozen=True)
@@ -70,8 +75,10 @@ def committed(plan: Plan, held: list[Plan]) -> float:
     return sum(h.premium for h in held if h.date == plan.date or not h.overnight)
 
 
-def verdict(plan: Plan, held: list[Plan], money: float = OPTIONS_MONEY) -> tuple[str, str]:
-    """('trade', '') or ('skip', reason). The order of the checks is T1's: the contract, the cap, the overnight rule, the money."""
+def verdict(plan: Plan, held: list[Plan], money: float = OPTIONS_MONEY, indexes: tuple = LIVE_INDEXES) -> tuple[str, str]:
+    """('trade', '') or ('skip', reason). First the index (flag 308), then T1's order: the contract, the cap, the overnight rule, the money."""
+    if plan.index not in indexes:
+        return "skip", SKIP_INDEX
     if not plan.tradingsymbol or not plan.lot or not plan.price:
         return "skip", SKIP_NO_CONTRACT
     if plan.premium > PREMIUM_CAP:
@@ -83,13 +90,13 @@ def verdict(plan: Plan, held: list[Plan], money: float = OPTIONS_MONEY) -> tuple
     return "trade", ""
 
 
-def walk(plans: list[Plan], money: float = OPTIONS_MONEY) -> list[tuple[Plan, str, str]]:
-    """The rules over a run of decisions in time order; a skipped decision holds nothing. (T1's table, from code.)"""
+def walk(plans: list[Plan], money: float = OPTIONS_MONEY, indexes: tuple = LIVE_INDEXES) -> list[tuple[Plan, str, str]]:
+    """The rules over a run of decisions in time order; a skipped decision holds nothing. (T1's table, from code, with indexes=ALL_INDEXES.)"""
     held: list[Plan] = []
     out = []
     for p in plans:
         held = [h for h in held if h.date == p.date]          # earlier days' positions have left by this day's decisions
-        v, why = verdict(p, held, money)
+        v, why = verdict(p, held, money, indexes)
         if v == "trade":
             held.append(p)
         out.append((p, v, why))

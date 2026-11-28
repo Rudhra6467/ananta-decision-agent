@@ -1,3 +1,30 @@
+# Ananta: an open, auditable AI trading co-pilot (paper only)
+
+**Status, 28 Nov 2026.** Ananta is a solo-built AI trading co-pilot for retail investors, focused first on India (NSE, through Zerodha's Kite API) with a crypto side on hold. It runs every day **on paper only**: no real money, and no order path is switched on. It is judged by the quality of its decisions, not by profit.
+
+**Where the work is.** This branch (`main`) is the older crypto-era agent. The active work lives on two branches of this repository:
+
+| Branch | What it holds |
+|---|---|
+| [`jarvis-4`](https://github.com/Rudhra6467/ananta-decision-agent/tree/jarvis-4) | The app and the agent: the FastAPI service, the iPhone/web app's server side, the voice and Ask, the open list, the nightly checks, the change book (`docs/knowledge/changes.jsonl`). |
+| [`records`](https://github.com/Rudhra6467/ananta-decision-agent/tree/records) | India: the data lake jobs, the paper books (options line, managed stock book), every study's pre-registration and result (`india/registrations/`), the daily review pages, the pre-live tests, the go-live checklist. |
+
+The research database lives in [ananta-quant-research-db](https://github.com/Rudhra6467/ananta-quant-research-db); the original dashboard in [Ananta](https://github.com/Rudhra6467/Ananta).
+
+**How it works, in short.**
+- **Every rule is pre-registered:** its question, data split and pass mark are written and committed before it is tested. Results, including failures, are published as they come.
+- **Paper books are hash-chained ledgers,** scored every night against simple yardsticks: random picks, "do nothing", the index fund.
+- **Sealed years:** recent market years are kept sealed and opened once per study.
+- **Stress tests:** a stress test replays past crashes.
+- **Independent graders:** separate agents audit Ananta's answers and code.
+- **Real money is gated:** nothing goes live before 30 clean sessions in a row, a written go-live checklist and the owner's written yes.
+
+**Not financial advice.** This is a research and engineering project. Nothing in it is a recommendation to buy or sell anything.
+
+License: [MIT](LICENSE).
+
+---
+
 # Agent Ananta
 
 AI decision / co-pilot layer for the [Ananta](https://github.com/Rudhra6467/Ananta) trading system.

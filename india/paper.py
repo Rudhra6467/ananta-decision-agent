@@ -516,6 +516,9 @@ def _step(t: dict, g: pd.DataFrame, win: dict | None = None) -> bool:
     o, h, l, c = win["o"], win["h"], win["l"], win["c"]
     dts = win["dates"]
     entry = float(o[0])  # the factors table can change after entry (a split announced later): re-anchor on the current adjusted entry
+    # 28 Nov (flag 311): keep the stored entry on the same basis, so readers that compare it with last_close_adj or exit_adj (the read model,
+    # the screens, the integrity check against the baseline) see the re-anchored figure the walk uses; no fill, exit or size changes
+    t["entry_adj"] = entry
     risk = t["risk_frac"] * entry
     k, px, why, peak = exitlab._exit(POLICIES[t["policy"]], o, h, l, c, entry, risk, live=True, rand_day=t.get("rand_day"))
     t["last_close_adj"] = float(c[-1])

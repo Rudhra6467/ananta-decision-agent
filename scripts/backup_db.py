@@ -31,7 +31,51 @@ def extras() -> list[Path]:
     return [p for p in (AGENT / "explorer_state.pkl", runs / "web_paid_log.jsonl", runs / "web_paid.json") if p.exists()]
 
 
-def backup(day: str | None = None) -> Path:
+# 28 Nov 2026 (Madhav, in chat 16:53 Toronto: "make sure we don't lose progress and process"): two folders hold work that is in no git
+# repository and had no copy off this Mac: ~/ananta_runs (the pre-live test scripts named by sha256 in the records, the study drafts,
+# the run helpers) and ~/code/ananta-xcode-app (the iPhone build copy, not a repo). Their source files go into the nightly backup as two
+# archives, and from there to the private R2 bucket with the rest. Logs, outputs, installed packages and build folders are left out
+# (they are large and can be rebuilt), and so is anything that looks like a key or a sign-in file.
+SKIP_PARTS = {"node_modules", "Pods", "build", ".expo", "dist", "dist_prev", "__pycache__", "site-packages", ".venv", "lintenv", ".git",
+              "DerivedData", "xcuserdata"}
+SKIP_NAMES = (".env", "token", "secret", "credential", "password", "kite_session", "autologin_state")
+SKIP_SUFFIX = (".p8", ".p12", ".key", ".pem", ".cer", ".mobileprovision", ".log", ".pkl", ".sqlite", ".parquet", ".zip", ".xcarchive")
+RUNS_KEEP = (".py", ".sh", ".md", ".txt")
+MAX_FILE = 2_000_000
+
+
+def _keep(p: Path, root: Path, suffixes: tuple | None) -> bool:
+    rel = p.relative_to(root)
+    low = p.name.lower()
+    if any(part in SKIP_PARTS for part in rel.parts[:-1]) or any(s in low for s in SKIP_NAMES) or low.endswith(SKIP_SUFFIX):
+        return False
+    if suffixes is not None and not low.endswith(suffixes):
+        return False
+    try:
+        return p.is_file() and not p.is_symlink() and p.stat().st_size <= MAX_FILE
+    except OSError:
+        return False
+
+
+def source_archives(dst: Path, home: Path | None = None) -> list[Path]:
+    """~/ananta_runs (.py/.sh/.md/.txt only) and ~/code/ananta-xcode-app (its source, without packages or builds), each as a .tar.gz
+    in the day's folder. Missing folders are skipped; returns the archives written."""
+    home = home or Path.home()
+    out = []
+    for name, root, suffixes in (("ananta_runs_src", home / "ananta_runs", RUNS_KEEP),
+                                 ("xcode_app_src", home / "code" / "ananta-xcode-app", None)):
+        if not root.is_dir():
+            continue
+        tgz = dst / f"{name}.tar.gz"
+        with tarfile.open(tgz, "w:gz") as t:
+            for p in sorted(root.rglob("*")):
+                if _keep(p, root, suffixes):
+                    t.add(p, arcname=f"{root.name}/{p.relative_to(root)}")
+        out.append(tgz)
+    return out
+
+
+def backup(day: str | None = None, sources: bool = False) -> Path:
     day = day or time.strftime("%Y-%m-%d")
     dst = OUT / day
     dst.mkdir(parents=True, exist_ok=True)
@@ -41,6 +85,11 @@ def backup(day: str | None = None) -> Path:
             b.execute("PRAGMA journal_mode=DELETE")         # a copy is one plain file, no -wal or -shm beside it
     for extra in extras():
         shutil.copy2(extra, dst / extra.name)
+    if sources:                           # 28 Nov 2026: the source with no repository (the nightly run); a failure never stops the backup
+        try:
+            source_archives(dst)
+        except Exception as exc:  # noqa: BLE001
+            print({"source_archives_error": f"{type(exc).__name__}: {str(exc)[:160]}"})
     for old in sorted(p for p in OUT.iterdir() if p.is_dir())[:-KEEP_DAYS]:
         shutil.rmtree(old, ignore_errors=True)
     return dst
@@ -104,7 +153,7 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         print(check())
         sys.exit(0)
-    d = backup()
+    d = backup(sources=True)
     files = len(list(d.glob("*.sqlite")))
     mb = sum(p.stat().st_size for p in d.iterdir() if p.is_file()) / 1e6
     sent, err, pruned = None, None, []

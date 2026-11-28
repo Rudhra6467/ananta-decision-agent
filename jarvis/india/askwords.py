@@ -26,6 +26,8 @@ STUDIES = {
     # 30 Oct, Phase 3 of the plan
     "DR1": "the expiry-day option-selling test", "FP1": "the long-term factor test", "CL1": "the combination lab",
     "G01": "the exit book", "RX1": "Ananta's test of the 12 reconstruction drafts", "G02": "the gate", "K02": "the daily-call study", "R01": "the calibration check", "PW-HF-CHRONOS": "the Chronos forecast study",
+    # 28 Nov (flag 281): the news study of 25 Nov
+    "NC1": "the news study: after company news, does a confirmed move go on or fade",
 }
 VERDICTS = {"VALIDATED": "held up", "CONDITIONAL": "held up, weaker in one period", "REJECTED": "did not hold",
             "OPPOSITE": "the opposite showed up", "INCONCLUSIVE": "not enough data to judge"}

@@ -137,10 +137,12 @@ def verify() -> dict:
             st = p.stat()
             if old is None:
                 missing.append(key)
+            elif st.st_mtime > old[1]:
+                # 29 Nov 2026 (pre-live T11, flag 330): changed since its upload, whatever its size. A same-size file rewritten after its
+                # upload was counted as backed up (13 such on 29 Nov while the review said '619 of 619'); the next sync uploads it.
+                pending += 1
             elif old[0] == st.st_size:
                 ok += 1
-            elif st.st_mtime > old[1]:
-                pending += 1
             else:
                 wrong.append(key)
     return {"local_files": ok + pending + len(missing) + len(wrong), "backed_up_same_size": ok, "changed_since_upload": pending,

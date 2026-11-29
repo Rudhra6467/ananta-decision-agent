@@ -37,6 +37,11 @@ def test_every_commit_a_live_audit_line_names_is_a_real_commit():
     import re
     import subprocess
 
+    import pytest
+
+    # 29 Nov 2026 (pre-live T11, flag 331): a fresh shallow clone (a restore) holds no old commits; the check runs in a full checkout
+    if subprocess.run(["git", "-C", str(BOOK.parents[2]), "rev-parse", "--is-shallow-repository"], capture_output=True, text=True).stdout.strip() == "true":
+        pytest.skip("a shallow clone holds no old commits; checked in a full checkout")
     home = BOOK.parents[3]                                      # ~/code (the tests may move HOME)
     repos = [BOOK.parents[2]] + sorted(p for p in home.iterdir() if p.is_dir() and (p / ".git").exists())   # every checkout beside this one
 

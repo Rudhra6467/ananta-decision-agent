@@ -145,5 +145,8 @@ def test_fix_commit_is_a_real_commit():
     fc = REG["fix_commit"]
     assert re.fullmatch(r"[0-9a-f]{7,40}", fc), fc
     if shutil.which("git") and (ROOT / ".git").exists():
+        shallow = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if shallow == "true":        # 29 Nov 2026 (pre-live T11, flag 331): a fresh shallow clone (a restore) holds no old commits
+            pytest.skip("a shallow clone holds no old commits; checked in a full checkout")
         r = subprocess.run(["git", "cat-file", "-e", fc + "^{commit}"], cwd=ROOT, capture_output=True)
         assert r.returncode == 0, "fix_commit %s is not in this repository" % fc

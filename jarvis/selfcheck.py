@@ -531,6 +531,44 @@ def _kite_refusals(now: float, log: Path | None = None) -> list[dict]:
                      f"{' ' + kind if kind != '-' else ''} on {path}, {_when(t)}); what that read feeds may be old"}]
 
 
+KITE_SIGNIN_LOG = HOME / "ananta_runs" / "kite_autologin.log"
+# the sign-in log's own reason, in words Madhav reads (flags 165 and 210); the log holds status words only, never a code or a key
+SIGNIN_REASONS = (("password step refused", "Zerodha refused the saved password, so the automatic sign-in will fail the same way "
+                   "until the saved sign-in details are fixed"),
+                  ("two-factor step refused", "Zerodha refused the saved two-factor step, so the automatic sign-in will fail the same way "
+                   "until its saved two-factor key is set up again"),
+                  ("no request_token", "Zerodha's sign-in went through but sent no sign-in code back to Ananta (the last page answered 400: "
+                   "the Kite app's redirect address or Zerodha's sign-in page may have changed)"))
+
+
+def _signin(now: float, log: Path | None = None) -> list[dict]:
+    """29 Nov 2026 (flags 165 and 210): the morning summary named a refused Kite sign-in on 15 Nov and 18 Nov, the self-check did not. The
+    latest sign-in line of the last 24 hours (auto or on demand) decides: a FAILED line with no later ok line is a HIGH India line, because
+    the next session has no token until a sign-in works. Only the log's status words are read; nothing secret is in it or printed."""
+    import datetime as dt
+    try:
+        lines = (log or KITE_SIGNIN_LOG).read_text(errors="replace").splitlines()[-200:]
+    except OSError:
+        return []
+    last = None
+    for ln in lines:
+        stamp, _, rest = ln.partition(" ")
+        try:
+            t = dt.datetime.fromisoformat(stamp).timestamp()
+        except ValueError:
+            continue
+        if 0 <= now - t < 86400 and " sign-in " in f" {rest} ":
+            last = (t, rest)
+    if not last or "FAILED" not in last[1]:
+        return []
+    t, rest = last
+    why = rest.split("FAILED", 1)[1].lstrip(": ")
+    words = next((w for key, w in SIGNIN_REASONS if key in why), "Zerodha refused the sign-in")
+    return [{"market": "india", "severity": "high", "source": "Kite sign-in",
+             "what": f"the latest Kite sign-in failed at {_when(t)} and none has worked since: {words}; the next India session needs a "
+                     "working sign-in before it opens (by hand if need be: the Kite sign-in page on the Mac)"}]
+
+
 INDIA_PAPER = HOME / "ananta_data" / "india" / "paper"
 
 
@@ -684,7 +722,7 @@ def refresh(now: float | None = None, opener=None, write: bool = True, post=None
                      ("disk", lambda: _disk_and_record(now=now)), ("change_book", _changes_name_commits), ("india_scoring", _india_scoring),
                      ("fills", _fills_against_candles), ("costs", _costs_all_coins),
                      ("agree", lambda: _agree(now)), ("book500", _book500), ("india_book", _india_book),
-                     ("kite", lambda: _kite_refusals(now))):
+                     ("kite", lambda: _kite_refusals(now)), ("signin", lambda: _signin(now))):
         try:
             items += fn()
         except Exception as exc:  # noqa: BLE001  one check failing is itself a finding, never a crash
@@ -744,13 +782,14 @@ CHECKS = (("runs", "every scheduled part of both markets ran in the last 24 hour
           ("agree", "the parts agree with each other: the right day, matching counts, no number stuck at zero, nothing waiting over a week"),
           ("book500", "the $500 book's trades, holdings, cash and value agree, and the nightly note read the dial from the book's own candle"),
           ("india_book", "the India managed book's value, costs, ledger and holdings agree with its own trades"),
-          ("kite", "Zerodha refused no read for a reason other than the sign-in"))
+          ("kite", "Zerodha refused no read for a reason other than the sign-in"),
+          ("signin", "the latest Kite sign-in worked"))
 
 
 SOURCE_CHECK = {"lost-runs check": "runs", "services": "services", "nightly replay": "answers", "fact map": "answers", "approvals": "leftovers",
                 "watchdog": "watchdog", "Claude credit": "credit", "Mac load": "mac", "firewall": "gates", "leakcheck": "gates", "integrity": "gates",
                 "reconstruction order": "rx_order", "self-scan": "agree", "Mac asleep": "runs", "book check": "book500",
-                "India book check": "india_book", "Zerodha reads": "kite"}
+                "India book check": "india_book", "Zerodha reads": "kite", "Kite sign-in": "signin"}
 
 
 def fine(c: dict) -> list[str]:

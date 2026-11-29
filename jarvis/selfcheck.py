@@ -569,6 +569,39 @@ def _signin(now: float, log: Path | None = None) -> list[dict]:
                      "working sign-in before it opens (by hand if need be: the Kite sign-in page on the Mac)"}]
 
 
+def _batt_text() -> str:
+    import subprocess
+    return subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True, timeout=5).stdout
+
+
+def _session_window(now: float) -> bool:
+    """From 19:30 Toronto on a night before an India session (Sun-Thu) until 05:00 Toronto on the session's own day (Mon-Fri): the sign-in,
+    the options line's decisions and the session all need the Mac awake. NSE holidays are not taken out (a false alarm, never a missed one)."""
+    lt = time.localtime(now)
+    mins = lt.tm_hour * 60 + lt.tm_min
+    if mins >= 19 * 60 + 30:
+        return lt.tm_wday in (6, 0, 1, 2, 3)                 # Sun-Thu evening in Toronto: the next IST day is Mon-Fri
+    if mins < 5 * 60:
+        return lt.tm_wday in (0, 1, 2, 3, 4)                 # Mon-Fri small hours: the IST session is under way
+    return False
+
+
+def _power(now: float, text: str | None = None) -> list[dict]:
+    """29 Nov 2026 (pre-live T12, flag 332; Madhav's yes in chat): on 25 Nov the Mac ran on battery, slept at 1% from 22:09 to 00:11 Toronto,
+    and every options decision of 26 Nov came 29-87 minutes late. On battery inside the session window is a HIGH India line (the phone rings
+    while there is time to plug in); on battery outside it, a low line."""
+    text = _batt_text() if text is None else text
+    if "Battery Power" not in text:
+        return []
+    m = re.search(r"(\d+)%", text)
+    pct = f" at {m.group(1)}%" if m else ""
+    if _session_window(now):
+        return [{"market": "india", "severity": "high", "source": "Mac power",
+                 "what": f"the Mac is running on battery{pct} in the India session window; if it sleeps, the sign-in and the options line's "
+                         "decisions are missed (26 Nov): plug the charger in"}]
+    return [{"market": "both", "severity": "low", "source": "Mac power", "what": f"the Mac is running on battery{pct}"}]
+
+
 INDIA_PAPER = HOME / "ananta_data" / "india" / "paper"
 
 
@@ -722,7 +755,8 @@ def refresh(now: float | None = None, opener=None, write: bool = True, post=None
                      ("disk", lambda: _disk_and_record(now=now)), ("change_book", _changes_name_commits), ("india_scoring", _india_scoring),
                      ("fills", _fills_against_candles), ("costs", _costs_all_coins),
                      ("agree", lambda: _agree(now)), ("book500", _book500), ("india_book", _india_book),
-                     ("kite", lambda: _kite_refusals(now)), ("signin", lambda: _signin(now))):
+                     ("kite", lambda: _kite_refusals(now)), ("signin", lambda: _signin(now)),
+                     ("power", lambda: _power(now))):
         try:
             items += fn()
         except Exception as exc:  # noqa: BLE001  one check failing is itself a finding, never a crash
@@ -783,13 +817,14 @@ CHECKS = (("runs", "every scheduled part of both markets ran in the last 24 hour
           ("book500", "the $500 book's trades, holdings, cash and value agree, and the nightly note read the dial from the book's own candle"),
           ("india_book", "the India managed book's value, costs, ledger and holdings agree with its own trades"),
           ("kite", "Zerodha refused no read for a reason other than the sign-in"),
-          ("signin", "the latest Kite sign-in worked"))
+          ("signin", "the latest Kite sign-in worked"),
+          ("power", "the Mac is on its charger"))
 
 
 SOURCE_CHECK = {"lost-runs check": "runs", "services": "services", "nightly replay": "answers", "fact map": "answers", "approvals": "leftovers",
                 "watchdog": "watchdog", "Claude credit": "credit", "Mac load": "mac", "firewall": "gates", "leakcheck": "gates", "integrity": "gates",
                 "reconstruction order": "rx_order", "self-scan": "agree", "Mac asleep": "runs", "book check": "book500",
-                "India book check": "india_book", "Zerodha reads": "kite", "Kite sign-in": "signin"}
+                "India book check": "india_book", "Zerodha reads": "kite", "Kite sign-in": "signin", "Mac power": "power"}
 
 
 def fine(c: dict) -> list[str]:

@@ -1,6 +1,6 @@
 {
  "summary": {
-  "built_at": "2026-11-27T20:50:13",
+  "built_at": "2026-11-28T20:50:14",
   "studies": 176,
   "variants": 1512,
   "gap_counts": {
@@ -14,7 +14,7 @@
   },
   "gaps_total": 83,
   "needs_yes": 14,
-  "seconds": 3.5,
+  "seconds": 3.1,
   "words": "The map holds 176 studies and 1512 variants. 83 mismatches between layers: 28 planned, not done, 14 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 14 need Madhav's yes."
  },
  "rows": [
@@ -7304,7 +7304,7 @@
    "in_paper": true,
    "paper_role": "a study only (Madhav, 25 Nov): noted, not used in any paper rule; it explains moves in the morning review's movers-and-news line",
    "in_facts": false,
-   "plain_name": null,
+   "plain_name": "the news study: after company news, does a confirmed move go on or fade",
    "in_readmodel": true,
    "in_exam": false,
    "in_lock": false,

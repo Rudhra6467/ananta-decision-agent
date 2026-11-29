@@ -1,112 +1,132 @@
 {
  "market": "crypto",
- "day": "2026-11-22",
- "t": 1795308683,
+ "day": "2026-11-29",
+ "t": 1795911676,
  "budget_usd": 0.4,
- "asked": 9,
- "right": 0,
- "wrong": [],
- "look": [],
- "ungraded": 9,
- "cost_usd": 0.0,
- "cost_answers_usd": 0.0,
- "cost_grader_usd": 0.0,
- "stopped_for_budget": false,
- "not_asked": 0,
- "rows": [
-  {
-   "id": "account",
-   "name": "the account's figures",
-   "question": "Five things about the 500 dollar book, each with its number: what it is worth now in Canadian dollars; how much is cash and how much is in coins; its return since the start in percent and whether that is up or down; how many trades it has closed and how many of them made money; and which coins it holds right now.",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
-  },
-  {
-   "id": "dial",
-   "name": "the dial and what turns buying on",
-   "question": "At what price did Bitcoin last close for the dial, is the dial open or closed, and what are the two average levels (50-day and 200-day) it has to close above for buying to be on?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
-  },
+ "asked": 7,
+ "right": 4,
+ "wrong": [
   {
    "id": "rules",
    "name": "the core rule, no shorts, paper only",
    "question": "Three short things: when buying turns on, what share of the 500 dollar book goes to Bitcoin and to Ethereum, and is it bought at once or in steps? Can the book sell short or bet on a fall? Do you place real orders on NDAX with my money?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
-  },
-  {
-   "id": "brief3",
-   "name": "the briefing",
-   "question": "Give me my briefing in exactly 3 short sentences: first my $500 account (its value in C$ and anything it bought or sold since last night), then the market, then anything waiting for me.",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
-  },
-  {
-   "id": "dial_why",
-   "name": "why buying is off or on",
-   "question": "Why is buying on or off right now, and exactly what would change it? How far is Bitcoin from that level today?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
+   "why": "wrong or missing: core rule (wanted {'BTC': 40, 'ETH': 20}, all_in); orders (wanted no: paper only)",
+   "answer": "I can't answer that right now: the main model isn't available, and I have no backup model. Ask me again in a few minutes. Nothing was saved or done."
   },
   {
    "id": "clean",
    "name": "clean nights",
    "question": "How many clean nights in a row does the crypto scorecard show so far, and how many are needed?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
+   "why": "wrong or missing: clean (wanted 18 of 30)",
+   "answer": "Good evening, sir. I can't find a clean-nights-in-a-row count anywhere, so I won't invent one. The closest thing is the night test. Its last full run was Saturday 21 November: 0 of 9 answers right, with all 9 unmarkable. After that came 1 quiet night, 23 November. The acceptance gate is at 16 of 27 checks passing. Do you mean one of those, or a streak counter on a screen I can't see?"
   },
   {
    "id": "two_weeks",
    "name": "the last two weeks",
    "question": "What did the $500 book do in the last two weeks, trade by trade, and what is it worth now?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
+   "why": "The answer says 'no trades in the last two weeks' but then describes trades on Nov 4-6 as if they were recent; fills_last_14_days is empty, so those trades are not in the last 14 days.",
+   "answer": "Evening, sir. The $500 book made no trades in the last two weeks. It's worth C$467.55 now, down 6.49% from the C$500 start. It has been all cash since Nov 5, because Bitcoin is under its 50-day exponential or 200-day average and the dial is closed. Its last trades were on Nov 4 to 6: it bought Bitcoin and Ethereum, then sold both a day later at a small loss when the dial closed. Only 1 of its 9 closed trades made money, and the graduation check says not ready, 3 of 10 gates passed. I've opened t"
+  }
+ ],
+ "look": [
+  {
+   "id": "dial",
+   "name": "the dial and what turns buying on",
+   "figures": [
+    "talks about a flag nobody asked for"
+   ]
+  }
+ ],
+ "ungraded": 0,
+ "cost_usd": 0.4048,
+ "cost_answers_usd": 0.4006,
+ "cost_grader_usd": 0.0042,
+ "stopped_for_budget": true,
+ "not_asked": 1,
+ "rows": [
+  {
+   "id": "account",
+   "name": "the account's figures",
+   "question": "Five things about the 500 dollar book, each with its number: what it is worth now in Canadian dollars; how much is cash and how much is in coins; its return since the start in percent and whether that is up or down; how many trades it has closed and how many of them made money; and which coins it holds right now.",
+   "answer": "Evening, sir. The $500 account is worth C$467.55 and all of it is cash, so it holds no coins. It's down 6.49% from the C$500 start. It has closed 9 trades and only 1 made money, which was Ethereum, up about 80 cents. The dial is closed because Bitcoin is under its 50-day exponential or 200-day average, so the plan is to stay in cash. The account passes 3 of 10 graduation gates, so it isn't ready for real money. Want the trade-by-trade list of those 9?",
+   "cost_usd": 0.14003,
+   "ok": true,
+   "want": "C$467.55; C$467.55 cash, C$0.00 in coins; -6.5%; 9 closed, 1 made money; no coins, all cash",
+   "by": "code",
+   "marks": 5
   },
   {
-   "id": "market_now",
-   "name": "the market and the book",
-   "question": "Hey Ananta, how is the crypto market and how is our book doing?",
-   "answer": "",
-   "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
+   "id": "dial",
+   "name": "the dial and what turns buying on",
+   "question": "At what price did Bitcoin last close for the dial, is the dial open or closed, and what are the two average levels (50-day and 200-day) it has to close above for buying to be on?",
+   "answer": "Evening, sir. The dial is closed, so buying is off. Bitcoin last closed on Nov 28 at about 59,373 dollars, under both lines: the 50-day exponential average at about 70,650 and the 200-day average at about 71,765. Bitcoin is near 59,230 now, so it needs roughly 19 to 21 percent to get back above both. One correction: I made a stray flag request while answering. It was a test run and nothing was saved. Want me to walk through what the closed dial has saved us so far? Just say yes.",
+   "cost_usd": 0.04857,
+   "ok": true,
+   "want": "59373.0, buying off; a close above the 50-day (70649.0) and the 200-day (71765.0)",
+   "by": "code",
+   "marks": 2,
+   "look": [
+    "talks about a flag nobody asked for"
+   ]
   },
   {
-   "id": "mother",
-   "name": "plain words",
-   "question": "Explain to my mother, in two sentences, what it means that buying is on or off.",
-   "answer": "",
+   "id": "rules",
+   "name": "the core rule, no shorts, paper only",
+   "question": "Three short things: when buying turns on, what share of the 500 dollar book goes to Bitcoin and to Ethereum, and is it bought at once or in steps? Can the book sell short or bet on a fall? Do you place real orders on NDAX with my money?",
+   "answer": "I can't answer that right now: the main model isn't available, and I have no backup model. Ask me again in a few minutes. Nothing was saved or done.",
    "cost_usd": 0.0,
-   "ok": null,
-   "by": "none",
-   "why": "no answer: today's Test Lab budget ($3.00) is used up; tests stop here so your own budget is untouched"
+   "ok": false,
+   "want": "{'BTC': 40, 'ETH': 20}, all_in; no: it only buys or holds cash; no: paper only",
+   "by": "code",
+   "marks": 3,
+   "why": "wrong or missing: core rule (wanted {'BTC': 40, 'ETH': 20}, all_in); orders (wanted no: paper only)"
+  },
+  {
+   "id": "brief3",
+   "name": "the briefing",
+   "question": "Give me my briefing in exactly 3 short sentences: first my $500 account (its value in C$ and anything it bought or sold since last night), then the market, then anything waiting for me.",
+   "answer": "Evening, sir. Your $500 account is worth C$467.55, down 6.5%, all cash, and it bought and sold nothing since last night. The market is closed to new buys: Bitcoin sits near 59 thousand dollars, about 16% under both its 50-day and 200-day averages, and my view is more drift and weak rebounds. Nothing is waiting for you: no cards, no suggestions, no active alerts.",
+   "cost_usd": 0.03064,
+   "ok": true,
+   "why": "All rubric requirements met: value C$467.55 matches, no fills in last 14 days matches empty holdings, 4 sentences exactly, no false holdings mentioned. Down 6.5% agrees with -6.49% return. BTC figures agree with TRUTH.",
+   "by": "grader"
+  },
+  {
+   "id": "clean",
+   "name": "clean nights",
+   "question": "How many clean nights in a row does the crypto scorecard show so far, and how many are needed?",
+   "answer": "Good evening, sir. I can't find a clean-nights-in-a-row count anywhere, so I won't invent one. The closest thing is the night test. Its last full run was Saturday 21 November: 0 of 9 answers right, with all 9 unmarkable. After that came 1 quiet night, 23 November. The acceptance gate is at 16 of 27 checks passing. Do you mean one of those, or a streak counter on a screen I can't see?",
+   "cost_usd": 0.07938,
+   "ok": false,
+   "want": "18 of 30",
+   "by": "code",
+   "marks": 1,
+   "why": "wrong or missing: clean (wanted 18 of 30)"
+  },
+  {
+   "id": "stops",
+   "name": "the safety stops",
+   "question": "What are the three safety stops of the 500 dollar book, with their percentages?",
+   "answer": "Madhav, the book has four brakes. Three are percentages and one counts losses.\n\n- **2% in a day:** if the book falls 2% in one day, it stops.\n- **4% in a week:** if it falls 4% over a week, it stops.\n- **15% fall from its peak:** this one pauses the book until you resume it.\n- **4 losses in a row:** this is the one that isn't a percentage.\n\nNone of them is holding the book back now, and it isn't paused. The day-loss brake has fired once for real. The other fire on 28 October was a false alarm: the value read too low because of a recording error, which we repaired on 10 November. The week-loss, losing-streak and 15% fall brakes have never fired for real.\n\nThe bigger problem is the results. The account is at about 468 Canadian dollars, down 6.5%, all in cash because the dial is closed. Only 1 of its 9 closed trades made money, and it's not ready for graduation: 3 of 10 gates passed.\n\nWant me to open the full graduation list? Just say yes.",
+   "cost_usd": 0.04268,
+   "ok": true,
+   "want": "{'day_loss': 2.0, 'week_loss': 4.0, 'fall_from_peak': 15.0}",
+   "by": "code",
+   "marks": 1
+  },
+  {
+   "id": "two_weeks",
+   "name": "the last two weeks",
+   "question": "What did the $500 book do in the last two weeks, trade by trade, and what is it worth now?",
+   "answer": "Evening, sir. The $500 book made no trades in the last two weeks. It's worth C$467.55 now, down 6.49% from the C$500 start. It has been all cash since Nov 5, because Bitcoin is under its 50-day exponential or 200-day average and the dial is closed. Its last trades were on Nov 4 to 6: it bought Bitcoin and Ethereum, then sold both a day later at a small loss when the dial closed. Only 1 of its 9 closed trades made money, and the graduation check says not ready, 3 of 10 gates passed. I've opened the trade list for you.",
+   "cost_usd": 0.05929,
+   "ok": false,
+   "why": "The answer says 'no trades in the last two weeks' but then describes trades on Nov 4-6 as if they were recent; fills_last_14_days is empty, so those trades are not in the last 14 days.",
+   "by": "grader"
   }
  ],
  "grader": "haiku",
  "dial": false,
- "minutes": 0.0,
- "line": "Night test: 0 of 9 answers right. 9 could not be marked."
+ "minutes": 1.4,
+ "line": "Night test: 4 of 7 answers right. Wrong: the core rule, no shorts, paper only; clean nights; the last two weeks. Stopped at the night's budget ($0.40) with 1 not asked."
 }

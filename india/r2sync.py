@@ -25,7 +25,12 @@ PARTS = ("silver", "sealed/silver", "manifests",
          # 29 Nov 2026 (pre-live T11, flag 329; Madhav's yes in chat): India's paper record was on the Mac only. The books, the SP1 decisions
          # and outcomes, the trials, the managed book and the shadow trader (paper/), the read model, the reports and the Ask's records
          # now go to the same private bucket under the same never-delete rule.
-         "paper", "readmodel", "reports", "ask", "ask_exam")
+         "paper", "readmodel", "reports", "ask", "ask_exam",
+         # the same day, after the first restore: the raw files that exist only because Ananta recorded them live and that no source
+         # serves again (the recorder's books and option minutes, the account snapshots, the daily instrument lists, Kite's index candles,
+         # the live results filings, the daily flows and events), and the teachers' forward record; the read model reads several of them
+         "bronze/kite_depth", "bronze/kite_1m_fo", "bronze/ledger", "bronze/kite_instruments", "bronze/kite_index", "bronze/xbrl_live",
+         "bronze/fiidii", "bronze/events", "gold/teachers")
 # the catalog (india.duckdb) holds tables a rebuild from silver may not make again (the test ledger, the evidence log, the heartbeats): a consistent
 # snapshot of it is uploaded under catalog/ whenever the catalog changed since the last upload (catalog_snapshot below)
 CATALOG_KEY = "catalog/india.duckdb"

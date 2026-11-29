@@ -19,7 +19,7 @@ class FakeR2:
 
 
 def test_the_paper_record_is_among_the_parts():
-    for part in ("paper", "readmodel", "reports", "ask", "ask_exam"):
+    for part in ("paper", "readmodel", "reports", "ask", "ask_exam", "bronze/kite_depth", "bronze/kite_1m_fo", "bronze/ledger", "gold/teachers"):
         assert part in r2sync.PARTS
     assert {"silver", "sealed/silver", "manifests"} <= set(r2sync.PARTS)
 

@@ -41,6 +41,12 @@ AMO_FNO_UNTIL = dt.time(9, 11)
 AMO_SHUT = (dt.time(1, 0), dt.time(5, 30))
 TIME_EXITS = {"T1130": dt.time(11, 30), "T1515": dt.time(15, 15)}
 BACKSTOP_WIDEN = 1.25
+# 29 Nov 2026 (pre-live T13, flags 336 and 338; Madhav's yes in chat): the next-open AMO sell is priced well under its reference so it fills
+# on a gap down (a sell limit still fills at the best bid above it). 30% is proposed; the exchange's price band for each contract is checked
+# on the live day's dry run before it is used; the price never falls under one price step.
+AMO_FLOOR_PCT = 0.30
+# by this IST time on the evening after an overnight entry, the next-open AMO must be at Zerodha, or Madhav is told while he can still act
+AMO_DEADLINE_IST = dt.time(18, 0)
 
 
 class Refused(ValueError):
@@ -74,8 +80,28 @@ def entry_request(plan: Plan) -> dict:
     return {"what": "entry", "method": "POST", "path": ENTRY_PATH, "data": data}
 
 
+def amo_sell_price(ref: float) -> float:
+    """The next-open AMO's limit (29 Nov, T13): AMO_FLOOR_PCT under the reference, on the price step."""
+    if ref <= 0:
+        raise Refused("no reference price")
+    return _tick_down(ref * (1 - AMO_FLOOR_PCT))
+
+
+def entry_reference(plan: Plan) -> Plan:
+    """29 Nov 2026 (flag 305's measure, flags 340; Madhav's yes in chat): a 09:15 (D0) decision logs a quote from before the open, and the
+    first asks sat 3-10% above it, so its live limit is priced off the 09:15 book's ask (plan.extra['ask_0915']) when it is there. The
+    premium cap and the margin check then see that price too. D1-D3 keep the decision's own quote, which filled 13 of 14."""
+    import dataclasses
+
+    ask = plan.extra.get("ask_0915")
+    if plan.point == "D0" and ask and float(ask) > 0:
+        return dataclasses.replace(plan, price=float(ask), extra={**plan.extra, "decision_quote": plan.price})
+    return plan
+
+
 def exit_request(plan: Plan, ref_price: float, next_open: bool = False) -> dict:
-    data = {**_order(plan, "SELL", limit_price("SELL", ref_price)), "validity": "DAY", "tag": "ananta-live"}
+    price = amo_sell_price(ref_price) if next_open else limit_price("SELL", ref_price)
+    data = {**_order(plan, "SELL", price), "validity": "DAY", "tag": "ananta-live"}
     return {"what": "exit_amo" if next_open else "exit", "method": "POST", "path": AMO_PATH if next_open else ENTRY_PATH, "data": data}
 
 
@@ -233,7 +259,9 @@ def _refused(plan: Plan, what: str, why: str) -> dict:
 
 # ---------------------------------------------------------------- the steps the live day would run (none runs today)
 def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decision") -> dict:
-    """The live entry for one paper decision: the rules, the margin calculator, the exit route, then the gate."""
+    """The live entry for one paper decision: the rules, the margin calculator, the exit route, then the gate. A 09:15 decision is priced
+    off the 09:15 book's ask when it is given (entry_reference)."""
+    plan = entry_reference(plan)
     v, reason = rules.verdict(plan, held)
     if v != "trade":
         return _refused(plan, "skip", reason)
@@ -279,15 +307,40 @@ def after_fill(kite, plan: Plan, fill_price: float) -> dict:
     return {"done": True, "trigger_id": ans.get("trigger_id"), "trigger": trig}
 
 
-def exit_now(kite, plan: Plan, ref_price: float, why: str) -> dict:
-    """A LIMIT sell now (an index stop the Mac saw, a time exit, a failed backstop)."""
+def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | None = None) -> dict:
+    """A LIMIT sell now (an index stop the Mac saw, a time exit, a failed backstop). 29 Nov 2026 (the T13 walk): once the exit is sent,
+    the position's GTT backstop is deleted, or a later trigger would sell an option Ananta no longer holds (a short position). If the
+    delete fails, Madhav is told to delete it by hand; the exit stands."""
     try:
         ans = send(kite, exit_request(plan, ref_price), plan, why)
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the exit failed ({type(e).__name__})", "alert": alert_step(plan)}
-    return {"done": True, "order_id": ans.get("order_id")}
+    out = {"done": True, "order_id": ans.get("order_id")}
+    if trigger_id is not None:
+        out["backstop"] = delete_backstop(kite, plan, trigger_id)
+    return out
+
+
+def delete_backstop(kite, plan: Plan, trigger_id: int) -> dict:
+    """Delete a position's GTT backstop after its exit (or when the position is closed some other way)."""
+    try:
+        send(kite, gtt_delete_request(trigger_id), plan, "the position's exit was sent: its backstop goes")
+    except Exception as e:  # noqa: BLE001  the exit stands; the backstop must not
+        return {"done": False, "why": f"the backstop delete failed ({type(e).__name__})",
+                "alert": f"Open Kite, GTT, delete the trigger on {plan.tradingsymbol} (the position is already being closed)."}
+    return {"done": True}
+
+
+def amo_deadline(plan: Plan, amo_placed: bool, t_ist: dt.time) -> dict:
+    """29 Nov 2026 (T13): the evening after an overnight entry, the next-open AMO must be at Zerodha by AMO_DEADLINE_IST (about 07:30
+    Toronto in winter), while Madhav can still act; if it is not, he gets the exact step. Asked by the Mac's evening check."""
+    late = t_ist >= AMO_DEADLINE_IST or t_ist <= AMO_FNO_UNTIL       # from 18:00 IST until the AMO window shuts at 09:11
+    if amo_placed or not late:
+        return {"alert": None}
+    return {"alert": f"The next-open exit for {plan.tradingsymbol} is not at Zerodha yet. " + alert_step(plan)
+                     + " Or place it as an after-market order before 09:11 IST."}
 
 
 def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time) -> dict:
@@ -310,8 +363,10 @@ def morning_check(kite, plan: Plan, amo_order_id: str, filled: bool, t_ist: dt.t
         return {"done": True, "why": "the next-open exit filled"}
     if t_ist < dt.time(9, 20):
         return {"done": False, "why": "waiting until 09:20 IST"}
-    if repriced or new_ref is None:
+    if repriced:
         return {"done": False, "why": "not filled after one re-price", "alert": alert_step(plan)}
+    if new_ref is None:                                    # 29 Nov (T13): said as it is; no re-price was tried
+        return {"done": False, "why": "not filled, and no new price to re-price with", "alert": alert_step(plan)}
     try:
         send(kite, cancel_request(amo_order_id, "amo"), plan, "the AMO did not fill by 09:20 IST: re-priced once")
     except switches.OrdersOff as e:

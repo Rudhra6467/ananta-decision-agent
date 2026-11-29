@@ -79,6 +79,11 @@ SAMPLES = {
     "orders.exit_now": lambda k, p: orders.exit_now(k, BN, 1000.0, "test"),
     "orders.exit_next_open": lambda k, p: orders.exit_next_open(k, BN, 1000.0, dt.time(16, 0)),
     "orders.morning_check": lambda k, p: orders.morning_check(k, BN, "A1", False, dt.time(9, 21), new_ref=990.0),
+    # 29 Nov 2026 (T13 and flag 305's answers, Madhav's yes in chat)
+    "orders.amo_sell_price": lambda k, p: orders.amo_sell_price(1000.0),
+    "orders.entry_reference": lambda k, p: orders.entry_reference(BN),
+    "orders.delete_backstop": lambda k, p: orders.delete_backstop(k, ST, 901),
+    "orders.amo_deadline": lambda k, p: orders.amo_deadline(BN, False, dt.time(19, 0)),
     "rules.plan_from_decision": lambda k, p: rules.plan_from_decision({"kind": "decision", "choice": {}}),
     "rules.held_overnight": lambda k, p: rules.held_overnight(BN, [BN]),
     "rules.committed": lambda k, p: rules.committed(BN, [BN]),

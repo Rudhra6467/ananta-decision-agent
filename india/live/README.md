@@ -24,3 +24,12 @@ Built Fri 27 Nov 2026 on the `live-path` branch in its own worktree (`~/code/ana
 - Part 4 (stocks, a week after options): the GTT stop on each stock fill and the survival rules on enforce reuse `orders.gtt_request` and `survival.actions`; the stock side's own entry is built after options go live and Madhav names the book.
 - Part 7 (the join): the leak check's `no_order_rule` change through the repair door, the merge, the phone alert path for the kill switch and `alert_step`, and the daily survival job that writes its rows (today `survival.record` only reads a file). All need Madhav's written yes on the live day.
 - To check by hand on the live day's dry run: that Zerodha takes a TTL of 1 minute on NFO LIMIT orders, and the tick of each contract (0.05 assumed, as T1 found on every decision).
+
+## Changes of 29 Nov 2026 (pre-live T13 and flag 305; Madhav's yes in chat, flags 338 and 340)
+
+- **The next-open AMO is priced to fill on a gap down.** Its sell limit is 30% under its reference (`AMO_FLOOR_PCT`; a sell limit still fills at the best bid above it). Before it is used, check on the live day's dry run that the exchange's price band takes it.
+- **An exit deletes the position's GTT backstop** (`exit_now(..., trigger_id)`, `delete_backstop`). Before this, a backstop left at Zerodha after the Mac's own exit could fire later and sell an option Ananta no longer holds. If the delete fails, Madhav gets the exact step.
+- **The AMO deadline** (`amo_deadline`): if the next-open AMO is not at Zerodha by 18:00 IST, Madhav is told, with the step, while he can still act.
+- **The morning check's words:** "not filled, and no new price to re-price with", where it used to say a re-price had been tried.
+- **A 09:15 entry is priced off the 09:15 book's ask** (`entry_reference`, `plan.extra['ask_0915']`). The cap and the margin check see that price too. D1-D3 keep the decision's quote.
+- **Not built here, and waiting:** an alert that does not depend on the Mac (flag 337: something on another machine must notice the Mac going quiet while a live position is open). There is also a GTT backstop for overnight positions, which Madhav said yes to. It is held back, because without a link to the AMO it could sell the lot a second time (see the run's message of 29 Nov).

@@ -466,6 +466,21 @@ def _changes_name_commits(path: Path = CHANGES, since: str = "2026-11-12") -> li
 
 GATES = (("firewall", "the sealed-data firewall"), ("leakcheck", "the leak check"), ("integrity", "the data integrity check"))
 INDIA_MANIFESTS = HOME / "ananta_data" / "india" / "manifests"
+# 29 Nov 2026 (India morning review): the gate line named the failing part by its field name ("fails on git_branches", "fails on
+# fills"), and that line reaches the end of India answers: the nightly replay marked it JARGON and the exam's plain-words judge counted it
+# (38 of 39 on 28 Nov). Each part is said in words; the field names stay in "parts" for the morning page and the tests.
+GATE_PART_WORDS = {
+    "selftest": "its own self-test", "token_surface": "its check of the Kite sign-in file", "static_scan": "its scan of the app's code",
+    "kite_auth_scope": "its check of what the sign-in code may call", "git_branches": "its check of which branches hold India files",
+    "runtime_open_files": "its check of the files the app has open", "runtime_env": "its check of the app's settings",
+    "canary": "its planted-marker check", "r2_credentials": "its check of the backup keys",
+    "fills": "the paper fills", "coverage": "the data coverage", "dup_keys": "duplicate rows", "survivorship": "the delisted stocks",
+    "stale_prices": "stale prices", "mappings": "the symbol names", "corporate_actions": "the corporate actions", "calendar": "the trading calendar",
+}
+
+
+def gate_part_words(part: str) -> str:
+    return GATE_PART_WORDS.get(part) or str(part).replace("_", " ")
 
 
 def _gates(manifests: Path = INDIA_MANIFESTS) -> list[dict]:
@@ -478,8 +493,9 @@ def _gates(manifests: Path = INDIA_MANIFESTS) -> list[dict]:
             continue
         failed = [k for k, v in d.items() if isinstance(v, dict) and v.get("ok") is False]
         if failed:
-            out.append({"market": "india", "severity": "high" if name == "firewall" else "medium", "source": name,
-                        "what": f"{words} fails on {', '.join(failed)} (as of {str(d.get('_at') or '')[:16]}); nothing trades, but the record is not clean until it passes"})
+            said = " and ".join(gate_part_words(k) for k in failed)
+            out.append({"market": "india", "severity": "high" if name == "firewall" else "medium", "source": name, "parts": failed,
+                        "what": f"{words} fails on {said} (as of {str(d.get('_at') or '')[:16]}); nothing trades, but the record is not clean until it passes"})
     return out
 
 

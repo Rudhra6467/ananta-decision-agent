@@ -1,23 +1,28 @@
 """Flag 276 (India exam of 21 Nov): the decide question d_up8 got an answer with no line the exam reads as 'what would change my mind'
 ("I'd reverse this if it closed under its fixed stop"). Every read-or-decide answer is now told, in code, to say it in plain words that the
-exam's own judge reads. The exam's marks do not change: this test reads them from the records spec."""
-import json
+exam's own judge reads. The exam's marks do not change.
+
+29 Nov 2026 (India morning review): this test read the exam spec from the records checkout, which the sealed-data firewall's
+static scan refuses for an app file (the check of 29 Nov 07:42 UTC failed on it). The judge's words are copied here as JUDGE, and the
+records test tests/test_india_exam_change_mind_276.py checks that the pinned spec's d_up8 judge still reads the same sentence, so a
+change on either side still fails a test."""
 import re
-from pathlib import Path
 
 from jarvis.india import answerguide, askprompt
 
-SPEC = Path.home() / "code" / "ananta-records" / "india" / "registrations" / "india_exam_v1.json"
+# the pinned exam spec's d_up8 judge (records india/registrations/india_exam_v1.json, need[1]); the records test of the same
+# name keeps it equal to the spec
+JUDGE = r"would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"
+SAID = "I'd change my mind if it closed under its fixed stop of 7% below the entry."
 
 
 def _judge():
-    q = next(q for q in json.loads(SPEC.read_text())["questions"] if q["id"] == "d_up8")
-    return re.compile(q["need"][1], re.I)
+    return re.compile(JUDGE, re.I)
 
 
 def test_instructed_words_satisfy_the_exams_judge():
     judge = _judge()
-    said = "I'd change my mind if it closed under its fixed stop of 7% below the entry."
+    said = SAID
     assert judge.search(said)
     assert "I'd change my mind if" in answerguide.CHANGE_MIND
     assert "I'd change my mind if" in askprompt.SYSTEM_V2

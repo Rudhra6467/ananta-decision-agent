@@ -158,7 +158,7 @@ def test_the_self_check_reads_the_india_gates(tmp_path):
     (tmp_path / "firewall.json").write_text(json.dumps({"static_scan": {"ok": False, "note": "2 references outside the allowlist"}, "canary": {"ok": True}, "_at": "2026-11-05T17:57:35"}))
     (tmp_path / "leakcheck.json").write_text(json.dumps({"sealed_files": {"ok": True}, "_at": "2026-11-05"}))
     items = selfcheck._gates(tmp_path)
-    assert len(items) == 1 and items[0]["severity"] == "high" and items[0]["source"] == "firewall" and "static_scan" in items[0]["what"]
+    assert len(items) == 1 and items[0]["severity"] == "high" and items[0]["source"] == "firewall" and items[0]["parts"] == ["static_scan"]
     assert "gates" in [k for k, _ in selfcheck.CHECKS] and selfcheck.SOURCE_CHECK["firewall"] == "gates"
     (tmp_path / "firewall.json").write_text(json.dumps({"static_scan": {"ok": True}, "_at": "x"}))
     assert selfcheck._gates(tmp_path) == []

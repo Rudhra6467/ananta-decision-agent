@@ -196,8 +196,53 @@ def day_words() -> str:
             f"{askwords.window_words()} IST, in its ledger the moment it decides.")
 
 
+ENDS = Path(os.path.expanduser("~/ananta_runs/india_job_ends.jsonl"))     # beside the jobs' own logs, outside the India data folder
+
+
+def record_ends(path: Path | None = None, agents: Path | None = None, labels: list[str] | None = None, now: float | None = None) -> list[dict]:
+    """29 Nov 2026 (pre-live T12, flag 334; Madhav's yes in chat): the India jobs log only their start, so 'finishes before the job that
+    needs it' could not be measured. Each time the schedule check runs (03:30, 15:00 and 18:00 Toronto), the last write to each India job's
+    own log files is kept, one line per job and run (a job's last write is its finish within its last step's output). Read-only on the
+    jobs; a line is added only when a job has written since the last line kept for it."""
+    import time as _t
+
+    path, agents = path or ENDS, agents or AGENTS
+    labels = labels or sorted(set(TARGETS) | {"com.ananta.india.nightly", "com.ananta.india.morning"})
+    seen: dict[str, float] = {}
+    try:
+        for ln in path.read_text().splitlines():
+            r = json.loads(ln)
+            seen[r["label"]] = max(seen.get(r["label"], 0.0), float(r["last_write_t"]))
+    except (OSError, ValueError, KeyError):
+        pass
+    new = []
+    for label in labels:
+        p = agents / f"{label}.plist"
+        try:
+            d = plistlib.loads(p.read_bytes())
+        except (OSError, ValueError):
+            continue
+        logs = {d.get("StandardOutPath"), d.get("StandardErrorPath")} - {None}
+        times = [Path(f).stat().st_mtime for f in logs if Path(f).exists()]
+        if not times or max(times) <= seen.get(label, 0.0):
+            continue
+        t = max(times)
+        new.append({"label": label, "last_write_t": round(t, 1), "last_write": dt.datetime.fromtimestamp(t).isoformat(timespec="seconds"),
+                    "recorded": dt.datetime.fromtimestamp(now or _t.time()).isoformat(timespec="seconds")})
+    if new:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as fh:
+            for r in new:
+                fh.write(json.dumps(r) + "\n")
+    return new
+
+
 def main() -> int:
     if (sys.argv[1:] or ["audit"])[0] == "fix":
+        try:
+            record_ends()
+        except Exception as exc:  # noqa: BLE001  a record of job ends never stops the schedule check
+            print(f"job ends not recorded: {type(exc).__name__}")
         ch = fix()
         print(words(ch) if ch else "India schedule: every job is on its Indian time.")
         if ch:

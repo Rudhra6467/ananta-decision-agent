@@ -419,11 +419,12 @@ def _mac(stats: dict | None = None) -> list[dict]:
 
 MAC_HISTORY = Path(os.getenv("ANANTA_MAC_HISTORY", str(HOME / "ananta_data" / "mac_history.jsonl")))
 DISK_FLOOR_GB, DISK_LOW_GB = 30.0, 60.0
+MAC_KEEP_DAYS = 35
 
 
 def _disk_and_record(stats: dict | None = None, now: float | None = None, path: Path = MAC_HISTORY, disk: tuple | None = None) -> list[dict]:
     """15 Nov 2026 (audit repair 6, G-70): nobody watched the Mac it all runs on. The disk was 93% full against a 30 GB floor read once a day
-    by an India job, and the 15-minute self-check read memory, swap and load and kept none of it. Now each check keeps one line (7 days)
+    by an India job, and the 15-minute self-check read memory, swap and load and kept none of it. Now each check keeps one line (7 days; 35 from 29 Nov, flag 335)
     and the free disk is a finding: high under 30 GB, medium under 60 GB."""
     import shutil
 
@@ -434,7 +435,9 @@ def _disk_and_record(stats: dict | None = None, now: float | None = None, path: 
     row = {"t": int(now), "free_gb": free_gb, "free_pct_mem": st.get("free_pct"), "swap_gb": st.get("swap_gb"), "load5": st.get("load5")}
     try:
         lines = path.read_text().splitlines() if path.exists() else []
-        lines = [x for x in lines if x.strip() and json.loads(x).get("t", 0) >= now - 7 * 86400] + [json.dumps(row)]
+        # 29 Nov 2026 (pre-live T12, flag 335; Madhav's yes in chat): 35 days kept, not 7, so 30 nights of memory, swap and sleep (the
+        # gaps between lines) can be read; one line every 15 minutes is about 3,400 lines
+        lines = [x for x in lines if x.strip() and json.loads(x).get("t", 0) >= now - MAC_KEEP_DAYS * 86400] + [json.dumps(row)]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(lines) + "\n")
     except (OSError, ValueError):

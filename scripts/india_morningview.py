@@ -260,6 +260,8 @@ def morning() -> int:
     if not fit:                                            # 29 Nov 2026 (flag 151): said where the note is read, and on the phone
         review_text = (f"Held back from the phone (only the headline went): {why}. " + review_text).strip()
     res = _post(INDIA + "/v3/morning/words", {"session": session, "words": note, "review": review_text, "reviewer_scenarios": sc, "reviewer_basis": review.get("basis", "")})
+    # 29 Nov 2026 (flag 341): why the writer stopped ('end_turn', or 'max_tokens' when its room ran out) and how long the facts were, per morning
+    print(f"morning view {session}: writer stopped on {note_stop}; facts {len(_facts_for_prompt(f))} characters")
     print(f"morning view {session}: {len(note.split())} words; reviewer odds {sc}; ledger {res.get('reviewer_scenarios', {}).get('written') if res.get('reviewer_scenarios') else 'none'}")
     head = (f.get("lines") or {}).get("headline") or ""
     if not fit:

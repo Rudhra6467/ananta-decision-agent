@@ -45,4 +45,5 @@ def test_a_cut_note_sends_only_the_headline(monkeypatch, capsys):
     assert mv.morning() == 0
     assert pushed == [("Morning view · 11-27", "Note held back (the note was cut off). Nifty flat into the open")]
     assert posted[0]["review"].startswith("Held back from the phone (only the headline went): the note was cut off.")
-    assert "held back from the phone" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "held back from the phone" in out and "writer stopped on" in out and "characters" in out   # flag 341's measure

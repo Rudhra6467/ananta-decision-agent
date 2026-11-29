@@ -137,7 +137,9 @@ def test_g70_the_disk_is_watched_and_a_record_is_kept(tmp_path):
     rows = [json.loads(x) for x in f.read_text().splitlines()]
     assert [r["free_gb"] for r in rows] == [160.0, 33.0, 20.0] and rows[0]["swap_gb"] == 1.0
     selfcheck._disk_and_record(st, now=3000.0 + 8 * 86400, path=f, disk=(460e9, 300e9, 160e9))
-    assert len(f.read_text().splitlines()) == 1                                   # seven days kept
+    assert len(f.read_text().splitlines()) == 4                                   # 29 Nov (flag 335): 35 days kept, not 7
+    selfcheck._disk_and_record(st, now=3000.0 + 36 * 86400, path=f, disk=(460e9, 300e9, 160e9))
+    assert len(f.read_text().splitlines()) == 2                                   # older than 35 days goes
 
 
 def test_g73_a_live_change_book_line_with_no_commit_is_said(tmp_path):

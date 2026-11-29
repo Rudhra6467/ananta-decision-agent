@@ -21,7 +21,14 @@ BUCKET = "ananta-india-lake"
 # until Madhav creates it, the crypto agent's account key is the fallback and india.firewall reports r2_credentials FAIL.
 _OWN = Path("~/ananta_private/r2_india.env").expanduser()
 ENV = _OWN if _OWN.exists() else Path("~/code/ananta-decision-agent/.env").expanduser()
-PARTS = ("silver", "sealed/silver", "manifests")
+PARTS = ("silver", "sealed/silver", "manifests",
+         # 29 Nov 2026 (pre-live T11, flag 329; Madhav's yes in chat): India's paper record was on the Mac only. The books, the SP1 decisions
+         # and outcomes, the trials, the managed book and the shadow trader (paper/), the read model, the reports and the Ask's records
+         # now go to the same private bucket under the same never-delete rule.
+         "paper", "readmodel", "reports", "ask", "ask_exam")
+# the catalog (india.duckdb) holds tables a rebuild from silver may not make again (the test ledger, the evidence log, the heartbeats): a consistent
+# snapshot of it is uploaded under catalog/ whenever the catalog changed since the last upload (catalog_snapshot below)
+CATALOG_KEY = "catalog/india.duckdb"
 # 25 Oct audit: the generated registration files in the repo (verification.md, evidence_staircase.json, missed_drafts.jsonl, ...) change every
 # night and were only on this Mac. They are uploaded under repo/india/registrations/ so a lost Mac does not lose the evidence trail.
 REPO = Path(__file__).resolve().parent.parent
@@ -74,7 +81,35 @@ def sync() -> dict:
             c.upload_file(str(p), BUCKET, key)
             up += 1
             nbytes += size
-    return {"uploaded": up, "skipped_same_size": skipped, "bytes_uploaded": nbytes, "objects_in_bucket_before": len(have)}
+    cat = catalog_snapshot(c, have)
+    return {"uploaded": up, "skipped_same_size": skipped, "bytes_uploaded": nbytes, "objects_in_bucket_before": len(have), "catalog": cat}
+
+
+def catalog_snapshot(c, have: dict, src: Path | None = None) -> str:
+    """29 Nov 2026 (flag 329): a consistent copy of the catalog, made through DuckDB itself (read-only on the live file), uploaded when the
+    catalog changed after its last upload. A catalog another job holds open is skipped for the night and said so; never a build failure."""
+    import tempfile
+
+    import duckdb
+
+    src = src or paths.data_dir() / "india.duckdb"
+    if not src.exists():
+        return "no catalog"
+    old = have.get(CATALOG_KEY)
+    if old and src.stat().st_mtime <= old[1]:
+        return "unchanged since its upload"
+    with tempfile.TemporaryDirectory() as td:
+        snap = Path(td) / "india.duckdb"
+        try:
+            con = duckdb.connect(":memory:")
+            con.execute(f"ATTACH '{src}' AS src (READ_ONLY)")
+            con.execute(f"ATTACH '{snap}' AS dst")
+            con.execute("COPY FROM DATABASE src TO dst")
+            con.close()
+        except Exception as e:  # noqa: BLE001  most often: another job holds the catalog open
+            return f"skipped tonight ({type(e).__name__})"
+        c.upload_file(str(snap), BUCKET, CATALOG_KEY)
+        return f"uploaded ({snap.stat().st_size} bytes)"
 
 
 def verify() -> dict:

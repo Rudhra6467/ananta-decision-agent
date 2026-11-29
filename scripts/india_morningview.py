@@ -103,12 +103,31 @@ def claude(prompt: str, model: str, max_tokens: int = 3000) -> str:   # the mode
               {"x-api-key": key, "anthropic-version": "2023-06-01"}, timeout=120)
     if r.get("error"):
         raise RuntimeError(str(r["error"])[:200])
+    global LAST_STOP
+    LAST_STOP = r.get("stop_reason")                       # 29 Nov 2026 (flag 151): 'max_tokens' means the words were cut off
     try:                                                   # 16 Nov 2026 (audit repair 7, G-67): every India AI call keeps its cost
         from jarvis.india import costlog
         costlog.record("morning view (" + str(max_tokens) + ")", model, r)
     except Exception:  # noqa: BLE001
         pass
     return "".join(c.get("text", "") for c in r.get("content") or [] if c.get("type") == "text")
+
+
+LAST_STOP = None
+_WRONG = re.compile(r"\bnot fair\b|\bunfair\b|\bmisleading\b|\binaccurate\b|\bnot faithful\b|\bcontradicts? the facts\b", re.I)
+
+
+def note_fit(note: str, verdict: str, stop: str | None = None) -> tuple[bool, str]:
+    """29 Nov 2026 (flag 151; the note was cut on 11 and 12 Nov): is the morning note whole and passed by its reviewer? A note cut off by the
+    model's room, or one that ends mid-sentence, or one the reviewer calls unfair to the facts, does not go to the phone as if it were fine."""
+    words = (note or "").strip()
+    if not words:
+        return False, "the note came back empty"
+    if stop == "max_tokens" or words[-1] not in ".!?)\"'”’…":
+        return False, "the note was cut off"
+    if _WRONG.search(verdict or ""):
+        return False, "its reviewer marked it unfair to the facts"
+    return True, ""
 
 
 def _facts_for_prompt(f: dict) -> str:
@@ -204,6 +223,7 @@ def morning() -> int:
         return 0
     lessons = "\n".join(f"- {x}" for x in (f.get("lessons_for_writer") or [])) or "- none yet"
     note = claude(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)), MODEL)
+    note_stop = LAST_STOP
     # a cheap honesty check by code before the reviewer: numbers in the note that appear nowhere in the facts are flagged in the log
     stray = stray_numbers(note, f)
     if stray:
@@ -236,9 +256,17 @@ def morning() -> int:
                    + (f" The reviewer's own odds: up {100 * sc['bull']:.0f}%, down {100 * sc['bear']:.0f}%, flat {100 * sc['neutral']:.0f}% ({review.get('basis', '')})." if sc else "")
                    # 15 Nov 2026 (G-68): a figure the facts do not hold is said where the note is read, not only in a log nobody reads
                    + (" Figures in the note that the facts do not hold: " + ", ".join(stray[:5]) + "." if stray else "")).strip()
+    fit, why = note_fit(note, review.get("verdict") or "", note_stop)
+    if not fit:                                            # 29 Nov 2026 (flag 151): said where the note is read, and on the phone
+        review_text = (f"Held back from the phone (only the headline went): {why}. " + review_text).strip()
     res = _post(INDIA + "/v3/morning/words", {"session": session, "words": note, "review": review_text, "reviewer_scenarios": sc, "reviewer_basis": review.get("basis", "")})
     print(f"morning view {session}: {len(note.split())} words; reviewer odds {sc}; ledger {res.get('reviewer_scenarios', {}).get('written') if res.get('reviewer_scenarios') else 'none'}")
     head = (f.get("lines") or {}).get("headline") or ""
+    if not fit:
+        print(f"morning view {session}: held back from the phone ({why})")
+        # the headline is written by code from the facts, so it still goes; the model's note and the reviewer's odds do not
+        _push(f"Morning view · {session[5:]}", (f"Note held back ({why}). " + head)[:220])
+        return 0
     _push(f"Morning view · {session[5:]}", head[:220] + (f" Reviewer: up {100 * sc['bull']:.0f}% / down {100 * sc['bear']:.0f}%." if sc else ""))
     return 0
 

@@ -178,6 +178,7 @@ PARTS: list[dict] = [
      "proof": {"sql": J, "query": "SELECT t, 1 FROM news_log WHERE t >= :t0 UNION ALL SELECT t, 1 FROM credit_records WHERE t >= :t0"}},
     {"id": "briefs", "name": "Morning and evening briefs", "job": "15-minute jobs", "severity": "low", "since": "2026-10-01",
      "cadence": {"daily": "00:00", "tz": "UTC", "grace": 14 * 3600}, "min_work": 2,
+     "hold": {"weekly": 6, "min_work": 1},               # crypto on hold (23 Nov): one brief, Sunday mornings
      "proof": {"sql": J, "query": "SELECT t, 1 FROM briefings WHERE t >= :t0"}},
     {"id": "lesson_count", "name": "Lessons counted when they mature (weekly tickets filed by themselves)", "job": "com.ananta.jarvis (run_daily, lessons)",
      "severity": "low", "since": "2026-10-22", "cadence": {"daily": "00:00", "tz": "UTC", "grace": 3 * 3600}, "min_work": 1,
@@ -208,6 +209,7 @@ PARTS: list[dict] = [
      "proof": {"sqlite_files": "{worker}/l1_{date}.sqlite", "query": "SELECT t, 1 FROM site WHERE ok = 1"}},
     {"id": "morning_review", "name": "Morning review page", "job": "scheduled task 07:25 Toronto", "severity": "medium",
      "since": "2026-10-10", "cadence": {"daily": "07:25", "tz": TOR, "grace": 3 * 3600},
+     "hold": {"weekly": 0},                              # crypto on hold (23 Nov): the morning review runs on Mondays
      "proof": {"files": "{repo}/docs/repair_shop/daily/{date}.md", "must_contain": "## Overnight"}},
     {"id": "lake", "name": "Research lake extended (Sundays)", "job": "com.ananta.lake", "severity": "low", "since": "2026-10-04",
      "cadence": {"weekly": 6, "at": "02:15", "tz": TOR, "grace": 6 * 3600}, "latest_only": True,

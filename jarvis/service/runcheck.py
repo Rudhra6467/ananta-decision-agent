@@ -218,8 +218,40 @@ def _miss(part: dict, kind: str, t: int, to: int, found: float | None = None, de
             "day_tz": cad.get("tz") if "daily" in cad and cad.get("tz") not in (None, "UTC", SHOW_TZ) else None}
 
 
-def judge(part: dict, paths: dict, now: int, span: int) -> dict:
+def hold_now() -> dict:
+    """The crypto hold (docs/knowledge/crypto_hold.json) when it is on, else {}."""
+    try:
+        from jarvis.service import crypto_hold
+        return crypto_hold.settings() if crypto_hold.on() else {}
+    except Exception:  # noqa: BLE001  no hold module or a bad file: judge as if there were no hold
+        return {}
+
+
+def held(part: dict, hold: dict | None, now: int) -> dict:
+    """Crypto on hold (Madhav, 23 Nov 2026: the paid crypto work weekly; jarvis/service/crypto_hold.py). A part with a "hold" entry runs
+    only on its hold weekday from the day after the hold began, so the other days are skipped, not missed (30 Nov: the checker
+    called six planned Monday-only gaps of the morning review a medium miss)."""
+    h = part.get("hold")
+    if not h or not (hold or {}).get("on") or not hold.get("since"):
+        return part
+    cad = part["cadence"]
+    tz = _tz(cad.get("tz"))
+    d = datetime.strptime(hold["since"], "%Y-%m-%d").date() + timedelta(days=1)
+    last = datetime.fromtimestamp(now, tz).date() + timedelta(days=1)
+    skip = set(cad.get("skip", ()))
+    while d <= last:
+        if d.weekday() != int(h["weekly"]):
+            skip.add(d.isoformat())
+        d += timedelta(days=1)
+    out = {**part, "cadence": {**cad, "skip": frozenset(skip)}}
+    if "min_work" in h:
+        out["min_work"] = h["min_work"]
+    return out
+
+
+def judge(part: dict, paths: dict, now: int, span: int, hold: dict | None = None) -> dict:
     """{expected, ok, misses, not_checked} for the scheduled runs of the last `span` seconds that are complete (past their grace)."""
+    part = held(part, hold, now)
     cad, pr = part["cadence"], part["proof"]
     if cad.get("holidays"):                              # a market's session days: weekdays less its exchange holidays
         cad = {**cad, "skip": holidays(paths)}
@@ -427,13 +459,14 @@ def _err_written(ef: Path) -> bool:
 # chain read 'errored' on 355 such lines and nothing else).
 _OS_NOISE = re.compile(r"^\S+\(\d+\) MallocStackLogging: ")
 
-def run(paths: dict | None = None, now: float | None = None, parts: list[dict] | None = None) -> dict:
+def run(paths: dict | None = None, now: float | None = None, parts: list[dict] | None = None, hold: dict | None = None) -> dict:
     """Every part, both windows, read-only. Returns {now, windows: {"24h": {...}, "7d": {...}}}."""
     paths = {**default_paths(), **(paths or {})}
     now = int(now or time.time())
+    hold = hold_now() if hold is None else hold
     out = {"now": now, "windows": {}}
     for label, span in WINDOWS:
-        judged = [judge(p, paths, now, span) for p in (parts if parts is not None else PARTS)]
+        judged = [judge(p, paths, now, span, hold) for p in (parts if parts is not None else PARTS)]
         misses = merge([m for r in judged for m in r["misses"]])
         out["windows"][label] = {
             "parts": len(judged), "expected": sum(r["expected"] or 0 for r in judged), "ok": sum(r["ok"] or 0 for r in judged),

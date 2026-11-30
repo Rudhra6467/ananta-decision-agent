@@ -195,6 +195,20 @@ And to the news study: "Your reasoning is good, let's proceed and complete it ..
 |---|---|---|
 | NC1, after news, does a confirmed move continue or fade? | **a study only**: what it finds is Ananta's knowledge for explaining moves; noted, not used in any paper rule; a rule from it would need its own forward test against random and his yes | `india/registrations/nc1_v1.json`, `nc1_results_v1.md`; the morning review's "movers and their news" line (`india/movernews.py`) |
 
+### Decisions of 26-29 Nov
+
+Madhav, in chat. On 26 Nov at 22:22: "Yes, let's set it up" (the stock side). On 27 Nov at 22:52: "Yes to all of it" (ON1). On 29 Nov at 17:06: "Yes to all the recommendations" (after HS1). On 29 Nov at 18:12: "Yes, let's get it fixed" (the exam regression).
+
+| Item | Decision | Where |
+|---|---|---|
+| The managed book's twins and the grade in two parts (flags 290, 291) | **yes**: reporting only, the cut rule unchanged | records `india/managedtwins.py`, `india/gradesplit.py` |
+| HS1, the holdings study (flag 292) | **yes**, run 29 Nov: nothing passed; the grade has no edge; no stock ranker beat the index fund | `india/registrations/hs1_v1.md`, `hs1_results_v1.md` |
+| A cut's money to the index fund, and no cut on the grade alone (flag 342) | **yes, through the repair door**: managed-v4, built outside the session window with its pin history | the open list (flag 342), `india/paper_config.json` once built |
+| The results-reaction forward paper line (flag 343) | **yes**: its own shadow line, pre-registered before any forward look, never inside the managed book; not in G02 | the open list (flag 343) |
+| ON1, the overnight study, with spreads and sizing (flag 309) | **yes**: history only, frozen 28 Nov; passing rows become research drafts for his Sunday yes; the sizing table only after the go-live read | `india/registrations/on1_v1.md` |
+| RX1 as a filter (flag 323) | **not now**: read again at 40 sessions (about 28 Dec) | the open list |
+| The Ask fix for the 28 Nov exam fail (flag 344) | **landed midweek, Mon 30 Nov**, not waiting for Saturday, for this one fix only. One India service restart outside the session window, and one extra exam run under US$3 to read D32. The Saturday rule for the Ask's code stays for every other change | app jarvis-4 d6bb146 (india-ask-batch 0a26516) |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

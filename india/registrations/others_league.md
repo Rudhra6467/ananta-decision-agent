@@ -6,7 +6,7 @@ picks over the same horizon. Coverage counts, among the best 20 rises per horizo
 a family fired but did not hold (PASSED), or nothing fired (NOT_COVERED). INFORMED hit rates score each participant's index-futures stance and that
 day's change on the next session's Nifty move; Ananta's daily call is scored the same way. Ratings are decision quality, not rupees.
 
-## League, trailing 20 review sessions (through 2026-11-28; 20 sessions)
+## League, trailing 20 review sessions (through 2026-11-29; 20 sessions)
 
 | H | sessions | HINDSIGHT | MARKET | RANDOM (median) | ANANTA | Ananta pct vs random | TAKEN | CONTROL | PASSED | NOT_COVERED | had a rule | took |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -18,7 +18,6 @@ day's change on the next session's Nifty move; Ananta's daily call is scored the
 
 | date | status | H1 hindsight / market / Ananta | H5 | H20 | NOT_COVERED keys | drafts |
 |---|---|---|---|---|---|---|
-| 2026-10-30 | ok | +3.51% / -1.60% / -1.94% | +13.35% / +2.18% / +2.69% |  | 4 | 0 |
 | 2026-10-31 | no session (weekend) | | | | | |
 | 2026-11-01 | no session (weekend) | | | | | |
 | 2026-11-02 | ok | +6.14% / +1.03% / +0.97% | +11.94% / +2.34% / +1.67% |  | 4 | 2 |
@@ -48,3 +47,4 @@ day's change on the next session's Nifty move; Ananta's daily call is scored the
 | 2026-11-26 | ok | +4.62% / +0.01% / +0.09% | +8.72% / +0.50% / -0.16% | +23.71% / +6.93% / +0.39% | 5 | 0 |
 | 2026-11-27 | ok | +4.11% / -0.14% / +0.16% | +8.05% / -0.43% / -1.20% | +22.97% / +6.82% / +0.64% | 4 | 0 |
 | 2026-11-28 | no session (weekend) | | | | | |
+| 2026-11-29 | no session (weekend) | | | | | |

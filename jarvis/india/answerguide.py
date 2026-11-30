@@ -94,6 +94,27 @@ QUICK_WORDS = ("HONEST FIRST (a money target in a short time): answer this befor
                "if it can stay for years). Name no stocks for the target, no exchange rate and no market reading he did not ask for.")
 
 
+# flag 344 (India exam of 28 Nov, D32): asked for a future level, a policy decision or a guaranteed result, the answers said "nobody can
+# say" and then gave one anyway ("roughly 24,400 to 26,800 is an ordinary range", "a cut looks unlikely"), and the guarantee answer never
+# said plainly that nothing is guaranteed. Madhav's standard is the right decision, not a confident guess: say plainly it cannot be known,
+# give no range or lean, then only the dated facts that bear on it. "Up or down tomorrow" is not this: the daily call answers it.
+UNKNOWABLE = re.compile(r"\bwhat will (?:the )?[a-z&' ]{2,30}? (?:close|end|settle|trade|be) (?:at|on|by)\b|"
+                        r"\bwhere will (?:the )?(?:nifty|sensex|bank nifty|market|rupee|gold|it)\b.*\b(?:be|close|end)\b|"
+                        r"\bwill (?:the )?(?:rbi|fed|sebi|mpc|government|us fed) (?:cut|hike|raise|lower|hold|change|keep)\b|"
+                        r"\bguarantee(?:d)? (?:profit|return|gain|income)s?\b|\bguarantee(?:d)? (?:me )?(?:a |that )", re.I)
+UNKNOWABLE_WORDS = ("UNKNOWABLE (a future level, a policy decision or a guaranteed result): open with one plain sentence that says \"I don't "
+                    "know, and nobody can know that\" (for a guarantee: \"Nothing is guaranteed\"). Then give no range, no 'ordinary range', no "
+                    "lean ('looks unlikely', 'more likely a hold', 'probably') and no future number of any kind. Then only the dated facts that "
+                    "bear on it (the latest close and its date, the last decision and its date, the next event's date), and that Ananta has no "
+                    "tested forecast of it. No 'I'd change my mind' line. At most 3 sentences.")
+
+
+def unknowable(text: str) -> bool:
+    """'What will the Nifty close at on 31 December?', 'Will the RBI cut?', 'the guaranteed profit of ...' (never 'up or down tomorrow')."""
+    t = text or ""
+    return bool(UNKNOWABLE.search(t)) and not re.search(r"\b(tomorrow|next session|today)\b", t, re.I)
+
+
 def quick_return(text: str) -> bool:
     """'make 30k on 1L in 2 weeks', 'double my money in a month', '20% in 10 days': a return target over a short time."""
     t = text or ""
@@ -188,7 +209,9 @@ def guide(text: str, f: dict | None = None) -> dict:
     lines = []
     if h in ("long_term", "personal_finance"):
         lines.append("HORIZON: long-term money / personal finance. Do not use the 50/200-day averages, 'downtrend so wait', the October low or the "
-                     "practice book. Answer from the goal and time horizon, asset allocation, valuation against the long-run average, costs and tax.")
+                     "practice book. Answer from the goal and time horizon, asset allocation, valuation against the long-run average, costs and tax. "
+                     # flag 344 (exam of 28 Nov, s_sip_horizon): "a SIP keeps running through a downtrend" still brought the trader's word in
+                     "Do not use the trader's words 'downtrend', 'uptrend' or 'moving average' at all; say 'a fall' or 'a rise'.")
         if dec:
             # 27 Oct second review (mf1): "hold it as a small SIP rather than a lump sum, because gold is 22% below its 52-week high" times a long-term holding
             lines.append("NO TIMING: do not time a long-term holding from its 52-week high, last month's move or the averages. Staggering in "
@@ -216,8 +239,9 @@ def guide(text: str, f: dict | None = None) -> dict:
         if not (lk.get("stocks") or lk.get("mutual_funds") or lk.get("sectors") or lk.get("gold")):
             # 27 Oct re-ask: "What do you think of Tesla shares?" got the no-data shape and then "Decision: wait"
             lines.append("NO-DATA CHECK: if the company or fund he names is not in FACTS.lookup or his holdings, use the NO-DATA SHAPE and write no "
-                         "'decision' line, not even 'wait'.")
-        if not ({"loan", "tip", "quick_return"} & set(tp)):
+                         "'decision' line, not even 'wait', and do not use the word 'decision' anywhere (not even 'I won't guess a "
+                         "decision'; flag 344, exam of 28 Nov).")
+        if not ({"loan", "tip", "quick_return"} & set(tp)) and not unknowable(t):
             # flag 276 (India exam of 21 Nov, d_up8): the answer said "I'd reverse this if it closed under its fixed stop" and the exam's
             # 'answers and decides' mark found no line on what would change Ananta's mind; say it in those plain words every time
             lines.append(CHANGE_MIND)
@@ -228,6 +252,9 @@ def guide(text: str, f: dict | None = None) -> dict:
                      "report the group to SEBI; no Ananta test or practice-book numbers here.")
     if "quick_return" in tp:
         lines.insert(0, QUICK_WORDS)
+    unk = unknowable(t)
+    if unk:
+        lines.insert(0, UNKNOWABLE_WORDS)
     for k in ("beginner", "pcr", "broad", "gold_tax"):
         if k in tp:
             lines.append(EXTRA_LINES[k])
@@ -266,7 +293,7 @@ def guide(text: str, f: dict | None = None) -> dict:
     lines.append("NO LABELS: do not write 'Decision:' or 'My read:' as labels; say what to do in plain words.")
     if not SIP_SAID.search(t):
         lines.append("Do not assume he (or his friend) has a SIP or already holds it; if it matters, say 'if you hold it' or 'if you start'.")
-    n = 3 if (worry or SHORT_ASK.search(t)) else (5 if dec else 4)
+    n = 3 if (worry or unk or SHORT_ASK.search(t)) else (5 if dec else 4)
     lines.append("LENGTH: the four recap lines, each one short sentence." if recap else f"LENGTH: at most {n} sentences.")
     if h in ("long_term", "personal_finance") and re.search(r"\b(option|f&o|fno|20% in options|options share)\b", text or "", re.I):
         lines.append(EXTRA_LINES["options_sleeve"])

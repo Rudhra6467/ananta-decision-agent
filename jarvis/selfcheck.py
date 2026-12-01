@@ -721,6 +721,34 @@ def _agree(now: float) -> list[dict]:
 TOLD = Path(os.getenv("ANANTA_SELFCHECK_TOLD", str(HOME / "ananta_data" / "selfcheck_told.json")))
 
 
+def reach_phone(j, web=None, phone=None):
+    """1 Dec 2026 (pre-live T14, flag 354): a HIGH line went only by web push and email, and no device is subscribed to web push and email
+    is not set up, so it reached no phone while being marked told. It now also goes the phone's own road (paper_watch.push_phone at WARN:
+    Apple push and ntfy, both kept for a warning). Returns True when some road took it, False when none did."""
+    def push(title: str, body: str) -> bool:
+        took = False
+        try:
+            if web is None:
+                from jarvis.service import notify
+                r = notify.notify(j, title, body, url="/ask")
+            else:
+                r = web(title, body)
+            took = bool((r or {}).get("web") or (r or {}).get("email"))
+        except Exception:  # noqa: BLE001  one road failing never stops the other
+            pass
+        try:
+            if phone is None:
+                from src.intelligence.paper_watch import push_phone
+                w = push_phone(title, body, level="WARN")
+            else:
+                w = phone(title, body)
+            took = took or str(w).startswith("sent")
+        except Exception:  # noqa: BLE001
+            pass
+        return took
+    return push
+
+
 def tell(items: list[dict], push, now: float, state: Path = TOLD, every: float = 86400) -> list[str]:
     """6 Nov 2026 (Madhav: "it should also be able to tell us ... there is something issue going on, you have to look at it"): a HIGH item
     reaches his phone once a day (web push through the crypto service); the rest wait for the morning review or his next question."""
@@ -736,7 +764,9 @@ def tell(items: list[dict], push, now: float, state: Path = TOLD, every: float =
         if now - float(told.get(key) or 0) < every:
             continue
         try:
-            push("Ananta: something is not right", f"{x['what']} (from the {x.get('source')}). Ask me what's wrong for the rest.")
+            took = push("Ananta: something is not right", f"{x['what']} (from the {x.get('source')}). Ask me what's wrong for the rest.")
+            if took is False:      # 1 Dec 2026 (pre-live T14, flag 354): no road took it, so it is not 'told' and is tried again next time
+                continue
             told[key] = now
             sent.append(key)
         except Exception:  # noqa: BLE001  a phone that cannot be reached never stops the check

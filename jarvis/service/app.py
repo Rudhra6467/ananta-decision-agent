@@ -384,7 +384,7 @@ def _snapshots() -> None:
                 from jarvis.service import notify as _N1
 
                 _m = _main()
-                STATE_W["selfcheck"] = len(_SC.refresh(push=lambda t, b: _N1.notify(_m, t, b, url="/ask"))["items"])   # 6 Nov: a HIGH item reaches his phone once a day
+                STATE_W["selfcheck"] = len(_SC.refresh(push=_SC.reach_phone(_m, web=lambda t, b: _N1.notify(_m, t, b, url="/ask")))["items"])   # 6 Nov: a HIGH item reaches his phone once a day; 1 Dec (flag 354): by the phone's own road too
             except Exception as exc:  # noqa: BLE001
                 STATE_W["selfcheck_error"] = str(exc)[:200]
             try:                                          # build plan 1.4b: every account's watches and positions, one shared snapshot

@@ -809,7 +809,8 @@ def _retry_late(r: dict, day: dt.date, first: dict | None = None) -> bool:
     its time exit (ATRSTOP, ORSTOP) was never tried again, while its note and every sentence naming it promised a score."""
     first = first or {}
     any_exit = "index_proxy" in first or str(first.get("note") or "") == SHORT_DAY_NOTE
-    if not any_exit and (r.get("choice") or {}).get("exit") != "NEXTOPEN":
+    # 1 Dec 2026 (flag 358): a range-stop trade noted 'not defined' is tried again too; it is now scored on the decision's own reading
+    if not any_exit and (r.get("choice") or {}).get("exit") not in ("NEXTOPEN", "ORSTOP"):
         return False
     exp = str(((r.get("contracts") or {}).get("option") or {}).get("expiry") or "")[:10]
     try:
@@ -915,9 +916,18 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                 {"date": d, "index": sym, "atr14_prev": plan["overnight"][sym]["atr14_prev"]}])
         lots = pd.DataFrame([{"date": x, "symbol": s, "lot": float(plan["contracts"][s]["lot"])} for x in (prev, d) for s in sp1.IDX])
         chains = pd.DataFrame(columns=["date", "symbol", "expiry", "strike", "opt_type", "fwd", "iv", "volume"])
-        o = sp1.outcomes(lambda s: None, src={"days": days_all, "specials": specials, "states": st_rows, "index": index, "lots": lots, "chains": chains},
-                         out_file=ROOT / "work" / "score_outcomes.parquet")
+        src = {"days": days_all, "specials": specials, "states": st_rows, "index": index, "lots": lots, "chains": chains}
+        o = sp1.outcomes(lambda s: None, src=src, out_file=ROOT / "work" / "score_outcomes.parquet")
         hit = o[(o["index"] == sym) & (o["date"] == d) & (o["point"] == r["point"]) & (o["action"] == r["choice"]["action"])] if len(o) else o
+        on_reading = False
+        if hit.empty and r["choice"].get("exit") == "ORSTOP":
+            # 1 Dec 2026 (flag 358, Madhav's yes in chat 1 Dec): the study defines a range-stop trade only when the stop sits at least 0.1 ATR
+            # from its entry (the next bar's open). The 1 Dec Bank Nifty short was taken because the decision saw 129.7 points from its own
+            # entry estimate, the study 121.7 against 122.8, so it was 'not defined' and never scored. A trade the line took is now scored on
+            # the decision's own reading (the stop's distance is not tested again), the same prices and exits otherwise, and marked so.
+            o = sp1.outcomes(lambda s: None, src={**src, "orstop_min_atr": 0.0}, out_file=ROOT / "work" / "score_outcomes.parquet")
+            hit = o[(o["index"] == sym) & (o["date"] == d) & (o["point"] == r["point"]) & (o["action"] == r["choice"]["action"])] if len(o) else o
+            on_reading = not hit.empty
         if hit.empty:
             if r["choice"]["exit"] == "NEXTOPEN" and not nxt:
                 log(f"{r['date']} {sym}: NEXTOPEN, held overnight; scored after the next session")
@@ -977,6 +987,11 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                "pred_net_bps": float(r["choice"]["pred_net"])}, "legs": legs}
         if next_day and skipped:
             row["skipped_days"] = [x.isoformat() for x in skipped]
+        if on_reading:
+            row["scored_on_decision_reading"] = True
+            row["reading_why"] = ("The study takes a range-stop trade only when the stop sits at least 0.1 ATR from its entry; at the next bar's "
+                                  "open it was just inside that, while the decision saw it outside and took the trade. It is scored on the "
+                                  "decision's own reading, with the same prices and exits, by Madhav's decision of 1 Dec 2026.")
         if key in retry:
             if (r.get("contracts") or {}).get("option") and "net_rs_realistic" not in legs.get("option", {}):
                 log(f"{r['date']} {sym}: scored again, but the option's candles are not on Kite; it stays left out and is tried again tomorrow")
@@ -990,6 +1005,8 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                 f"without a result; it is scored at the next regular open ({_dw(day_out)})" if next_day and skipped else
                                 "It was first left without a result; it is scored now")
                                + " and included, by Madhav's decision of 12 Nov 2026.")
+            if on_reading:                                 # 1 Dec 2026 (flag 358): the page that shows 'Scored late' says why too
+                row["late_why"] += " " + row["reading_why"]
         res.append(_append(OUTCOMES, row))
         log(f"{r['date']} {sym} {r['point']} {row['exit']} {row['dir']:+d}: index proxy {row['index_proxy']['net_bps']:.1f} bp; "
             + ", ".join(f"{k2} Rs {v.get('net_rs_study', float('nan')):,.0f}" for k2, v in legs.items() if "net_rs_study" in v))

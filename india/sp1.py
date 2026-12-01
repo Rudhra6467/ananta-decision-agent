@@ -153,6 +153,7 @@ def outcomes(log=print, src: dict | None = None, out_file: Path | None = None) -
     """src (optional, a registered holdout run): days, specials, states, index, lots, chains. Without src: silver/gold 2015-2023. Same code."""
     D = paths.data_dir()
     src = src or {}
+    orstop_min = float(src.get("orstop_min_atr", 0.1))   # the registered rule: the range stop at least 0.1 ATR from the entry
     days_all, specials = (src["days"], src["specials"]) if "days" in src else ocstudy._calendar()
     nxt = {days_all[i]: days_all[i + 1] for i in range(len(days_all) - 1)}
     prv = {days_all[i]: days_all[i - 1] for i in range(1, len(days_all))}
@@ -205,7 +206,7 @@ def outcomes(log=print, src: dict | None = None, out_file: Path | None = None) -
                     stop = np.where(d > 0, orl, orh)
                     stop0 = stop
                     dist = np.where(d > 0, entry - stop, stop - entry)
-                    avail = dist >= 0.1 * atr
+                    avail = dist >= orstop_min * atr   # 1 Dec 2026 (flag 358): the live scorer may pass the decision's own reading
                     px, tx, stp, _, _ = ocstudy.simulate(O, H, L, np.where(avail, e, -1), d, stop, EXIT_1515)
                 elif X in ("T1130", "T1515"):
                     stop = np.where(d > 0, -np.inf, np.inf)

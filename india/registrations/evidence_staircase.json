@@ -19,12 +19,12 @@
   "ADMITTED": "Madhav (beats RANDOM and MARKET on 10+ independent sessions net of costs; leak check passes; pinned in the lock)",
   "LIVE_ELIGIBLE": "Madhav (the India gate and the live-readiness rules)"
  },
- "built_at": "2026-11-30T02:30:29+00:00",
+ "built_at": "2026-12-01T02:30:37+00:00",
  "rules": {
   "stock:BRK": {
    "what": "20-session breakout on volume",
    "step": "SHADOW",
-   "shadow_sessions": 23,
+   "shadow_sessions": 24,
    "shadow_bar": 20,
    "independent_sessions_beating_random_and_market": 13,
    "independent_bar": 10,
@@ -42,7 +42,7 @@
   "stock:REV": {
    "what": "oversold reversal",
    "step": "SHADOW",
-   "shadow_sessions": 15,
+   "shadow_sessions": 16,
    "shadow_bar": 20,
    "independent_sessions_beating_random_and_market": 13,
    "independent_bar": 10,
@@ -51,7 +51,7 @@
   "options:SP1": {
    "what": "the index playbook's 1-lot option line",
    "step": "SHADOW",
-   "shadow_sessions": 22,
+   "shadow_sessions": 23,
    "shadow_bar": 20,
    "independent_sessions_beating_random_and_market": 0,
    "independent_bar": 10,
@@ -63,8 +63,9 @@
   "to_file": 14,
   "APPROVED": 27,
   "SKIPPED": 2,
-  "NOTE": 1
+  "NOTE": 1,
+  "DRAFT": 1
  },
  "history": [],
- "words": "No rule has proved itself yet. The stock rules have 27 of 20 trial sessions; the options line has 22; Ananta beat chance and the average stock on 13 of the 10 days needed."
+ "words": "No rule has proved itself yet. The stock rules have 28 of 20 trial sessions; the options line has 23; Ananta beat chance and the average stock on 13 of the 10 days needed."
 }

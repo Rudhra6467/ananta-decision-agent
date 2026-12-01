@@ -268,7 +268,9 @@ def prep(f: dict, desk: dict) -> dict:
                                   "premium_paid_inr_per_lot": round(t["option_price_at_decision"] * t["lot"]) if t.get("option_price_at_decision") and t.get("lot") else None,
                                   "max_loss": "the premium paid (premium_paid_inr_per_lot): quote that number, never work it out again",
                                   "index_since_entry_pts": t.get("index_since_entry_pts"),
-                                  "state": ("open, marked at Zerodha's last price after the close, not a result; it closes at the next session's open. "
+                                  "marked_how": t.get("marked_how"),   # 1 Dec (flag 168): never below its value on exercise; which price, said
+                                  "state": ("open, marked as marked_how says after the close (never below its value on exercise from the index), "
+                                            "not a result; it closes at the next session's open. "
                                             "Option prices after the close are noisy (a lot can swing a few hundred rupees in the last minute), and a "
                                             "bought call can be down while the index is up when implied volatility and time value fall through the day")}
                                  for t in opt if t.get("exit") == "NEXTOPEN"]

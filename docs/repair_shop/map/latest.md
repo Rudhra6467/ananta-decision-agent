@@ -1,6 +1,6 @@
-# The one map (2026-11-29T20:50)
+# The one map (2026-11-30T20:50)
 
-The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 3 a result the screens do not show; 15 need Madhav's yes.
+The map holds 178 studies and 1551 variants. 88 mismatches between layers: 30 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 3 a result the screens do not show; 16 need Madhav's yes.
 
 ## Mismatches
 
@@ -43,6 +43,7 @@ The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 pl
 | C proved, not in the paper rules | IB1 | VALIDATED: Intraday breakouts: on Nifty, Bank Nifty and liquid stocks, does trading the break of the  | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
 | C proved, not in the paper rules | MS1 | CONDITIONAL: Intraday patterns: does the first 15 minutes' direction carry through the rest of the day  | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
 | C proved, not in the paper rules | OC1 | VALIDATED: Opening Decision Protocol V1 (Madhav): primary tests | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
+| C proved, not in the paper rules | ON1 | VALIDATED: ON1: the overnight leg across indices and liquid stocks, and which way to express the opti | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
 | C proved, not in the paper rules | RX3 | CONDITIONAL: Breaking out of a tight base: is there a rule, known at the close, for the next session's  | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
 | C proved, not in the paper rules | T-TWT-H11 | CONDITIONAL: Trade With Trend (Raunak A) · TWT-H11 Breakouts on volume | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
 | C proved, not in the paper rules | T-TWT-H12 | VALIDATED: Trade With Trend (Raunak A) · TWT-H12 The breakout bar's shape | DECISION | decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason |
@@ -92,7 +93,7 @@ The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 pl
 | F the voice has it, but no plain-words name | RX3 | in the voice's facts with no plain-words name (the voice may say the code) | SAFE | add a name to askwords.STUDIES |
 | G a result the screens do not show | C02-PULL | CONDITIONAL result that neither the read model nor the facts carry | SAFE | surface it in indicator_knowledge or the teacher cards |
 | G a result the screens do not show | E03-ANY | OPPOSITE result that neither the read model nor the facts carry | SAFE | surface it in indicator_knowledge or the teacher cards |
-| G a result the screens do not show | HS1 | CONDITIONAL result that neither the read model nor the facts carry | SAFE | surface it in indicator_knowledge or the teacher cards |
+| G a result the screens do not show | ON1 | VALIDATED result that neither the read model nor the facts carry | SAFE | surface it in indicator_knowledge or the teacher cards |
 
 ## Every study
 
@@ -177,7 +178,7 @@ The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 pl
 | HFN1 | Hugging Face model | REJECTED | 8 | full | yes | - | - | - | - | - | - | - |
 | HFN1T | Hugging Face model | REJECTED | 8 | full | yes | - | - | - | - | - | - | - |
 | HG1 | the lab | CONDITIONAL | 6 | full | yes | yes | yes | yes | yes | - | - | - |
-| HS1 | the lab | CONDITIONAL | 25 | full | yes | - | - | - | - | - | - | - |
+| HS1 | the lab | CONDITIONAL | 25 | full | yes | - | - | - | yes | - | - | - |
 | I01 | the lab | REJECTED | 8 | full | yes | - | yes | yes | - | - | - | READY |
 | I02 | the lab | REJECTED | 12 | full | yes | - | - | - | - | - | - | READY |
 | I05 | the lab | REJECTED | 8 | full | yes | - | yes | yes | - | - | - | READY |
@@ -185,6 +186,7 @@ The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 pl
 | MS1 | the lab | CONDITIONAL | 6 | full | yes | - | yes | yes | yes | - | - | - |
 | NC1 | the lab | VALIDATED | 72 | full | yes | yes | - | yes | yes | - | - | - |
 | OC1 | the playbook work (Madhav, 19-21 Oct) | VALIDATED | 74 | full | yes | - | - | - | yes | - | - | READY |
+| ON1 | the lab | VALIDATED | 14 | full | yes | - | - | - | - | - | - | - |
 | OS1 | the lab | OPPOSITE | 6 | full | yes | - | yes | yes | yes | - | - | - |
 | P01-ANY | the lab | VALIDATED | 20 | full | yes | yes | - | yes | yes | - | - | READY |
 | P01-BRK | the lab | CONDITIONAL | 20 | full | yes | yes | - | yes | yes | - | - | READY |

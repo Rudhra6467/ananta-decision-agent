@@ -1,21 +1,21 @@
 {
  "summary": {
-  "built_at": "2026-11-29T20:50:13",
-  "studies": 177,
-  "variants": 1537,
+  "built_at": "2026-11-30T20:50:15",
+  "studies": 178,
+  "variants": 1551,
   "gap_counts": {
    "A planned, not done": 30,
    "B done, not noted": 0,
-   "C proved, not in the paper rules": 15,
+   "C proved, not in the paper rules": 16,
    "D in the paper rules, not in the voice's facts": 0,
    "E tested, but not at full scale": 37,
    "F the voice has it, but no plain-words name": 2,
    "G a result the screens do not show": 3
   },
-  "gaps_total": 87,
-  "needs_yes": 15,
-  "seconds": 3.0,
-  "words": "The map holds 177 studies and 1537 variants. 87 mismatches between layers: 30 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 3 a result the screens do not show; 15 need Madhav's yes."
+  "gaps_total": 88,
+  "needs_yes": 16,
+  "seconds": 3.9,
+  "words": "The map holds 178 studies and 1551 variants. 88 mismatches between layers: 30 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 3 a result the screens do not show; 16 need Madhav's yes."
  },
  "rows": [
   {
@@ -6841,7 +6841,7 @@
    "paper_role": null,
    "in_facts": false,
    "plain_name": null,
-   "in_readmodel": false,
+   "in_readmodel": true,
    "in_exam": false,
    "in_lock": false,
    "top_variants": [
@@ -7553,6 +7553,100 @@
      "val_mean": 11.433803039700042,
      "val_t": 11.34126889533543,
      "val_blocks": 1475
+    }
+   ]
+  },
+  {
+   "id": "ON1",
+   "family": "overnight_expression",
+   "source": "the lab",
+   "title": "ON1: the overnight leg across indices and liquid stocks, and which way to express the options line's view",
+   "registered": true,
+   "registered_at": "2026-11-30",
+   "versions": 1,
+   "variants": 14,
+   "verdicts": {
+    "REJECTED": 5,
+    "INCONCLUSIVE": 5,
+    "CONDITIONAL": 2,
+    "OPPOSITE": 1,
+    "VALIDATED": 1
+   },
+   "best_verdict": "VALIDATED",
+   "proved": true,
+   "scale": "full",
+   "last_result": "2026-11-30T18:38:00+00:00",
+   "spec_file": false,
+   "results_page": true,
+   "tracker_state": null,
+   "hypotheses": [],
+   "in_paper": false,
+   "paper_role": null,
+   "in_facts": false,
+   "plain_name": null,
+   "in_readmodel": false,
+   "in_exam": false,
+   "in_lock": false,
+   "top_variants": [
+    {
+     "variant": "A|stocks100|on_vs_day",
+     "verdict": "VALIDATED",
+     "dev_mean": 0.003986794084733781,
+     "dev_t": 9.180161193162718,
+     "dev_blocks": 39,
+     "val_mean": 0.003054833188982484,
+     "val_t": 11.724592022793578,
+     "val_blocks": 36
+    },
+    {
+     "variant": "A|finnifty|on_vs_day",
+     "verdict": "CONDITIONAL",
+     "dev_mean": 0.0009846869029481568,
+     "dev_t": 2.0256565231716532,
+     "dev_blocks": 40,
+     "val_mean": 0.001646657566470633,
+     "val_t": 5.199346696084883,
+     "val_blocks": 36
+    },
+    {
+     "variant": "A|banknifty|on_vs_day",
+     "verdict": "CONDITIONAL",
+     "dev_mean": 0.0010544911687258179,
+     "dev_t": 2.493430723310053,
+     "dev_blocks": 40,
+     "val_mean": 0.0017888361921208882,
+     "val_t": 5.128947258918504,
+     "val_blocks": 36
+    },
+    {
+     "variant": "A|stocks100|on_net",
+     "verdict": "OPPOSITE",
+     "dev_mean": -0.0006346249345307559,
+     "dev_t": -2.555209036425291,
+     "dev_blocks": 39,
+     "val_mean": -0.001199580959997751,
+     "val_t": -5.631899364227933,
+     "val_blocks": 36
+    },
+    {
+     "variant": "A|nifty|on_vs_day",
+     "verdict": "REJECTED",
+     "dev_mean": 0.00028291557749183263,
+     "dev_t": 0.7540556000398251,
+     "dev_blocks": 40,
+     "val_mean": 0.002109951932716933,
+     "val_t": 8.653423645641203,
+     "val_blocks": 36
+    },
+    {
+     "variant": "A|nifty|on_net",
+     "verdict": "REJECTED",
+     "dev_mean": -0.00012230397952326874,
+     "dev_t": -1.1368369775444058,
+     "dev_blocks": 40,
+     "val_mean": 0.0007042256455884428,
+     "val_t": 3.6419087043481175,
+     "val_blocks": 36
     }
    ]
   },
@@ -13998,14 +14092,6 @@
    "fix": "decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason"
   },
   {
-   "class": "G",
-   "meaning": "a result the screens do not show",
-   "id": "HS1",
-   "what": "CONDITIONAL result that neither the read model nor the facts carry",
-   "lane": "SAFE",
-   "fix": "surface it in indicator_knowledge or the teacher cards"
-  },
-  {
    "class": "C",
    "meaning": "proved, not in the paper rules",
    "id": "IB1",
@@ -14028,6 +14114,22 @@
    "what": "VALIDATED: Opening Decision Protocol V1 (Madhav): primary tests",
    "lane": "DECISION",
    "fix": "decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason"
+  },
+  {
+   "class": "C",
+   "meaning": "proved, not in the paper rules",
+   "id": "ON1",
+   "what": "VALIDATED: ON1: the overnight leg across indices and liquid stocks, and which way to express the opti",
+   "lane": "DECISION",
+   "fix": "decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason"
+  },
+  {
+   "class": "G",
+   "meaning": "a result the screens do not show",
+   "id": "ON1",
+   "what": "VALIDATED result that neither the read model nor the facts carry",
+   "lane": "SAFE",
+   "fix": "surface it in indicator_knowledge or the teacher cards"
   },
   {
    "class": "F",

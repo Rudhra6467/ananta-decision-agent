@@ -209,6 +209,15 @@ Madhav, in chat. On 26 Nov at 22:22: "Yes, let's set it up" (the stock side). On
 | RX1 as a filter (flag 323) | **not now**: read again at 40 sessions (about 28 Dec) | the open list |
 | The Ask fix for the 28 Nov exam fail (flag 344) | **landed midweek, Mon 30 Nov**, not waiting for Saturday, for this one fix only. One India service restart outside the session window, and one extra exam run under US$3 to read D32. The Saturday rule for the Ask's code stays for every other change | app jarvis-4 d6bb146 (india-ask-batch 0a26516) |
 
+### Decisions of 2 Dec
+
+Madhav, in chat on 2 Dec: "Yes to all" (to the two live-path rule questions of the outside review, flag 381).
+
+| Item | Decision | Where |
+|---|---|---|
+| The kill switch and exits (flags 371, 381) | **yes**: while the kill switch is on, a LIMIT sell of no more than the units Zerodha shows held may pass; nothing else; LIVE_ORDERS off still refuses all | records live-path `india/live/switches.py`, `india/orders.py` |
+| The Rs 37,500 cap's price (flags 376, 381) | **yes**: the cap, the Rs 75,000 money and the margin check read the 1-lot premium at the limit price sent, not the quote | records live-path `india/orders.py` (`enter`) |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

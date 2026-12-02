@@ -14,14 +14,14 @@ Rule: an options result can feed a decision only if it is positive at 2x, and it
 | F01 | F01 k2|BANKNIFTY | val 2018-2023 | 312 | +2.849% | +2.756% (+2.7) | +2.662% (+2.7) | +2.475% | 3% | 30.3x (12.13%) | 0.82 | spread-robust (breakeven > 1.5x measured) |
 | F01 | F01 k2|NIFTY | dev 2001-2017 | 194 | +0.044% | +0.007% (+0.0) | -0.030% (-0.1) | -0.104% | 223% | 0.4x (0.18%) | 0.59 | fragile: gone at 2x the assumed spread |
 | F01 | F01 k2|NIFTY | val 2018-2023 | 267 | +1.339% | +1.262% (+1.7) | +1.185% (+1.6) | +1.032% | 8% | 12.9x (5.16%) | 0.59 | spread-robust (breakeven > 1.5x measured) |
-| F01 | F01 k3|BANKNIFTY | dev 2005-2017 | 176 | -0.542% | -0.610% (-0.6) | -0.679% (-0.7) | -0.816% | n/a | below zero | 0.88 | no edge even with zero spread |
-| F01 | F01 k3|BANKNIFTY | val 2018-2023 | 311 | +4.143% | +4.026% (+2.9) | +3.910% (+2.9) | +3.678% | 3% | 35.6x (14.25%) | 0.88 | spread-robust (breakeven > 1.5x measured) |
+| F01 | F01 k3|BANKNIFTY | dev 2005-2017 | 176 | -0.542% | -0.610% (-0.6) | -0.679% (-0.7) | -0.816% | n/a | below zero | 0.87 | no edge even with zero spread |
+| F01 | F01 k3|BANKNIFTY | val 2018-2023 | 311 | +4.143% | +4.026% (+2.9) | +3.910% (+2.9) | +3.678% | 3% | 35.6x (14.25%) | 0.87 | spread-robust (breakeven > 1.5x measured) |
 | F01 | F01 k3|NIFTY | dev 2001-2017 | 194 | +0.404% | +0.360% (+0.6) | +0.315% (+0.5) | +0.225% | 27% | 3.7x (1.49%) | 0.60 | spread-robust (breakeven > 1.5x measured) |
 | F01 | F01 k3|NIFTY | val 2018-2023 | 267 | +1.172% | +1.076% (+0.9) | +0.980% (+0.8) | +0.788% | 17% | 5.8x (2.33%) | 0.60 | spread-robust (breakeven > 1.5x measured) |
-| F01 | F01 k5|BANKNIFTY | dev 2005-2017 | 177 | -1.471% | -1.561% (-0.9) | -1.651% (-1.0) | -1.831% | n/a | below zero | 0.98 | no edge even with zero spread |
-| F01 | F01 k5|BANKNIFTY | val 2018-2023 | 311 | +1.307% | +1.160% (+0.7) | +1.014% (+0.6) | +0.722% | 12% | 8.3x (3.32%) | 0.98 | spread-robust (breakeven > 1.5x measured) |
-| F01 | F01 k5|NIFTY | dev 2001-2017 | 194 | +0.387% | +0.330% (+0.4) | +0.273% (+0.4) | +0.160% | 13% | 7.8x (3.13%) | 0.65 | spread-robust (breakeven > 1.5x measured) |
-| F01 | F01 k5|NIFTY | val 2018-2023 | 266 | -0.808% | -0.931% (-0.7) | -1.055% (-0.8) | -1.302% | n/a | below zero | 0.65 | no edge even with zero spread |
+| F01 | F01 k5|BANKNIFTY | dev 2005-2017 | 177 | -1.471% | -1.561% (-0.9) | -1.651% (-1.0) | -1.831% | n/a | below zero | 0.97 | no edge even with zero spread |
+| F01 | F01 k5|BANKNIFTY | val 2018-2023 | 311 | +1.307% | +1.160% (+0.7) | +1.014% (+0.6) | +0.722% | 12% | 8.3x (3.32%) | 0.97 | spread-robust (breakeven > 1.5x measured) |
+| F01 | F01 k5|NIFTY | dev 2001-2017 | 194 | +0.387% | +0.330% (+0.4) | +0.273% (+0.4) | +0.160% | 13% | 7.8x (3.13%) | 0.64 | spread-robust (breakeven > 1.5x measured) |
+| F01 | F01 k5|NIFTY | val 2018-2023 | 266 | -0.808% | -0.931% (-0.7) | -1.055% (-0.8) | -1.302% | n/a | below zero | 0.64 | no edge even with zero spread |
 | F02 | F02 eve_strangle|BANKNIFTY | dev 2008-2017 | 168 | +0.026% | +0.009% (+0.0) | -0.009% (-0.0) | -0.043% | n/a | below zero | 0.76 | fragile: gone at 2x the assumed spread |
 | F02 | F02 eve_strangle|BANKNIFTY | val 2018-2023 | 312 | +0.516% | +0.491% (+1.5) | +0.466% (+1.4) | +0.415% | 5% | 20.5x (8.20%) | 0.76 | spread-robust (breakeven > 1.5x measured) |
 | F02 | F02 eve_strangle|NIFTY | dev 2001-2017 | 179 | +0.462% | +0.423% (+3.4) | +0.384% (+3.1) | +0.306% | 9% | 11.5x (4.60%) | 0.68 | spread-robust (breakeven > 1.5x measured) |
@@ -50,7 +50,7 @@ Rule: an options result can feed a decision only if it is positive at 2x, and it
 - F05 (O-04 synthetic) loses even with zero spread, so spread realism cannot rescue it; its doubt is the synthetic price itself (flat IV through the afternoon, which if anything flatters a long straddle, since implied volatility usually falls into expiry). R01 on recorded expiry days settles it.
 - Nothing options-related feeds a decision until (a) measured spreads exist (india.spreads, needs a Kite sign-in after 20:30 Toronto) and (b) the expiry-eve settle check below has rows.
 
-## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-11-30, 28847 contract-days, 47 sessions)
+## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-12-01, 29225 contract-days, 48 sessions)
 
 Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule scored) against the volume-weighted price actually traded in the last 30 minutes (Kite minutes from the recorder). Signed gap > 0: settle above what traded (overstates a seller's credit).
 
@@ -61,21 +61,21 @@ Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule 
 | BANKNIFTY | no | 5-20 | 275 | 8.4% | +1.01% | 2.52% | 9.10% |
 | BANKNIFTY | no | 20-50 | 219 | 0.5% | +0.32% | 1.52% | 6.68% |
 | BANKNIFTY | no | 50-150 | 512 | 0.6% | +0.29% | 1.40% | 5.52% |
-| BANKNIFTY | no | 150+ | 9927 | 27.3% | +0.00% | 0.64% | 2.96% |
+| BANKNIFTY | no | 150+ | 10054 | 27.4% | +0.00% | 0.64% | 2.94% |
 | BANKNIFTY | yes | 5-20 | 13 | 0.0% | +0.22% | 1.09% | 3.04% |
 | BANKNIFTY | yes | 20-50 | 9 | 0.0% | -4.62% | 4.62% | 7.09% |
 | BANKNIFTY | yes | 50-150 | 9 | 0.0% | -4.87% | 4.87% | 6.34% |
 | BANKNIFTY | yes | 150+ | 161 | 0.6% | +13428.59% | 13428.59% | 6170870.08% |
 | NIFTY | no | <2 | 394 | 26.7% | +0.96% | 3.10% | 10.79% |
 | NIFTY | no | 2-5 | 565 | 13.1% | +0.19% | 2.29% | 9.28% |
-| NIFTY | no | 5-20 | 1604 | 6.4% | +0.15% | 1.80% | 6.75% |
-| NIFTY | no | 20-50 | 1617 | 4.8% | +0.09% | 1.48% | 5.51% |
-| NIFTY | no | 50-150 | 3098 | 4.9% | +0.00% | 1.12% | 4.38% |
-| NIFTY | no | 150+ | 9495 | 20.2% | +0.00% | 0.67% | 3.10% |
-| NIFTY | yes | <2 | 51 | 0.0% | +5.51% | 5.51% | 11.54% |
+| NIFTY | no | 5-20 | 1615 | 6.4% | +0.15% | 1.82% | 6.74% |
+| NIFTY | no | 20-50 | 1636 | 4.7% | +0.10% | 1.50% | 5.48% |
+| NIFTY | no | 50-150 | 3132 | 4.9% | +0.00% | 1.14% | 4.38% |
+| NIFTY | no | 150+ | 9599 | 20.1% | +0.00% | 0.68% | 3.08% |
+| NIFTY | yes | <2 | 52 | 0.0% | +5.46% | 5.46% | 11.49% |
 | NIFTY | yes | 2-5 | 47 | 0.0% | +1.82% | 3.60% | 9.25% |
 | NIFTY | yes | 5-20 | 38 | 0.0% | -6.90% | 9.34% | 17.11% |
 | NIFTY | yes | 20-50 | 25 | 0.0% | -8.49% | 11.64% | 17.68% |
 | NIFTY | yes | 50-150 | 33 | 0.0% | -4.83% | 8.08% | 11.28% |
-| NIFTY | yes | 150+ | 643 | 2.0% | +8444.39% | 8444.39% | 24170062.87% |
+| NIFTY | yes | 150+ | 725 | 1.8% | +9750.19% | 9750.19% | 24813721.46% |
 

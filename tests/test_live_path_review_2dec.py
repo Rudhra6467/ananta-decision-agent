@@ -1,0 +1,148 @@
+"""Live path, the outside review of 2 Dec 2026 (records india/registrations/prelive/live_path_review_2026-12-02.md): the reviewer's
+three HIGH scenarios, each as a test. H1 (flag 368): reconciliation sees a short, an excess and a GTT left after a failed delete.
+H2 (flag 369): a send whose answer is lost is settled by reading Zerodha; a step is never sent twice for one decision; an unsettled
+send turns the kill switch on. H3 (flag 370): the 09:20 re-price never sells again when the AMO filled first. Nothing reaches the network."""
+import datetime as dt
+import json
+
+import pytest
+
+from india import orders
+from india.live import reconcile, switches
+from india.live.rules import Plan
+from live_fakes import FakeKite
+
+SYM = "BANKNIFTY26DEC63400CE"
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0)
+STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", SYM, 30, 1000.0,
+            extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
+
+
+@pytest.fixture(autouse=True)
+def live_tmp(tmp_path, monkeypatch):
+    monkeypatch.setenv("INDIA_LIVE_DIR", str(tmp_path / "live_india"))
+    switches.turn_off(by="Madhav")
+
+
+@pytest.fixture
+def switched_on(monkeypatch):
+    """Only for testing what would be sent: the master switch patched on, a fake Kite."""
+    monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+
+
+ENTRY = {"step": "after", "what": "entry", "ok": True, "qty": 30, "answer": {"order_id": "O1"}, "decision": {"tradingsymbol": SYM}}
+GTT = {"step": "after", "what": "gtt", "ok": True, "answer": {"trigger_id": 901}, "decision": {"tradingsymbol": SYM}}
+EXIT = {"step": "after", "what": "exit", "ok": True, "qty": 30, "answer": {"order_id": "O3"}, "decision": {"tradingsymbol": SYM}}
+
+
+# ---------------------------------------------------------------- H1
+def test_h1_failed_delete_then_gtt_fires_short_is_seen():
+    """The reviewer's scenario: exit sent, the GTT delete fails (a 'before' line, an 'after' not ok), the GTT later sells 30 not held."""
+    led = [ENTRY, GTT, EXIT, {"step": "before", "what": "gtt_delete", "path": "/gtt/triggers/901"},
+           {"step": "after", "what": "gtt_delete", "ok": False, "path": "/gtt/triggers/901"}]
+    trades = [{"order_id": "O1", "tradingsymbol": SYM}, {"order_id": "O3", "tradingsymbol": SYM}]
+    # before it fires: the GTT is still active while nothing is held
+    d = reconcile.differences(led, trades, {"net": [{"tradingsymbol": SYM, "quantity": 0}]},
+                              [{"id": 901, "status": "active", "condition": {"tradingsymbol": SYM}}])
+    assert any("no long is held" in x for x in d)
+    # after it fires: a short
+    d = reconcile.differences(led, trades + [{"order_id": "G7", "tradingsymbol": SYM}],
+                              {"net": [{"tradingsymbol": SYM, "quantity": -30}]}, [])
+    assert any("short position" in x for x in d)
+
+
+def test_h1_more_than_bought_is_seen_and_a_clean_book_is_quiet():
+    gt = [{"id": 901, "status": "active", "condition": {"tradingsymbol": SYM}}]
+    tr = [{"order_id": "O1", "tradingsymbol": SYM}]
+    assert reconcile.differences([ENTRY, GTT], tr, {"net": [{"tradingsymbol": SYM, "quantity": 30}]}, gt) == []
+    d = reconcile.differences([ENTRY, GTT], tr, {"net": [{"tradingsymbol": SYM, "quantity": 60}]}, gt)
+    assert any("more than the ledger bought" in x for x in d)
+
+
+def test_h1_the_ledger_lines_carry_path_and_quantity(switched_on):
+    k = FakeKite()
+    orders.enter(k, BN, [])
+    after = [r for r in orders.read_ledger() if r["step"] == "after"][0]
+    assert after["path"] == "/orders/regular" and after["qty"] == 30
+
+
+# ---------------------------------------------------------------- H2
+def test_h2_each_order_carries_its_decision_tag(switched_on):
+    k = FakeKite()
+    orders.enter(k, BN, [])
+    tag = k.sent[0][2]["tag"]
+    assert tag == orders.order_tag("entry", BN) == "an261207BAD0EN" and len(tag) <= 20 and tag.isalnum()
+
+
+def test_h2_lost_answer_is_settled_as_placed_and_never_sent_twice(switched_on):
+    k = FakeKite(lose_answers=1)
+    out = orders.enter(k, BN, [])
+    assert out["done"] and out["order_id"] == "O1"          # found at Zerodha by its tag
+    assert "/orders" in k.gets
+    again = orders.enter(k, BN, [])                         # the evening job run twice
+    assert not again["done"] and "never twice" in again["why"] and len(k.sent) == 1
+    assert not switches.kill_on()
+
+
+def test_h2_lost_gtt_answer_is_settled_and_no_exit_follows(switched_on):
+    k = FakeKite(lose_answers=1)
+    out = orders.after_fill(k, STOP, 1000.0)
+    assert out["done"] and out["trigger_id"] == 901 and len(k.sent) == 1
+
+
+def test_h2_two_amo_sells_for_one_decision_are_refused(switched_on):
+    k = FakeKite()
+    assert orders.exit_next_open(k, BN, 1100.0, dt.time(16, 0))["done"]
+    second = orders.exit_next_open(k, BN, 1100.0, dt.time(16, 5))
+    assert not second["done"] and len(k.sent) == 1
+
+
+def test_h2_unsettled_send_turns_the_kill_switch_on_and_gives_the_step(switched_on):
+    k = FakeKite(lose_answers=1)
+    k.reads_fail = True                                     # Zerodha cannot be read to settle it
+    out = orders.enter(k, BN, [])
+    assert not out["done"] and "unknown" in out["why"] and "Open Kite, Orders" in out["alert"]
+    assert switches.kill_on()
+    led = orders.read_ledger()
+    assert any(r.get("unknown") for r in led if r["step"] == "after")
+    k.reads_fail = False
+    switches.turn_off(by="Madhav")
+    assert "never twice" in orders.enter(k, BN, [])["why"] and len(k.sent) == 1
+
+
+def test_h2_a_definite_failure_may_be_tried_again(switched_on):
+    k = FakeKite(fail_sends=1)                              # HTTP 500, and Zerodha's orders show nothing with the tag
+    assert not orders.enter(k, BN, [])["done"]
+    assert orders.enter(k, BN, [])["done"] and len(k.sent) == 2
+
+
+# ---------------------------------------------------------------- H3
+def test_h3_amo_filled_before_the_cancel_is_never_sold_again(switched_on):
+    k = FakeKite()
+    k._history["A1"] = [{"status": "OPEN", "filled_quantity": 0}, {"status": "COMPLETE", "filled_quantity": 30}]
+    out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
+    assert out["done"] and "filled before the cancel" in out["why"]
+    assert [m for m, *_ in k.sent] == ["DELETE"]           # the cancel only; no second sell
+
+
+def test_h3_half_filled_or_pending_means_no_resell_and_a_step(switched_on):
+    k = FakeKite()
+    k._history["A1"] = [{"status": "CANCELLED", "filled_quantity": 10}]
+    out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
+    assert not out["done"] and "units still held" in out["alert"] and len(k.sent) == 1
+    k2 = FakeKite()
+    k2._history["A1"] = [{"status": "CANCEL PENDING", "filled_quantity": 0}]
+    assert not orders.morning_check(k2, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)["done"] and len(k2.sent) == 1
+
+
+def test_h3_cancelled_with_nothing_filled_is_repriced_once(switched_on):
+    k = FakeKite()
+    k._history["A1"] = [{"status": "CANCELLED", "filled_quantity": 0}]
+    out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
+    assert out["done"] and [m for m, *_ in k.sent] == ["DELETE", "POST"] and "/orders/A1" in k.gets
+
+
+def test_switched_off_the_settling_reads_never_run():
+    k = FakeKite(lose_answers=1)
+    assert not orders.enter(k, BN, [])["done"] and k.sent == [] and "/orders" not in k.gets
+    json.dumps(orders.read_ledger())

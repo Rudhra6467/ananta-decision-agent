@@ -84,6 +84,10 @@ SAMPLES = {
     "orders.entry_reference": lambda k, p: orders.entry_reference(BN),
     "orders.delete_backstop": lambda k, p: orders.delete_backstop(k, ST, 901),
     "orders.amo_deadline": lambda k, p: orders.amo_deadline(BN, False, dt.time(19, 0)),
+    # 2 Dec 2026 (the outside review, H2 and H3): reads by GET only
+    "orders.order_tag": lambda k, p: orders.order_tag("entry", BN),
+    "orders.order_status": lambda k, p: orders.order_status(k, "O1"),
+    "orders.settle": lambda k, p: orders.settle(k, orders.entry_request(BN), BN),
     "rules.plan_from_decision": lambda k, p: rules.plan_from_decision({"kind": "decision", "choice": {}}),
     "rules.held_overnight": lambda k, p: rules.held_overnight(BN, [BN]),
     "rules.committed": lambda k, p: rules.committed(BN, [BN]),
@@ -127,7 +131,7 @@ def test_every_public_function_called_with_the_switch_off_sends_nothing(tmp_path
     for key in sorted(SAMPLES):
         SAMPLES[key](k, series)
     assert k.sent == [], f"reached an order or GTT endpoint with the switch off: {k.sent}"
-    assert all(p in ("/trades", "/portfolio/positions", "/gtt/triggers", "/orders") for p in k.gets)
+    assert all(p in ("/trades", "/portfolio/positions", "/gtt/triggers", "/orders") or p.startswith("/orders/") for p in k.gets)
 
 
 def test_nothing_running_imports_the_live_path():

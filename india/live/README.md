@@ -33,3 +33,12 @@ Built Fri 27 Nov 2026 on the `live-path` branch in its own worktree (`~/code/ana
 - **The morning check's words:** "not filled, and no new price to re-price with", where it used to say a re-price had been tried.
 - **A 09:15 entry is priced off the 09:15 book's ask** (`entry_reference`, `plan.extra['ask_0915']`). The cap and the margin check see that price too. D1-D3 keep the decision's quote.
 - **Not built here, and waiting:** an alert that does not depend on the Mac (flag 337: something on another machine must notice the Mac going quiet while a live position is open). There is also a GTT backstop for overnight positions, which Madhav said yes to. It is held back, because without a link to the AMO it could sell the lot a second time (see the run's message of 29 Nov).
+
+## Changes of 2 Dec 2026 (the outside review; records `india/registrations/prelive/live_path_review_2026-12-02.md`)
+
+A separate agent that did not build this read the design and the code and found three HIGH faults. Each is fixed here, switched off, with the reviewer's scenario as a test (`tests/test_live_path_review_2dec.py`).
+
+- **H1, flag 368: reconciliation sees quantity and sign.** A short position, more units than the ledger bought, or an active GTT where no long is held is a difference (kill switch on). A GTT counts as deleted only on an ok "after" line, so a failed delete is no longer hidden. Ledger lines now carry the path and the quantity.
+- **H2, flag 369: a send whose answer is lost is settled, and never sent twice.** Each order carries a tag for its decision and step (`order_tag`). If a send raises, `settle` reads Zerodha by GET (`/orders`, `/gtt/triggers`, the order's history) before anything else: found means sent; not found is a failure that may be tried again; unreadable turns the kill switch on and raises `Unknown`, and Madhav gets the step. An entry, exit, next-open AMO or GTT already sent (or unsettled) for a decision is refused.
+- **H3, flag 370: the 09:20 re-price never sells twice.** After the cancel, the AMO's history is read; it re-sells only when Zerodha shows CANCELLED with nothing filled. COMPLETE means the exit is done; anything else (part-filled, cancel pending) gives Madhav the step and sends nothing.
+- **Still open from the review** (flags 371-379): the kill switch blocking exits, rejected orders unseen, the TTL/cancel clash, the switch's write race, positions instead of dates, the cap on the limit price, the parts of the design not built, stocks' GTT, and the LOW ones.

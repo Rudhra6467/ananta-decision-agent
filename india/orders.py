@@ -180,24 +180,106 @@ def note(plan: Plan, what: str, why: str, **extra) -> None:
     _ledger({"step": "note", "what": what, "why": why, "decision": _ref(plan), **extra})
 
 
+class Unknown(RuntimeError):
+    """2 Dec 2026 (live-path review H2, flag 369): a send failed and Zerodha could not be read to settle whether it took the order.
+    The kill switch is on; Madhav gets the step; the same step is never sent again for that decision."""
+
+
+# 2 Dec 2026 (review H2): each of these is sent at most once per paper decision (a successful or unsettled send blocks a second one)
+SEND_ONCE = ("entry", "exit", "exit_amo", "gtt")
+_TAG_WHAT = {"entry": "EN", "exit": "EX", "exit_amo": "AM"}
+
+
+def order_tag(what: str, plan: Plan) -> str:
+    """One tag per decision and step (Kite: letters and digits, at most 20), so a send whose answer was lost can be found at Zerodha."""
+    return ("an" + str(plan.date).replace("-", "")[2:] + str(plan.index)[:2] + str(plan.point) + _TAG_WHAT.get(what, "XX"))[:20]
+
+
+def _prior(req: dict, plan: Plan) -> dict | None:
+    ref = _ref(plan)
+    for r in read_ledger():
+        if r.get("step") == "after" and r.get("what") == req["what"] and r.get("decision") == ref and (r.get("ok") or r.get("unknown")):
+            return r
+    return None
+
+
+def order_status(kite, order_id: str) -> dict:
+    """The order's last state from its history (GET /orders/<id>): status and filled quantity; UNKNOWN when it cannot be read."""
+    try:
+        hist = kite.get(f"/orders/{order_id}") or []
+        last = hist[-1] if hist else {}
+        return {"status": str(last.get("status") or "UNKNOWN").upper(), "filled": int(last.get("filled_quantity") or 0)}
+    except Exception as e:  # noqa: BLE001
+        return {"status": "UNKNOWN", "filled": 0, "why": type(e).__name__}
+
+
+def settle(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
+    """After a send that raised (a timeout, a dropped line, an error status): did Zerodha take it anyway? Read by GET only.
+    Returns ('placed', answer), ('absent', None) or ('unknown', None)."""
+    try:
+        if req["what"] == "gtt":
+            known = {int((r.get("answer") or {}).get("trigger_id")) for r in read_ledger()
+                     if r.get("step") == "after" and r.get("what") == "gtt" and r.get("ok") and (r.get("answer") or {}).get("trigger_id") is not None}
+            for g in kite.get(GTT_PATH) or []:
+                cond = g.get("condition") or {}
+                if str(g.get("status", "active")) == "active" and cond.get("tradingsymbol") == plan.tradingsymbol and int(g["id"]) not in known:
+                    return "placed", {"trigger_id": int(g["id"])}
+            return "absent", None
+        if req["what"] == "gtt_delete":
+            tid = int(str(req["path"]).rsplit("/", 1)[-1])
+            live = {int(g["id"]) for g in kite.get(GTT_PATH) or [] if str(g.get("status", "active")) == "active"}
+            return ("absent", None) if tid in live else ("placed", {"trigger_id": tid})
+        if req["what"] == "cancel":
+            st = order_status(kite, str(req["path"]).rsplit("/", 1)[-1])
+            if st["status"] == "UNKNOWN":
+                return "unknown", None
+            return ("placed", st) if st["status"] == "CANCELLED" else ("absent", None)
+        tag = (req.get("data") or {}).get("tag")
+        for o in kite.orders() or []:
+            if tag and (o.get("tag") == tag or tag in (o.get("tags") or [])):
+                return "placed", {"order_id": o.get("order_id"), "settled_status": o.get("status")}
+        return "absent", None
+    except Exception:  # noqa: BLE001
+        return "unknown", None
+
+
 def send(kite, req: dict, plan: Plan, why: str) -> dict:
     """The one gate. Validate, write the line before, ask the switches, send, write the line after. Nothing else in the live path
-    reaches Kite's order or GTT endpoints."""
+    reaches Kite's order or GTT endpoints.
+    2 Dec 2026 (live-path review H1 and H2, flags 368 and 369): each line carries the path and quantity; an order carries a tag for its
+    decision and step; a step already sent (or unsettled) for the decision is refused; a send that raises is settled by reading Zerodha
+    before anything else: placed counts as sent, absent as a failure, and unknown turns the kill switch on and raises Unknown."""
     validate(req, plan)
-    _ledger({"step": "before", "what": req["what"], "method": req["method"], "path": req["path"], "data": req["data"], "why": why,
-             "decision": _ref(plan)})
+    if req["what"] in _TAG_WHAT:
+        req = {**req, "data": {**req["data"], "tag": order_tag(req["what"], plan)}}
+    if req["what"] in SEND_ONCE and _prior(req, plan) is not None:
+        note(plan, "refused_twice", f"{req['what']} was already sent (or is unsettled) for this decision; never twice")
+        raise Refused(f"{req['what']} was already sent for this decision; never twice")
+    o = req.get("order") or req.get("data") or {}
+    line = {"what": req["what"], "path": req["path"], "qty": int(o.get("quantity") or 0), "decision": _ref(plan)}
+    _ledger({"step": "before", "method": req["method"], "data": req["data"], "why": why, **line})
     try:
         switches.require_send()
     except switches.OrdersOff as e:
-        _ledger({"step": "after", "what": req["what"], "ok": False, "sent": False, "answer": f"refused at the gate: {e}", "decision": _ref(plan)})
+        _ledger({"step": "after", "ok": False, "sent": False, "answer": f"refused at the gate: {e}", **line})
         raise
     try:
         ans = _http(kite, req)
-    except Exception as e:  # noqa: BLE001  logged, counted, raised
-        _ledger({"step": "after", "what": req["what"], "ok": False, "sent": True, "answer": f"{type(e).__name__}: {e}"[:300], "decision": _ref(plan)})
+    except Exception as e:  # noqa: BLE001  settled, logged, counted
+        err = f"{type(e).__name__}: {e}"[:300]
+        state, found = settle(kite, req, plan)
+        if state == "placed":
+            _ledger({"step": "after", "ok": True, "sent": True, "settled": True, "answer": found, "error": err, **line})
+            switches.note_success()
+            return found or {}
+        if state == "unknown":
+            _ledger({"step": "after", "ok": False, "sent": True, "unknown": True, "answer": err, **line})
+            switches.turn_on(f"the outcome of {req['what']} {plan.tradingsymbol} is unknown ({type(e).__name__}) and Zerodha could not be read")
+            raise Unknown(f"{req['what']} {plan.tradingsymbol}: outcome unknown") from e
+        _ledger({"step": "after", "ok": False, "sent": True, "answer": err, **line})
         switches.note_failure(f"{req['what']} {plan.tradingsymbol}: {type(e).__name__}")
         raise
-    _ledger({"step": "after", "what": req["what"], "ok": True, "sent": True, "answer": ans, "decision": _ref(plan)})
+    _ledger({"step": "after", "ok": True, "sent": True, "answer": ans, **line})
     switches.note_success()
     return ans or {}
 
@@ -275,6 +357,13 @@ def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decis
         ans = send(kite, entry_request(plan), plan, f"{why}; margin Rs {need:,.0f}; exit: {reason}")
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}"}
+    except Refused as e:
+        return {"done": False, "why": str(e)}
+    except Unknown:                                        # 2 Dec (review H2): it may be bought with no stop; Madhav looks now
+        return {"done": False, "why": "the entry's outcome is unknown; the kill switch is on",
+                "alert": f"Open Kite, Orders: was a buy of {plan.tradingsymbol} placed? If it filled, " + alert_step(plan)}
+    except Exception as e:  # noqa: BLE001  settled as not at Zerodha
+        return {"done": False, "why": f"the entry was not placed ({type(e).__name__})"}
     return {"done": True, "order_id": ans.get("order_id"), "exit_route": reason}
 
 
@@ -301,9 +390,14 @@ def after_fill(kite, plan: Plan, fill_price: float) -> dict:
         ans = send(kite, gtt_request(plan, trig, fill_price), plan, f"GTT backstop at {trig} under the index stop")
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}"}
-    except Exception as e:  # noqa: BLE001  the backstop failed: get out, and tell Madhav
+    except Refused as e:
+        return {"done": False, "why": str(e)}
+    except Exception as e:  # noqa: BLE001  the backstop failed (settled as absent, or unknown): get out, and tell Madhav
         out = exit_now(kite, plan, fill_price, f"the GTT backstop failed ({type(e).__name__})")
-        return {"done": False, "why": "the backstop failed; exited now", "exit": out, "alert": alert_step(plan)}
+        alert = alert_step(plan)
+        if isinstance(e, Unknown):                         # 2 Dec (review H2): a GTT may exist after all; it must not outlive the exit
+            alert += f" Then open Kite, GTT, and delete any trigger on {plan.tradingsymbol}."
+        return {"done": False, "why": "the backstop failed; exited now", "exit": out, "alert": alert}
     return {"done": True, "trigger_id": ans.get("trigger_id"), "trigger": trig}
 
 
@@ -372,5 +466,15 @@ def morning_check(kite, plan: Plan, amo_order_id: str, filled: bool, t_ist: dt.t
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
     except Exception as e:  # noqa: BLE001
+        if order_status(kite, amo_order_id)["status"] == "COMPLETE":
+            return {"done": True, "why": "the next-open exit had filled before the cancel"}
         return {"done": False, "why": f"the cancel failed ({type(e).__name__})", "alert": alert_step(plan)}
+    # 2 Dec 2026 (live-path review H3, flag 370): a cancel that was accepted is not a cancel that happened. The AMO may have filled
+    # between 09:15 and the cancel; re-selling then would open a short. Re-sell only when Zerodha shows it CANCELLED with nothing filled.
+    st = order_status(kite, amo_order_id)
+    if st["status"] == "COMPLETE":
+        return {"done": True, "why": "the next-open exit had filled before the cancel"}
+    if st["status"] != "CANCELLED" or st["filled"] > 0:
+        return {"done": False, "why": f"the AMO is {st['status']} with {st['filled']} filled after the cancel: no re-sell",
+                "alert": f"Open Kite, Orders and Positions: check {plan.tradingsymbol}; sell only the units still held, as a LIMIT near the bid."}
     return exit_now(kite, plan, new_ref, "the re-price of the next-open exit (once)")

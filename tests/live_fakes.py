@@ -19,10 +19,17 @@ class FakeSession:
 
     def request(self, method, url, **kw):
         self.k.sent.append((method.upper(), url, kw.get("data")))
+        n = len(self.k.sent)
+        if self.k.lose_answers:                            # 2 Dec (review H2): Zerodha takes it, but the answer is lost
+            self.k.lose_answers -= 1
+            if "/gtt" in url and method.upper() == "POST":
+                self.k._gtts.append({"id": 900 + n, "status": "active", "condition": {"tradingsymbol": "BANKNIFTY26DEC63400CE"}})
+            elif method.upper() == "POST":
+                self.k._orders.append({"order_id": f"O{n}", "tag": (kw.get("data") or {}).get("tag"), "status": "OPEN"})
+            raise TimeoutError("read timed out")
         if self.k.fail_sends:
             self.k.fail_sends -= 1
             return _Resp({}, 500)
-        n = len(self.k.sent)
         return _Resp({"trigger_id": 900 + n} if "/gtt" in url else {"order_id": f"O{n}"})
 
     def _refuse(self, *a, **k):
@@ -32,11 +39,13 @@ class FakeSession:
 
 
 class FakeKite:
-    def __init__(self, margin=30_000.0, fail_sends=0):
+    def __init__(self, margin=30_000.0, fail_sends=0, lose_answers=0):
         self.sent, self.calc, self.gets = [], [], []
-        self.margin, self.fail_sends = margin, fail_sends
+        self.margin, self.fail_sends, self.lose_answers = margin, fail_sends, lose_answers
         self.s = FakeSession(self)
-        self._trades, self._positions, self._gtts = [], {"net": []}, []
+        self._trades, self._positions, self._gtts, self._orders = [], {"net": []}, [], []
+        self._history = {}                                 # order id -> its history; a cancelled AMO unless a test says otherwise
+        self.reads_fail = False
 
     def basket_margin(self, orders):
         self.calc.append(orders)
@@ -44,7 +53,13 @@ class FakeKite:
 
     def get(self, path, params=None, raw=False):
         self.gets.append(path)
-        return self._gtts if path == "/gtt/triggers" else []
+        if self.reads_fail:
+            raise ConnectionError("no answer")
+        if path == "/gtt/triggers":
+            return self._gtts
+        if path.startswith("/orders/"):
+            return self._history.get(path.rsplit("/", 1)[-1], [{"status": "CANCELLED", "filled_quantity": 0}])
+        return []
 
     def trades(self):
         self.gets.append("/trades")
@@ -56,4 +71,6 @@ class FakeKite:
 
     def orders(self):
         self.gets.append("/orders")
-        return []
+        if self.reads_fail:
+            raise ConnectionError("no answer")
+        return self._orders

@@ -55,7 +55,8 @@ def test_unreadable_zerodha_turns_it_on():
 
 
 def test_a_deleted_gtt_is_not_missing():
-    led = LEDGER + [{"step": "before", "what": "gtt_delete", "path": "/gtt/triggers/901"}]
+    led = LEDGER + [{"step": "before", "what": "gtt_delete", "path": "/gtt/triggers/901"},
+                    {"step": "after", "what": "gtt_delete", "ok": True, "path": "/gtt/triggers/901"}]   # 2 Dec: only an ok delete counts
     c = {**CLEAN, "gtts": []}
     assert reconcile.differences(led, **c) == []
 

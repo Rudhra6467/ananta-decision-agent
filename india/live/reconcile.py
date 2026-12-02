@@ -4,7 +4,8 @@ Any difference turns the kill switch on (and is a HIGH self-check line once join
   - a trade at Zerodha from an order the ledger did not send;
   - a position Zerodha holds in a contract the ledger never entered;
   - a GTT the ledger placed and did not delete, missing at Zerodha while its position is still open;
-  - a GTT at Zerodha the ledger does not know.
+  - a GTT at Zerodha the ledger does not know;
+  - (2 Dec 2026, review H1) a short position, more units than the ledger bought, or an active GTT where no long is held.
 If Zerodha cannot be read, the kill switch goes on too: what cannot be checked is not trusted.
 The comparison is a pure function (differences); run() does the reads through india/kite.py's own GET client.
 """
@@ -22,19 +23,35 @@ def differences(ledger: list[dict], trades: list[dict], positions: dict | list, 
     entered = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, ("entry",))}
     placed = {int((r.get("answer") or {}).get("trigger_id")): (r.get("decision") or {}).get("tradingsymbol")
               for r in _sent(ledger, ("gtt",)) if (r.get("answer") or {}).get("trigger_id") is not None}
+    # 2 Dec 2026 (live-path review H1, flag 368): a GTT counts as deleted only on an ok 'after' line (a failed delete leaves it live),
+    # and positions are compared by quantity and sign, not by symbol only: the live path only buys, so any short is a HIGH difference.
     deleted = set()
     for r in ledger:
-        if r.get("step") == "before" and r.get("what") == "gtt_delete":
-            deleted.add(int(str(r.get("path", "")).rsplit("/", 1)[-1]))
+        if r.get("step") == "after" and r.get("what") == "gtt_delete" and r.get("ok") and r.get("path"):
+            deleted.add(int(str(r.get("path")).rsplit("/", 1)[-1]))
+    bought: dict[str, int] = {}
+    for r in _sent(ledger, ("entry",)):
+        sym = (r.get("decision") or {}).get("tradingsymbol")
+        bought[sym] = bought.get(sym, 0) + int(r.get("qty") or 0)
     live_gtts = {int(g["id"]): g for g in gtts if str(g.get("status", "active")) == "active"}
     net = positions.get("net", []) if isinstance(positions, dict) else positions
-    open_syms = {p.get("tradingsymbol") for p in net if int(p.get("quantity") or 0) != 0}
+    qty = {p.get("tradingsymbol"): int(p.get("quantity") or 0) for p in net}
+    open_syms = {s for s, q in qty.items() if q != 0}
     out = []
     for t in trades:
         if str(t.get("order_id")) not in order_ids:
             out.append(f"a trade at Zerodha the ledger did not send: order {t.get('order_id')} {t.get('tradingsymbol')}")
     for s in sorted(x for x in open_syms if x not in entered):
         out.append(f"a position at Zerodha the ledger never entered: {s}")
+    for s in sorted(open_syms):
+        if qty[s] < 0:
+            out.append(f"a short position at Zerodha: {s} {qty[s]} (the live path only buys; a stop or exit sold what was not held)")
+        elif s in bought and bought[s] and qty[s] > bought[s]:
+            out.append(f"Zerodha holds {qty[s]} of {s}, more than the ledger bought ({bought[s]})")
+    for tid, g in sorted(live_gtts.items()):
+        sym = placed.get(tid) or (g.get("condition") or {}).get("tradingsymbol")
+        if qty.get(sym, 0) <= 0:
+            out.append(f"an active GTT {tid} on {sym} while no long is held: if it fires it sells what is not held")
     for tid, sym in sorted(placed.items()):
         if tid in deleted:
             continue

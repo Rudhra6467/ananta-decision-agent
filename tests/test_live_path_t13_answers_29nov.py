@@ -41,12 +41,14 @@ def test_an_exit_deletes_the_backstop_so_it_cannot_sell_twice(switched_on):
     assert [(m, u.rsplit("/", 1)[-1]) for m, u, _ in k.sent] == [("POST", "regular"), ("DELETE", "905")]
     k2 = FakeKite()
     k2.fail_sends = 0
-    out2 = orders.exit_now(k2, STOP, 1000.0, "time exit")                       # no backstop known: nothing else is sent
+    other = Plan(**{**STOP.__dict__, "point": "D2"})       # 2 Dec (review H2): a second exit for the same decision is refused, so another one
+    out2 = orders.exit_now(k2, other, 1000.0, "time exit")                      # no backstop known: nothing else is sent
     assert out2["done"] and "backstop" not in out2 and len(k2.sent) == 1
 
 
 def test_a_failed_backstop_delete_tells_madhav_and_the_exit_stands(switched_on, monkeypatch):
     k = FakeKite()
+    k._gtts = [{"id": 905, "status": "active", "condition": {"tradingsymbol": STOP.tradingsymbol}}]   # 2 Dec (H2): still live, so truly failed
     real = orders._http
 
     def flaky(kite, req):

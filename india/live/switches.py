@@ -77,24 +77,45 @@ def turn_off(by: str, why: str = "") -> dict:
     """Only Madhav turns the kill switch off."""
     if by != OFF_BY:
         raise PermissionError(f"only {OFF_BY} turns the kill switch off (asked by {by!r})")
+    _set_fails(0, "turned off by Madhav")
     return _write({"state": "off", "by": by, "why": why or "turned off by Madhav", "t": time.time(), "fails": 0})
+
+
+# 2 Dec 2026 (live-path review M4, flag 374): the failure count lives in its own file. note_failure and note_success used to read the
+# kill switch and write it back, so a turn_on written in between (by reconciliation or the app) could be overwritten with "off".
+# Now only turn_on and turn_off ever write the kill switch file.
+def _fails_file() -> Path:
+    return _kill_file().with_name("order_fails.json")
+
+
+def fails() -> int:
+    try:
+        return int(json.loads(_fails_file().read_text()).get("fails") or 0)
+    except Exception:  # noqa: BLE001  missing or unreadable: no count
+        return 0
+
+
+def _set_fails(n: int, why: str = "") -> None:
+    f = _fails_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"fails": int(n), "last_fail": why, "t": time.time()}))
+    tmp.replace(f)
 
 
 def note_failure(why: str) -> dict:
     """An order call failed. Two in a row turn the kill switch on."""
-    d = kill_state()
-    fails = int(d.get("fails") or 0) + 1
-    if fails >= FAILS_TO_KILL:
-        return turn_on(f"{fails} order calls failed in a row; last: {why}")
-    if d.get("state") == "off":
-        return _write({**d, "fails": fails, "last_fail": why})
-    return d
+    n = fails() + 1
+    if n >= FAILS_TO_KILL:
+        _set_fails(0, why)
+        return turn_on(f"{n} order calls failed in a row; last: {why}")
+    _set_fails(n, why)
+    return {**kill_state(), "fails": n}
 
 
 def note_success() -> None:
-    d = kill_state()
-    if d.get("state") == "off" and int(d.get("fails") or 0):
-        _write({**d, "fails": 0})
+    if fails():
+        _set_fails(0)
 
 
 def may_send() -> tuple[bool, str]:

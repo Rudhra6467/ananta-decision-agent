@@ -197,8 +197,13 @@ def order_tag(what: str, plan: Plan) -> str:
 
 def _prior(req: dict, plan: Plan) -> dict | None:
     ref = _ref(plan)
-    for r in read_ledger():
+    led = read_ledger()
+    gone = {str(r.get("order_id")) for r in led if r.get("step") == "note" and r.get("what") == "rejected"}   # a rejected order did not happen
+    for r in led:
         if r.get("step") == "after" and r.get("what") == req["what"] and r.get("decision") == ref and (r.get("ok") or r.get("unknown")):
+            a = r.get("answer")
+            if isinstance(a, dict) and str(a.get("order_id")) in gone:
+                continue
             return r
     return None
 
@@ -350,7 +355,10 @@ def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decis
     ok, reason = exit_route(plan)
     if not ok:
         return _refused(plan, "skip", f"skip: the exit cannot be placed ({reason})")
-    ok, mwhy, need = rules.margin_check(kite, plan, held)
+    import dataclasses
+    # 2 Dec 2026 (live-path review M6, flag 376): the margin calculator is asked at the limit price actually sent, not the reference.
+    # Whether the Rs 37,500 cap itself is read at the limit price too is Madhav's (flag 376); until he says, the cap stays as decided.
+    ok, mwhy, need = rules.margin_check(kite, dataclasses.replace(plan, price=limit_price("BUY", plan.price)), held)
     if not ok:
         return _refused(plan, "skip", f"skip: {mwhy}")
     try:
@@ -364,18 +372,51 @@ def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decis
                 "alert": f"Open Kite, Orders: was a buy of {plan.tradingsymbol} placed? If it filled, " + alert_step(plan)}
     except Exception as e:  # noqa: BLE001  settled as not at Zerodha
         return {"done": False, "why": f"the entry was not placed ({type(e).__name__})"}
+    why_rej = rejected(kite, plan, ans.get("order_id"), "entry")
+    if why_rej:
+        return {"done": False, "why": why_rej}
     return {"done": True, "order_id": ans.get("order_id"), "exit_route": reason}
 
 
+def rejected(kite, plan: Plan, order_id, what: str) -> str | None:
+    """2 Dec 2026 (live-path review M2, flag 372): an accepted send is not an accepted order. Zerodha can mark it REJECTED a moment later
+    (the price band, funds, the AMO floor). Read once after each send; a rejection is a failure (two in a row turn the kill switch on)."""
+    if not order_id:
+        return None
+    st = order_status(kite, str(order_id))
+    if st["status"] != "REJECTED":
+        return None
+    note(plan, "rejected", f"Zerodha rejected the {what} ({order_id})", order_id=str(order_id))   # frees the step to be sent again
+    switches.note_failure(f"{what} {plan.tradingsymbol}: REJECTED")
+    return f"Zerodha rejected the {what}"
+
+
 def cancel_if_unfilled(kite, plan: Plan, order_id: str, placed_t: float, filled: bool, now: float | None = None) -> dict:
-    """After 60 seconds an unfilled entry is cancelled and logged 'not filled live'. It never chases."""
+    """After 60 seconds an unfilled entry is cancelled and logged 'not filled live'. It never chases.
+    2 Dec 2026 (live-path review M3, flag 373): the entry is valid for 1 minute (TTL), so Zerodha has often cancelled it already. The order's
+    state is read first: COMPLETE is a fill; CANCELLED or REJECTED needs no cancel (and a part fill is said, with the step); only an
+    order still open, or one whose state cannot be read, is cancelled."""
     now = time.time() if now is None else now
     if filled or now - placed_t < FILL_WAIT_S:
         return {"done": False, "why": "filled" if filled else "still inside the 60 seconds"}
+    st = order_status(kite, str(order_id))
+    if st["status"] == "COMPLETE":
+        return {"done": False, "why": "filled", "filled": True}
+    if st["status"] in ("CANCELLED", "REJECTED"):
+        if st["filled"] > 0:
+            note(plan, "part_filled_live", f"{st['filled']} units filled before Zerodha cancelled the rest")
+            return {"done": True, "part_filled": st["filled"],
+                    "alert": f"Open Kite, Positions: {st['filled']} units of {plan.tradingsymbol} were bought before the rest was cancelled; "
+                             f"exit them as a LIMIT sell near the bid."}
+        note(plan, "not_filled_live", f"the entry was {st['status'].lower()} at Zerodha within 60 s; nothing to cancel")
+        return {"done": True}
     try:
         send(kite, cancel_request(order_id), plan, "unfilled after 60 s: not filled live, never chased")
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}"}
+    except Exception as e:  # noqa: BLE001  the cancel failed: the order may still fill; Madhav looks
+        return {"done": False, "why": f"the cancel failed ({type(e).__name__})",
+                "alert": f"Open Kite, Orders: cancel the open buy of {plan.tradingsymbol}; if it filled, " + alert_step(plan)}
     note(plan, "not_filled_live", "the entry was not filled within 60 s and was cancelled")
     return {"done": True}
 
@@ -411,6 +452,12 @@ def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | Non
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the exit failed ({type(e).__name__})", "alert": alert_step(plan)}
+    why_rej = rejected(kite, plan, ans.get("order_id"), "exit")          # 2 Dec (review M2): a rejected exit leaves the position open
+    if why_rej:
+        out = {"done": False, "why": why_rej, "alert": alert_step(plan)}
+        if trigger_id is not None:
+            out["backstop"] = {"done": False, "why": "kept: the exit was rejected, so the position still needs its backstop"}
+        return out
     out = {"done": True, "order_id": ans.get("order_id")}
     if trigger_id is not None:
         out["backstop"] = delete_backstop(kite, plan, trigger_id)
@@ -447,6 +494,9 @@ def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time) -> dict:
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the AMO failed ({type(e).__name__})", "alert": alert_step(plan)}
+    why_rej = rejected(kite, plan, ans.get("order_id"), "next-open exit")  # 2 Dec (review M2): e.g. the 30% floor outside the price band
+    if why_rej:
+        return {"done": False, "why": why_rej, "alert": alert_step(plan) + " Or place it as an after-market order before 09:11 IST."}
     return {"done": True, "order_id": ans.get("order_id")}
 
 

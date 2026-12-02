@@ -88,6 +88,7 @@ SAMPLES = {
     "orders.order_tag": lambda k, p: orders.order_tag("entry", BN),
     "orders.order_status": lambda k, p: orders.order_status(k, "O1"),
     "orders.settle": lambda k, p: orders.settle(k, orders.entry_request(BN), BN),
+    "orders.rejected": lambda k, p: orders.rejected(k, BN, "O1", "entry"),
     "rules.plan_from_decision": lambda k, p: rules.plan_from_decision({"kind": "decision", "choice": {}}),
     "rules.held_overnight": lambda k, p: rules.held_overnight(BN, [BN]),
     "rules.committed": lambda k, p: rules.committed(BN, [BN]),
@@ -108,6 +109,7 @@ SAMPLES = {
     "switches.turn_off": lambda k, p: switches.turn_off(by="Madhav"),
     "switches.note_failure": lambda k, p: switches.note_failure("test"),
     "switches.note_success": lambda k, p: switches.note_success(),
+    "switches.fails": lambda k, p: switches.fails(),
     "switches.may_send": lambda k, p: switches.may_send(),
     "switches.require_send": lambda k, p: pytest.raises(switches.OrdersOff, switches.require_send),
 }

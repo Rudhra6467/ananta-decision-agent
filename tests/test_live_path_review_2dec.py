@@ -146,3 +146,59 @@ def test_switched_off_the_settling_reads_never_run():
     k = FakeKite(lose_answers=1)
     assert not orders.enter(k, BN, [])["done"] and k.sent == [] and "/orders" not in k.gets
     json.dumps(orders.read_ledger())
+
+
+# ---------------------------------------------------------------- MEDIUM, fixed the same day
+def test_m2_a_rejected_entry_is_a_failure_and_may_be_tried_again(switched_on):
+    k = FakeKite()
+    k._history["O1"] = [{"status": "REJECTED", "filled_quantity": 0}]
+    out = orders.enter(k, BN, [])
+    assert not out["done"] and "rejected" in out["why"] and switches.fails() == 1
+    assert orders.enter(k, BN, [])["done"] and len(k.sent) == 2         # the rejected order did not happen: the step is free again
+
+
+def test_m2_a_rejected_exit_keeps_the_backstop_and_gives_the_step(switched_on):
+    k = FakeKite()
+    k._history["O1"] = [{"status": "REJECTED", "filled_quantity": 0}]
+    out = orders.exit_now(k, STOP, 1000.0, "index stop", trigger_id=905)
+    assert not out["done"] and "Positions, exit" in out["alert"] and not out["backstop"]["done"]
+    assert [m for m, *_ in k.sent] == ["POST"]                            # no GTT delete after a rejected exit
+    k2 = FakeKite()
+    k2._history["O1"] = [{"status": "REJECTED", "filled_quantity": 0}]
+    other = Plan(**{**BN.__dict__, "point": "D3"})
+    assert "after-market order" in orders.exit_next_open(k2, other, 1000.0, dt.time(16, 0))["alert"]
+
+
+def test_m3_ttl_expired_entry_needs_no_cancel_and_a_part_fill_is_said(switched_on):
+    k = FakeKite()
+    k._history["O1"] = [{"status": "CANCELLED", "filled_quantity": 0}]
+    assert orders.cancel_if_unfilled(k, BN, "O1", 0.0, False, now=61.0)["done"] and k.sent == []
+    assert orders.read_ledger()[-1]["what"] == "not_filled_live"
+    k._history["O1"] = [{"status": "CANCELLED", "filled_quantity": 10}]
+    out = orders.cancel_if_unfilled(k, BN, "O1", 0.0, False, now=61.0)
+    assert out["part_filled"] == 10 and "10 units" in out["alert"] and k.sent == []
+    k._history["O1"] = [{"status": "COMPLETE", "filled_quantity": 30}]
+    assert orders.cancel_if_unfilled(k, BN, "O1", 0.0, False, now=61.0).get("filled") and k.sent == []
+
+
+def test_m3_a_failed_cancel_gives_the_step(switched_on):
+    k = FakeKite(fail_sends=1)
+    k._history["O1"] = [{"status": "OPEN", "filled_quantity": 0}]
+    out = orders.cancel_if_unfilled(k, BN, "O1", 0.0, False, now=61.0)
+    assert not out["done"] and "cancel the open buy" in out["alert"]
+
+
+def test_m4_a_turn_on_in_between_is_never_overwritten():
+    switches.turn_off(by="Madhav")
+    switches.note_failure("first")                                       # one failure, the switch still off
+    switches.turn_on("reconciliation found a difference")                # written in between by someone else
+    switches.note_success()                                              # used to write the old 'off' state back
+    assert switches.kill_on() and "reconciliation" in switches.kill_state()["why"]
+    switches.turn_off(by="Madhav")
+    assert switches.fails() == 0
+
+
+def test_m6_the_margin_calculator_sees_the_limit_price(switched_on):
+    k = FakeKite()
+    orders.enter(k, BN, [])
+    assert k.calc[0][0]["price"] == orders.limit_price("BUY", BN.price) == 1005.10

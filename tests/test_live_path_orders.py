@@ -107,6 +107,7 @@ def test_never_enter_when_the_exit_cannot_be_placed(switched_on):
 
 def test_unfilled_entry_is_cancelled_after_60_seconds_never_chased(switched_on):
     k = FakeKite()
+    k._history["O1"] = [{"status": "OPEN", "filled_quantity": 0}]       # 2 Dec (review M3): only an order still open is cancelled
     assert not orders.cancel_if_unfilled(k, BN, "O1", placed_t=1000.0, filled=False, now=1059.0)["done"]
     assert orders.cancel_if_unfilled(k, BN, "O1", placed_t=1000.0, filled=False, now=1060.0)["done"]
     assert k.sent == [("DELETE", "https://api.kite.trade/orders/regular/O1", None)]

@@ -8,7 +8,7 @@ import json
 import pytest
 
 from india import orders
-from india.live import reconcile, switches
+from india.live import reconcile, rules, switches
 from india.live.rules import Plan
 from live_fakes import FakeKite
 
@@ -202,3 +202,35 @@ def test_m6_the_margin_calculator_sees_the_limit_price(switched_on):
     k = FakeKite()
     orders.enter(k, BN, [])
     assert k.calc[0][0]["price"] == orders.limit_price("BUY", BN.price) == 1005.10
+
+
+# ---------------------------------------------------------------- Madhav's yes in chat, 2 Dec ('Yes to all', flag 381)
+def test_381_1_a_sell_of_what_is_held_passes_the_kill_switch_nothing_else(switched_on):
+    switches.turn_on("a false alarm")
+    k = FakeKite()
+    k._positions = {"net": [{"tradingsymbol": SYM, "quantity": 30}]}
+    out = orders.exit_now(k, BN, 1000.0, "index stop")
+    assert out["done"] and k.sent[0][0] == "POST" and k.sent[0][1].endswith("/orders/regular")
+    assert any(r.get("reduce_only") for r in orders.read_ledger() if r["step"] == "after")
+    assert "kill switch is on" in orders.enter(FakeKite(), Plan(**{**BN.__dict__, "point": "D1"}), [])["why"]    # never an entry
+    k2 = FakeKite()
+    k2._positions = {"net": [{"tradingsymbol": SYM, "quantity": 10}]}                                         # holds less than a lot
+    assert not orders.exit_now(k2, Plan(**{**BN.__dict__, "point": "D2"}), 1000.0, "stop")["done"] and k2.sent == []
+    k3 = FakeKite()
+    k3.positions = lambda: (_ for _ in ()).throw(ConnectionError("down"))                                   # unreadable: no pass
+    assert not orders.exit_now(k3, Plan(**{**BN.__dict__, "point": "D3"}), 1000.0, "stop")["done"] and k3.sent == []
+
+
+def test_381_1_master_switch_off_still_refuses_a_reducing_sell():
+    switches.turn_on("test")
+    k = FakeKite()
+    k._positions = {"net": [{"tradingsymbol": SYM, "quantity": 30}]}
+    assert not orders.exit_now(k, BN, 1000.0, "stop")["done"] and k.sent == []
+
+
+def test_381_2_the_cap_is_read_at_the_limit_price(switched_on):
+    k = FakeKite()
+    at_cap = Plan(**{**BN.__dict__, "price": 1250.0})                     # 1250 x 30 = 37,500 at the quote; the limit 1256.35 is 37,690.50
+    assert orders.enter(k, at_cap, [])["why"] == rules.SKIP_CAP and k.sent == [] and k.calc == []
+    under = Plan(**{**BN.__dict__, "price": 1240.0})                      # limit 1246.30 x 30 = 37,389: under the cap
+    assert orders.enter(k, under, [])["done"]

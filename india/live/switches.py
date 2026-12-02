@@ -127,7 +127,13 @@ def may_send() -> tuple[bool, str]:
     return True, "ok"
 
 
-def require_send() -> None:
+def require_send(reduce_only: bool = False) -> None:
+    """2 Dec 2026 (Madhav in chat, 'Yes to all', flag 381 (1); review M1, flag 371): a reduce-only send (a LIMIT sell of no more than the
+    units Zerodha shows held, checked by orders.send) passes the kill switch, so a false alarm cannot leave a position open. LIVE_ORDERS
+    off still refuses everything."""
     ok, why = may_send()
-    if not ok:
-        raise OrdersOff(why)
+    if ok:
+        return
+    if reduce_only and LIVE_ORDERS:
+        return
+    raise OrdersOff(why)

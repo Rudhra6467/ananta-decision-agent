@@ -208,6 +208,19 @@ def _prior(req: dict, plan: Plan) -> dict | None:
     return None
 
 
+REDUCING = ("exit", "exit_amo")
+
+
+def held_units(kite, tradingsymbol: str) -> int:
+    """The units of this contract Zerodha shows held now (net, by GET). 0 when it cannot be read, so an unread position never passes."""
+    try:
+        pos = kite.positions() or {}
+        net = pos.get("net", []) if isinstance(pos, dict) else pos
+        return max(0, sum(int(p.get("quantity") or 0) for p in net if p.get("tradingsymbol") == tradingsymbol))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def order_status(kite, order_id: str) -> dict:
     """The order's last state from its history (GET /orders/<id>): status and filled quantity; UNKNOWN when it cannot be read."""
     try:
@@ -263,8 +276,13 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
     o = req.get("order") or req.get("data") or {}
     line = {"what": req["what"], "path": req["path"], "qty": int(o.get("quantity") or 0), "decision": _ref(plan)}
     _ledger({"step": "before", "method": req["method"], "data": req["data"], "why": why, **line})
+    # 2 Dec 2026 (Madhav: 'Yes to all', flag 381 (1)): while the kill switch is on, an exit may still go if it only shrinks a position:
+    # a LIMIT sell (validate() has checked that) of no more than the units Zerodha shows held now. Nothing else passes.
+    if switches.LIVE_ORDERS and switches.kill_on() and req["what"] in REDUCING and line["qty"] <= held_units(kite, plan.tradingsymbol):
+        req = {**req, "reduce_only": True}
+        line = {**line, "reduce_only": True}
     try:
-        switches.require_send()
+        switches.require_send(reduce_only=bool(req.get("reduce_only")))
     except switches.OrdersOff as e:
         _ledger({"step": "after", "ok": False, "sent": False, "answer": f"refused at the gate: {e}", **line})
         raise
@@ -291,7 +309,7 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
 
 def _http(kite, req: dict) -> dict:
     """The only network call to an order or GTT endpoint. Reached only from send(), after switches.require_send()."""
-    switches.require_send()
+    switches.require_send(reduce_only=bool(req.get("reduce_only")))
     r = kite.s.request(req["method"], BASE + req["path"], data=req["data"] or None, timeout=20)
     r.raise_for_status()
     return r.json().get("data") or {}
@@ -348,17 +366,18 @@ def _refused(plan: Plan, what: str, why: str) -> dict:
 def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decision") -> dict:
     """The live entry for one paper decision: the rules, the margin calculator, the exit route, then the gate. A 09:15 decision is priced
     off the 09:15 book's ask when it is given (entry_reference)."""
+    import dataclasses
     plan = entry_reference(plan)
-    v, reason = rules.verdict(plan, held)
+    # 2 Dec 2026 (Madhav in chat: 'Yes to all', flag 381 (2); review M6, flag 376): the Rs 37,500 cap, the Rs 75,000 money and the margin
+    # calculator all read the 1-lot premium at the limit price actually sent (the reference plus its band), the most the lot can cost.
+    priced = dataclasses.replace(plan, price=limit_price("BUY", plan.price)) if plan.price else plan
+    v, reason = rules.verdict(priced, held)
     if v != "trade":
         return _refused(plan, "skip", reason)
     ok, reason = exit_route(plan)
     if not ok:
         return _refused(plan, "skip", f"skip: the exit cannot be placed ({reason})")
-    import dataclasses
-    # 2 Dec 2026 (live-path review M6, flag 376): the margin calculator is asked at the limit price actually sent, not the reference.
-    # Whether the Rs 37,500 cap itself is read at the limit price too is Madhav's (flag 376); until he says, the cap stays as decided.
-    ok, mwhy, need = rules.margin_check(kite, dataclasses.replace(plan, price=limit_price("BUY", plan.price)), held)
+    ok, mwhy, need = rules.margin_check(kite, priced, held)
     if not ok:
         return _refused(plan, "skip", f"skip: {mwhy}")
     try:

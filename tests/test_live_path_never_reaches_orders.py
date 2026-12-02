@@ -46,7 +46,7 @@ def test_the_one_network_call_is_in_http_behind_the_gate():
     callers = {fn.name for fn in fns.values() for c in _calls(fn) if isinstance(c.func, ast.Name) and c.func.id == "_http"}
     assert callers == {"send"}
     first = fns["_http"].body[1] if isinstance(fns["_http"].body[0], ast.Expr) and isinstance(fns["_http"].body[0].value, ast.Constant) else fns["_http"].body[0]
-    assert ast.unparse(first) == "switches.require_send()"
+    assert ast.unparse(first) == "switches.require_send(reduce_only=bool(req.get('reduce_only')))"   # 2 Dec (flag 381): reduce-only exits
     gate = [c.lineno for c in _calls(fns["send"]) if ast.unparse(c.func) == "switches.require_send"]
     http = [c.lineno for c in _calls(fns["send"]) if ast.unparse(c.func) == "_http"]
     assert gate and http and min(gate) < min(http)
@@ -89,6 +89,7 @@ SAMPLES = {
     "orders.order_status": lambda k, p: orders.order_status(k, "O1"),
     "orders.settle": lambda k, p: orders.settle(k, orders.entry_request(BN), BN),
     "orders.rejected": lambda k, p: orders.rejected(k, BN, "O1", "entry"),
+    "orders.held_units": lambda k, p: orders.held_units(k, BN.tradingsymbol),
     "rules.plan_from_decision": lambda k, p: rules.plan_from_decision({"kind": "decision", "choice": {}}),
     "rules.held_overnight": lambda k, p: rules.held_overnight(BN, [BN]),
     "rules.committed": lambda k, p: rules.committed(BN, [BN]),

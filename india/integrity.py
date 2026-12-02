@@ -261,8 +261,22 @@ def check_coverage() -> tuple[bool, str, dict]:
     return (not bad), note, metrics
 
 
+def check_holiday_runway() -> tuple[bool, str, dict]:
+    """2 Dec 2026 (pre-live T2, flag 288): NSE's own holiday list must reach at least 30 days ahead, or every 'next session' past the
+    year's end rests on weekends and the few holidays fixed by law (dayplan.KNOWN_AHEAD)."""
+    from india import dayplan
+    days = dayplan.holiday_runway()
+    ok = days >= dayplan.RUNWAY_DAYS
+    words = (f"NSE's holiday list reaches {days} days ahead" if ok else
+             f"HIGH: NSE's holiday list reaches only {days} days ahead (under {dayplan.RUNWAY_DAYS}); past it only "
+             + ", ".join(f"{d} ({w})" for d, w in sorted(dayplan.KNOWN_AHEAD.items())) + " is known; fetch NSE's next-year list")
+    return ok, words, {"days_ahead": days, "known_ahead": [str(d) for d in sorted(dayplan.KNOWN_AHEAD)]}
+
+
 CHECKS = {"coverage": check_coverage, "dup_keys": check_dup_keys, "survivorship": check_survivorship, "stale_prices": check_stale_prices, "mappings": check_mappings,
           "corporate_actions": check_corporate_actions, "calendar": check_calendar, "fills": check_fills}
+# check_holiday_runway is NOT in CHECKS on purpose (2 Dec 2026): verify.py counts every failed integrity check against the nightly's
+# clean verdict (D15, G02), and the runway is about NSE's publishing, not about our data; it is read by the morning review instead.
 
 
 def run(only: str | None = None) -> dict:

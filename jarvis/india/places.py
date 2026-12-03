@@ -179,7 +179,8 @@ def morning_page(m: dict | None = None) -> dict:
     ch = IS._split_points(" ".join(m.get("chances") or [])) if m.get("chances") else []
     w = IS._watch_points(m.get("watch") or []) if m.get("watch") else []
     parts = [K.heading(f"The morning view · before the {m.get('session_words') or 'last'} open"), K.points(pts),
-             K.points(ch, title="Our chances, honestly") if ch else None, K.points(w, title="What to watch") if w else None,
+             K.points(ch, title="Our chances, honestly" + (f" · {views.as_of_words(m.get('built_at'), 'view')}" if views.as_of_words(m.get("built_at"), "view") else ""))
+             if ch else None, K.points(w, title="What to watch") if w else None,     # 3 Dec 2026 (flag 303): its time, said
              K.trust("Written before the open from the evening's data. Base rates, never a forecast.")]
     return K.page("Morning view", parts, ask_q="Walk me through this morning's view: what matters most, and what would change it?")
 

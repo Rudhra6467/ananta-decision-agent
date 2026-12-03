@@ -544,7 +544,10 @@ def today(full: bool = True) -> dict:
         pts += [f"Missing when it was planned: {x}" for x in op.get("missing") or []] or ["No input was stale when it was planned"]
         cards.append({"kind": "options_plan", "label": "Options line · its plan for the 09:15 open", "text": op.get("short") or " ".join(pts[:2]), "points": pts})
     if m.get("chances") and not traded:
-        cards.append({"kind": "chances", "label": "Our chances, honestly", "text": " ".join(m["chances"][:1]), "points": _split_points(" ".join(m["chances"]))})
+        # 3 Dec 2026 (pre-live T4, flag 303): its counts are the morning view's, beside live counts on the same page: say when it was built
+        aw = views.as_of_words(m.get("built_at"), "view")
+        cards.append({"kind": "chances", "label": "Our chances, honestly" + (f" · {aw}" if aw else ""), "text": " ".join(m["chances"][:1]),
+                      "points": _split_points(" ".join(m["chances"]))})
     if m.get("watch") and not traded:
         cards.append({"kind": "watch", "label": "What to watch", "text": " ".join(m["watch"][:2]), "points": _watch_points(m["watch"])})
     try:                                     # 9 Nov (the outsider round): company names on the cards too, as the voice says them

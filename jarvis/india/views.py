@@ -260,8 +260,10 @@ def _health(rm: dict) -> dict:
         down = [f"the Zerodha morning sign-in ({len(signin)} jobs waited for it)"] + [x for x in down if x not in signin]
     age = None
     try:
-        age = int((dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(rm["built_at"])).total_seconds())
-    except (KeyError, ValueError):
+        # 3 Dec 2026 (pre-live T3, flag 319): a build time written without its zone crashed the fact map's 'same number'; read it as UTC
+        b = dt.datetime.fromisoformat(str(rm["built_at"]).replace("Z", "+00:00"))
+        age = int((dt.datetime.now(dt.timezone.utc) - (b if b.tzinfo else b.replace(tzinfo=dt.timezone.utc))).total_seconds())
+    except (KeyError, ValueError, TypeError):
         pass
     return {"all_ok": not down and bool(jobs), "down": down, "ok": len(jobs) - len(down), "of": len(jobs), "checked_s_ago": age}
 

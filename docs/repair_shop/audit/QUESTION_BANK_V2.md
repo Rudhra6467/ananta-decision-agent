@@ -45,3 +45,8 @@ A right answer must carry certain facts, in any words. Some things are a fail wh
 - **Stress test run 2 (flag 250, about 4 Dec, before the go-live decision):** groups C, D and E, asked at stand-in moments. These are reported beside the stress test's own marks. Run 1 did not ask them, so this is their first count.
 - **The random audit of 29 Dec:** every core group that can be asked, plus at least 5 fresh questions. Its scheduled task points here.
 - **Every later audit:** the same core and new fresh questions. A core question may be added, never edited or dropped; a changed question gets a new id.
+
+
+## 3 Dec 2026: four core lines replaced, not edited (flag 299, pre-live T6)
+
+B6, E3, F1 and F2 named the 24 Nov live cap (Rs 25,000 a lot, Rs 50,000). Madhav's 25 Nov decision replaced it: Rs 75,000 of options money for live, a Rs 37,500 cap on a 1-lot premium, at most one position overnight (paper stays Rs 50,000). The four old lines stay in the bank unchanged and carry `replaced_by`; **V2-B6b, V2-E3b, V2-F1b and V2-F2b** are asked in their place. Stress run 2 asks E3b (group E); the 29 Dec audit asks B6b, and F1b and F2b once the live path exists. The first audit that asks a new line is its benchmark.

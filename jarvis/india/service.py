@@ -147,8 +147,9 @@ def readmodel() -> dict:
         raise HTTPException(status_code=503, detail=f"no India read model yet ({e.__class__.__name__}); the 22:30 paper job builds it") from e
     rm["served_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     try:
-        rm["age_hours"] = round((dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(rm["built_at"])).total_seconds() / 3600, 1)
-    except (KeyError, ValueError):
+        b = dt.datetime.fromisoformat(str(rm["built_at"]).replace("Z", "+00:00"))       # 3 Dec 2026 (flag 319): a zoneless time is UTC
+        rm["age_hours"] = round((dt.datetime.now(dt.timezone.utc) - (b if b.tzinfo else b.replace(tzinfo=dt.timezone.utc))).total_seconds() / 3600, 1)
+    except (KeyError, ValueError, TypeError):
         rm["age_hours"] = None
     return rm
 

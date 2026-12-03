@@ -90,6 +90,13 @@ SAMPLES = {
     "orders.settle": lambda k, p: orders.settle(k, orders.entry_request(BN), BN),
     "orders.rejected": lambda k, p: orders.rejected(k, BN, "O1", "entry"),
     "orders.held_units": lambda k, p: orders.held_units(k, BN.tradingsymbol),
+    # 3 Dec 2026 (the outside review, M5, flag 375): positions read by GET only
+    "orders.positions_net": lambda k, p: orders.positions_net(k),
+    "rules.held_now": lambda k, p: rules.held_now(BN.date, [BN], [{"tradingsymbol": "X", "quantity": 30}]),
+    # 3 Dec 2026 (the outside review, M7, flag 377): the dry run, the survival guard, the order book read by GET
+    "orders.dry_run": lambda k, p: orders.dry_run(k, ST, []),
+    "survival.guard": lambda k, p: (survival.guard(p), switches.turn_off(by="Madhav")),
+    "reconcile.order_differences": lambda k, p: reconcile.order_differences([], [{"order_id": "Z1", "status": "OPEN"}]),
     "rules.plan_from_decision": lambda k, p: rules.plan_from_decision({"kind": "decision", "choice": {}}),
     "rules.held_overnight": lambda k, p: rules.held_overnight(BN, [BN]),
     "rules.committed": lambda k, p: rules.committed(BN, [BN]),

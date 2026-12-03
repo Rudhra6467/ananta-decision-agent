@@ -28,7 +28,7 @@ def test_clean_books_agree():
     k = FakeKite()
     k._trades, k._positions, k._gtts = CLEAN["trades"], CLEAN["positions"], CLEAN["gtts"]
     assert reconcile.run(k, LEDGER)["ok"] and not switches.kill_on()
-    assert k.sent == [] and set(k.gets) == {"/trades", "/portfolio/positions", "/gtt/triggers"}
+    assert k.sent == [] and set(k.gets) == {"/trades", "/portfolio/positions", "/gtt/triggers", "/orders"}   # /orders: 3 Dec, flag 377
 
 
 @pytest.mark.parametrize("plant,word", [

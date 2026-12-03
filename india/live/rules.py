@@ -75,6 +75,47 @@ def committed(plan: Plan, held: list[Plan]) -> float:
     return sum(h.premium for h in held if h.date == plan.date or not h.overnight)
 
 
+SKIP_POSITIONS = "skip: Zerodha's positions could not be read"
+HELD_POINT = "HELD"
+
+
+def _index_of(sym: str) -> str:
+    s = str(sym or "").upper()
+    return "BANKNIFTY" if s.startswith("BANKNIFTY") else "NIFTY" if s.startswith("NIFTY") else s[:12] or "UNKNOWN"
+
+
+def held_now(day: str, known: list[Plan], net: list[dict]) -> list[Plan]:
+    """3 Dec 2026 (live-path review M5, flag 375): what is held is what Zerodha shows, not what the decision dates say.
+    `known` is the live path's own entries; `net` is Zerodha's positions ('net', read by GET). The answer, for verdict() and margin_check():
+      - every known entry of `day` is kept (held, or its order may still be working);
+      - every option Zerodha shows held that no entry of `day` accounts for is added as held tonight, at its own quantity: a next-open sell
+        that did not fill, or a 15:15 exit that failed, is still a position, so it blocks a second overnight position and uses money;
+      - its premium is its average price times its units; with no price known it counts as all the options money (any doubt is a no);
+      - a known entry of an earlier day that Zerodha no longer shows has left, and counts for nothing."""
+    out = [h for h in known if h.date == day]
+    mine = {h.tradingsymbol for h in out}
+    by_sym = {}
+    for r in net or []:
+        if str(r.get("exchange") or "NFO").upper() != "NFO":
+            continue
+        q = int(r.get("quantity") or 0)
+        if q:
+            by_sym.setdefault(r.get("tradingsymbol"), {"qty": 0, "price": 0.0})
+            by_sym[r.get("tradingsymbol")]["qty"] += abs(q)
+            by_sym[r.get("tradingsymbol")]["price"] = max(by_sym[r.get("tradingsymbol")]["price"],
+                                                          float(r.get("average_price") or r.get("buy_price") or 0))
+    for sym, v in by_sym.items():
+        if sym in mine:
+            continue
+        older = next((h for h in reversed(known) if h.tradingsymbol == sym), None)
+        price = v["price"] or (older.price if older else 0.0)
+        if not price:
+            price = OPTIONS_MONEY / v["qty"]
+        out.append(Plan(date=day, index=older.index if older else _index_of(sym), point=HELD_POINT, exit=OVERNIGHT_EXIT,
+                        tradingsymbol=sym, lot=v["qty"], price=float(price), expiry=older.expiry if older else None))
+    return out
+
+
 def verdict(plan: Plan, held: list[Plan], money: float = OPTIONS_MONEY, indexes: tuple = LIVE_INDEXES) -> tuple[str, str]:
     """('trade', '') or ('skip', reason). First the index (flag 308), then T1's order: the contract, the cap, the overnight rule, the money."""
     if plan.index not in indexes:

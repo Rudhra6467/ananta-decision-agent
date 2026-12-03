@@ -221,6 +221,17 @@ def held_units(kite, tradingsymbol: str) -> int:
         return 0
 
 
+def positions_net(kite) -> list[dict] | None:
+    """Zerodha's positions ('net', GET /portfolio/positions); None when they cannot be read, so the caller says no (flag 375)."""
+    try:
+        pos = kite.positions()
+        if pos is None:
+            return None
+        return list(pos.get("net", []) if isinstance(pos, dict) else pos)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def order_status(kite, order_id: str) -> dict:
     """The order's last state from its history (GET /orders/<id>): status and filled quantity; UNKNOWN when it cannot be read."""
     try:
@@ -363,23 +374,62 @@ def _refused(plan: Plan, what: str, why: str) -> dict:
 
 
 # ---------------------------------------------------------------- the steps the live day would run (none runs today)
-def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decision") -> dict:
-    """The live entry for one paper decision: the rules, the margin calculator, the exit route, then the gate. A 09:15 decision is priced
-    off the 09:15 book's ask when it is given (entry_reference)."""
+def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, float | None, str | None]:
+    """Every check before an entry, shared by enter() and dry_run(): (plan, exit route, margin, None), or (plan, None, None, why not)."""
     import dataclasses
     plan = entry_reference(plan)
     # 2 Dec 2026 (Madhav in chat: 'Yes to all', flag 381 (2); review M6, flag 376): the Rs 37,500 cap, the Rs 75,000 money and the margin
     # calculator all read the 1-lot premium at the limit price actually sent (the reference plus its band), the most the lot can cost.
     priced = dataclasses.replace(plan, price=limit_price("BUY", plan.price)) if plan.price else plan
-    v, reason = rules.verdict(priced, held)
+    # 3 Dec 2026 (live-path review M5, flag 375): the one-overnight rule and the money read what Zerodha shows held, not decision dates.
+    net = positions_net(kite)
+    if net is None:
+        return plan, None, None, rules.SKIP_POSITIONS
+    held = rules.held_now(plan.date, held, net)
+    v, why = rules.verdict(priced, held)
     if v != "trade":
-        return _refused(plan, "skip", reason)
-    ok, reason = exit_route(plan)
+        return plan, None, None, why
+    ok, route = exit_route(plan)
     if not ok:
-        return _refused(plan, "skip", f"skip: the exit cannot be placed ({reason})")
+        return plan, None, None, f"skip: the exit cannot be placed ({route})"
     ok, mwhy, need = rules.margin_check(kite, priced, held)
     if not ok:
-        return _refused(plan, "skip", f"skip: {mwhy}")
+        return plan, None, None, f"skip: {mwhy}"
+    return plan, route, need, None
+
+
+def dry_run(kite, plan: Plan, held: list[Plan], exit_ref: float | None = None) -> dict:
+    """3 Dec 2026 (live-path review M7, flag 377): the live day's dry run. Every check a real entry makes (Zerodha's positions, the rules,
+    the exit route, the margin calculator) and every request the entry and its exit would send, built and validated, with Zerodha read by
+    GET only. send() is never called, whatever the switches say. Returns what would be sent, and writes one 'dry_run' note to the ledger
+    (a note is never counted as sent, so it cannot block or settle a real step). What Madhav checks by hand from it: the TTL entry, the
+    price step, and that the exchange's price band takes the next-open AMO's limit (README, 'To check by hand')."""
+    plan, route, need, refusal = _prepare(kite, plan, held)
+    if refusal:
+        note(plan, "dry_run", refusal, would_send=[])
+        return {"done": False, "dry_run": True, "why": refusal, "would_send": []}
+    ref = float(exit_ref or plan.price)
+    reqs = [entry_request(plan)]
+    if plan.exit == rules.OVERNIGHT_EXIT:
+        reqs.append(exit_request(plan, ref, next_open=True))
+    else:
+        trig = plan.extra.get("option_backstop") or backstop_trigger(plan.price, plan.extra["delta"], plan.extra["index_entry"], plan.extra["index_stop"])
+        reqs.append(gtt_request(plan, float(trig), plan.price))
+        reqs.append(exit_request(plan, ref))
+    for r in reqs:
+        validate(r, plan)
+    reqs = [{**r, "data": {**r["data"], "tag": order_tag(r["what"], plan)}} if r["what"] in _TAG_WHAT else r for r in reqs]   # as send() would
+    seen = [{"what": r["what"], "method": r["method"], "path": r["path"], "data": r["data"]} for r in reqs]
+    note(plan, "dry_run", f"would send {', '.join(r['what'] for r in reqs)}; margin Rs {need:,.0f}; exit: {route}", would_send=seen)
+    return {"done": True, "dry_run": True, "why": "dry run: nothing sent", "margin": need, "exit_route": route, "would_send": seen}
+
+
+def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decision") -> dict:
+    """The live entry for one paper decision: the rules, the margin calculator, the exit route, then the gate. A 09:15 decision is priced
+    off the 09:15 book's ask when it is given (entry_reference)."""
+    plan, reason, need, refusal = _prepare(kite, plan, held)
+    if refusal:
+        return _refused(plan, "skip", refusal)
     try:
         ans = send(kite, entry_request(plan), plan, f"{why}; margin Rs {need:,.0f}; exit: {reason}")
     except switches.OrdersOff as e:

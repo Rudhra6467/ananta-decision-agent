@@ -61,3 +61,25 @@ def read_series(path: Path) -> list[dict]:
 def record(path: Path) -> list[dict]:
     """The runner: read a book's series and check it. Writes nothing."""
     return check(read_series(path))
+
+
+def guard(path: Path, expect: str | None = None) -> dict:
+    """3 Dec 2026 (live-path review M7, flag 377; design part 5: 'an unreadable survival check turns the kill switch on'). Read and check the
+    book's survival rows before the live day's first entry. If the file is missing, cannot be read, holds no rows, or has no row for
+    `expect` (the last session, when the caller names it), the check cannot be trusted: the kill switch goes on, and the phone is told by
+    switches.turn_on. A readable check changes nothing in record mode (ENFORCE off); what enforce mode would do is in 'actions'."""
+    try:
+        rows = record(path)
+    except Exception as e:  # noqa: BLE001  what cannot be read is not trusted
+        why = f"the survival check could not be read ({type(e).__name__})"
+        switches.turn_on(why)
+        return {"ok": False, "why": why, "rows": [], "actions": []}
+    if not rows:
+        why = "the survival check has no rows"
+        switches.turn_on(why)
+        return {"ok": False, "why": why, "rows": [], "actions": []}
+    if expect and rows[-1]["date"] < expect:
+        why = f"the survival check's last row is {rows[-1]['date']}, not {expect}"
+        switches.turn_on(why)
+        return {"ok": False, "why": why, "rows": rows, "actions": []}
+    return {"ok": True, "why": "", "rows": rows, "actions": actions(rows)}

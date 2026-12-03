@@ -68,9 +68,27 @@ def _write(d: dict) -> dict:
     return d
 
 
+def _tell_phone(why: str, by: str) -> str:
+    """The phone note for a kill switch that has just turned on (india/live_alerts.py: at once, never the digest, tried twice, its result
+    written to the live folder's alerts.jsonl). Never raises: a phone that cannot be reached never stops the kill switch."""
+    try:
+        from india import live_alerts
+        return live_alerts.send("India live: the kill switch is ON",
+                                f"No new order goes until you turn it off in the app. Why: {why[:300]} (by {by}). "
+                                "Open Kite, Positions and Orders, and check what is held.", kind="STEP")
+    except Exception as e:  # noqa: BLE001
+        return f"failed: {type(e).__name__}"
+
+
 def turn_on(why: str, by: str = "ananta") -> dict:
-    """Anyone may turn it on: Madhav (app, voice), or the module itself. Telling the phone is the caller's alert path (built on the live day)."""
-    return _write({"state": "on", "by": by, "why": why, "t": time.time(), "fails": 0})
+    """Anyone may turn it on: Madhav (app, voice), or the module itself.
+    3 Dec 2026 (live-path review M7, flag 377): when it was off, the phone is told at once (the switch is written first, then the note;
+    a note that fails never undoes the switch). Turning on a switch that is already on writes the new reason and sends no second note."""
+    was_off = not kill_on()
+    d = _write({"state": "on", "by": by, "why": why, "t": time.time(), "fails": 0})
+    if was_off:
+        return {**d, "phone": _tell_phone(why, by)}
+    return d
 
 
 def turn_off(by: str, why: str = "") -> dict:

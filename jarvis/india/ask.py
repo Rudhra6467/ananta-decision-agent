@@ -304,7 +304,14 @@ def facts(owner: bool = False) -> dict:
     j = rm.get("jobs") or {}
     pos = views.open_positions()
     marks = views.exec_marks()
-    return {"data_through": rm.get("data_through"), "next_session": rm.get("next_session"), "built_at": rm.get("built_at"), "brief": rm.get("brief"),
+    return {"data_through": rm.get("data_through"),
+            # 3 Dec 2026 (pre-live T6, flag 298): two next sessions were in the facts with no owner: this one is the read model's, after its
+            # nightly data; today's own clock (today_live) is the one to say
+            "next_session_after_the_nightly_data": rm.get("next_session"),
+            "next_session_rule": "for 'when is the next session', say today_live's clock; next_session_after_the_nightly_data is only the read model's own",
+            "built_at": rm.get("built_at"), "brief": rm.get("brief"),
+            "go_live": go_live_facts(rm),     # 3 Dec 2026 (flags 295, 296, 297): the go-live line, the live rules, the yardstick
+
             # 2 Nov 2026 (Madhav: "huge mistakes ... make sure these things don't repeat"): today, read directly - the clock, Kite's index prices,
             # the options line's own ledger, his stocks and the managed plan at today's prices (jarvis/india/livesession.py)
             "today_live": _today_live(rm),
@@ -621,6 +628,47 @@ def _library_facts() -> dict:
 
 
 RECORDS = Path(os.getenv("ANANTA_RECORDS", os.path.expanduser("~/code/ananta-records")))
+
+# 3 Dec 2026 (pre-live T6, flag 295): the live options rules Madhav decided on 25 Nov (and 2 Dec), not live yet. Their source is records
+# india/registrations/pass_marks_v1.md (Going live, items 6 and 7) and docs/INDIA_LOCK.md; a test checks the figures still stand there.
+LIVE_RULES = {
+    "state": "decided, not live: nothing trades real money until Madhav's written yes on the live day (flag 238)",
+    "options_money_live_inr": 75000, "premium_cap_1_lot_inr": 37500, "paper_options_money_inr": 50000,
+    "words": ("Live options, the first step (decided 25 Nov, not live yet): Rs 75,000 of options money (the paper line stays Rs 50,000); exactly 1 lot; "
+              "a trade whose 1-lot premium, at the limit price sent, is over Rs 37,500 is skipped (2 Dec); at most one options position held overnight; "
+              "Bank Nifty only at first, Nifty stays on paper (27 Nov, flag 308); the paper line runs beside it for 10 sessions to compare fills. "
+              "Stocks are the second step, a week later: Zerodha GTT stop orders at each stop and the survival rules (5% day, 22% pause) on enforce."),
+    "source": "records india/registrations/pass_marks_v1.md (Going live, items 6 and 7); docs/INDIA_LOCK.md, decisions of 25 Nov and 2 Dec",
+}
+
+
+def yardstick_facts() -> dict:
+    """3 Dec 2026 (pre-live T6, flag 296): the yardstick's line (the stocks against random at 1, 5 and 20 sessions; the options line against
+    always long and a coin flip), as the morning summary writes it each day (records india/registrations/india_morning.md), with its time."""
+    p = RECORDS / "india" / "registrations" / "india_morning.md"
+    try:
+        lines = p.read_text().splitlines()
+        i = next(k for k, x in enumerate(lines) if x.startswith("## Yardstick"))
+        nxt = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+        body = [x[2:].strip() for x in lines[i + 1:nxt] if x.startswith("- ")][:3]
+        at = dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    except (OSError, StopIteration):
+        return {"line": None, "why": "the morning summary's yardstick is not on file"}
+    return {"line": " ".join(body) or None, "as_of": f"the morning summary of {at:%-d %b %H:%M} IST",
+            "meaning": ("is Ananta better than luck: the research stock picks against random picks of the same size (a percentile under 50 is worse "
+                        "than random), and the options line's net move a trade against always buying and a coin flip. Quote it as it is; one line")}
+
+
+def go_live_facts(rm: dict) -> dict:
+    """3 Dec 2026 (pre-live T6, flags 297 and 295): the go-live line, apart from the open list (which reaches the Ask cut to its first items):
+    the gate's clean-session count, what the decision waits for, and the live rules decided but not live."""
+    gc = ((rm.get("research") or {}).get("gate_counters") or {})
+    return {"g02_clean_sessions": gc.get("D15"),
+            "decision": ("flag 238, Madhav's alone: after 30 clean sessions in a row (G02) and every line of the go-live checklist read "
+                         "(records india/registrations/pass_marks_v1.md, Going live): the trials, the reconstruction, the comparisons, the pre-live "
+                         "tests, stress test run 2, the live path's review; options first, stocks a week later. Nothing switches on without his "
+                         "written yes on the day"),
+            "live_rules": LIVE_RULES, "yardstick": yardstick_facts()}
 
 
 def guardrail_facts(rm: dict) -> dict:

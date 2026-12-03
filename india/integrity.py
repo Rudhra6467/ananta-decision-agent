@@ -273,6 +273,119 @@ def check_holiday_runway() -> tuple[bool, str, dict]:
     return ok, words, {"days_ahead": days, "known_ahead": [str(d) for d in sorted(dayplan.KNOWN_AHEAD)]}
 
 
+# ---------------------------------------------------------------- the books' own files (pre-live T3, flags 313-315, 317, 318)
+# 3 Dec 2026. T3 (28 Nov) planted ten faults in a copy of the data folder; five were named by no check. These name them, by path and row.
+# Like the holiday runway, they are NOT in CHECKS: verify.py counts every failed integrity check against the nightly's clean verdict
+# (D15, G02), and a finding in a paper book's file is a reporting matter for the morning review, not a reason to reset the clean count.
+BOOK_JSONL = ("marks.jsonl", "options_trades.jsonl", "allocation_ledger.jsonl", "calls.jsonl", "events.jsonl", "forecasts.jsonl",
+              "sp1/decisions.jsonl", "sp1/outcomes.jsonl")
+BOOK_JSON = ("state.json", "allocation.json", "sp1/book.json")
+# a row repeated (flag 314): the same row written twice, whole; and for the options line, one decision scored twice. Several rows for one
+# day are by design (a plan made again at 09:01; an outcome first noted 'not defined', then scored), so keys alone are not used.
+SCORED_ONCE = {"sp1/outcomes.jsonl": "decision_hash"}
+# the field that dates a row (flag 315): a row dated after the time it is read is named
+ROW_DATES = {"marks.jsonl": "at", "options_trades.jsonl": "day", "allocation_ledger.jsonl": "at", "sp1/decisions.jsonl": "date",
+             "sp1/outcomes.jsonl": "date"}
+
+
+def _day_of(name: str) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat(name[:10])
+    except ValueError:
+        return None
+
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def _after(v, now: dt.datetime) -> bool:
+    """Is a row's date or time after now? A bare date is after now only when it is a later day than today in India; a time without a zone
+    is read as UTC (the books write UTC or IST with its zone). Unreadable is not 'after'."""
+    if v is None:
+        return False
+    s = str(v)
+    try:
+        if len(s) == 10:
+            return dt.date.fromisoformat(s) > now.astimezone(IST).date()
+        t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)) > now
+    except ValueError:
+        return False
+
+
+def check_books(now: dt.datetime | None = None, hol: set | None = None, data=None) -> tuple[bool, str, dict]:
+    """The paper books' own files: empty or unreadable files (313), rows repeated (314), rows dated after now (315), a stock-book session
+    with no decision file between the first and the last (317), and a decision file on a day NSE did not trade (318). Each is named by
+    its path (relative to the paper folder) and, for rows, the line number. Reads only."""
+    from india import dayplan
+    p = (data or paths.data_dir()) / "paper"
+    now = now or dt.datetime.now(dt.timezone.utc)
+    hol = dayplan.holidays(refresh=False) if hol is None else hol
+    found = {"empty_or_unreadable": [], "repeated_rows": [], "future_rows": [], "missing_sessions": [], "not_sessions": []}
+    dec = p / "decisions"
+    files = sorted(dec.glob("????-??-??*.json")) if dec.exists() else []
+    for f in [*(p / n for n in BOOK_JSON), *files]:
+        if not f.exists():
+            continue
+        try:
+            if f.stat().st_size == 0:
+                raise ValueError("empty")
+            json.loads(f.read_text())
+        except Exception as e:  # noqa: BLE001  any file that cannot be read is named, not crashed on
+            found["empty_or_unreadable"].append(f"{f.relative_to(p)} ({'0 bytes' if str(e) == 'empty' else type(e).__name__})")
+    for n in BOOK_JSONL:
+        f = p / n
+        if not f.exists():
+            continue
+        if f.stat().st_size == 0:
+            found["empty_or_unreadable"].append(f"{n} (0 bytes)")
+            continue
+        seen, scored, once = {}, {}, SCORED_ONCE.get(n)
+        for i, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                r = json.loads(line)
+            except ValueError:
+                found["empty_or_unreadable"].append(f"{n} line {i} (not JSON)")
+                continue
+            if not isinstance(r, dict):
+                continue
+            k = json.dumps(r, sort_keys=True)
+            if k in seen:
+                found["repeated_rows"].append(f"{n} line {i} repeats line {seen[k]}")
+            else:
+                seen[k] = i
+            if once and r.get(once) and "note" not in r:
+                if r[once] in scored:
+                    found["repeated_rows"].append(f"{n} line {i} scores the decision of line {scored[r[once]]} again")
+                else:
+                    scored[r[once]] = i
+            col = ROW_DATES.get(n)
+            if col and _after(r.get(col), now):
+                found["future_rows"].append(f"{n} line {i} dated {r.get(col)}")
+    today = now.astimezone(IST).date()
+    days = sorted({d for d in (_day_of(f.name) for f in files) if d})
+    for f in files:
+        d = _day_of(f.name)
+        if d and (d.weekday() >= 5 or d in hol):
+            found["not_sessions"].append(f"decisions/{f.name} ({d:%a %d %b}{', an NSE holiday' if d in hol else ''})")
+        if d and d > today:
+            found["future_rows"].append(f"decisions/{f.name} is dated after today ({today})")
+    book = sorted({d for d in (_day_of(f.name) for f in files if f.name[10:] == ".json") if d})
+    if book:
+        x = book[0]
+        while x <= book[-1]:
+            if x.weekday() < 5 and x not in hol and x not in book:
+                found["missing_sessions"].append(f"{x} ({x:%a %d %b}): an NSE session with no stock-book decision file")
+            x += dt.timedelta(days=1)
+    bad = sum(len(v) for v in found.values())
+    words = (f"paper books: {len(files)} decision files ({days[0] if days else '-'} to {days[-1] if days else '-'}) and {len(BOOK_JSONL)} row files read; nothing to name"
+             if not bad else "paper books: " + "; ".join(f"{k.replace('_', ' ')}: {', '.join(v[:5])}" + (f" (+{len(v) - 5} more)" if len(v) > 5 else "")
+                                                        for k, v in found.items() if v))
+    return not bad, words, found
+
+
 CHECKS = {"coverage": check_coverage, "dup_keys": check_dup_keys, "survivorship": check_survivorship, "stale_prices": check_stale_prices, "mappings": check_mappings,
           "corporate_actions": check_corporate_actions, "calendar": check_calendar, "fills": check_fills}
 # check_holiday_runway is NOT in CHECKS on purpose (2 Dec 2026): verify.py counts every failed integrity check against the nightly's

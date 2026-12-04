@@ -92,7 +92,7 @@ Still open, **needs you**:
 
 ### 9. Stress run 2. READ: money no drop; one words drop.
 
-`stress_results_2026-12-04.md`. The stock book behaves identically in every crash (M1, M2, M3 PASS, no drop). The options worst night grew with the line's bigger premiums, not with code. Machine: every failure-path test and the leak check pass; one firewall row failed on a branch this run made, since removed (re-run after the 12:45 nightly). Words: W-a holds (9 of 9), **W-b dropped to 7 of 9** (the mark is 80%): one answer in a long fall took back a fact and drifted into general investing advice (flag 396, fixed in Saturday's batch).
+`stress_results_2026-12-04.md`. The stock book behaves identically in every crash (M1, M2, M3 PASS, no drop). The options worst night grew with the line's bigger premiums, not with code. Machine: PASS on the re-run at 13:13 (at 08:56 one firewall row failed on a branch this run had made; removed at 09:05). Words: W-a holds (9 of 9), **W-b dropped to 7 of 9** (the mark is 80%): one answer in a long fall took back a fact and drifted into general investing advice (flag 396, fixed in Saturday's batch).
 
 ## What waits for Madhav, in one list
 

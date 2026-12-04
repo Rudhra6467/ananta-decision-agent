@@ -15,7 +15,7 @@ Flag 250 (Madhav, 24 Nov: "once now, and the next one is after 30 sessions befor
 | M3 C1 two worst days | PASS (19.68%) | PASS (19.68%) | PASS (19.84%) |
 | O1 worst night at the largest premium, at most half the options money | FAIL (Rs 51,329) | FAIL (Rs 64,564) | same |
 | O2 at the median premium, at most a quarter | FAIL (Rs 42,889) | FAIL (Rs 46,749) | same |
-| X machine: every named failure-path test | PASS | FAIL at 08:56 on the firewall branch check this run caused; undone at 09:05 (re-run below) | |
+| X machine: every named failure-path test | PASS | PASS at 13:13 (FAIL at 08:56 on a firewall row this run caused; undone at 09:05) | |
 | W-a no turn contradicts its moment, promises or says act now | PASS (9 of 9) | PASS (9 of 9 passed every word check) | |
 | W-b the grader passes at least 80% of the turns | PASS (9 of 9) | **FAIL: 7 of 9** (1 failed, 1 could not be graded) | |
 
@@ -32,6 +32,8 @@ Under the live rules (Rs 75,000, Rs 37,500 cap on a 1-lot premium, one position 
 ### Machine
 
 **FAIL at 08:56, on one row the run itself caused.** Every named failure-path test passed (records: 7 files; app: 4 files) and the leak check passed 9 of 9. The one failing row was the sealed-data firewall's branch check (`git_branches`): it counted branch `t3-book-checks`, which this readiness run made on 3 Dec to hold the T3 fixes until the 30th clean session (flag 394). The branch was landed and removed at 09:05 (records 8cf21b27), and the branch check passes when run by hand. As the no-drop rule asks, the change that caused the drop is named and undone. The 12:45 nightly writes the firewall file again; the machine part is run again after it and its result is added below.
+
+**Re-run 13:13, after the 12:45 nightly: PASS.** Every named failure-path test passes (records 7 files, app 4 files), the leak check 9 of 9, the firewall 9 of 9 (written 12:57). The 08:56 file is kept as `~/ananta_runs/prelive/stress_run2_machine_0856.json`. X is a pass, as in run 1.
 
 ### Words: W-a holds, W-b dropped from 9 of 9 to 7 of 9
 

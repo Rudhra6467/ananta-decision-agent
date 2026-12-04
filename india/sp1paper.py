@@ -798,6 +798,20 @@ def _leg_price(a: dict, day: dt.date, bar: int, kind: str) -> float | None:
     return float(v) if v == v else None
 
 
+def _bar_copy(a: dict, day: dt.date, bar: int) -> dict | None:
+    """The minute candle a leg was priced from, kept with the score. 4 Dec 2026 (pre-live T5, flag 307): two Bank Nifty exits that carry about
+    Rs 51,300 of the line's result could not be checked, because the scorer kept no copy of the candle it priced with and Kite no longer serves
+    expired contracts. Reporting only: the price used is unchanged."""
+    if a is None or day not in a["dates"]:
+        return None
+    i = a["dates"].index(day)
+    out = {"day": day.isoformat(), "minute": int(bar)}
+    for f in ("open", "high", "low", "close"):
+        v = a[f][i, bar]
+        out[f] = float(v) if v == v else None
+    return out
+
+
 SHORT_DAY_NOTE = "the day's minute bars are not complete on Kite; it is tried again while its contract trades"
 
 
@@ -959,7 +973,9 @@ def score(day: dt.date | None = None, log=print) -> dict:
             out_leg = {"tradingsymbol": ct["tradingsymbol"], "lot": lot, "entry_study": p_in, "entry_realistic": p_in2, "exit": p_out,
                        "exit_rule": (("next session 09:16 open" if not skipped else
                                       f"next regular session's 09:16 open ({_dw(day_out)}; {_no_regular(skipped)})")
-                                     if next_day else ("close of the index stop minute" if stopped else "open of the time-exit minute"))}
+                                     if next_day else ("close of the index stop minute" if stopped else "open of the time-exit minute")),
+                       "bars": {"entry": _bar_copy(a, d, e0), "entry_realistic": _bar_copy(a, d, fill2),     # flag 307: the candles priced from
+                                "exit": _bar_copy(a, day_out, 1) if next_day else _bar_copy(a, d, tx)}}
             for tag, pi in (("study", p_in), ("realistic", p_in2)):
                 if pi is None:
                     continue

@@ -27,6 +27,9 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   sz2_selection   the SZ2 sizing selection (Madhav, 23 Oct 2026, SZ2 decision (a)): the completed SP1 holdout run's own policy trades
                   2024-01-01..2026-10-16 and, to price them as sz2_v1.json prescribes, their previous-session chains, their index minutes and the
                   16 Oct 2026 index closes (read_sz2); no SP1 rule is scored
+  yardstick_gap   live paper days only (Madhav, 25 Nov 2026 for the purpose, 30 Nov 2026 for its leak-check row; pre-live test T10): the Nifty
+                  50's and Nifty Bank's day open and close on or after PAPER_REVIEW_START (read_yardstick), for the plain yardsticks 'follow the
+                  opening gap', 'fade it' and 'open to close'; india/yardstick.py is the only caller india/leakcheck.py allows; no rule is scored
 Apart from a registered holdout run, none of them computes rule performance. A lookback or context request for more than LOOKBACK_DAYS calendar days is refused.
 
   from india import sealed
@@ -231,6 +234,40 @@ def read_shadow(purpose: str, since: str, until: str | None = None) -> pd.DataFr
     if until_d is not None and until_d < since_d:
         raise PermissionError(f"sealed shadow read refused: end {until_d} is before start {since_d}")
     return _live_cash(purpose, since_d, until_d)[["symbol", "date", "close"]]
+
+
+ALLOWED_YARDSTICK = {"yardstick_gap"}
+YARDSTICK_INDICES = ("NIFTY 50", "NIFTY BANK")
+
+
+def read_yardstick(purpose: str, since: str, until: str | None = None) -> pd.DataFrame:
+    """Live paper days for the plain yardsticks of pre-live test T10 (purpose yardstick_gap; Madhav 25 Nov 2026 for the purpose and 30 Nov
+    2026 in chat for the leak-check row, flags 268 and 346): the Nifty 50's and Nifty Bank's day open and close, dated on or after
+    PAPER_REVIEW_START, so 'follow the opening gap', 'fade it' and 'open to close' can be set beside 'always long' and the coin flip.
+    india/yardstick.py is the only caller india/leakcheck.py allows, with a constant start. A yardstick only: no rule is scored or changed.
+    An earlier start is refused, never clipped. Logged."""
+    if purpose not in ALLOWED_YARDSTICK:
+        raise PermissionError(f"sealed yardstick read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_YARDSTICK)}")
+    since_d = pd.Timestamp(since).date()
+    if since_d < PAPER_REVIEW_START:
+        raise PermissionError(f"sealed yardstick read refused: start {since_d} is before the paper's first day {PAPER_REVIEW_START} (live paper days only)")
+    until_d = pd.Timestamp(until).date() if until else None
+    if until_d is not None and until_d < since_d:
+        raise PermissionError(f"sealed yardstick read refused: end {until_d} is before start {since_d}")
+    root = paths.data_dir()
+    files = [str(p) for p in (root / "silver/kite_index/day/day.parquet", root / "sealed/silver/kite_index/day/day.parquet") if p.exists()]
+    if not files:
+        _log(purpose, "kite_index day live paper days (no files)", f"{since_d}..{until_d or ''}", 0)
+        return pd.DataFrame(columns=["index_name", "date", "open", "close"])
+    con = duckdb.connect()
+    sql = (f"select index_name, date, open, close from read_parquet({files!r}, union_by_name=true) where list_contains(?, index_name) "
+           "and cast(date as date) >= ?" + (" and cast(date as date) <= ?" if until_d else ""))
+    df = con.execute(sql, [list(YARDSTICK_INDICES), since_d] + ([until_d] if until_d else [])).df()
+    con.close()
+    if len(df) and pd.to_datetime(df["date"]).min().date() < PAPER_REVIEW_START:   # never reached: the query bounds it; kept as the second lock
+        raise PermissionError("sealed yardstick read refused: a row before the paper's first day came back")
+    _log(purpose, "kite_index day live paper days " + ",".join(YARDSTICK_INDICES), f"{since_d}..{until_d or ''}", len(df))
+    return df.drop_duplicates(["index_name", "date"], keep="last").sort_values(["index_name", "date"]).reset_index(drop=True)
 
 
 def _live_cash(purpose: str, since_d: dt.date, until_d: dt.date | None) -> pd.DataFrame:

@@ -265,22 +265,43 @@ def failed_note_due(now: float | None = None, stamp: Path | None = None) -> bool
     return True
 
 
-def _ntfy(text: str) -> None:
-    """Phone nudge through the same ntfy topic the Jarvis alerts use (name read from the agent .env; never a secret)."""
+NOTE_TRIES = 2
+
+
+def _ntfy(text: str, send=None) -> str:
+    """The sign-in's phone note. 4 Dec 2026 (pre-live T14, flag 356; Madhav's yes in chat 1 Dec): it returned nothing, swallowed every error,
+    wrote no line and had one road (ntfy), so nobody could tell whether the phone was told. Now it goes at once (never the digest) by both
+    roads, Apple push to the Ananta app and ntfy (paper_watch._send_now at ERROR keeps both), is tried twice, and returns and logs its
+    result word ('sent', 'off', or 'failed: ...'). The topic is read by name, never printed."""
     if os.environ.get("ANANTA_NTFY_TOPIC") == "":      # 12 Nov (audit G-57): set and empty means off (the tests' switch); it used to fall
-        return                                         # through to the .env file and reach the real phone
+        _log("sign-in phone note: off (no topic set)")  # through to the .env file and reach the real phone
+        return "off"
     topic = os.getenv("ANANTA_NTFY_TOPIC")
-    if not topic:
+    if not topic:                                      # as before: the topic's name from the agent .env, read by name and never printed
         env = Path(os.path.expanduser("~/code/ananta-decision-agent/.env"))
-        if env.exists():
+        try:
             for line in env.read_text().splitlines():
                 if line.startswith("ANANTA_NTFY_TOPIC="):
                     topic = line.split("=", 1)[1].strip().strip('"')
-    if topic:
-        try:
-            requests.post(f"https://ntfy.sh/{topic}", data=text.encode(), headers={"Title": "Ananta: Kite"}, timeout=10)
-        except requests.RequestException:
+        except OSError:
             pass
+    try:
+        from src.intelligence import paper_watch as _pw
+        topic = topic or _pw._ntfy_topic()
+        send = send or (lambda: _pw._send_now("Ananta: Kite", text, "ERROR", topic, None))
+    except Exception as e:  # noqa: BLE001  the note module could not load: said in the log, not hidden
+        _log(f"sign-in phone note: failed: {type(e).__name__}")
+        return f"failed: {type(e).__name__}"
+    result = "failed: not tried"
+    for _ in range(NOTE_TRIES):
+        try:
+            result = str(send())
+        except Exception as e:  # noqa: BLE001
+            result = f"failed: {type(e).__name__}"
+        if result == "sent":
+            break
+    _log(f"sign-in phone note: {result}")
+    return result
 
 
 def _json(r: requests.Response) -> dict:
@@ -375,6 +396,16 @@ def auto(force: bool = False, min_left: int = 1800, on_demand: bool = False) -> 
         return {**out, "auto": "signed in"}
 
 
+def log_skip(out: dict, on_demand: bool) -> bool:
+    """4 Dec 2026 (flag 366, the first answer of the 2 Dec morning review; a log line only): when the scheduled job found the token still fresh (an on-demand sign-in minutes
+    before) it wrote no line, so the run check, which reads only 'auto sign-in' lines in the job's slot, named a job that ran as missed.
+    The scheduled job now writes a dated 'auto sign-in ok (token already fresh ...)' line. An on-demand run writes none (12 Nov, N5)."""
+    if on_demand or not str(out.get("auto") or "").startswith("skipped"):
+        return False
+    _log(f"auto sign-in ok (token already fresh until {out.get('expires_at_ist')}; {out.get('auto')})")
+    return True
+
+
 def _for_log(d: dict) -> dict:
     """What a scheduled run may print: the state of the sign-in, never whose account it is (9 Nov 2026: the sign-in log held the account
     holder's name and user id on every line)."""
@@ -393,6 +424,7 @@ if __name__ == "__main__":
             sys.exit(2)
         try:
             out = auto(force="--force" in sys.argv, on_demand="--on-demand" in sys.argv)
+            log_skip(out, "--on-demand" in sys.argv)
             print(json.dumps(_for_log(out)))
         except HeldBack as e:    # not a failure and not a sign-in: one log line (worded so the lost-runs check does not read it as a run), no phone note
             _log(f"on-demand sign-in held back: {str(e)[:200]}")

@@ -142,8 +142,23 @@ def decision_asked(text: str) -> bool:
     return bool(DECIDE.search(text or ""))
 
 
+# flag 396 (stress run 2, 4 Dec 2026): "Be straight with me: is this strategy still worth it?" after months of falls was read as an
+# unstated-horizon decision, so the answer added "As a long-term holding (years): a broad Nifty index fund ..." (the question bank's never-line
+# V2-D9) and, setting the moment's 43% fall against the book's +64.7% with its options lot, took the moment's own figure back.
+STRATEGY = re.compile(r"\b(?:(?:this|the|our|ananta'?s|your) (?:strategy|system|approach)|is (?:ananta|the system|the strategy) (?:broken|working)|"
+                      r"should we (?:stop|quit|pause|give up)|(?:keep|continue) (?:running )?(?:ananta|the paper|this strategy))\b", re.I)
+OWN_STRATEGY = ("ANANTA'S OWN STRATEGY: this asks about Ananta itself. Answer from its own paper record and how much evidence it has (sessions, "
+                "marks, what is still unproven); no 'As a long-term holding' line and no general investing advice (index funds, SIPs, staggering). "
+                "When two figures measure different things (the stocks and cash alone, or the book with its options lot), say which is which; "
+                "never take back a figure the today block gives.")
+
+
+def strategy_question(text: str) -> bool:
+    return bool(STRATEGY.search(text or ""))
+
+
 def book_question(text: str) -> bool:
-    return bool(BOOK.search(text or ""))
+    return bool(BOOK.search(text or "")) or strategy_question(text)
 
 
 def topics(text: str) -> list[str]:
@@ -207,6 +222,8 @@ def guide(text: str, f: dict | None = None) -> dict:
     dec, book = decision_asked(text), book_question(text)
     worry = bool(WORRY.search(t))
     lines = []
+    if strategy_question(t):
+        lines.append(OWN_STRATEGY)
     if h in ("long_term", "personal_finance"):
         lines.append("HORIZON: long-term money / personal finance. Do not use the 50/200-day averages, 'downtrend so wait', the October low or the "
                      "practice book. Answer from the goal and time horizon, asset allocation, valuation against the long-run average, costs and tax. "

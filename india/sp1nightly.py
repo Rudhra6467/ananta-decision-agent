@@ -114,9 +114,32 @@ def run(day: dt.date | None = None, log=print) -> dict:
     return out
 
 
+RETRY_WAIT_S = 22 * 60      # 20:25 + 22 min = 20:47 Toronto: after the sign-in's last scheduled try (20:40)
+RETRY_BEFORE_HOUR = 21      # a retry starts only before 21:00 Toronto, so it never runs into the 21:00 session jobs
+
+
+def run_with_retry(day: dt.date | None = None, log=print, sleep=None, now=None) -> dict:
+    """4 Dec 2026 (flag 152, Madhav's yes in chat 1 Dec): on 12 Nov the replay found no token and was lost for good (the contracts expire).
+    When the first try finds no token, wait once for the sign-in's later tries and run again; the second line supersedes the first.
+    Only when the second try would still start before 21:00 Toronto. A holiday, a missing ledger, a PASS, a FAIL or an ERROR is never retried."""
+    import time
+    from zoneinfo import ZoneInfo
+
+    sleep = sleep or time.sleep
+    now = now or (lambda: dt.datetime.now(ZoneInfo("America/Toronto")))
+    r = run(day, log)
+    t = now()
+    if r.get("status") == "skipped (no token)" and t.hour * 60 + t.minute + RETRY_WAIT_S // 60 < RETRY_BEFORE_HOUR * 60:
+        log(f"sp1 nightly replay: no token at {now():%H:%M}; one more try in {RETRY_WAIT_S // 60} min, after the sign-in's last try")
+        sleep(RETRY_WAIT_S)
+        r = run(day, log)
+        r["retried"] = True
+    return r
+
+
 if __name__ == "__main__":
     paths.ensure()
     d = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None
-    r = run(d)
+    r = run_with_retry(d)
     print(json.dumps({k: r.get(k) for k in ("date", "status", "detail")}, indent=1, default=str))
     sys.exit(1 if r["status"] == "ERROR" or r["status"].startswith("FAIL") else 0)

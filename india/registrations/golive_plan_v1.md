@@ -4,6 +4,8 @@ Madhav, 25 Nov 2026, in chat: "let's take out time and plan this out, organize e
 
 The go-live checklist (`pass_marks_v1.md`, "Going live") says what must be true: **the map**. This page says what answers each question and in what order the work goes: **the route**. The open list says what is still open: **the state**.
 
+**Update, Fri 4 Dec 2026: live-ready first.** Madhav, in chat: "it's not about going live right away. It's about making the system live ready ... all these things should be planned and done." The go-live read of 4 Dec (`prelive/golive_read_2026-12-04.md`, flag 400) found what is still open; every open India item now has its day, and live-ready means every before-live item is done, not accepted as a limit. The schedule: project doc `claude/plan-2026-12-04-live-ready-plan.md` (the days are on the open list). Decided: options first (Bank Nifty, 1 lot, Rs 75,000, Rs 37,500 cap; flags 347, 380), stocks a week after. The live-ready read (the second go-live read) is on Mon 14 Dec, written as `prelive/liveready_read_2026-12-14.md`; then Madhav decides the day. The readiness run (08:37 daily) works the plan until the first live day's join and writes each line's new proof here and in `pass_marks_v1.md` the day it changes.
+
 ## 1. Six questions, and everything that answers them
 
 Cost: **free** means code on the Mac; **plan** means a scheduled Claude session (the Claude plan, no API credit); **paid** means API credit.

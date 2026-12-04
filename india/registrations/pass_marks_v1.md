@@ -81,4 +81,6 @@ The checklist for that day, all of it read from the system. This is the one page
 8. **The pre-live tests (Madhav, 25 Nov 2026, in chat: "we have to do all of them before going live"):** all 15 tests in `prelive_tests_v1.md` read (flags 254-268), and each fail either fixed or accepted by Madhav in writing. A finding a test files is its own item (so far flag 270, the index-level stops).
 9. **Stress test run 2 (Madhav, 24 Nov 2026):** after the 30th clean session, the same scenarios, seed and marks as the benchmark; no benchmark figure may drop (flag 250).
 
+**Where each line stands (4 Dec 2026):** the go-live read `prelive/golive_read_2026-12-04.md` (flag 400): line 1 met (31 clean sessions), lines 2-4 read, 5-7 built and reviewed but not complete (the off-Mac alarm, flag 337), 8 not met (open pre-live fails, each now fixed before live on its day), 9 read (money no drop; the words drop, flag 396). Madhav, 4 Dec: live-ready first; the schedule is `claude/plan-2026-12-04-live-ready-plan.md`, and the next read of every line is Mon 14 Dec.
+
 After going live: the random audit on 29 Dec (flag 275), which is India's audit; the 10 Dec outside grading (flag 90) is crypto only (flag 278).

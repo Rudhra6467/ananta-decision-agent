@@ -800,6 +800,12 @@ def refresh(now: float | None = None, opener=None, write: bool = True, post=None
         items = fold_sleep(items, asleep_windows(now), downtime_notes(now), now)
     except Exception:  # noqa: BLE001
         pass
+    try:                                                   # 4 Dec 2026 (Madhav): crypto frozen, its items are not raised at all
+        from jarvis.service import crypto_hold
+        if crypto_hold.frozen():
+            items = [x for x in items if x.get("market") != "crypto"]
+    except Exception:  # noqa: BLE001  no hold module: as before
+        pass
     items.sort(key=lambda x: SEV.get(x.get("severity"), 3))
     out = {"at": int(now), "at_words": _when(now), "items": items}
     if write:

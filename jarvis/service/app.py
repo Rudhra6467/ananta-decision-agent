@@ -551,7 +551,41 @@ def waiting_list(who: str = Depends(owner)) -> dict:
         out["open"] = openlist.short(_main(), market="india")
     except Exception:  # noqa: BLE001
         pass
+    try:                                             # 5 Dec 2026 (flag 391): the phone's badge is the count waiting for his yes
+        from src.intelligence.paper_watch import write_badge
+
+        write_badge(int(out.get("count") or 0))
+    except Exception:  # noqa: BLE001
+        pass
     return out
+
+
+class NoteKindIn(BaseModel):
+    kind: str
+    on: bool
+
+
+@app.get("/v3/notes/settings")
+def notes_settings(who: str = Depends(owner)) -> dict:
+    """5 Dec 2026 (flag 391): which kinds of phone note are on (India, crypto, system); an urgent note always comes."""
+    if is_guest(who):
+        return {"kinds": [], "rule": ""}
+    from src.intelligence.paper_watch import settings
+
+    return settings()
+
+
+@app.post("/v3/notes/settings")
+def notes_settings_set(b: NoteKindIn, who: str = Depends(owner)) -> dict:
+    """5 Dec 2026 (flag 391): switch one kind of phone note on or off from the app's setting (owner only)."""
+    if is_guest(who):
+        raise HTTPException(403, "only the owner changes the phone notes")
+    from src.intelligence.paper_watch import set_kind
+
+    try:
+        return set_kind(b.kind, bool(b.on))
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
 
 @app.get("/v3/open")

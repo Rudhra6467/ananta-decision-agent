@@ -95,6 +95,11 @@ def _post(url: str, body: dict, headers: dict | None = None, timeout: int = 30) 
         return json.loads(r.read().decode())
 
 
+# 5 Dec 2026 (flag 341; Madhav in chat, 4 Dec ~13:20 Toronto: "Yes to all"): the morning writer's room goes from 3,000 to 5,000 tokens. The note
+# came back cut off on 7 of 12 sessions in November (the model thinks inside the same room); about US$1 a month more. Reporting only.
+WRITER_TOKENS = 5000
+
+
 def claude(prompt: str, model: str, max_tokens: int = 3000) -> str:   # the model thinks inside this budget too: keep it roomy
     key = os.getenv("ANTHROPIC_API_KEY", "")
     if not key:
@@ -222,7 +227,7 @@ def morning() -> int:
         print(f"morning view: skipped, the note for {session} was already written at {f.get('words_at')}; one note and one push a session")
         return 0
     lessons = "\n".join(f"- {x}" for x in (f.get("lessons_for_writer") or [])) or "- none yet"
-    note = claude(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)), MODEL)
+    note = claude(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)), MODEL, WRITER_TOKENS)
     note_stop = LAST_STOP
     # a cheap honesty check by code before the reviewer: numbers in the note that appear nowhere in the facts are flagged in the log
     stray = stray_numbers(note, f)

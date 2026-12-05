@@ -144,7 +144,7 @@ def _answers(root: Path | None = None, today=None) -> list[dict]:
     except (OSError, ValueError):
         pass
     try:
-        f = json.loads((ROOT / "docs" / "repair_shop" / "factmap" / "latest.json").read_text())
+        f = json.loads((Path(os.getenv("ANANTA_FACTMAP_DIR", str(ROOT / "docs" / "repair_shop" / "factmap"))) / "latest.json").read_text())
         if f.get("fails"):
             out.append({"market": "india", "severity": "medium", "source": "fact map",
                         "what": f"the fact map found {f['fails']} place(s) where a screen and my answers disagree ({f.get('at')})"})
@@ -468,7 +468,8 @@ def _changes_name_commits(path: Path = CHANGES, since: str = "2026-11-12") -> li
 
 
 GATES = (("firewall", "the sealed-data firewall"), ("leakcheck", "the leak check"), ("integrity", "the data integrity check"))
-INDIA_MANIFESTS = HOME / "ananta_data" / "india" / "manifests"
+INDIA_DATA = Path(os.getenv("ANANTA_INDIA_DATA", str(HOME / "ananta_data" / "india")))   # 3 Dec 2026 (flag 319): the India app's own setting
+INDIA_MANIFESTS = INDIA_DATA / "manifests"
 # 29 Nov 2026 (India morning review): the gate line named the failing part by its field name ("fails on git_branches", "fails on
 # fills"), and that line reaches the end of India answers: the nightly replay marked it JARGON and the exam's plain-words judge counted it
 # (38 of 39 on 28 Nov). Each part is said in words; the field names stay in "parts" for the morning page and the tests.
@@ -605,7 +606,7 @@ def _power(now: float, text: str | None = None) -> list[dict]:
     return [{"market": "both", "severity": "low", "source": "Mac power", "what": f"the Mac is running on battery{pct}"}]
 
 
-INDIA_PAPER = HOME / "ananta_data" / "india" / "paper"
+INDIA_PAPER = INDIA_DATA / "paper"
 
 
 def _rx_order(paper: Path = INDIA_PAPER, db: Path = CRYPTO_DB) -> list[dict]:
@@ -721,6 +722,34 @@ def _agree(now: float) -> list[dict]:
 TOLD = Path(os.getenv("ANANTA_SELFCHECK_TOLD", str(HOME / "ananta_data" / "selfcheck_told.json")))
 
 
+def reach_phone(j, web=None, phone=None):
+    """1 Dec 2026 (pre-live T14, flag 354): a HIGH line went only by web push and email, and no device is subscribed to web push and email
+    is not set up, so it reached no phone while being marked told. It now also goes the phone's own road (paper_watch.push_phone at WARN:
+    Apple push and ntfy, both kept for a warning). Returns True when some road took it, False when none did."""
+    def push(title: str, body: str) -> bool:
+        took = False
+        try:
+            if web is None:
+                from jarvis.service import notify
+                r = notify.notify(j, title, body, url="/ask")
+            else:
+                r = web(title, body)
+            took = bool((r or {}).get("web") or (r or {}).get("email"))
+        except Exception:  # noqa: BLE001  one road failing never stops the other
+            pass
+        try:
+            if phone is None:
+                from src.intelligence.paper_watch import push_phone
+                w = push_phone(title, body, level="WARN")
+            else:
+                w = phone(title, body)
+            took = took or str(w).startswith("sent")
+        except Exception:  # noqa: BLE001
+            pass
+        return took
+    return push
+
+
 def tell(items: list[dict], push, now: float, state: Path = TOLD, every: float = 86400) -> list[str]:
     """6 Nov 2026 (Madhav: "it should also be able to tell us ... there is something issue going on, you have to look at it"): a HIGH item
     reaches his phone once a day (web push through the crypto service); the rest wait for the morning review or his next question."""
@@ -736,7 +765,9 @@ def tell(items: list[dict], push, now: float, state: Path = TOLD, every: float =
         if now - float(told.get(key) or 0) < every:
             continue
         try:
-            push("Ananta: something is not right", f"{x['what']} (from the {x.get('source')}). Ask me what's wrong for the rest.")
+            took = push("Ananta: something is not right", f"{x['what']} (from the {x.get('source')}). Ask me what's wrong for the rest.")
+            if took is False:      # 1 Dec 2026 (pre-live T14, flag 354): no road took it, so it is not 'told' and is tried again next time
+                continue
             told[key] = now
             sent.append(key)
         except Exception:  # noqa: BLE001  a phone that cannot be reached never stops the check

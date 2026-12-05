@@ -29,7 +29,7 @@ from pathlib import Path
 DATA = Path(os.getenv("ANANTA_INDIA_DATA", os.path.expanduser("~/ananta_data/india")))
 RECORDS = Path(os.getenv("ANANTA_RECORDS", os.path.expanduser("~/code/ananta-records")))
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "docs" / "repair_shop" / "factmap"
+OUT = Path(os.getenv("ANANTA_FACTMAP_DIR", str(ROOT / "docs" / "repair_shop" / "factmap")))   # 3 Dec 2026 (pre-live T3, flag 319): pointable at a copy
 WINDOW_DAYS = 8
 LIVE_READERS = sorted(p for p in (ROOT / "jarvis" / "india").glob("*.py") if p.name not in ("factmap.py", "neveragain.py")) + [ROOT / "scripts" / "india_morningview.py"]
 BUILD_READERS = [RECORDS / "india" / n for n in ("readmodel.py", "morningview.py", "dayplan.py", "report.py", "trials.py")]

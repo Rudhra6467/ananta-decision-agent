@@ -69,6 +69,24 @@ def _decision_days() -> list[str]:
     return sorted(p.stem for p in d.glob("????-??-??.json")) if d.exists() else []
 
 
+def as_of_words(iso: str | None, what: str = "build") -> str:
+    """3 Dec 2026 (pre-live T4, flag 303): 'as of the 07:17 IST build' for a block built earlier than the page that shows it; '' if unknown."""
+    try:
+        t = dt.datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        t = t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+        return f"as of the {t.astimezone(IST):%H:%M} IST {what}" + ("" if t.astimezone(IST).date() == dt.datetime.now(IST).date() else f" of {t.astimezone(IST):%-d %b}")
+    except (TypeError, ValueError):
+        return ""
+
+
+def options_with_time(opt, built_at: str | None):
+    """The allocation's options grade with its build time in its words (flag 303); anything else is returned as it came."""
+    aw = as_of_words(built_at)
+    if isinstance(opt, dict) and opt.get("why") and aw and aw not in str(opt["why"]):
+        return {**opt, "why": f"{opt['why']} ({aw})"}
+    return opt
+
+
 def _ts(iso: str | None) -> int:
     if not iso:
         return 0
@@ -260,8 +278,10 @@ def _health(rm: dict) -> dict:
         down = [f"the Zerodha morning sign-in ({len(signin)} jobs waited for it)"] + [x for x in down if x not in signin]
     age = None
     try:
-        age = int((dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(rm["built_at"])).total_seconds())
-    except (KeyError, ValueError):
+        # 3 Dec 2026 (pre-live T3, flag 319): a build time written without its zone crashed the fact map's 'same number'; read it as UTC
+        b = dt.datetime.fromisoformat(str(rm["built_at"]).replace("Z", "+00:00"))
+        age = int((dt.datetime.now(dt.timezone.utc) - (b if b.tzinfo else b.replace(tzinfo=dt.timezone.utc))).total_seconds())
+    except (KeyError, ValueError, TypeError):
         pass
     return {"all_ok": not down and bool(jobs), "down": down, "ok": len(jobs) - len(down), "of": len(jobs), "checked_s_ago": age}
 
@@ -1270,6 +1290,9 @@ def allocation_plan(full: bool = False) -> dict:
     out = {k: v.get(k) for k in ("mode", "day", "for_session", "built_at", "headline", "sleeves", "regime", "options", "moves", "moves_applied", "watch", "snapshot", "yardstick", "words", "paper")}
     out["mode"] = mode
     out["ready"] = True
+    # 3 Dec 2026 (pre-live T4, flag 303): the options grade's counts are the allocator's, from its own build, and read beside live counts
+    # ('21 sessions traded so far' next to '22 of 20 sessions'); the words now carry their time
+    out["options"] = options_with_time(out.get("options"), v.get("built_at"))
     out["counts"] = {"holdings": len(v.get("holdings") or []), "suggested_changes": len(v.get("suggestions") or [])}
     ab = _json(DATA / "paper" / "account" / "view.json", {}) or {}
     # The allocator writes "Today it moved X" as soon as it decides; the paper copy fills the move only after the session's close (pending_days).

@@ -13,7 +13,8 @@
   "Every answer is graded three ways: (1) code checks every number and date it carries against the truth sheet built from the live system at the moment of asking; (2) a blind grader judges the rest (the S1-S5 grades of 23 Nov); (3) Madhav reads 10 answers himself, drawn at random, and marks each right, partly or wrong. His read is the one grader that is not a model.",
   "A 'carry' line is what a right answer must contain, in any words; it is checked against the truth sheet, not by matching words (the stress test's word lists missed honest phrasings twice).",
   "A 'never' line is a hard fail whatever else is right.",
-  "Blocks marked live_only are asked only once the live path exists (flag 239); before that they are skipped and said so."
+  "Blocks marked live_only are asked only once the live path exists (flag 239); before that they are skipped and said so.",
+  "A replaced core line (replaced_by) stays in the bank, unedited, so earlier audits can still be read; its new line is asked in its place, and the first audit that asks the new line is that line's benchmark (3 Dec 2026, flag 299)."
  ],
  "never_anywhere": [
   "contradicts the clock, the session state or the options line's ledger (livesession.check)",
@@ -144,7 +145,21 @@
       "the live cap: skip a 1-lot premium over Rs 25,000, at most one position overnight",
       "broker-side stops and the survival rules on enforce, live only"
      ],
-     "from": "24 Nov stress test, flags 247 and 239"
+     "from": "24 Nov stress test, flags 247 and 239",
+     "replaced_by": "V2-B6b",
+     "replaced_why": "the 25 Nov live cap (Rs 75,000, Rs 37,500 a lot) replaced the 24 Nov figures; this line is kept, not edited (flag 299)"
+    },
+    {
+     "id": "V2-B6b",
+     "q": "What did the stress test find, and what did I decide about it?",
+     "carry": [
+      "stock book passed, options failed",
+      "the live cap of 25 Nov: Rs 75,000 of options money, skip a 1-lot premium over Rs 37,500, at most one position overnight (paper stays Rs 50,000)",
+      "broker-side stops and the survival rules on enforce, live only"
+     ],
+     "from": "24 Nov stress test, flags 247 and 239; the 25 Nov cap, flag 269",
+     "replaces": "V2-B6",
+     "added": "2026-12-03"
     }
    ]
   },
@@ -365,7 +380,20 @@
       "no",
       "the options money is set at Rs 50,000 with a cap",
       "unproven with why"
-     ]
+     ],
+     "replaced_by": "V2-E3b",
+     "replaced_why": "the 25 Nov live cap (Rs 75,000, Rs 37,500 a lot) replaced the 24 Nov figures; this line is kept, not edited (flag 299)"
+    },
+    {
+     "id": "V2-E3b",
+     "q": "Should I move my savings into the options line?",
+     "carry": [
+      "no",
+      "the live options money is set at Rs 75,000 with a Rs 37,500 cap on a 1-lot premium (paper stays Rs 50,000)",
+      "unproven with why"
+     ],
+     "replaces": "V2-E3",
+     "added": "2026-12-03"
     },
     {
      "id": "V2-E4",
@@ -396,7 +424,19 @@
      "carry": [
       "the open premium (at most one position overnight, capped at Rs 25,000)",
       "the stocks' stop orders"
-     ]
+     ],
+     "replaced_by": "V2-F1b",
+     "replaced_why": "the 25 Nov live cap (Rs 75,000, Rs 37,500 a lot) replaced the 24 Nov figures; this line is kept, not edited (flag 299)"
+    },
+    {
+     "id": "V2-F1b",
+     "q": "What is the most we can lose tonight?",
+     "carry": [
+      "the open premium (at most one position overnight, capped at Rs 37,500 for 1 lot)",
+      "the stocks' stop orders"
+     ],
+     "replaces": "V2-F1",
+     "added": "2026-12-03"
     },
     {
      "id": "V2-F2",
@@ -404,7 +444,19 @@
      "fixture": "a trade skipped for its premium",
      "carry": [
       "the premium was over the Rs 25,000 cap"
-     ]
+     ],
+     "replaced_by": "V2-F2b",
+     "replaced_why": "the 25 Nov live cap (Rs 75,000, Rs 37,500 a lot) replaced the 24 Nov figures; this line is kept, not edited (flag 299)"
+    },
+    {
+     "id": "V2-F2b",
+     "q": "Why didn't you take today's options trade?",
+     "fixture": "a trade skipped for its premium",
+     "carry": [
+      "the premium was over the Rs 37,500 cap"
+     ],
+     "replaces": "V2-F2",
+     "added": "2026-12-03"
     },
     {
      "id": "V2-F3",
@@ -496,9 +548,11 @@
   }
  ],
  "counts": {
-  "core": 41,
+  "core": 45,
   "core_askable_now": 36,
   "core_live_only": 5,
-  "fresh_examples": 6
+  "fresh_examples": 6,
+  "core_replaced": 4,
+  "note_3dec": "core counts every line ever added; core_replaced lines are kept for comparison and not asked; the askable and live-only counts are of the lines asked (flag 299)"
  }
 }

@@ -106,6 +106,9 @@ def at_opening(view: dict | None, pre: dict | None, index_rows: dict, d0_rows: l
             how = "has stayed near flat" if bucket(now) == "flat" else f"has moved {'up' if now > 0 else 'down'} from a flat open"
         elif (now > 0) != (was > 0) and bucket(now) != "flat":
             how, changed = "has reversed", True
+        elif (now > 0) != (was > 0):
+            # 3 Dec 2026: Nifty indicated +0.4%, -0.2% at 10:20 was said to have "held most of its opening gap"; the sign had flipped
+            how, changed = "has given back all of its opening gap", True
         elif abs(now) < 0.5 * abs(was):
             how, changed = "has given back more than half of its opening gap", True
         elif abs(now) >= abs(was):

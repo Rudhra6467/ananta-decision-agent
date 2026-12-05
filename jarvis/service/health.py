@@ -226,7 +226,26 @@ def checks(j, get: Callable = _get, now: float | None = None) -> dict[str, dict]
         # days later, so a short gap loses nothing. It counts as down after 2 hours (was 15 minutes: three phone notes in one morning).
         out["worker"] = {"ok": w["ok"] or quiet < WORKER_QUIET_S,
                          "detail": (w["line"][:120] if w["ok"] else f"{w['state'].lower()} for {_mins(quiet)}: {w['line'][:80]}")}
+    if crypto_frozen():                 # 5 Dec 2026: crypto is switched off on purpose; its parts are not checked, so nothing calls them down
+        for part in CRYPTO_PARTS:
+            out.pop(part, None)
     return out
+
+
+# 5 Dec 2026 (Madhav: "I keep getting the notification check the app backend 8001"): the crypto freeze of 4-5 Dec stopped Hands, the
+# Explorer and the other crypto jobs on purpose, but this check still looked at them every few minutes and sent "Still down" notes. While
+# crypto is frozen (docs/knowledge/crypto_hold.json), its parts are not checked, and a part already counted down is closed quietly as
+# switched off. Shared parts (Jarvis's jobs, the voice server, the tunnel, the disk, the worker Mac) are still checked.
+CRYPTO_PARTS = ("explorer", "hourly_watch", "eye", "candles", "universe_feed", "hands", "hands_login", "tier30")
+
+
+def crypto_frozen() -> bool:
+    try:
+        from jarvis.service import crypto_hold
+
+        return crypto_hold.frozen()
+    except Exception:  # noqa: BLE001  no hold file: everything is checked, as before
+        return False
 
 
 def _table(j) -> None:
@@ -248,6 +267,12 @@ def watch(j, push: Callable | None = None, get: Callable = _get, now: float | No
     now = now or time.time()
     res = checks(j, get=get, now=now)
     down, back = [], []
+    if crypto_frozen():                 # 5 Dec 2026: a crypto part counted down before the freeze is closed quietly, with no "Back" note
+        for part in CRYPTO_PARTS:
+            if j.db.execute("SELECT 1 FROM health_state WHERE part=? AND down_t IS NOT NULL", (part,)).fetchone():
+                j.db.execute("UPDATE health_log SET up_t=?, detail=COALESCE(detail, '') || ' (switched off: crypto frozen)' WHERE part=? AND up_t IS NULL",
+                             (int(now), part))
+                j.db.execute("INSERT OR REPLACE INTO health_state VALUES (?,?,?,?,?,?)", (part, 1, 0, None, None, "switched off: crypto frozen"))
     for part, r in res.items():
         row = j.db.execute("SELECT ok, fails, down_t, last_push FROM health_state WHERE part=?", (part,)).fetchone()
         ok0, fails, down_t, last_push = row if row else (1, 0, None, None)

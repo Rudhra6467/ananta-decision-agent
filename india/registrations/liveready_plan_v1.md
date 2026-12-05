@@ -1,0 +1,35 @@
+# The live-ready plan for Ananta India (records copy)
+
+This is the records copy of the project doc `claude/plan-2026-12-04-live-ready-plan.md` (Madhav's yes in chat, 4 Dec 2026). Its machine-readable form, which Ananta's Ask reads for "are we ready to go live?" and "what is left?", is `liveready_plan_v1.json` beside it; the open list says, live, which of its items are still open. The readiness run (08:37 daily) keeps all three in step the same day a day or an item moves.
+
+Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It's about making the system live ready. That is the most important thing for us ... until these things are done, we can't go live ... all these things should be planned and done."
+
+## The rule
+
+- **Live-ready means every before-live item below is done** (fixed, tested, landed and live after a restart), not accepted as a limit.
+- Then the **live-ready read** (Mon 21 Dec, flag 400) checks every line again, and Madhav decides the day. Nothing switches on before his written yes (Rule A).
+- **Decided:** options first (Bank Nifty, 1 lot, Rs 75,000, the Rs 37,500 cap, one position overnight). **Route B** (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops: no new entry once the sleeve is 40% under its high-water mark, no second entry on a day the first trade lost more than half its premium (flag 401, confirmed 4 Dec, built switched off Wed 9 Dec). Stocks keep 5% and 22%, a week after options.
+- **No live date yet:** first live money is aimed at early January, after the holiday weeks. Go-live follows readiness, not the calendar.
+
+## Before live, by day
+
+| Day | What | Flags |
+|---|---|---|
+| Sat 5 Dec (by 13:30, restart 14:00) | Ask batch 1; the morning note's room; the trade screens; phone notes, service side | 153, 168, 295-298, 300, 304, 326, 396, 341, 385, 391; restart 279 |
+| Sun 6 Dec | Read the replay and exam; the API credit; tidy the stale crypto items | 350, 407 |
+| Mon 7 Dec | Route B's numbers; leak check; NSE list retries; the replay's grader; options replay FAIL of 1 Dec; stale mark on a US holiday; provisional close; live-path LOW finds; stress harness clock; the 10-session live dry run starts; OHL1 registered | 401, 384, 395, 397, 367, 328, 351, 379, 399, 404, 388 |
+| Tue 8 Dec | The off-Mac alarm with Madhav; 1 Dec arrival times; live yardstick; paper fills against the recorder; stocks GTT code; self-check names a lost session; clock-change fact map; app build 26 | 337, 357, 241, 306, 378, 286, 289, 392 |
+| Wed 9 Dec | Data marks for studies; weekly loss review wired in; route B's stops built switched off, T15 re-run | 321, 322, 320, 363, 401 |
+| Thu 10 Dec, with Madhav | Managed-v4; the options line's 09:09 prices from the 09:14 read; OHL1 run | 342, 152, 389 |
+| Fri 11 Dec | The 30-day rehearsal built; the regime map | 402, 390 |
+| Sat 12 Dec (by 13:30, restart 14:00) | Ask batch 2 | 301, 302, 284, 364, 398, 232, 234, 146, 147 |
+| Wed 16 Dec | The 30-day rehearsal run and read | 403 |
+| Fri 18 Dec | The 10-session live dry run read | 404 |
+| Mon 21 Dec | **The live-ready read**, to Madhav; the running rhythm | 400, 238, 253, 405 |
+| Early January, Madhav's day | Live options; the live-day sheet | 239 |
+| A week after | Live stocks | 277 |
+| Watch until the first live week | The 18 Nov sign-in failure | 210 |
+
+## Not before live
+
+Studies on their dates (OHL1 388, 389; the regime map 390; the trials at 40 sessions 323, 359, 360, 383; the random audit 275; the finish line 128; pullbacks 387; SF1 166); the watch made better (406, from 11 Jan); the 14 Dec batch (96, 131, 154, 155, 169, 172, 194, 195, 198, 199, 204, 240, 242); the results-reaction paper line (343); parked on purpose (64, 77, 345, 365).

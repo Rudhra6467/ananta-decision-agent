@@ -107,7 +107,8 @@ def test_the_go_live_questions_are_answered_in_code_from_the_record(plan, monkey
         r = ask.golive_flow(q, _wait(lr))
         a = r["answer"]
         assert a.startswith("Sir, not yet: we are not live-ready. 4 before-live items are still open and 1 is done.")
-        assert "Sat 5 Dec" in a and "flag 168" in a and "Mon 7 Dec" in a and "flag 401" in a and "Wed 9 Dec" in a and "flag 320" in a
+        assert "Sat 5 Dec" in a and "flag 168" in a and "Mon 7 Dec" in a and "flag 401" in a
+        assert "Wed 9 Dec" not in a and "Then 2 more days of items, through the live-ready read." in a
         assert "Mon 21 Dec is the live-ready read." in a and "There is no live date yet" in a and "you alone decide the day" in a
         assert "Madhav alone" not in a and "January 4" not in a
     a = ask.golive_flow("What did the pre-live tests find?", _wait(lr))["answer"]

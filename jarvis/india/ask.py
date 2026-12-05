@@ -743,10 +743,10 @@ def golive_flow(text: str, wait: dict | None) -> dict | None:
         else:
             parts.append(f"Sir, not yet: we are not live-ready. {lr['open_count']} before-live item{'s are' if lr['open_count'] != 1 else ' is'} still open "
                          f"and {lr['done_count']} {'are' if lr['done_count'] != 1 else 'is'} done.")
-            for d in (lr.get("open_by_day") or [])[:3]:
+            for d in (lr.get("open_by_day") or [])[:2]:            # the first two days in full; spoken, more is noise
                 fl = ", ".join(str(x["flag"]) for x in d["open"])
                 parts.append(f"{d['day']}{' (overdue)' if d.get('overdue') else ''}: {d['what']} (flag{'s' if len(d['open']) != 1 else ''} {fl}).")
-            more = len(lr.get("open_by_day") or []) - 3
+            more = len(lr.get("open_by_day") or []) - 2
             if more > 0:
                 parts.append(f"Then {more} more day{'s' if more != 1 else ''} of items, through the live-ready read.")
         nr = (lr.get("next_read") or {}).get("words")

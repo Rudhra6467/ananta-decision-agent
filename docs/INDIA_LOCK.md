@@ -218,6 +218,10 @@ Madhav, in chat on 2 Dec: "Yes to all" (to the two live-path rule questions of t
 | The kill switch and exits (flags 371, 381) | **yes**: while the kill switch is on, a LIMIT sell of no more than the units Zerodha shows held may pass; nothing else; LIVE_ORDERS off still refuses all | records live-path `india/live/switches.py`, `india/orders.py` |
 | The Rs 37,500 cap's price (flags 376, 381) | **yes**: the cap, the Rs 75,000 money and the margin check read the 1-lot premium at the limit price sent, not the quote | records live-path `india/orders.py` (`enter`) |
 
+### Decision of 4 Dec: crypto frozen
+
+Madhav, 4 Dec 15:24: "completely turn off crypto - freeze it and let's get back to it after India is live and settled. Complete focus and usage can be achieved." Crypto is frozen (app `docs/knowledge/crypto_hold.json`, `"frozen": true`; app `docs/LOCK.md`): no paid crypto work, briefs or notes, its ten background jobs stopped. Nothing in India changes; India's checks, backups and the records commit run as before. Only Madhav lifts it, after India is live and settled (flag 408).
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

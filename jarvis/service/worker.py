@@ -47,12 +47,12 @@ def _routes() -> list[list[str]]:
     return ([["-o", f"HostName={ADDR}"]] if ADDR else []) + [[]]
 
 
-def _run(build, timeout: int) -> subprocess.CompletedProcess:
+def _run(build, timeout: int, input_text: str | None = None) -> subprocess.CompletedProcess:
     """Runs build(route_options) for each route until one connects (ssh and scp return 255 when they cannot connect)."""
     r = None
     for i, route in enumerate(_routes()):
         try:
-            r = subprocess.run(build(route), capture_output=True, text=True, timeout=timeout)
+            r = subprocess.run(build(route), capture_output=True, text=True, timeout=timeout, **({"input": input_text} if input_text is not None else {}))
         except subprocess.TimeoutExpired:
             if i == len(_routes()) - 1:
                 raise
@@ -226,6 +226,21 @@ def outside_view(days: int = 7, dest: Path | None = None) -> dict:
     return {"days": days, "checks": checks, "failed": fails, "alerts": alerts,
             "windows": [{"from": time.strftime("%Y-%m-%d %H:%M", time.gmtime(a)), "t0": a, "minutes": round((b - a) / 60) + 1}
                         for a, b in windows][-20:]}
+
+
+def mark_live(is_open: bool, step: str | None = None, now: float | None = None) -> str:
+    """5 Dec 2026 (flag 337, the off-Mac alarm): tell the worker Mac that a LIVE position is open (or closed), so that if this Mac goes
+    quiet it pages Madhav with the exact step (worker/collector.py v1.2, live.json). Called by the live path when a live position opens and
+    when it closes. The file holds no figure, no key and no account detail: whether a position is open, when, and the step in words.
+    Returns 'written' or why not; never raises (the live path goes on, and says so in its own alerts)."""
+    body = json.dumps({"open": bool(is_open), "t": int(now or time.time()), **({"step": str(step)[:300]} if step and is_open else {})})
+    try:
+        r = _run(lambda route: ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", *route, HOST,
+                                "umask 077; cat > ~/ananta_worker/live.json.tmp && mv ~/ananta_worker/live.json.tmp ~/ananta_worker/live.json"],
+                 20, input_text=body)
+    except Exception as exc:  # noqa: BLE001
+        return f"failed: {type(exc).__name__}"
+    return "written" if r.returncode == 0 else f"failed: ssh rc {r.returncode}: {(r.stderr or '').strip()[:120]}"
 
 
 def alert_armed_now() -> bool | None:

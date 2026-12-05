@@ -57,6 +57,8 @@ done
 printf '#!/bin/sh\n%s "$HOME/ananta_worker/collector.py" status; rc=$?\n[ -f "$HOME/ananta_worker/hl_capture.py" ] && [ -f "$HOME/ananta_worker/hl_accounts.json" ] && %s "$HOME/ananta_worker/hl_capture.py" status\nexit $rc\n' "$PY" "$PY" \
   | ssh "$H" 'cat > ~/ananta_worker/status && chmod +x ~/ananta_worker/status'
 printf '#!/bin/sh\nexec %s "$HOME/ananta_worker/collector.py" alert-test\n' "$PY" | ssh "$H" 'cat > ~/ananta_worker/alert-test && chmod +x ~/ananta_worker/alert-test'
+# v1.2 (5 Dec 2026, flag 337): one urgent test note of the off-Mac alarm
+printf '#!/bin/sh\nexec %s "$HOME/ananta_worker/collector.py" live-test\n' "$PY" | ssh "$H" 'cat > ~/ananta_worker/live-test && chmod +x ~/ananta_worker/live-test'
 
 echo "5/7 One test round of the collector ..."
 ssh "$H" "$PY ~/ananta_worker/collector.py once >/dev/null && $PY ~/ananta_worker/collector.py status" || { echo "    The test round failed; see ~/ananta_worker/logs/collector.log on the worker."; exit 1; }

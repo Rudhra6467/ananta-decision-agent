@@ -28,7 +28,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.1 (2026-10-15)"
+VERSION = "1.2 (2026-12-05)"
 HOME = Path(os.environ.get("ANANTA_WORKER_HOME", str(Path.home() / "ananta_worker")))
 DATA, LOGS = HOME / "data", HOME / "logs"
 HEARTBEAT = HOME / "heartbeat.json"
@@ -50,6 +50,15 @@ STATE: dict = {"inst": {}, "inst_t": 0.0, "syms": [], "syms_t": 0.0, "fx_t": 0.0
 # without it there is no alert. It can only send notes to Madhav's phone: it opens nothing and reads nothing.
 ALERT_FILE = HOME / "alert.json"
 ALERT_AFTER_S, REMIND_S = 10 * 60, 3 * 3600
+# v1.2 (5 Dec 2026, flag 337, pre-live T13: "every alert comes from the Mac"; Madhav's yes 29 Nov): the off-Mac alarm. While a LIVE position
+# is open, the main Mac's live path writes ~/ananta_worker/live.json here over SSH ({"open": true, "step": ...}: no figures, no keys; see
+# jarvis/service/worker.py mark_live). If the public page then stops answering for 3 minutes, the worker sends an urgent note (top priority)
+# with the exact step, and again every 15 minutes while it stays down; when it answers again, one note says so. No live.json, or
+# {"open": false}: only the ordinary 10-minute rule above.
+LIVE_FILE = HOME / "live.json"
+LIVE_ALERT_AFTER_S, LIVE_REMIND_S = 3 * 60, 15 * 60
+LIVE_STEP = ("Open the Kite app on your phone now. If the live Bank Nifty position is still open, close it there (Positions, Exit). "
+             "Then wake the main Mac: plug it in and open the lid.")
 
 
 def log(msg: str) -> None:
@@ -153,14 +162,24 @@ def fx(con: sqlite3.Connection, t: int) -> int:
     return 1
 
 
-def alert(title: str, body: str) -> str:
+def live_open() -> dict | None:
+    """The live path's own word, written here by the main Mac: a live position is open. None when there is no file, it says not open, or
+    it cannot be read (then the ordinary rule still holds)."""
+    try:
+        d = json.loads(LIVE_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) and d.get("open") is True else None
+
+
+def alert(title: str, body: str, priority: str = "4") -> str:
     """One phone note through ntfy; 'off' without alert.json. Never raises."""
     try:
         cfg = json.loads(ALERT_FILE.read_text())
         url = str(cfg["server"]).rstrip("/") + "/" + str(cfg["topic"])
     except (OSError, ValueError, KeyError):
         return "off"
-    head = {"Title": title.encode("ascii", "replace").decode()[:100], "Priority": "4", "Tags": "warning"}
+    head = {"Title": title.encode("ascii", "replace").decode()[:100], "Priority": priority, "Tags": "warning" if priority != "5" else "rotating_light"}
     try:
         req = urllib.request.Request(url, data=body[:500].encode(), headers=head, method="POST")
         with urllib.request.urlopen(req, timeout=15) as r:
@@ -180,17 +199,33 @@ def watch_site(t: int, ok: bool, detail: str) -> tuple[str, str] | None:
     Returns (kind, result) when a note was tried ('down', 'still_down', 'back'; result 'sent' or why not), else None. With no
     alert.json there is nothing to try and nothing is recorded."""
     if ok:
-        was, alerted = STATE["down_since"], STATE["alerted_t"]
-        STATE["down_since"], STATE["alerted_t"] = None, None
-        if alerted and was:
+        was, alerted, live_alerted = STATE["down_since"], STATE["alerted_t"], STATE.get("live_alerted_t")
+        STATE["down_since"], STATE["alerted_t"], STATE["live_alerted_t"] = None, None, None
+        if (alerted or live_alerted) and was:
             r = alert("Ananta is reachable again", f"Seen from the worker Mac: the public page answers again after about "
-                                                   f"{int((t - was) / 60)} minutes.")
+                                                   f"{int((t - was) / 60)} minutes." + (" Check the live position in Kite and in Ananta's live check."
+                                                                                       if live_alerted else ""))
             return None if r == "off" else ("back", r)
         return None
     if STATE["down_since"] is None:
         STATE["down_since"] = t
         return None
     down = t - STATE["down_since"]
+    lv = live_open()                                  # v1.2 (flag 337): a live position open makes it urgent, at 3 minutes
+    if lv and down >= LIVE_ALERT_AFTER_S and (STATE.get("live_alerted_t") is None or t - STATE["live_alerted_t"] >= LIVE_REMIND_S):
+        first = STATE.get("live_alerted_t") is None
+        step = str(lv.get("step") or LIVE_STEP)[:300]
+        r = alert("Ananta LIVE: the main Mac is down with a live position open" if first else "Ananta LIVE: still down, live position open",
+                  f"Seen from the worker Mac: the public page has not answered for {int(down / 60)} minutes and a live position is open. "
+                  f"{step}", "5")
+        if r == "off":
+            return None
+        if r == "sent":
+            STATE["live_alerted_t"] = t
+        log(f"live alert ({'first' if first else 'reminder'}): {r}")
+        return ("live_down" if first else "live_still_down"), r
+    if lv:                                            # while live, the urgent rule alone speaks (no second, milder note)
+        return None
     if down >= ALERT_AFTER_S and (STATE["alerted_t"] is None or t - STATE["alerted_t"] >= REMIND_S):
         first = STATE["alerted_t"] is None
         r = alert("Ananta: the main Mac or the site is down" if first else "Ananta: still down",
@@ -310,7 +345,8 @@ def status() -> int:
     print(f"{'OK' if ok else 'STALE'} · {hb.get('host')} · last good round {age if age is not None else '?'} s ago · today: "
           f"NDAX {td.get('ndax', 0):,} rows, Binance {td.get('binance', 0):,}, site checks {td.get('site', 0):,} "
           f"({td.get('site_failed', 0)} failed) · {site_txt} · {hb.get('errors_last_hour', 0)} errors in the last hour · "
-          f"{hb.get('free_gb')} GB free · outside alert {'on' if ALERT_FILE.exists() else 'off'} · v{hb.get('version')}")
+          f"{hb.get('free_gb')} GB free · outside alert {'on' if ALERT_FILE.exists() else 'off'} · "
+          f"live watch {'OPEN' if live_open() else 'idle'} · v{hb.get('version')}")
     return 0 if ok else 1
 
 
@@ -326,6 +362,16 @@ if __name__ == "__main__":
                                                  "10 minutes. Nothing to do.")
         c = db(now)
         c.execute("INSERT INTO alerts VALUES (?,?,?)", (now, "test", res))
+        c.commit()
+        c.close()
+        print(res)
+        sys.exit(0 if res == "sent" else 1)
+    elif cmd == "live-test":                        # v1.2 (flag 337): one urgent test note, as the live alarm would send it
+        now = int(time.time())
+        res = alert("Ananta LIVE: alarm test", "A test of the off-Mac alarm: if the main Mac goes quiet while a live position is open, "
+                                               "this is how the step reaches you. Nothing to do now.", "5")
+        c = db(now)
+        c.execute("INSERT INTO alerts VALUES (?,?,?)", (now, "live_test", res))
         c.commit()
         c.close()
         print(res)

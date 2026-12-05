@@ -737,6 +737,10 @@ def v3(name: str, who: str = Depends(signed_in), days: int = 30) -> dict:
 
         key = name.split(":", 1)[1]
         fn = lambda full=True: _ip.activity_sheet(key, full)   # noqa: E731
+    if fn is None and name.startswith(("place/trades:", "place/practice:")):     # 5 Dec 2026 (flag 385): the next 25 trades
+        from jarvis.india import places as _ip
+
+        fn = _ip.paged_place(name.split("/", 1)[1])
     if fn is None:                                  # 19 Nov 2026: stock and watchlist pages, and the search list (jarvis/india/watch.py)
         from jarvis.india import watch as india_watch
         fn = india_watch.dynamic(name)

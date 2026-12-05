@@ -306,6 +306,19 @@ def activity(full: bool = True) -> dict:
     parts = [K.chips([{"id": "all", "label": "All"}, {"id": "trade", "label": "Trades"}, {"id": "change", "label": "Changes"}, {"id": "note", "label": "Plans"},
                       {"id": "fix", "label": "Fixes"}, {"id": "you", "label": "For you"}], sort=K.SORT_DATED, on="trade" if any(r.get("tag") == "trade" for _d, _o, r in ev) else None),   # 14 Nov (Madhav): Recents ⌄; opens on Trades when there are any
              {"t": "needs", "title": "Waiting for you", "tags": ["you"]}]
+    if full:                                                  # 5 Dec 2026 (flag 385): what is open now, and the practice trades' box
+        try:
+            on = open_now_rows()
+            parts.append(K.rows("Open now", on, count=len(on), tags=["all", "trade"]) if on else K.rows("Open now", [K.row("Nothing open", "No options lot or stock held")], tags=["all", "trade"]))
+        except Exception:  # noqa: BLE001  Activity still builds
+            pass
+        try:
+            pr = _practice_raw()
+            n_open = sum(1 for _d, k, _p in pr if k == "open")
+            parts.append(K.rows("Practice trades", [_practice_row(k, p) for _d, k, p in pr[:3]], count=len(pr), more=K.place("practice"),
+                                sub=f"{n_open} open · {len(pr) - n_open} closed · not your money", tags=["all", "trade"]))
+        except Exception:  # noqa: BLE001
+            pass
     days = _activity_days(ev)
     for d, rows in K.lazy_days(days).items():                 # 16 Nov (G-74): an older row's sheet is fetched when it is tapped
         parts.append(K.rows(IS._dw(d), rows))
@@ -756,6 +769,8 @@ def more(full: bool = True) -> dict:
                                K.tile("Clocks", clock or "—", "clock", "blue", K.place("proof")),
                                K.tile("Missed", "Last session", "eye", "blue", K.route("/missed")),
                                K.tile("Teachers", "Tested", "bars", "blue", K.route("/teachers"))]),
+             K.tiles("Trades", [K.tile("Trade history", "Options and stocks", "list", "bronze", K.place("trades")),      # 5 Dec 2026 (flag 385)
+                                K.tile("Practice trades", "Research book", "bars", "bronze", K.place("practice"))]),
              K.tiles("You and others", [K.tile("People", f"{len(ppl)} on the list", "people", "violet", K.place("people")),
                                         {"t": "needs_tile", "label": "The open list", "icon": "list", "tint": "violet", "to": K.place("openlist")},
                                         K.tile("Repair board", "Your flags", "flag", "violet", K.route("/flags"))]),
@@ -1249,12 +1264,143 @@ def _trade_row(r: dict) -> dict:
 
 
 
+# ------------------------------------------------------------------------------------------------ trades on the screens
+# 5 Dec 2026 (flag 385; Madhav in chat, 3 Dec evening, yes): Activity gets 'Open now' (every open options lot and managed-book position:
+# entry, today's mark, paper result) and a 'Practice trades' box; More gets 'Trade history' (every options and managed-book trade from the
+# first day, newest first, All / Options / Stocks, 25 more at a time) and 'Practice trades' (the research book's open and closed trades, 25
+# more at a time) with an 'Analyse them with Ananta' button. Display only: no rule, trade or number changes; every figure is read from the
+# file that already holds it.
+PAGE_N = 25
+NOT_YOURS = {"ready": False, "kind": "place", "words": "This page shows Madhav's account. A guest's own book is on the practice screens."}
+
+
+def _short_day(d) -> str:
+    try:
+        return dt.date.fromisoformat(str(d)[:10]).strftime("%-d %b")
+    except ValueError:
+        return str(d or "")[:10]
+
+
+def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = None) -> list[dict]:
+    """Every open options lot (the latest session's, marked now) and every managed-book position, each with its entry, today's mark and paper
+    result. One row each; the options lot opens the options record, a position opens its holding."""
+    out = []
+    clk = clk if clk is not None else _clk()
+    try:
+        from jarvis.india import livesession
+
+        ot = livesession.options_today(clk, fetch if fetch is not None else IS._shared_fetch(clk)) if clk else {}
+        for x in [y for y in (ot.get("taken") or []) if IS._option_open(y, clk)]:
+            entry = x.get("option_fill") or x.get("option_price_at_decision")
+            mv = x.get("paper_move_inr_per_lot")
+            out.append(K.row(f"{IDX.get(x.get('index'), x.get('index'))} {x.get('option') or 'option'}",
+                             " · ".join(v for v in (f"In {_rs(entry)}" if entry else "", f"now {_rs(x.get('option_price_now'))}" if x.get("option_price_now") else "", "1 lot") if v),
+                             right=_rs(mv, sign=True) if isinstance(mv, (int, float)) else "Open", right_tone=_tone(mv), icon="bars", tag="trade",
+                             to=K.place("options")))
+    except Exception:  # noqa: BLE001  the stocks still show
+        pass
+    mb = managed if managed is not None else IS._managed()
+    avg = {r.get("symbol"): r.get("avg") for r in ((IS.money(True).get("managed") or {}).get("replacements") or [])} if managed is None else {}
+    for h in sorted(mb.get("holdings") or [], key=lambda h: -(h.get("value_inr") or 0)):
+        sym = h.get("symbol")
+        a = h.get("avg") or avg.get(sym)
+        out.append(K.row(_name(sym), " · ".join(v for v in (f"In {_rs(a)}" if a else "", f"now {_rs(h.get('last'))}" if h.get("last") else "", f"{h.get('qty')} shares" if h.get("qty") else "") if v),
+                         right=_pct(h.get("pnl_pct"), 1) if isinstance(h.get("pnl_pct"), (int, float)) else _rs(h.get("value_inr")),
+                         right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade", to=K.place("holdings")))
+    return out
+
+
+def _history(full: bool = True) -> list[tuple]:
+    """Every options and managed-book trade from the first day, newest first: (day, order, row). Options rows are tagged 'options', the
+    managed book's 'stocks', so the chips filter them."""
+    ev = []
+    for r in IS._safe(IS._sp1_outcomes) or []:
+        net = ((r.get("legs") or {}).get("option") or {}).get("net_rs_realistic")
+        if net is None:
+            continue
+        row = _trade_row(r)
+        row.update({"tag": "options", "to": K.place("options")})
+        ev.append((str(r.get("date") or ""), 1, row))
+    for r in _jsonl(IS.DATA / "paper" / "managed" / "ledger.jsonl"):
+        if not r.get("filled"):
+            continue
+        day = str(r.get("for_session") or "")[:10]
+        side = "Bought" if r.get("side") == "BUY" else "Sold"
+        ev.append((day, 0, K.row(f"{side} {_name(r.get('symbol'))}", " · ".join(v for v in (IS._dw(day), f"{r.get('qty')} at {_rs(r.get('price'))}" if r.get("qty") else "", "managed") if v),
+                                 right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="stocks", to=K.place("holdings"))))
+    ev.sort(key=lambda e: (e[0], e[1]), reverse=True)
+    return ev
+
+
+def _more_link(base: str, n: int, total: int, label: str) -> dict | None:
+    return K.link(f"{min(PAGE_N, total - n)} more {label}", K.place(f"{base}:{n + PAGE_N}")) if total > n else None
+
+
+def trades_page(full: bool = True, n: int = PAGE_N) -> dict:
+    if not full:
+        return {**NOT_YOURS, "name": "trades"}
+    ev = _history(full)
+    shown = ev[:n]
+    parts = [K.chips([{"id": "all", "label": "All"}, {"id": "options", "label": "Options"}, {"id": "stocks", "label": "Stocks"}]),
+             K.rows(f"Newest first · {len(shown)} of {len(ev)}", [r for _d, _o, r in shown], tags=None) if shown else K.line("No trade yet."),
+             _more_link("trades", n, len(ev), "trades"),
+             K.trust("Paper only. The options line's trades and the managed book's buys and sells, from the first day.")]
+    return K.surface("trades", "india", [p for p in parts if p], title="Trade history", ask_q="Go through my trade history: what worked, what did not, and why?")
+
+
+def _practice_raw() -> list[tuple]:
+    """The research book's practice trades, open and closed, newest first: (day, 'open' or 'closed', the trade)."""
+    ev = [(str(p.get("since") or p.get("signal_date") or ""), "open", p) for p in views.open_positions()]
+    ev += [(str(c.get("exit_date") or ""), "closed", c) for c in views.closed_trades(10 ** 6)]
+    ev.sort(key=lambda e: e[0], reverse=True)
+    return ev
+
+
+def _practice_row(kind: str, p: dict) -> dict:
+    camp = views.CAMPAIGN.get(p.get("campaign"), p.get("campaign"))
+    if kind == "open":
+        return K.row(_name(p.get("coin")), " · ".join(v for v in (f"Open since {_short_day(p.get('since'))}", camp) if v),
+                     right=_pct(p.get("pnl_pct"), 1), right_tone=_tone(p.get("pnl_pct")), icon="bars", tag="open")
+    why = str(p.get("why") or "").replace("exit: ", "")
+    return K.row(_name(p.get("coin")), " · ".join(v for v in (f"Closed {_short_day(p.get('exit_date'))}", camp, why) if v),
+                 right=_rs(p.get("net_usd"), sign=True), right_tone=_tone(p.get("net_usd")), icon="check", tag="closed")
+
+
+ANALYSE_Q = ("Analyse the research book's practice trades: which rules are working against the random picks, what the closed trades "
+             "taught, and what you would change. Practice trades only, not my money.")
+
+
+def practice_page(full: bool = True, n: int = PAGE_N) -> dict:
+    if not full:
+        return {**NOT_YOURS, "name": "practice"}
+    ev = _practice_raw()
+    shown = [_practice_row(k, p) for _d, k, p in ev[:n]]
+    n_open = sum(1 for _d, k, _p in ev if k == "open")
+    parts = [K.rows("Ask Ananta", [_act("Analyse them with Ananta", "Which rules work, and what to change", "ask", K.ask(ANALYSE_Q))], tags=["all", "open", "closed"]),
+             K.chips([{"id": "all", "label": "All"}, {"id": "open", "label": "Open"}, {"id": "closed", "label": "Closed"}]),
+             K.rows(f"{n_open} open · {len(ev) - n_open} closed", shown) if shown else K.line("No practice trade yet."),
+             _more_link("practice", n, len(ev), "trades"),
+             K.trust("The research book's practice trades of ₹50,000 each, to test Ananta's rules. Not your money.")]
+    return K.surface("practice", "india", [p for p in parts if p], title="Practice trades", ask_q=ANALYSE_Q)
+
+
+def paged_place(name: str):
+    """'trades:50' and 'practice:75': the next 25 (the service's /v3/place/<name>:<n>)."""
+    base, _, n = name.partition(":")
+    fn = {"trades": trades_page, "practice": practice_page}.get(base)
+    if fn is None or not n.isdigit():
+        return None
+    k = max(PAGE_N, min(int(n), 5000))
+    return lambda full=True: fn(full, k)
+
+
 PLACES = {"home": home, "markets": markets, "activity": activity, "more": more, "account": account, "proof": proof, "plan": lambda full=True: plan_page(IS.money(full), IS.today(full)),
           "holdings": lambda full=True: holdings_page(sorted(IS.money(full).get("holdings") or [], key=lambda h: -(h.get("value_inr") or 0))),
           "options": options_page, "people": people, "morning": lambda full=True: morning_page(), "stocks": stocks_page,
           "stocks_pnl": stocks_pnl_page, "options_pnl": options_pnl_page,          # 14 Nov 2026 (Madhav): Home's two profit/loss boxes
           "nifty": lambda full=True: index_page("nifty", full), "banknifty": lambda full=True: index_page("banknifty", full),
-          "vix": lambda full=True: index_page("vix", full)}
+          "vix": lambda full=True: index_page("vix", full),
+          "trades": trades_page, "practice": practice_page}        # 5 Dec 2026 (flag 385): Trade history and Practice trades
 
 
 # 12 Nov 2026 (the keen audit, G-51): a guest was refused seven pages by name and got the rest (the options record, Proof, More, the people

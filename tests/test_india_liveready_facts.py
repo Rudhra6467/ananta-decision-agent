@@ -140,3 +140,36 @@ def test_the_real_plan_on_file_says_no_live_date_and_the_21_dec_read():
     assert plan["live_date"] is None and plan["next_read"]["date"] == "2026-12-21"
     assert all(isinstance(f, int) for d in plan["days"] for f in d["flags"])
     assert any(400 in d["flags"] for d in plan["days"]) and any(239 in d["flags"] for d in plan["days"])
+
+
+ABIL = {"as_of": "2026-12-05", "report": "records india/registrations/abilities_report_2026-12-05.md",
+        "strong": "Running, safety and honesty.", "thin": "Choosing the trade: shorts won 0 of 7.",
+        "missing": "Tools: none for quiet days.", "changes": "Before live: three tests, adopted only with Madhav's written yes (414)."}
+
+
+def test_the_abilities_travel_with_the_plan_and_are_answered_in_code(tmp_path, monkeypatch):
+    p = tmp_path / "plan.json"
+    p.write_text(json.dumps({**PLAN, "abilities": ABIL}))
+    monkeypatch.setattr(requests_log, "_select", _fake_rows({}))
+    lr = openlist.liveready(None, path=p)
+    assert lr["abilities"] == ABIL
+    for q in ("What are your strengths and weaknesses?", "How good is Ananta?", "What can't you do?", "Tell me the abilities report"):
+        a = ask.golive_flow(q, _wait(lr))["answer"]
+        assert a.startswith("Sir, from the abilities report of 5 Dec. Strong: Running, safety and honesty.") and "shorts won 0 of 7" in a
+        assert "your written yes" in a and "Madhav's" not in a
+    assert ask.golive_flow("What can you do for me today?", _wait(lr)) is None
+    assert "abilities" not in openlist.liveready(None, path=_plain(tmp_path))
+
+
+def _plain(tmp_path):
+    p = tmp_path / "plain.json"
+    p.write_text(json.dumps(PLAN))
+    return p
+
+
+def test_the_real_plan_carries_the_abilities():
+    p = RECORDS / "india" / "registrations" / "liveready_plan_v1.json"
+    if not p.exists() or "abilities" not in json.loads(p.read_text()):
+        pytest.skip("the records checkout does not carry the abilities yet")
+    a = json.loads(p.read_text())["abilities"]
+    assert all(a.get(k) for k in ("as_of", "report", "strong", "thin", "missing", "changes"))

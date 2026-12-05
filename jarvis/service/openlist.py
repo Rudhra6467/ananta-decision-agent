@@ -293,6 +293,8 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
                      "Every before-live item on the plan is done; the live-ready read checks every line again, and Madhav alone decides the day."),
             "rule": plan.get("rule"), "decided": plan.get("decided"), "live_date": plan.get("live_date"),
             "live_date_words": plan.get("live_date_words"), "next_read": plan.get("next_read"),
+            # 5 Dec 2026 (Madhav: "the report on the abilities"): what Ananta can and cannot do, and the changes he said yes to
+            **({"abilities": plan["abilities"]} if isinstance(plan.get("abilities"), dict) else {}),
             "open_by_day": left, "open_count": open_n, "done_count": done_n, "as_of": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(now)),
             "source": "records india/registrations/liveready_plan_v1.json (the live-ready plan of 4 Dec); open or done read live from the open list"}
 

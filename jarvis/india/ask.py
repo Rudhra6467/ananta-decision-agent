@@ -718,6 +718,10 @@ def latest_tests(folder: Path | None = None) -> dict:
 GOLIVE_Q = re.compile(r"\b(?:are we|is (?:it|ananta|india|the system)|am i) (?:live[- ]ready|ready (?:to|for) (?:go(?:ing)? )?live)\b|\bready to go live\b"
                       r"|\bwhat(?:'s| is| else is)? (?:still )?left\b[^?]{0,40}\blive\b|\bbefore (?:we )?go(?:ing)? live\b|\bwhen (?:do|are|will|can|shall) we go(?:ing)? live\b"
                       r"|\bgo[- ]live (?:date|day|plan)\b|\blive[- ]ready\b", re.I)
+# 5 Dec 2026 (Madhav: "the main influential thing is the report on the abilities"): what Ananta can and cannot do, from the abilities report
+ABILITY_Q = re.compile(r"\b(?:your|ananta'?s|its) (?:abilities|capabilit\w*|strengths?|weakness\w*|limits|limitations)\b"
+                       r"|\bwhat (?:can't|cannot|can not) (?:you|ananta) do\b|\bhow good (?:is|are) (?:ananta|you|the options line)\b"
+                       r"|\babilities report\b|\bwhere (?:are you|is ananta) (?:weak|strong)\b", re.I)
 TESTS_Q = re.compile(r"\bwhat did the (?:pre-?live |stress |readiness )?tests? (?:find|say|show)\b|\bpre-?live tests?\b|\btest results? (?:before|for) (?:going )?live\b", re.I)
 
 
@@ -726,12 +730,25 @@ def golive_flow(text: str, wait: dict | None) -> dict | None:
     "what did the tests find?" are answered in code from the record: the live-ready plan with its open items read live from the open list
     (openlist.liveready, through /v3/waiting) and each pre-live test's latest result from its file. Free, and the same every time."""
     t = text or ""
-    gl, ts = bool(GOLIVE_Q.search(t)), bool(TESTS_Q.search(t))
-    if not (gl or ts) or len(t) > 220:
+    gl, ts, ab = bool(GOLIVE_Q.search(t)), bool(TESTS_Q.search(t)), bool(ABILITY_Q.search(t))
+    if not (gl or ts or ab) or len(t) > 220:
         return None
     lr = ((wait or {}).get("open") or {}).get("live_ready")
     if not isinstance(lr, dict) or "ready" not in lr:
         return None                                        # no list here: the model answers from the same facts
+    if ab and not (gl or ts):
+        a = lr.get("abilities")
+        if not isinstance(a, dict):
+            return None
+        try:
+            day = dt.date.fromisoformat(str(a.get("as_of"))).strftime("%-d %b")
+        except ValueError:
+            day = str(a.get("as_of") or "")
+        words = (f"Sir, from the abilities report of {day}. Strong: {a.get('strong') or '—'} Thin: {a.get('thin') or '—'} "
+                 f"Missing: {a.get('missing') or '—'} What changes: {a.get('changes') or '—'}").replace("Madhav's", "your")
+        return _reply(words[:1900], ["What are today's yardstick figures?", "Are we ready to go live?"],
+                      [a.get("report") or "the abilities report", "the live-ready plan (records india/registrations/liveready_plan_v1.json)"],
+                      {"route": "india", "show": []})
     try:
         tests = latest_tests()
     except Exception:  # noqa: BLE001
@@ -1999,7 +2016,9 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         f["live_ready"] = {**wait["open"]["live_ready"], "tests": tests,
                            "use": ("the ONLY source for live-readiness: say whether every before-live item is done, what is still open by day (by flag "
                                    "number and in plain words), the next read's day, and that there is no live date until Madhav decides it; for "
-                                   "the tests, say each one's latest PASS or FAIL as written. Never give a day for going live: early January is an aim, not a date")}
+                                   "the tests, say each one's latest PASS or FAIL as written. Never give a day for going live: early January is an aim, not a date. "
+                                   "abilities (5 Dec): what Ananta can and cannot do and the changes Madhav said yes to; today's figures are "
+                                   "go_live.yardstick")}
     if wait is not None and wait.get("open"):                 # 10 Nov 2026 (Madhav: "comprehend this into a single set"): the one open list
         f["open_list"] = {**{k: v for k, v in wait["open"].items() if k != "live_ready"},
                           "use": ("This is the ONLY source for whether something is open, pending, planned, waiting for his yes, parked or already done. "

@@ -17,11 +17,11 @@ Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It'
 |---|---|---|
 | Sat 5 Dec (by 13:30, restart 14:00) | Ask batch 1; the morning note's room; the trade screens; phone notes, service side | 153, 168, 295-298, 300, 304, 326, 396, 341, 385, 391; restart 279 |
 | Sun 6 Dec | Read the replay and exam; the API credit; tidy the stale crypto items | 350, 407 |
-| Mon 7 Dec | Route B's numbers; leak check; NSE list retries; the replay's grader; options replay FAIL of 1 Dec; stale mark on a US holiday; provisional close; live-path LOW finds; stress harness clock; the 10-session live dry run starts; OHL1 registered | 401, 384, 395, 397, 367, 328, 351, 379, 399, 404, 388 |
-| Tue 8 Dec | The off-Mac alarm with Madhav; 1 Dec arrival times; live yardstick; paper fills against the recorder; stocks GTT code; self-check names a lost session; clock-change fact map; app build 26 | 337, 357, 241, 306, 378, 286, 289, 392 |
-| Wed 9 Dec | Data marks for studies; weekly loss review wired in; route B's stops built switched off, T15 re-run | 321, 322, 320, 363, 401 |
-| Thu 10 Dec, with Madhav | Managed-v4; the options line's 09:09 prices from the 09:14 read; OHL1 run | 342, 152, 389 |
-| Fri 11 Dec | The 30-day rehearsal built; the regime map | 402, 390 |
+| Mon 7 Dec | Route B's numbers; leak check; NSE list retries; the replay's grader; options replay FAIL of 1 Dec; stale mark on a US holiday; provisional close; live-path LOW finds; stress harness clock; the 10-session live dry run starts; OHL1 registered; **the three abilities tests registered before they run** (5 Dec) | 401, 384, 395, 397, 367, 328, 351, 379, 399, 404, 388; 365, 345, 413 |
+| Tue 8 Dec | The off-Mac alarm with Madhav (10:00 Toronto); 1 Dec arrival times; live yardstick; paper fills against the recorder; stocks GTT code; self-check names a lost session; clock-change fact map; app build 26 | 337, 412, 357, 241, 306, 378, 286, 289, 392 |
+| Wed 9 Dec | Data marks for studies; weekly loss review wired in; route B's stops built switched off, T15 re-run; **the three abilities tests run, 2000-2023 only** | 321, 322, 320, 363, 401; 365, 345, 413 |
+| Thu 10 Dec, with Madhav | Managed-v4; the options line's 09:09 prices from the 09:14 read; OHL1 run; **what the three tests found: a pass enters the live rule only through the change door with his written yes and the record split, a fail changes nothing** | 342, 152, 389, 414 |
+| Fri 11 Dec | The 30-day rehearsal built, **with a scoreboard by type of day**; **the regime map, the centre: for each market state, which line at full size, less, or pause** | 402, 390 |
 | Sat 12 Dec (by 13:30, restart 14:00) | Ask batch 2 | 301, 302, 284, 364, 398, 232, 234, 146, 147 |
 | Wed 16 Dec | The 30-day rehearsal run and read | 403 |
 | Fri 18 Dec | The 10-session live dry run read | 404 |
@@ -30,6 +30,10 @@ Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It'
 | A week after | Live stocks | 277 |
 | Watch until the first live week | The 18 Nov sign-in failure | 210 |
 
+## Abilities (5 Dec)
+
+`abilities_report_2026-12-05.md`: strong at running, safety and honesty; thin at choosing the trade (the options line's paper profit came from three trend days, it trails "always long", its shorts won 0 of 7 against the uptrend, it lost on every near-flat day); missing a quiet-day tool, and macro does not call direction. Madhav's yes the same day to four changes: the three tests before live (365, 345, 413, adopted only on Thu 10 Dec with his written yes, 414), the regime map as the centre (390), the rehearsal's scoreboard by type of day (402), and the quiet-day tool after the first live step (415).
+
 ## Not before live
 
-Studies on their dates (OHL1 388, 389; the regime map 390; the trials at 40 sessions 323, 359, 360, 383; the random audit 275; the finish line 128; pullbacks 387; SF1 166); the watch made better (406, from 11 Jan); the 14 Dec batch (96, 131, 154, 155, 169, 172, 194, 195, 198, 199, 204, 240, 242); the results-reaction paper line (343); parked on purpose (64, 77, 345, 365).
+Studies on their dates (OHL1 388, 389; the quiet-day tool study 415; the trials at 40 sessions 323, 359, 360, 383; the random audit 275; the finish line 128; pullbacks 387; SF1 166); the watch made better (406, from 11 Jan); the 14 Dec batch (96, 131, 154, 155, 169, 172, 194, 195, 198, 199, 204, 240, 242); the results-reaction paper line (343); parked on purpose (64, 77; 345 and 365 were brought forward as tests on 5 Dec).

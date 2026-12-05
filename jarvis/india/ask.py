@@ -637,8 +637,12 @@ LIVE_RULES = {
     "words": ("Live options, the first step (decided 25 Nov, not live yet): Rs 75,000 of options money (the paper line stays Rs 50,000); exactly 1 lot; "
               "a trade whose 1-lot premium, at the limit price sent, is over Rs 37,500 is skipped (2 Dec); at most one options position held overnight; "
               "Bank Nifty only at first, Nifty stays on paper (27 Nov, flag 308); the paper line runs beside it for 10 sessions to compare fills. "
+              "Route B (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops in place of the 5% day line and 22% pause: no new "
+              "options entry once the sleeve is 40% under its high-water mark until Madhav says resume, and no second entry on a day the first "
+              "trade lost more than half its premium (flag 401: confirmed 4 Dec, to be built switched off on Wed 9 Dec). "
               "Stocks are the second step, a week later: Zerodha GTT stop orders at each stop and the survival rules (5% day, 22% pause) on enforce."),
-    "source": "records india/registrations/pass_marks_v1.md (Going live, items 6 and 7); docs/INDIA_LOCK.md, decisions of 25 Nov and 2 Dec",
+    "source": ("records india/registrations/pass_marks_v1.md (Going live, items 6 and 7); docs/INDIA_LOCK.md, decisions of 25 Nov and 2 Dec; "
+               "route B: the live-ready plan of 4 Dec (records india/registrations/liveready_plan_v1.json)"),
 }
 
 
@@ -664,11 +668,104 @@ def go_live_facts(rm: dict) -> dict:
     the gate's clean-session count, what the decision waits for, and the live rules decided but not live."""
     gc = ((rm.get("research") or {}).get("gate_counters") or {})
     return {"g02_clean_sessions": gc.get("D15"),
-            "decision": ("flag 238, Madhav's alone: after 30 clean sessions in a row (G02) and every line of the go-live checklist read "
-                         "(records india/registrations/pass_marks_v1.md, Going live): the trials, the reconstruction, the comparisons, the pre-live "
-                         "tests, stress test run 2, the live path's review; options first, stocks a week later. Nothing switches on without his "
-                         "written yes on the day"),
+            "decision": ("Live-ready first (Madhav, 4 Dec: 'it's not about going live right away. It's about making the system live ready'): "
+                         "every before-live item of the live-ready plan done (fixed, tested, landed, live after a restart), not accepted as a limit; "
+                         "then the live-ready read on Mon 21 Dec (flag 400) checks every line of the go-live checklist again (records "
+                         "india/registrations/pass_marks_v1.md, Going live), and Madhav alone decides the day (flag 238). There is no live date "
+                         "yet: first live money is aimed at early January. Options first, stocks a week later. Nothing switches on without his "
+                         "written yes on the day. What is still open, by day, is live_ready (read live from the open list); the latest test "
+                         "results are live_ready.tests"),
             "live_rules": LIVE_RULES, "yardstick": yardstick_facts()}
+
+
+_RESULT = re.compile(r"Result:\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)
+
+
+def latest_tests(folder: Path | None = None) -> dict:
+    """5 Dec 2026 (Madhav, 4 Dec: "linked and updated back with the test result and findings"): the latest result of each pre-live test
+    (records india/registrations/prelive/T<n>_<date>.md, its 'Result: PASS' or 'Result: FAIL' line) and of the last nightly replay and exam
+    (docs/repair_shop/replay/latest.json). Read from the files every turn, never remembered."""
+    folder = folder or RECORDS / "india" / "registrations" / "prelive"
+    best: dict = {}
+    for p in sorted(folder.glob("T*_20??-??-??.md")):
+        m = re.match(r"(T\d+)(?:_([a-z]+))?_(\d{4}-\d{2}-\d{2})\.md$", p.name)
+        if not m:
+            continue
+        key = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
+        try:
+            r = _RESULT.search(p.read_text())
+        except OSError:
+            continue
+        if not r:
+            continue
+        if key in best and best[key]["date"] >= m.group(3):
+            continue
+        line = re.sub(r"[*_`]", "", r.group(2)).strip()
+        line = re.split(r"(?<=[.!?])\s", line, maxsplit=1)[0][:220]
+        best[key] = {"test": key, "date": m.group(3), "result": r.group(1).upper(), "line": line, "file": f"records india/registrations/prelive/{p.name}"}
+    rows = sorted(best.values(), key=lambda x: (int(re.sub(r"\D", "", x["test"].split()[0]) or 0), x["test"]))
+    out = {"prelive": rows, "passed": [x["test"] for x in rows if x["result"] == "PASS"], "failed": [x["test"] for x in rows if x["result"] == "FAIL"],
+           "meaning": ("the latest result of each pre-live test, as its own file says; a FAIL's fixes are before-live items on their day "
+                       "(live_ready.open_by_day), and the test is read again at the live-ready read")}
+    try:
+        rp = json.loads((Path(__file__).resolve().parents[2] / "docs" / "repair_shop" / "replay" / "latest.json").read_text()).get("summary") or {}
+        out["nightly_replay"] = {"night": rp.get("night"), "words": rp.get("words"), "exam_pass": (rp.get("exam") or {}).get("pass")}
+    except (OSError, ValueError, AttributeError):
+        out["nightly_replay"] = None
+    return out
+
+
+GOLIVE_Q = re.compile(r"\b(?:are we|is (?:it|ananta|india|the system)|am i) (?:live[- ]ready|ready (?:to|for) (?:go(?:ing)? )?live)\b|\bready to go live\b"
+                      r"|\bwhat(?:'s| is| else is)? (?:still )?left\b[^?]{0,40}\blive\b|\bbefore (?:we )?go(?:ing)? live\b|\bwhen (?:do|are|will|can|shall) we go(?:ing)? live\b"
+                      r"|\bgo[- ]live (?:date|day|plan)\b|\blive[- ]ready\b", re.I)
+TESTS_Q = re.compile(r"\bwhat did the (?:pre-?live |stress |readiness )?tests? (?:find|say|show)\b|\bpre-?live tests?\b|\btest results? (?:before|for) (?:going )?live\b", re.I)
+
+
+def golive_flow(text: str, wait: dict | None) -> dict | None:
+    """5 Dec 2026 (Madhav, 4 Dec: "agent awareness of all this information"): "are we ready to go live?", "what is left before live?" and
+    "what did the tests find?" are answered in code from the record: the live-ready plan with its open items read live from the open list
+    (openlist.liveready, through /v3/waiting) and each pre-live test's latest result from its file. Free, and the same every time."""
+    t = text or ""
+    gl, ts = bool(GOLIVE_Q.search(t)), bool(TESTS_Q.search(t))
+    if not (gl or ts) or len(t) > 220:
+        return None
+    lr = ((wait or {}).get("open") or {}).get("live_ready")
+    if not isinstance(lr, dict) or "ready" not in lr:
+        return None                                        # no list here: the model answers from the same facts
+    try:
+        tests = latest_tests()
+    except Exception:  # noqa: BLE001
+        tests = {"prelive": [], "passed": [], "failed": []}
+    parts = []
+    if gl:
+        if lr["ready"]:
+            parts.append("Sir, every before-live item on the plan is done. The live-ready read checks every line again, and you alone decide the day.")
+        else:
+            parts.append(f"Sir, not yet: we are not live-ready. {lr['open_count']} before-live item{'s are' if lr['open_count'] != 1 else ' is'} still open "
+                         f"and {lr['done_count']} {'are' if lr['done_count'] != 1 else 'is'} done.")
+            for d in (lr.get("open_by_day") or [])[:3]:
+                fl = ", ".join(str(x["flag"]) for x in d["open"])
+                parts.append(f"{d['day']}{' (overdue)' if d.get('overdue') else ''}: {d['what']} (flag{'s' if len(d['open']) != 1 else ''} {fl}).")
+            more = len(lr.get("open_by_day") or []) - 3
+            if more > 0:
+                parts.append(f"Then {more} more day{'s' if more != 1 else ''} of items, through the live-ready read.")
+        nr = (lr.get("next_read") or {}).get("words")
+        if nr:
+            parts.append(nr.split(":")[0] + " is the live-ready read.")
+        if lr.get("live_date_words"):
+            parts.append(lr["live_date_words"].split(". Go-live")[0].rstrip(".").replace("Madhav alone decides", "you alone decide") + ".")
+    if ts and tests.get("prelive"):
+        f = tests["failed"]
+        parts.append(f"Pre-live tests, latest results: {len(tests['passed'])} passed, {len(f)} failed"
+                     + (f" ({', '.join(f)}); each fail's fixes are before-live items on their day." if f else "."))
+        rp = tests.get("nightly_replay") or {}
+        if rp.get("words"):
+            parts.append(f"The last nightly replay and exam ({rp.get('night')}): " + rp["words"].split(": ", 1)[-1])
+    if not parts:
+        return None
+    return _reply(" ".join(parts)[:1900], ["What is due this week?", "What are the live rules?"],
+                  ["the live-ready plan (records india/registrations/liveready_plan_v1.json), open items read live from the open list",
+                   "the pre-live tests' result files (records india/registrations/prelive/)"], {"route": "india", "show": []})
 
 
 def guardrail_facts(rm: dict) -> dict:
@@ -1716,6 +1813,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         return ((waiting_flow(t, wait) if (commands and owner_here) else None) or garbled_flow(t) or (nav_flow(t) if commands else None)
                 or (comment_flow(t, thread, token, post=flag_post, get=flag_get) if (commands and owner_here) else None)
                 or (fix_flow(t, thread, token, context, post=flag_post, get=flag_get) if (commands and owner_here) else None)
+                or (golive_flow(t, wait) if owner_here else None)
                 or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
                 or (allocation_flow(t, who) if (commands and owner_here) else None) or (_and_question(draft_flow(t, who), t) if commands else None)
                 or (downtime_flow(t, who) if (commands and owner_here) else None)
@@ -1891,8 +1989,19 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                                 "items": [{k: x.get(k) for k in ("title", "line", "say", "market", "fixes", "review")} for x in (wait.get("items") or [])[:6]],
                                 "how": ("say each item in plain words with one recommendation; Indian market first, crypto separately and short; no command "
                                         "phrases to learn and no fix menu (his flags are noted only since 2 Nov)")}
+    if wait is not None and isinstance((wait.get("open") or {}).get("live_ready"), dict):
+        # 5 Dec 2026 (Madhav, 4 Dec: "agent awareness of all this information"): where live-readiness stands, its open items read live from the
+        # open list, with each pre-live test's latest result, so "are we ready?", "what is left?" and "what did the tests find?" come from the record
+        try:
+            tests = latest_tests()
+        except Exception as e:  # noqa: BLE001
+            tests = {"error": type(e).__name__}
+        f["live_ready"] = {**wait["open"]["live_ready"], "tests": tests,
+                           "use": ("the ONLY source for live-readiness: say whether every before-live item is done, what is still open by day (by flag "
+                                   "number and in plain words), the next read's day, and that there is no live date until Madhav decides it; for "
+                                   "the tests, say each one's latest PASS or FAIL as written. Never give a day for going live: early January is an aim, not a date")}
     if wait is not None and wait.get("open"):                 # 10 Nov 2026 (Madhav: "comprehend this into a single set"): the one open list
-        f["open_list"] = {**wait["open"],
+        f["open_list"] = {**{k: v for k, v in wait["open"].items() if k != "live_ready"},
                           "use": ("This is the ONLY source for whether something is open, pending, planned, waiting for his yes, parked or already done. "
                                   "Say an item by its name in one plain line; what needs his yes first, then this market's work, then the next dates. "
                                   "Something not on it is not open: never call a thing waiting or pending from the morning review, a note or an "
@@ -1946,7 +2055,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                 "Reply with the JSON object only: begin with { and end with }, no markdown, no text outside it.")
         # 27 Oct (voice latency): the same facts, cached. The big block (identical turn after turn) becomes a cached system part; the per-turn
         # extras (who is talking, reconstruction detail) stay in the user turn with the question
-        per_turn = ("today_live", "talking_to", "lookup", "answer_guide", "waiting_for_you", "open_list", "knowledge_map", "trader_desk", "about_ananta", "ananta_brief")
+        per_turn = ("today_live", "talking_to", "lookup", "answer_guide", "waiting_for_you", "open_list", "live_ready", "knowledge_map", "trader_desk", "about_ananta", "ananta_brief")
         facts_text = (f"FACTS (the nightly read model, full data through {f.get('data_through')}; today_live, in the user turn, is today). This is the FACTS block your rules refer to; this turn's few "
                       f"extra facts are in the user turn.\n{json.dumps({k: v for k, v in fp.items() if k not in per_turn}, default=str)}")
         user_c = (f"QUESTION: {text_q}{length}{who_note}\n\nEXTRA FACTS FOR THIS TURN (the rest of the FACTS block is in the system part above):\n"

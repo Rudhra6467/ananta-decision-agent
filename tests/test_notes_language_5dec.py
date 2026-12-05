@@ -2,8 +2,7 @@
 "What is the language used in here? Why is it still very bad".
 1. The crypto freeze stopped Hands (port 8001), the Explorer and the other crypto jobs on purpose; the health check still called them down
    every 3 hours. While crypto is frozen its parts are not checked, and a part already counted down is closed quietly.
-2. The run check named the 3 Dec sign-in as missed: a sign-in by hand gave that session its token minutes earlier. An on-demand sign-in in
-   the slot's grace is proof.
+2. (The 3 Dec sign-in heads-up is left as the audited rule has it: a sign-in by hand does not stand in for the scheduled run, 12 Nov N5.)
 3. The open list showed India items in the record's words (file paths, audit codes). Every India item carries a plain line; open_item takes
    one and refuses a line with a path or a code; the list names an India item without one."""
 import json
@@ -50,19 +49,6 @@ def test_frozen_crypto_parts_are_not_checked_and_a_down_one_closes_quietly(tmp_p
 def test_the_crypto_parts_list_names_hands_and_its_login():
     assert {"hands", "hands_login", "explorer", "eye", "universe_feed"} <= set(health.CRYPTO_PARTS)
     assert "worker" not in health.CRYPTO_PARTS and "tunnel" not in health.CRYPTO_PARTS and "jobs" not in health.CRYPTO_PARTS
-
-
-def test_an_on_demand_sign_in_in_the_slot_is_proof():
-    import re
-
-    from jarvis.service import runcheck_parts
-
-    part = next(x for x in runcheck_parts.PARTS if x["id"] == "india_autologin")
-    rx = re.compile(part["proof"]["regex"])
-    assert rx.match("2026-12-04T01:25:07+00:00 on-demand sign-in ok until 2026-12-05 06:00 IST")
-    assert rx.match("2026-12-05T01:10:07+00:00 auto sign-in ok until 2026-12-06 06:00 IST")
-    m = rx.match("2026-11-20T01:40:07+00:00 auto sign-in FAILED: no request_token")
-    assert m and m.group("err").startswith("FAILED")
 
 
 @pytest.fixture

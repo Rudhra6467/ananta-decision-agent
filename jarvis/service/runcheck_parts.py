@@ -312,10 +312,7 @@ PARTS: list[dict] = [
     {"id": "india_autologin", "name": "India Kite auto sign-in (06:40 IST, retries 06:50 and 07:10)", "job": "com.ananta.india.autologin",
      "area": "india", "severity": "high", "since": "2026-10-23", "from_first": True, "retry_ok": True,  # 3 Nov: a FAILED line its own retry fixed is not a miss
      "cadence": {"daily": "06:40", "tz": IST, "days": "01234", "grace": 3 * 3600}, "min_work": 1,
-     # 5 Dec 2026 (Madhav, a heads-up "did not run at 3 Dec 20:10" still on Home two days later): a sign-in by hand minutes before the
-     # scheduled one gives the session its token, and before 4 Dec the scheduled run then skipped without a line; the session was never at
-     # risk. An on-demand sign-in inside the slot's grace is proof too.
-     "proof": {"log": "{runs}/kite_autologin.log", "regex": r"^(?P<t>\d{4}-\d\d-\d\dT\d\d:\d\d)[^ ]* (?:auto|on-demand) sign-in (?P<err>FAILED.{0,120})?",
+     "proof": {"log": "{runs}/kite_autologin.log", "regex": r"^(?P<t>\d{4}-\d\d-\d\dT\d\d:\d\d)[^ ]* auto sign-in (?P<err>FAILED.{0,120})?",
                "time_format": "%Y-%m-%dT%H:%M", "tz": "UTC", "before_first": "no dated sign-in record yet; the first run writes it"}},
 
     # ---------------------------------------------------------------- the twice-daily digest (15 Nov 2026; src/intelligence/digest.py)

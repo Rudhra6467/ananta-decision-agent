@@ -48,7 +48,7 @@
     {
       "date": "2026-12-07",
       "day": "Mon 7 Dec",
-      "what": "route B's numbers; the leak check names an empty file; the NSE list retries; the replay's grader; the options replay's borderline FAIL; the stale mark on a US holiday; the provisional close; the live-path review's LOW finds; the stress harness's clock; the 10-session live dry run starts; OHL1 registered; three tests registered before they run (no shorts above the 50- and 200-day, flag 365; skip trades whose edge is smaller than its error, flag 345; the macro stay-out switch, flag 413)",
+      "what": "route B's numbers; the leak check names an empty file; the NSE list retries; the replay's grader; the options replay's borderline FAIL; the stale mark on a US holiday; the provisional close; the live-path review's LOW finds; the stress harness's clock; the 10-session live dry run starts; OHL1 registered; three tests registered before they run (no shorts above the 50- and 200-day, flag 365; skip trades whose edge is smaller than its error, flag 345; the macro stay-out switch, flag 413); the live path calls the off-Mac alarm (mark_live) and offmac-337 lands",
       "flags": [
         401,
         384,

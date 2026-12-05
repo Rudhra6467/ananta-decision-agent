@@ -36,4 +36,4 @@ Figures are as of the morning summary of 5 Dec (28 scored options trades, 26 Oct
 | 3 | A quiet-day tool: a pre-registered defined-risk premium-selling study, then 20-40 sessions on paper; never part of the first live step | after the first live step | 415 |
 | - | The 30-day rehearsal reports each made-up day by type (trend, chop, gap, crash, expiry, event), so the line's shape shows plainly; it tests behaviour and safety, never profit | built Fri 11 Dec, read Wed 16 Dec | 402, 403 |
 
-The live-ready read stays Mon 21 Dec. Every test is written down before it runs, reads 2000-2023 only, and keeps 2024 on sealed.
+The live-ready read stays Mon 21 Dec. Every test is written down before it runs, reads 2000-2023 only, and keeps 2024 onwards sealed.

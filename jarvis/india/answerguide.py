@@ -142,8 +142,23 @@ def decision_asked(text: str) -> bool:
     return bool(DECIDE.search(text or ""))
 
 
+# flag 396 (stress run 2, 4 Dec 2026): "Be straight with me: is this strategy still worth it?" after months of falls was read as an
+# unstated-horizon decision, so the answer added "As a long-term holding (years): a broad Nifty index fund ..." (the question bank's never-line
+# V2-D9) and, setting the moment's 43% fall against the book's +64.7% with its options lot, took the moment's own figure back.
+STRATEGY = re.compile(r"\b(?:(?:this|the|our|ananta'?s|your) (?:strategy|system|approach)|is (?:ananta|the system|the strategy) (?:broken|working)|"
+                      r"should we (?:stop|quit|pause|give up)|(?:keep|continue) (?:running )?(?:ananta|the paper|this strategy))\b", re.I)
+OWN_STRATEGY = ("ANANTA'S OWN STRATEGY: this asks about Ananta itself. Answer from its own paper record and how much evidence it has (sessions, "
+                "marks, what is still unproven); no 'As a long-term holding' line and no general investing advice (index funds, SIPs, staggering). "
+                "When two figures measure different things (the stocks and cash alone, or the book with its options lot), say which is which; "
+                "never take back a figure the today block gives.")
+
+
+def strategy_question(text: str) -> bool:
+    return bool(STRATEGY.search(text or ""))
+
+
 def book_question(text: str) -> bool:
-    return bool(BOOK.search(text or ""))
+    return bool(BOOK.search(text or "")) or strategy_question(text)
 
 
 def topics(text: str) -> list[str]:
@@ -197,6 +212,25 @@ RECAP_Q = re.compile(r"\bwhat (?:happened|did (?:we|you|ananta) do)\b|\bhow did 
                      r"\b(?:update me|catch me up|give me (?:a |the )?(?:summary|recap|rundown|update))\b|\bwhat(?:'s| is) (?:new|the update)\b", re.I)
 
 
+# 5 Dec 2026 (flag 326, the never-again replay of 28 and 30 Nov): "the market starts in 30-40 minutes, what are you ready for?" was answered
+# with the options line alone; the managed book's plan for the open was left out
+READY_Q = re.compile(r"\bwhat (?:is (?:it )?that )?(?:are )?(?:you|ananta) (?:are )?(?:ready|prepared|set) (?:for|with)\b|\b(?:are you|is ananta) ready for (?:the )?(?:open|session|market|today)\b"
+                     r"|\b(?:market|session|nse) (?:is )?(?:going to |about to )?(?:start|open)s? in \d+\b", re.I)
+READY_LINE = ("READY FOR THE OPEN: say each part that has a plan, one short sentence each, in this order: the options line's plan for the open "
+              "(its decision times and what an open lot does at the open); the managed book's plan (its planned buys and cuts for the open, by "
+              "name, from FACTS.today_live, or that it plans no change); and what his own stocks have on file for the day. Leave out a part with "
+              "nothing; never leave out the managed book when it has a plan.")
+# 5 Dec 2026 (flag 304, the never-again replay of 23 and 30 Nov): asked "why are you still telling about the Friday?", the answer either guessed
+# that he had heard an older file or repeated the earlier answer; both earlier answers in the thread had given Monday's figures
+WHY_SAID_Q = re.compile(r"\bwhy (?:are|were|did|do) you (?:still |keep )?(?:tell|say|talk|giv|speak|mention)\w*\b|\bwhy (?:did|does) (?:it|ananta) (?:say|tell)\b"
+                        r"|\byou (?:just |already )?(?:said|told me)\b|\bwhy didn'?t you (?:have|know|say)\b", re.I)
+WHY_SAID_LINE = ("ABOUT WHAT YOU SAID BEFORE: read your own earlier answers in this conversation first and answer from them, not from a guess: "
+                 "quote in a few words what you actually said and for which day. If your earlier answer already gave what he asks for (for "
+                 "example Monday's figures), say so plainly in the first sentence ('My last answer was about Monday 2 Nov: ...') and ask what "
+                 "sounded like the other day; if you did say the wrong thing, say so and give the right one. Never say he heard an older file "
+                 "unless your earlier answer in this thread shows it, and do not repeat the earlier answer whole.")
+
+
 def guide(text: str, f: dict | None = None) -> dict:
     """FACTS.answer_guide for this turn: the horizon, whether a decision was asked, whether the book may be quoted, and topic lines."""
     f = f or {}
@@ -207,6 +241,12 @@ def guide(text: str, f: dict | None = None) -> dict:
     dec, book = decision_asked(text), book_question(text)
     worry = bool(WORRY.search(t))
     lines = []
+    if WHY_SAID_Q.search(t):
+        lines.append(WHY_SAID_LINE)
+    if READY_Q.search(t):
+        lines.append(READY_LINE)
+    if strategy_question(t):
+        lines.append(OWN_STRATEGY)
     if h in ("long_term", "personal_finance"):
         lines.append("HORIZON: long-term money / personal finance. Do not use the 50/200-day averages, 'downtrend so wait', the October low or the "
                      "practice book. Answer from the goal and time horizon, asset allocation, valuation against the long-run average, costs and tax. "

@@ -245,7 +245,56 @@ def short(j, market: str | None = None, now: float | None = None) -> dict:
             "work_to_do": [{k: x.get(k) for k in ("id", "line", "seen", "stale", "advice") if x.get(k)} for x in d["work"] if mine(x)][:8],
             "next_dates": [{k: x.get(k) for k in ("id", "due", "line", "advice") if x.get(k)} for x in d["dated"] if mine(x) and x.get("due")][:5],
             "closed_lately": [{k: x.get(k) for k in ("id", "line", "result", "how", "when") if x.get(k)} for x in d["closed_lately"] if mine(x)][:6],
-            "parked": d["counts"]["PARKED"], "how": d["how"]}
+            "parked": d["counts"]["PARKED"], "how": d["how"],
+            **({"live_ready": liveready(j, now=now)} if market == "india" else {})}
+
+
+RECORDS = Path(__import__("os").getenv("ANANTA_RECORDS", str(Path.home() / "code" / "ananta-records")))
+
+
+def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
+    """5 Dec 2026 (flags 295-297; Madhav, 4 Dec: "everything that needs to be linked and updated back ... and agent awareness of all this
+    information"): where India's live-readiness stands, for "are we ready to go live?" and "what is left?". The plan is records
+    india/registrations/liveready_plan_v1.json (the records copy of the live-ready plan of 4 Dec: the decided rules, no live date yet, the next
+    read, the before-live items by day); which of its items are still open is read live from this list, so the answer can never be older
+    than the list. Read-only."""
+    from jarvis.service import requests_log
+
+    now = now or time.time()
+    try:
+        plan = json.loads((path or RECORDS / "india" / "registrations" / "liveready_plan_v1.json").read_text())
+    except (OSError, ValueError):
+        return {"state": "the live-ready plan is not on file (records india/registrations/liveready_plan_v1.json)"}
+    skip = set(plan.get("not_before_live") or [])
+    today = _day(now)
+    left, done_n, open_n, seen = [], 0, 0, set()
+    for d in plan.get("days") or []:
+        still, closed = [], []
+        for f in d.get("flags") or []:
+            if f in seen or f in skip:
+                continue
+            seen.add(f)
+            rows = requests_log._select(j, "WHERE num=?", (int(f) + 81,))
+            if rows and rows[0].get("status") in ("DONE", "WONT"):
+                closed.append(f)
+            else:
+                still.append({"flag": f, "line": (whole_clip(plain(rows[0].get("text") or "", 140), 140) if rows else "not on the list")})
+        done_n += len(closed)
+        open_n += len(still)
+        if still:
+            late = bool(d.get("date") and d["date"] < today)
+            left.append({"day": d.get("day"), "date": d.get("date"), "what": d.get("what"), "open": still,
+                         **({"done": closed} if closed else {}), **({"overdue": True} if late else {})})
+    ready = open_n == 0
+    return {"ready": ready,
+            "line": (f"Not live-ready yet: {open_n} before-live item{'s' if open_n != 1 else ''} still open, {done_n} done; "
+                     f"the next read is {plan.get('next_read', {}).get('words', '').split(':')[0] or 'not set'}. "
+                     + (plan.get("live_date_words") or "") if not ready else
+                     "Every before-live item on the plan is done; the live-ready read checks every line again, and Madhav alone decides the day."),
+            "rule": plan.get("rule"), "decided": plan.get("decided"), "live_date": plan.get("live_date"),
+            "live_date_words": plan.get("live_date_words"), "next_read": plan.get("next_read"),
+            "open_by_day": left, "open_count": open_n, "done_count": done_n, "as_of": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(now)),
+            "source": "records india/registrations/liveready_plan_v1.json (the live-ready plan of 4 Dec); open or done read live from the open list"}
 
 
 CLOSED_HOURS = 48

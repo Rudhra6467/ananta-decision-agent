@@ -479,6 +479,42 @@ def _scored(day: str) -> dict:
     return out
 
 
+def _intrinsic(x: dict, level) -> float | None:
+    """An option's value on exercise from the index level: a call max(level - strike, 0), a put max(strike - level, 0); None when unknown."""
+    try:
+        k, lvl, typ = float(x.get("strike")), float(level), str(x.get("option_type") or "").upper()
+    except (TypeError, ValueError):
+        return None
+    return max(lvl - k, 0.0) if typ == "CE" else max(k - lvl, 0.0) if typ == "PE" else None
+
+
+def _paper_fill(x: dict, day: str, bar) -> float | None:
+    """3 Dec 2026 (flag 153: one price per option trade): the options line's paper fill for an option it took, the open of the minute after
+    the decision (the decision row's fill_next_bar, minutes after 09:15 IST). It is the same price the scorer counts the result from
+    (records india/sp1paper.py, entry_realistic), read here from the recorder's own minute candles (bronze/kite_1m_fo/<expiry>/<symbol>.jsonl.gz),
+    so an open lot is said at one price before and after scoring. None until the recorder has that minute (it fetches after the close)."""
+    sym = str(x.get("option_symbol") or "").split(":", 1)[-1]
+    if not sym or not x.get("expiry") or bar is None:
+        return None
+    try:
+        import gzip
+
+        with gzip.open(DATA / "bronze" / "kite_1m_fo" / str(x["expiry"]) / f"{sym}.jsonl.gz", "rt") as fh:
+            lines = fh.read().splitlines()
+        at = (dt.datetime.combine(dt.date.fromisoformat(day), dt.time(9, 15)) + dt.timedelta(minutes=int(bar))).strftime("%Y-%m-%dT%H:%M")
+    except Exception:  # noqa: BLE001  no file, no minute: the quote stays, labelled as a quote
+        return None
+    for line in reversed(lines):
+        try:
+            candles = json.loads(line).get("candles") or []
+        except (ValueError, AttributeError):
+            continue
+        for c in candles:
+            if str(c[0]).startswith(at) and c[1]:
+                return float(c[1])
+    return None
+
+
 def options_today(clk: dict, fetch=None, path: Path | None = None) -> dict:
     """The options line's decisions for the latest session, straight from its ledger, with the chosen option's price now."""
     day = clk["latest_session"]
@@ -503,7 +539,12 @@ def options_today(clk: dict, fetch=None, path: Path | None = None) -> dict:
             taken.append({"index": r.get("index"), "point": r.get("point"), "at": t, "direction": "long" if ch.get("dir", 1) > 0 else "short",
                           "exit": ch.get("exit"), "exit_words": EXIT_WORDS.get(str(ch.get("exit")), str(ch.get("exit"))), "index_level": r.get("entry_estimate"),
                           "option": (f"{opt.get('strike'):.0f} {opt.get('type')}" if opt.get("strike") else None), "option_symbol": osym,
-                          "option_price_at_decision": qd.get(osym) if osym else None, "lot": opt.get("lot"), "expiry": opt.get("expiry")})
+                          "option_price_at_decision": qd.get(osym) if osym else None, "lot": opt.get("lot"), "expiry": opt.get("expiry"),
+                          "strike": opt.get("strike"), "option_type": opt.get("type")})
+            # 3 Dec 2026 (flag 153): the paper fill, the one price the trade is counted from, once the recorder has its minute
+            fill = _paper_fill(taken[-1], day, r.get("fill_next_bar"))
+            if fill is not None:
+                taken[-1]["option_fill"] = fill
         else:
             passed.append(f"{ {'NIFTY': 'Nifty', 'BANKNIFTY': 'Bank Nifty'}.get(r.get('index'), r.get('index')) } at {t}")
     idx_sym = {"NIFTY": "NSE:NIFTY 50", "BANKNIFTY": "NSE:NIFTY BANK"}
@@ -512,11 +553,22 @@ def options_today(clk: dict, fetch=None, path: Path | None = None) -> dict:
         rows = q.get("rows") or {}
         for x in taken:
             now = (rows.get(x["option_symbol"]) or {}).get("last") if x["option_symbol"] else None
-            x["option_price_now"] = now
-            if now is not None and x["option_price_at_decision"] and x["lot"]:
-                x["paper_move_inr_per_lot"] = round((now - x["option_price_at_decision"]) * x["lot"])
-            # 2 Nov moment harness: the model said "both indexes are up since entry" while Bank Nifty was below its entry; say it here, in code
             lvl = (rows.get(idx_sym.get(x["index"], "")) or {}).get("last")
+            # 1 Dec 2026 (flag 168, the builder's register R-015; Madhav's yes in the app, 16 Nov: display and marks only): an open option was
+            # marked at Zerodha's last price (Rs 91.15) below what it is worth on exercise from the index (about Rs 141), and the screen said
+            # the paper loss as fact. An open option is never marked below its intrinsic value; the words say which price the mark used.
+            iv = _intrinsic(x, lvl)
+            if now is not None and iv is not None and now < iv:
+                x["quote_now"], now = now, round(iv, 2)
+                x["marked_how"] = (f"marked at Rs {now:,.2f}, its value on exercise from the index at {lvl:,.0f}, because Zerodha's last price "
+                                   f"(Rs {x['quote_now']:,.2f}) was below it")
+            elif now is not None:
+                x["marked_how"] = f"marked at Zerodha's last price, Rs {now:,.2f}"
+            x["option_price_now"] = now
+            base = x.get("option_fill") or x["option_price_at_decision"]          # 3 Dec (flag 153): from the fill once it is known
+            if now is not None and base and x["lot"]:
+                x["paper_move_inr_per_lot"] = round((now - base) * x["lot"])
+            # 2 Nov moment harness: the model said "both indexes are up since entry" while Bank Nifty was below its entry; say it here, in code
             if lvl is not None and x["index_level"]:
                 pts = lvl - x["index_level"]
                 x["index_now"], x["index_since_entry_pts"] = lvl, round(pts)
@@ -569,8 +621,11 @@ def options_today(clk: dict, fetch=None, path: Path | None = None) -> dict:
             # 9 Nov 2026 (the strip list): one option trade was said with two entry prices (Rs 752.80, the quote when it decided, in the 10:20
             # note; Rs 797.60, the next minute's fill, in the score). One price at a time: the quote until the day is scored, labelled as a
             # quote; after that only the fill the result is counted from.
-            s += (f"; the {x['option']} option" if res or not x["option_price_at_decision"] else
-                  f"; the {x['option']} option, quoted near Rs {x['option_price_at_decision']} when it decided (its paper fill is the next minute's price, said once the day is scored)")
+            # 3 Dec 2026 (flag 153): once the recorder has the next minute, that fill is the one price, before scoring as after
+            s += (f"; the {x['option']} option" if res or not (x.get("option_fill") or x["option_price_at_decision"]) else
+                  f"; the {x['option']} option, bought near Rs {x['option_fill']:,.2f} at the next minute's paper fill (the price its result is counted from)"
+                  if x.get("option_fill") else
+                  f"; the {x['option']} option, quoted near Rs {x['option_price_at_decision']} when it decided (its paper fill is the next minute's price, said once the recorder has it after the close)")
         s += f"), {x['exit_words']}"
         if res:
             s += ("; it is CLOSED: " + ("its stop was hit" if res["stopped"] else "it closed by its rule")
@@ -582,8 +637,9 @@ def options_today(clk: dict, fetch=None, path: Path | None = None) -> dict:
         if x.get("unscored"):
             s += "; " + x["unscored"]
         elif x.get("paper_move_inr_per_lot") is not None:
-            s += (f"; the option is at Rs {x['option_price_now']} now, about Rs {x['paper_move_inr_per_lot']:+,} a lot on paper"
-                  f" ({'in profit' if x['paper_move_inr_per_lot'] > 0 else 'in loss' if x['paper_move_inr_per_lot'] < 0 else 'flat'})")
+            s += (f"; the option is {x.get('marked_how') or 'at Rs ' + str(x['option_price_now'])} now, about Rs {x['paper_move_inr_per_lot']:+,} a lot"
+                  f" on paper ({'in profit' if x['paper_move_inr_per_lot'] > 0 else 'in loss' if x['paper_move_inr_per_lot'] < 0 else 'flat'} on that "
+                  "mark; a mark, not a result, until the trade closes)")
         if x.get("index_since_entry_words"):
             s += f"; {x['index_since_entry_words']}"
         tw.append(s)

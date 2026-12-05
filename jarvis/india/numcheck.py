@@ -121,23 +121,62 @@ def rupee_pool(facts) -> set[float]:
     return out
 
 
+# 3 Dec 2026 (pre-live T7, flag 300): IA79's Rs 63,766 (the model's own sum, Rs 58,355 + Rs 5,411) passed because any rupee figure within 2%
+# of a fact figure passed (Rs 62,576 and Rs 64,797 were in the facts for other reasons). A rupee figure said to the rupee (not round, not
+# 'about') must now equal a fact figure; when it equals the sum or difference of two fact figures it is named as worked out.
+ABOUT = re.compile(r"(?:about|around|roughly|nearly|almost|approximately|close to|some|~|≈)\s*$", re.I)
+
+
+def _to_the_rupee(answer: str, start: int, w: str, v: float) -> bool:
+    """A rupee figure said precisely: not a multiple of 10 (or with paise), and not after 'about', 'around', 'roughly'..."""
+    if ABOUT.search(answer[max(0, start - 16):start]):
+        return False
+    return "." in w.split()[-1] or v % 10 != 0
+
+
+def _exact(v: float, pool: list[float]) -> bool:
+    return any(abs(v - p) <= 0.5 + 1e-9 for p in pool)          # a fact in paise said to the rupee is the same figure
+
+
+def _worked_out(v: float, pool: list[float]) -> str | None:
+    """'A + B' or 'A - B' when v is the sum or difference of two fact figures (each at least Rs 100), else None."""
+    big = sorted({p for p in pool if p >= 100})
+    s = set(round(p, 2) for p in big)
+    for a in big:
+        for b in (round(v - a, 2), round(a - v, 2)):
+            if b >= 100 and b in s:
+                return f"Rs {a:,.0f} {'+' if abs(a + b - v) < 0.5 else '-'} Rs {b:,.0f}"
+    return None
+
+
 def check(answer: str, facts: dict, question: str = "") -> list[str]:
     allnums = sorted(numbers_in(json.dumps(facts, default=str, ensure_ascii=False)) | numbers_in(question))
     pool = [abs(x) for x in allnums if x]
     rpool = sorted(rupee_pool(facts) | {abs(x) for x in numbers_in(question)})
-    bad = []
+    bad, worked = [], {}
     pts = _points_wanted(answer)
     said_in_points = {w for w, _ in pts}
+    starts = {}
+    for m in NUM.finditer(answer or ""):
+        starts.setdefault(m.group(0).strip(), m.start())
     for w, v in _wanted(answer):
         if w in said_in_points:
             continue
         rupee = bool(re.match(r"(?:rs\.?|₹)", w, re.I))
+        if rupee and _to_the_rupee(answer, starts.get(w, 0), w, v):
+            if not _exact(v, rpool):
+                bad.append(w)
+                how = _worked_out(v, rpool)
+                if how:
+                    worked[w] = how
+            continue
         if not _found(v, rpool if rupee else pool):
             bad.append(w)
     if pts:
         ppool = sorted(set(point_pool(facts)) | {abs(x) for x in numbers_in(question)})
         bad += [w for w, v in pts if not _found_points(v, ppool)]
-    return [f"the figure {w} is not in the facts (Ananta may not work numbers out itself; quote a fact or leave it out)" for w in dict.fromkeys(bad)]
+    return [f"the figure {w} is not in the facts (Ananta may not work numbers out itself; quote a fact or leave it out)"
+            + (f"; it looks worked out ({worked[w]})" if w in worked else "") for w in dict.fromkeys(bad)]
 
 
 def figures(problems: list[str]) -> list[str]:

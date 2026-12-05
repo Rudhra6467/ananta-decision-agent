@@ -212,6 +212,25 @@ RECAP_Q = re.compile(r"\bwhat (?:happened|did (?:we|you|ananta) do)\b|\bhow did 
                      r"\b(?:update me|catch me up|give me (?:a |the )?(?:summary|recap|rundown|update))\b|\bwhat(?:'s| is) (?:new|the update)\b", re.I)
 
 
+# 5 Dec 2026 (flag 326, the never-again replay of 28 and 30 Nov): "the market starts in 30-40 minutes, what are you ready for?" was answered
+# with the options line alone; the managed book's plan for the open was left out
+READY_Q = re.compile(r"\bwhat (?:is (?:it )?that )?(?:are )?(?:you|ananta) (?:are )?(?:ready|prepared|set) (?:for|with)\b|\b(?:are you|is ananta) ready for (?:the )?(?:open|session|market|today)\b"
+                     r"|\b(?:market|session|nse) (?:is )?(?:going to |about to )?(?:start|open)s? in \d+\b", re.I)
+READY_LINE = ("READY FOR THE OPEN: say each part that has a plan, one short sentence each, in this order: the options line's plan for the open "
+              "(its decision times and what an open lot does at the open); the managed book's plan (its planned buys and cuts for the open, by "
+              "name, from FACTS.today_live, or that it plans no change); and what his own stocks have on file for the day. Leave out a part with "
+              "nothing; never leave out the managed book when it has a plan.")
+# 5 Dec 2026 (flag 304, the never-again replay of 23 and 30 Nov): asked "why are you still telling about the Friday?", the answer either guessed
+# that he had heard an older file or repeated the earlier answer; both earlier answers in the thread had given Monday's figures
+WHY_SAID_Q = re.compile(r"\bwhy (?:are|were|did|do) you (?:still |keep )?(?:tell|say|talk|giv|speak|mention)\w*\b|\bwhy (?:did|does) (?:it|ananta) (?:say|tell)\b"
+                        r"|\byou (?:just |already )?(?:said|told me)\b|\bwhy didn'?t you (?:have|know|say)\b", re.I)
+WHY_SAID_LINE = ("ABOUT WHAT YOU SAID BEFORE: read your own earlier answers in this conversation first and answer from them, not from a guess: "
+                 "quote in a few words what you actually said and for which day. If your earlier answer already gave what he asks for (for "
+                 "example Monday's figures), say so plainly in the first sentence ('My last answer was about Monday 2 Nov: ...') and ask what "
+                 "sounded like the other day; if you did say the wrong thing, say so and give the right one. Never say he heard an older file "
+                 "unless your earlier answer in this thread shows it, and do not repeat the earlier answer whole.")
+
+
 def guide(text: str, f: dict | None = None) -> dict:
     """FACTS.answer_guide for this turn: the horizon, whether a decision was asked, whether the book may be quoted, and topic lines."""
     f = f or {}
@@ -222,6 +241,10 @@ def guide(text: str, f: dict | None = None) -> dict:
     dec, book = decision_asked(text), book_question(text)
     worry = bool(WORRY.search(t))
     lines = []
+    if WHY_SAID_Q.search(t):
+        lines.append(WHY_SAID_LINE)
+    if READY_Q.search(t):
+        lines.append(READY_LINE)
     if strategy_question(t):
         lines.append(OWN_STRATEGY)
     if h in ("long_term", "personal_finance"):

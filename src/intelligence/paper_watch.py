@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -118,7 +119,135 @@ def _reachable(topic: str) -> bool:
         return False
 
 
+# 5 Dec 2026 (flag 391; Madhav in chat, 3 Dec ~21:45 Toronto: "Yes go ahead and complete them"): phone notes, the service side.
+#  * every note carries where it belongs: Apple push `data` = {"kind", "url", "item"?} (the app opens `url` when the note is tapped; the app
+#    side lands with build 26), and ntfy's Click link (the app's own address, jarvis://...);
+#  * notes stack by kind (India, crypto, system: Apple's threadId);
+#  * urgent notes (a sign-in failure, anything touching live money, every WARN or ERROR) go as time-sensitive; routine notes (the digest's
+#    own list) go quiet (passive, no sound), and any note that is not urgent is quiet between 22:00 and 07:00 Toronto;
+#  * the badge is the count waiting for Madhav's yes (written by the service's /v3/waiting, read here when under 12 hours old);
+#  * each kind can be switched off from the app's setting (/v3/notes/settings); an urgent note is never switched off.
+KIND_INDIA = re.compile(r"\b(?:India|Indian|Nifty|Bank Nifty|NSE|Kite|Zerodha|SP1|options line|managed book|Morning view|Pre-open|Opening ·|"
+                        r"Sensex|INR|Rs\b)", re.I)
+KIND_SYSTEM = re.compile(r"\b(?:self-check|selfcheck|service|watchdog|went quiet|came back|is down|back up|restart\w*|disk|backup|health|"
+                         r"heartbeat|credit|Jarvis:? (?:down|up))\b", re.I)
+URGENT = re.compile(r"\bsign[- ]?in\b.*\b(?:fail\w*|did not|could not|no request_token)|\b(?:fail\w*|did not|could not)\b.*\bsign[- ]?in\b|"
+                    r"\blive (?:money|order|orders|path|trade|trades|position)\b|\breal money\b|\bkill switch\b|\bAnanta: Kite\b", re.I)
+KINDS_NOTE = ("india", "crypto", "system")
+_RUNS = Path(os.path.expanduser(os.getenv("ANANTA_RUNS_DIR", "~/ananta_runs")))
+NOTE_SETTINGS = _RUNS / "note_settings.json"
+BADGE_FILE = _RUNS / "badge_count.json"
+APP_SCHEME = "jarvis://"
+_ITEM = re.compile(r"\bflag (\d{1,4})\b", re.I)
+
+
+def note_kind(title: str, body: str = "") -> str:
+    """india, crypto or system, for stacking and for the per-kind switch."""
+    t = f"{title or ''} {body or ''}"
+    if KIND_SYSTEM.search(title or ""):
+        return "system"
+    if KIND_INDIA.search(t):
+        return "india"
+    if KIND_SYSTEM.search(t):
+        return "system"
+    return "crypto"
+
+
+def is_urgent(title: str, body: str = "", level: str = "EVENT") -> bool:
+    return level.upper() in ("WARN", "ERROR") or bool(URGENT.search(f"{title or ''} {body or ''}"))
+
+
+def note_where(title: str, body: str = "", kind: str | None = None) -> dict:
+    """Where a tapped note opens, as the app's own route: the item (a flag), the morning view, or the note's entry in Notices."""
+    kind = kind or note_kind(title, body)
+    m = _ITEM.search(f"{title or ''} {body or ''}")
+    if m:
+        return {"url": f"/page?id=flag%20{m.group(1)}", "item": f"flag {m.group(1)}"}
+    if re.match(r"^(?:Morning view|Pre-open|Opening) ·", title or ""):
+        return {"url": "/page?place=home&market=india"}        # the morning view is on India's Home
+    return {"url": f"/page?place=notices&kind={kind}"}
+
+
+def _toronto_hour(now: datetime | None = None) -> int:
+    try:
+        from zoneinfo import ZoneInfo
+
+        return (now or _now()).astimezone(ZoneInfo("America/Toronto")).hour
+    except Exception:  # noqa: BLE001
+        return 12
+
+
+def quiet_now(now: datetime | None = None) -> bool:
+    h = _toronto_hour(now)
+    return h >= 22 or h < 7
+
+
+def kind_off(kind: str) -> bool:
+    """The app's setting: a kind switched off. Read every time; a missing or broken file means every kind is on."""
+    try:
+        return kind in (json.loads(NOTE_SETTINGS.read_text()).get("off") or [])
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def set_kind(kind: str, on: bool) -> dict:
+    if kind not in KINDS_NOTE:
+        raise ValueError(f"kind is one of {KINDS_NOTE}")
+    try:
+        cur = json.loads(NOTE_SETTINGS.read_text())
+    except Exception:  # noqa: BLE001
+        cur = {}
+    off = [k for k in (cur.get("off") or []) if k in KINDS_NOTE and k != kind] + ([] if on else [kind])
+    cur = {"off": sorted(set(off)), "updated": _now().isoformat()}
+    NOTE_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    NOTE_SETTINGS.write_text(json.dumps(cur))
+    return settings()
+
+
+def settings() -> dict:
+    return {"kinds": [{"kind": k, "on": not kind_off(k), "label": {"india": "India", "crypto": "Crypto", "system": "System"}[k]} for k in KINDS_NOTE],
+            "rule": "An urgent note (a sign-in failure, anything touching live money, a warning) always comes, whatever is switched off. "
+                    "Routine notes are quiet, and every note that is not urgent is quiet from 22:00 to 07:00 Toronto."}
+
+
+def write_badge(count: int) -> None:
+    try:
+        BADGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        BADGE_FILE.write_text(json.dumps({"count": int(count), "ts": _now().isoformat()}))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def badge_count(max_age_h: float = 12.0) -> int | None:
+    try:
+        d = json.loads(BADGE_FILE.read_text())
+        age = (_now() - datetime.fromisoformat(d["ts"])).total_seconds() / 3600
+        return int(d["count"]) if 0 <= age <= max_age_h else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def note_shape(title: str, body: str, level: str, now: datetime | None = None) -> dict:
+    """The note's kind, where it opens, and how loud it is: urgent (time-sensitive, with sound), quiet (passive, no sound) or active."""
+    kind = note_kind(title, body)
+    urgent = is_urgent(title, body, level)
+    try:
+        from src.intelligence import digest
+
+        routine = digest.is_routine(title, level, body)
+    except Exception:  # noqa: BLE001
+        routine = False
+    loud = "time-sensitive" if urgent else ("passive" if (routine or quiet_now(now)) else "active")
+    return {"kind": kind, "urgent": urgent, "level": loud, **note_where(title, body, kind)}
+
+
 def _send_now(title: str, body: str, level: str, topic: str, post: Callable[..., Any] | None, wanted: bool = True) -> str:
+    try:                                                   # 5 Dec 2026 (flag 391): a kind switched off in the app; never an urgent note
+        shape = note_shape(title, body, level)
+        if wanted and not shape["urgent"] and level.upper() != "TEST" and kind_off(shape["kind"]):
+            return f"off ({shape['kind']} notes switched off in the app)"
+    except Exception:  # noqa: BLE001  the shape never costs a note
+        pass
     apple = apple_push(title, body, level=level) if wanted and post is None else "off"
     if not topic:
         return apple
@@ -138,6 +267,14 @@ def _ntfy_send(topic: str, title: str, body: str, level: str, post: Callable[...
     server = os.getenv("ANANTA_NTFY_SERVER", NTFY_SERVER).rstrip("/")
     ascii_title = title.encode("ascii", "replace").decode()[:100]  # HTTP headers must be ASCII
     headers = {"Title": ascii_title, "Priority": _PRIORITY.get(level.upper(), "3"), "Tags": level.lower()}
+    try:                                                   # 5 Dec 2026 (flag 391): a tapped ntfy note opens the app where it belongs
+        sh = note_shape(title, body, level)
+        headers["Click"] = APP_SCHEME + sh["url"].lstrip("/")
+        headers["Tags"] = f"{level.lower()},{sh['kind']}"
+        if sh["urgent"]:
+            headers["Priority"] = "5"
+    except Exception:  # noqa: BLE001
+        pass
     try:
         if post is None:
             import urllib.request
@@ -173,7 +310,19 @@ def apple_push(title: str, body: str, *, level: str = "EVENT") -> str:
     if not toks:
         return "off"
     hot = level.upper() in ("ERROR", "WARN")
-    msgs = [{"to": t, "title": title[:100], "body": body[:500], "sound": "default", "priority": "high" if hot else "default"} for t in toks]
+    extra: dict = {}
+    try:                                                   # 5 Dec 2026 (flag 391): where it opens, its stack, how loud, the badge
+        sh = note_shape(title, body, level)
+        hot = hot or sh["urgent"]
+        extra = {"data": {k: sh[k] for k in ("kind", "url", "item") if sh.get(k)}, "threadId": sh["kind"], "interruptionLevel": sh["level"]}
+        b = badge_count()
+        if b is not None:
+            extra["badge"] = b
+    except Exception:  # noqa: BLE001  the note still goes as before
+        sh = {"level": "active"}
+    quiet = sh.get("level") == "passive"
+    msgs = [{"to": t, "title": title[:100], "body": body[:500], **({} if quiet else {"sound": "default"}),
+             "priority": "high" if hot else "default", **extra} for t in toks]
     try:
         import urllib.request
 

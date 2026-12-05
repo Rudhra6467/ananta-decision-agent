@@ -28,6 +28,6 @@
     {"date": null, "day": "A week after", "what": "live stocks: GTT stops, survival rules on enforce", "flags": [277]},
     {"date": null, "day": "Watch until the first live week", "what": "the 18 Nov sign-in failure (not seen since)", "flags": [210]}
   ],
-  "not_before_live": [388, 389, 390],
-  "not_before_live_words": "Studies on their dates (OHL1 388 and 389, the regime map 390, the trials at 40 sessions, the random audit 29 Dec), the 14 Dec batch and parked items do not touch live money or what Madhav is told on the live day."
+  "not_before_live": [388, 389, 390, 239, 277, 210],
+  "not_before_live_words": "Studies on their dates (OHL1 388 and 389, the regime map 390, the trials at 40 sessions, the random audit 29 Dec), the 14 Dec batch and parked items do not touch live money or what Madhav is told on the live day. The live day itself (239), live stocks a week after (277) and the sign-in watch (210) come after live-ready and are not counted as before-live items."
 }

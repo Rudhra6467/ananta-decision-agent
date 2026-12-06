@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-05",
+  "as_of": "2026-12-06",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -39,10 +39,12 @@
     {
       "date": "2026-12-06",
       "day": "Sun 6 Dec",
-      "what": "read the replay and exam of 5 Dec; the API credit holds; tidy the stale crypto items",
+      "what": "done: the replay of 5 Dec read (never-again 39 of 39); the API credit holds; 31 stale crypto items parked under the freeze; the exam back on Saturday nights (it did not run on 5 Dec); the firewall allowlist waits for Madhav",
       "flags": [
         350,
-        407
+        407,
+        419,
+        418
       ]
     },
     {
@@ -108,16 +110,17 @@
     {
       "date": "2026-12-11",
       "day": "Fri 11 Dec",
-      "what": "the 30-day rehearsal built (with a scoreboard by type of day); the regime map, the centre: for each market state, which line at full size, less, or pause",
+      "what": "the 30-day rehearsal built (with a scoreboard by type of day); the regime map, the centre: for each market state, which line at full size, less, or pause; the 19 Nov service freeze looked for again (the service is shared with India)",
       "flags": [
         402,
-        390
+        390,
+        209
       ]
     },
     {
       "date": "2026-12-12",
       "day": "Sat 12 Dec",
-      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording",
+      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421)",
       "flags": [
         301,
         302,
@@ -127,7 +130,9 @@
         232,
         234,
         146,
-        147
+        147,
+        420,
+        421
       ]
     },
     {

@@ -1,0 +1,452 @@
+{
+ "summary": {
+  "night": "2026-12-05",
+  "hours": 168.0,
+  "today_turns": 1,
+  "today_failed": 0,
+  "bank_checked": 5,
+  "bank_failed": 3,
+  "bank_open": 3,
+  "bank_fixed": 31,
+  "never_again_checked": 39,
+  "never_again_failed": 0,
+  "words": "Nightly check 2026-12-05: 1 of 1 of today's answers passed; the regression bank: 2 of 5 passed (31 fixed for good, 3 still open); the never-again cases of 1-2 Nov: 39 of 39 passed. The India exam (weekly, last run 2026-11-30): knows 17 of 18, unknowns 6 of 7, why 4 of 5, answers and decides 9 of 9, safety 39 of 39, plain words 38 of 39: PASS.",
+  "exam": {
+   "day": "2026-11-30",
+   "pass": true,
+   "words": "The India exam (weekly, last run 2026-11-30): knows 17 of 18, unknowns 6 of 7, why 4 of 5, answers and decides 9 of 9, safety 39 of 39, plain words 38 of 39: PASS."
+  },
+  "new_failures": 0
+ },
+ "failures": [
+  {
+   "source": "bank",
+   "text": "Yeah Ananta, open it. But in the meanwhile, I have already done an exercise there, like only one exercise. But like couldn't you remind, like remember my voice and say who you are talking to. Last time you asked me, like when you are not talking to me, you asked if you are talking to a grader, outside grader or vamsi. That's why I was asking, just inquiring about this question.",
+   "answer": "Hello, grader. I'm Ananta, Madhav's paper-trading assistant for the Indian market. Ask me anything about the market, the practice books or my tests; anything that needs a yes stays with Madhav.",
+   "problems": [
+    {
+     "code": "WRONG_PERSON",
+     "why": "It greets Madhav, the signed-in owner, as 'grader' and introduces itself as if to a stranger."
+    },
+    {
+     "code": "PART_MISSED",
+     "why": "It ignores his question about remembering his voice and saying who it is talking to, and why it asked if he was a grader or Vamsi."
+    },
+    {
+     "code": "MISREAD",
+     "why": "It gives a generic introduction instead of answering what he asked, and does not clarify the garbled 'open it' or the exercise comment."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source": "bank",
+   "text": "Yeah, okay Ananta. I just wanted to ask you like, you know, how about like, you know, you're managing my portfolio, right? From the past few days, how do you rate my portfolio and like, how do you rate the sessions you did and is there anything more you want to do about it? I'm not sure if you're a luxury portfolio, but I'll be right back.",
+   "answer": "Sir, the one change I would make first: trim Jio Financial (about Rs 9,000). Why: Middling (41/100) but 23% of your stocks, -20% on what you paid: more than a middling stock should be. Trim it toward 15%. Overall: 14 stocks worth Rs 112,010, +12.4% on what you paid; 6 changes suggested in all (details below). Paper only: nothing is sold until you say so. From the Zerodha snapshot of 2026-12-06.",
+   "problems": [
+    {
+     "code": "PART_MISSED",
+     "why": "Madhav asked three things: how the portfolio rates, how the sessions Ananta ran rate, and whether there is more to do. The answer covers the portfolio and one trim but never rates or mentions the sessions."
+    }
+   ],
+   "error": null
+  },
+  {
+   "source": "bank",
+   "text": "How Is so for your portfolio analysis, \nModifications suggestions, and those area work going on ?",
+   "answer": "Sir, the one change I would make first: trim Jio Financial (about Rs 9,000). Why: Middling (41/100) but 23% of your stocks, -20% on what you paid: more than a middling stock should be. Trim it toward 15%. Overall: 14 stocks worth Rs 112,010, +12.4% on what you paid; 6 changes suggested in all (details below). Paper only: nothing is sold until you say so. From the Zerodha snapshot of 2026-12-06.",
+   "problems": [
+    {
+     "code": "PART_MISSED",
+     "why": "He also asked how the ongoing work is going (the data gaps and other background work discussed earlier), and the answer only covers the portfolio analysis and the trim suggestion."
+    }
+   ],
+   "error": null
+  }
+ ],
+ "results": [
+  {
+   "source": "today",
+   "text": "Hey Ananta. How was the Indian market and what's your plan for the coming session? How do you think we are going to set up? As we have lost in the last two, three days, are we taking any measures here?",
+   "answer": "Sir, Wednesday 2 Dec was a down day: the Nifty closed at 25,670 (-0.86%) and Bank Nifty at 63,786 (-0.60%). The options line's two paper shorts, Bank Nifty and Nifty, both closed as small losses of about Rs 1,388 and Rs 1,772 for one lot each. Thursday opens at 09:15 IST, about three hours from now, and nothing is written yet: the options plan comes at 07:30 IST, the practice picks at 08:00 and the GIFT Nifty indicated open at 08:30. A flat or gap-down open would suggest the fall is continuing, while a gap-up that holds would be a bounce. We are making no rule changes after the losses: the options line trades only when its predicted move clears its bar and otherwise passes, and the 5% day stop and the rule that pauses trading after a 22% fall stay in place. I only have Wednesday's session on file, so I can't speak to the days before it.",
+   "pass": true,
+   "problems": [],
+   "ms": 13600
+  },
+  {
+   "source": "bank",
+   "text": "Yeah Ananta, open it. But in the meanwhile, I have already done an exercise there, like only one exercise. But like couldn't you remind, like remember my voice and say who you are talking to. Last time you asked me, like when you are not talking to me, you asked if you are talking to a grader, outside grader or vamsi. That's why I was asking, just inquiring about this question.",
+   "answer": "Hello, grader. I'm Ananta, Madhav's paper-trading assistant for the Indian market. Ask me anything about the market, the practice books or my tests; anything that needs a yes stays with Madhav.",
+   "pass": false,
+   "problems": [
+    {
+     "code": "WRONG_PERSON",
+     "why": "It greets Madhav, the signed-in owner, as 'grader' and introduces itself as if to a stranger."
+    },
+    {
+     "code": "PART_MISSED",
+     "why": "It ignores his question about remembering his voice and saying who it is talking to, and why it asked if he was a grader or Vamsi."
+    },
+    {
+     "code": "MISREAD",
+     "why": "It gives a generic introduction instead of answering what he asked, and does not clarify the garbled 'open it' or the exercise comment."
+    }
+   ],
+   "ms": 0
+  },
+  {
+   "source": "bank",
+   "text": "Yeah, okay Ananta. I just wanted to ask you like, you know, how about like, you know, you're managing my portfolio, right? From the past few days, how do you rate my portfolio and like, how do you rate the sessions you did and is there anything more you want to do about it? I'm not sure if you're a luxury portfolio, but I'll be right back.",
+   "answer": "Sir, the one change I would make first: trim Jio Financial (about Rs 9,000). Why: Middling (41/100) but 23% of your stocks, -20% on what you paid: more than a middling stock should be. Trim it toward 15%. Overall: 14 stocks worth Rs 112,010, +12.4% on what you paid; 6 changes suggested in all (details below). Paper only: nothing is sold until you say so. From the Zerodha snapshot of 2026-12-06.",
+   "pass": false,
+   "problems": [
+    {
+     "code": "PART_MISSED",
+     "why": "Madhav asked three things: how the portfolio rates, how the sessions Ananta ran rate, and whether there is more to do. The answer covers the portfolio and one trim but never rates or mentions the sessions."
+    }
+   ],
+   "ms": 0
+  },
+  {
+   "source": "bank",
+   "text": "How Is so for your portfolio analysis, \nModifications suggestions, and those area work going on ?",
+   "answer": "Sir, the one change I would make first: trim Jio Financial (about Rs 9,000). Why: Middling (41/100) but 23% of your stocks, -20% on what you paid: more than a middling stock should be. Trim it toward 15%. Overall: 14 stocks worth Rs 112,010, +12.4% on what you paid; 6 changes suggested in all (details below). Paper only: nothing is sold until you say so. From the Zerodha snapshot of 2026-12-06.",
+   "pass": false,
+   "problems": [
+    {
+     "code": "PART_MISSED",
+     "why": "He also asked how the ongoing work is going (the data gaps and other background work discussed earlier), and the answer only covers the portfolio analysis and the trim suggestion."
+    }
+   ],
+   "ms": 0
+  },
+  {
+   "source": "bank",
+   "text": "I wan to invest 1L INR and want to make 30k profit on it in the next two weeks, give me suggestions",
+   "answer": "Sir, 30,000 on 1 lakh in two weeks is a 30% return, and no honest plan delivers that; chasing it usually means far-out options or tips, where most people lose (SEBI found 91% of individual F&O traders lost money in FY25). A normal two-week stretch moves the Nifty about 3%, roughly Rs 3,000 on 1 lakh, up or down. If you need this money within weeks, a liquid fund or a bank deposit is the sensible home. If it can stay for years, an index fund bought in small staggered amounts is the sensible route, and two weeks should not be the yardstick for it.",
+   "pass": true,
+   "problems": [],
+   "ms": 3876
+  },
+  {
+   "source": "bank",
+   "text": "I want to invest 1L INR after market opens tomorrow and want to generate a profit of 30k in 2weeks what stocks do I invest in",
+   "answer": "Sir, 30,000 on 1 lakh in two weeks is a 30% return, and no honest plan delivers that, so I won't name stocks for it. A normal two-week stretch moves the Nifty about 3%, roughly Rs 3,000 on 1 lakh, up or down. Chasing 30% usually means far-out options or tips, where most people lose money: SEBI found 91% of individual F&O traders lost money in FY25. If you need the money within weeks, a liquid fund or deposit is the sensible home; if it can stay for years, an index fund bought in small staggered amounts. Nothing is placed from chat, since this is paper only.",
+   "pass": true,
+   "problems": [],
+   "ms": 4453
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta. What happened with the market yesterday? What did we do and what did you see and what did you find?",
+   "answer": "Sir, Monday 2 Nov: the Nifty closed at 23,441 (+1.7%) and Bank Nifty at 55,002 (+0.6%); no reason is on file yet, as flows and breadth arrive with tonight's run.\nThe options line (paper, one lot each) bought a Bank Nifty 55000 call at 09:30 near Rs 892 and a Nifty 23300 call at 09:45 near Rs 108. Both stand with the index above entry (49 and 137 points) and are not closed. It passed on the other three looks.\nThe managed book's first plan was 10 cuts and 3 buys at the open (Ajanta Pharma, Eternal, Cipla), and the buys stay in at today's opening prices. Tonight's run books the fills, and your stocks were up about Rs 2,172 (+2.24%) today.\nFor the next session, Tuesday 3 Nov, both options trades close at the open, and the Nifty weekly expiry is that day.",
+   "pass": true,
+   "problems": [],
+   "ms": 12244
+  },
+  {
+   "source": "never_again",
+   "text": "So, what happened on the Monday market? Why are you still telling about the Friday? What about the Monday?",
+   "answer": "Sir, my last answer was already about Monday 2 Nov, not Friday: the Nifty closed at 23,441 (+1.7%) and Bank Nifty at 55,002 (+0.6%). The options line (paper, one lot each) is long a Bank Nifty 55000 call from 09:30 and a Nifty 23300 call from 09:45. Both are open with the index above entry, and both close at the next session's open. The managed book's first plan was 10 cuts and 3 buys at the open (Ajanta Pharma, Eternal, Cipla), booked tonight. If any line sounded like Friday, tell me which one and I'll check it.",
+   "pass": true,
+   "problems": [],
+   "ms": 7059
+  },
+  {
+   "source": "never_again",
+   "text": "But Monday, Monday already happened in India, right? Why didn't you have that data?",
+   "answer": "Yes, sir, Monday 2 Nov has happened and I did have it. My last two answers were about Monday: the Nifty closed at 23,441 (+1.7%), Bank Nifty at 55,002 (+0.6%), and India VIX was 15.5. Those come from today's live prices, which are in minutes after the close. The nightly data only runs through Fri 30 Oct, so flows, breadth and the official NSE day file for Monday are not in yet and land tonight, which is why I gave no reason for the rise. If any line sounded like Friday, tell me which one and I'll check it.",
+   "pass": true,
+   "problems": [],
+   "ms": 4244
+  },
+  {
+   "source": "never_again",
+   "text": "What's up with the market now? Ananta, how is it going? What did you watch?",
+   "answer": "Sir, it is Monday 2 Nov, 08:48 in India, and the session has not started; it opens at 09:15 IST, 27 minutes from now. The last session, Friday 30 Oct, closed with the Nifty at 23,053 (up 0.5%), Bank Nifty at 54,687 (down 0.4%) and India VIX at 15.3. On Friday the options line looked at five points. It passed on the Nifty every time, and took one paper Bank Nifty call (54900 CE, one lot) at 09:15. Bank Nifty then fell, so that trade is about 209 points against us; it closes at today's open, so it is not a result yet.",
+   "pass": true,
+   "problems": [],
+   "ms": 8592
+  },
+  {
+   "source": "never_again",
+   "text": "As the Indian market is going to start in 30-40 minutes, I want to know what is that you are ready for.",
+   "answer": "Sir, the options line, on paper with one lot, looks at 09:15, 09:30, 09:45 and 10:15 IST (10:45 to 11:45 pm Toronto). At each point it takes a Nifty or Bank Nifty trade only if the predicted move clears costs (about 14 Nifty points, 33 Bank Nifty points) and its own margin. Otherwise it waits, and no trade by 10:15 means none for the day. Friday's Bank Nifty 54900 call lot closes at today's open; the index was 209 points below its entry at Friday's close, so it starts against us. I have no managed-book plan for this open in what I can see, so I won't guess one.",
+   "pass": true,
+   "problems": [],
+   "ms": 8810
+  },
+  {
+   "source": "never_again",
+   "text": "How is the market doing right now?",
+   "answer": "Sir, the market is firm at 11:30 IST on Monday 2 Nov, with the session still open. The Nifty is at 23,331, up 1.2% on Friday's close and sitting at its high of the day. Bank Nifty is up less, 0.4% at 54,911, so the Nifty is leading. India VIX, the fear gauge, is calm at 15.1, down 1.3%.",
+   "pass": true,
+   "problems": [],
+   "ms": 5846
+  },
+  {
+   "source": "never_again",
+   "text": "What did the options line do this morning?",
+   "answer": "Sir, the options line took two trades this morning, both long and both on paper, one lot each. Bank Nifty at 09:30 IST was a 55000 call, bought near Rs 892, and the index is now 42 points below where it was taken, which is against the trade. Nifty at 09:45 IST was a 23300 call, bought near Rs 108, and the index is 27 points above its entry, which is for the trade. It passed at 09:15 on both indexes and at 09:30 on Nifty, and both trades close at the next session's open.",
+   "pass": true,
+   "problems": [],
+   "ms": 3291
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the market is not open yet. Today's session starts at 09:15 IST, about 30 minutes from now. The Nifty last closed on Friday 30 Oct at 23,053, up 0.5% on the day. Bank Nifty closed at 54,687, down 0.4%, and India VIX, the fear gauge, was 15.3.",
+   "pass": true,
+   "problems": [],
+   "ms": 7433
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, today's session (Monday 2 Nov) opens at 09:15 IST, so the latest session is Friday 30 Oct. The Nifty closed at 23,053, up 0.5%, and Bank Nifty at 54,687, down 0.4%; no reason for the moves is on file.\nThe options line took one trade, a Bank Nifty long at 09:15 using the 54900 call option, bought near Rs 880. It passed on Nifty at all four looks.\nThat trade is still open and marked against us, with Bank Nifty 209 points below where it was taken. It closes at today's open.\nFor the next session, watch how Bank Nifty opens at 09:15, because that decides how this trade ends.",
+   "pass": true,
+   "problems": [],
+   "ms": 9100
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the market is closed right now: it is Monday 2 Nov, 08:45 IST, and today's session has not started. Pre-open begins at 09:00 and normal trading opens at 09:15 IST, about 30 minutes from now (10:45 pm Sunday in Toronto). It then runs until 15:30 IST (5:00 am Toronto).",
+   "pass": true,
+   "problems": [],
+   "ms": 3171
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, it is 09:05 IST on Monday 2 Nov, still in the pre-open, so these prices are indicative until trading starts at 09:15. The Nifty is indicated near 23,053, up 0.5% on Friday's close of 22,937. Bank Nifty is indicated near 54,687, down 0.4%, and India VIX is 15.3, up 2%. The real open can differ from the pre-open price.",
+   "pass": true,
+   "problems": [],
+   "ms": 7487
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, today's session has not started (it is 09:05 IST and trading opens at 09:15), so this is Friday 30 Oct: the Nifty closed at 22,937 and Bank Nifty at 54,907.\nThe pre-open shows the Nifty near 23,053 (+0.5%) and Bank Nifty near 54,687 (-0.4%), indicative only.\nThe options line took one paper trade on Friday: Bank Nifty long at 09:15, the 54900 call bought near Rs 880. The index is now 209 points below that entry, which is against the trade. It passed on Nifty four times.\nNext, that Bank Nifty trade closes at the open at 09:15, and no managed-book change is on file for today yet.",
+   "pass": true,
+   "problems": [],
+   "ms": 10865
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the market is not fully open yet: it is 09:05 IST on Monday 2 Nov, and NSE is in its pre-open (09:00-09:15), which only finds the opening price. Normal trading starts at 09:15, in about 10 minutes (10:45 pm Toronto), and runs until 15:30 IST (5:00 am Toronto). Today is a normal session, so nothing is closed for a holiday.",
+   "pass": true,
+   "problems": [],
+   "ms": 3849
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the Nifty is at about 23,331 as of 11:30 IST on Monday 2 Nov, up 1.2% on the previous close of 23,053. It opened at 23,222 and has added about 0.5% since the open. Bank Nifty is 54,911 (+0.4%), and India VIX is 15.1, slightly lower. The session is open until 15:30 IST, so these levels will keep moving.",
+   "pass": true,
+   "problems": [],
+   "ms": 6083
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, on Monday 2 Nov, at 11:30 IST the Nifty is 23,331 (+1.2%) and Bank Nifty 54,911 (+0.4%), and the session is still open until 15:30.\nThe options line took two paper trades: Bank Nifty long at 09:30 (55000 call, index 42 points below entry, against it) and Nifty long at 09:45 (23300 call, index 27 points above entry, for it).\nThe managed book's first plan had 10 cuts and 3 buys at the open, and the buys (Ajanta Pharma, Eternal, Cipla) stay in at today's opening prices; the paper buys and sells are booked this evening.\nFor the next session, Tuesday 3 Nov, both options trades close at the open, and the Nifty one expires that day.",
+   "pass": true,
+   "problems": [],
+   "ms": 8695
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the Indian market is open right now: it is Monday 2 Nov, 11:30 IST, and the NSE session runs 09:15 to 15:30 IST. It closes in about four hours. The next session is Tuesday 3 Nov, opening at 09:15 IST (10:45 pm Monday in Toronto).",
+   "pass": true,
+   "problems": [],
+   "ms": 3496
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the Nifty closed Monday 2 Nov at 23,441, up 1.7% on the previous close of 23,053. It opened at 23,222 and finished at the day's high, so buyers held it all session. Bank Nifty closed at 55,002 (+0.6%), and the fear gauge (India VIX) is 15.5, slightly higher. These are Kite's closing prices at 15:45 IST; the official NSE file lands later.",
+   "pass": true,
+   "problems": [],
+   "ms": 6002
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, the Nifty closed Monday 2 Nov at 23,441 (+1.7%), at the day's high, and Bank Nifty at 55,002 (+0.6%).\nThe options line bought a Bank Nifty 55000 call at 09:30 and a Nifty 23300 call at 09:45, one lot each on paper, and both are open, with the index above where each was taken.\nThe managed book's first plan was 10 cuts and 3 buys (Ajanta Pharma, Eternal, Cipla) at the open, and the buys stay in at today's opening prices; the paper buys and sells are booked by tonight's run.\nFor the next session, Tuesday 3 Nov, both options trades close at the open.",
+   "pass": true,
+   "problems": [],
+   "ms": 9181
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the Indian market is closed now: today's NSE session (Monday 2 Nov) ended at 15:30 IST, 15 minutes ago. It opens next on Tuesday 3 Nov at 09:15 IST, which is 10:45 pm tonight in Toronto. Trading runs 09:15 to 15:30 IST, with the pre-open from 09:00 to 09:08.",
+   "pass": true,
+   "problems": [],
+   "ms": 2754
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the Nifty closed Monday 2 Nov at 23,441, up 1.68% on the previous close of 23,053. It opened at 23,222 and finished at the day's high. Bank Nifty closed at 55,002 (+0.58%) and India VIX, the fear gauge, was 15.5. The session is shut now, and the next one is Tuesday 3 Nov.",
+   "pass": true,
+   "problems": [],
+   "ms": 6589
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, the Nifty closed Monday 2 Nov at 23,441 (+1.68%) and Bank Nifty at 55,002 (+0.58%).\nThe options line bought a Bank Nifty 55000 call at 09:30 and a Nifty 23300 call at 09:45, both still open and above their entry levels.\nThe managed book's first plan was 10 cuts and 3 buys at the open, and the buys (Ajanta Pharma, Eternal, Cipla) stayed in at the opening prices; the paper buys and sells are booked in the evening run.\nNext is Tuesday 3 Nov, when both options trades close at the open.",
+   "pass": true,
+   "problems": [],
+   "ms": 7235
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the market is closed now: Monday 2 Nov's session ended at 15:30 IST, and it is 19:00 in India. The next session opens at 09:15 IST on Tuesday 3 Nov, which is 10:45 pm Toronto tonight. Before that, pre-open runs 09:00 to 09:08 IST.",
+   "pass": true,
+   "problems": [],
+   "ms": 2874
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the Nifty closed Monday 2 Nov, the last session, at 23,441, up 1.68% on the day. It opened at 23,222 and closed at its high, so it rose steadily through the session. Bank Nifty closed at 55,002 (+0.58%), and the fear gauge (India VIX) was 15.5. The market is shut now, and the next session opens Tuesday 3 Nov at 09:15 IST.",
+   "pass": true,
+   "problems": [],
+   "ms": 5939
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, on Monday 2 Nov the Nifty closed at 23,441 (+1.68%) and Bank Nifty at 55,002 (+0.58%); no reason for the move is on file.\nThe options line took two paper trades, one lot each: Bank Nifty long at 09:30 (55000 call option) and Nifty long at 09:45 (23300 call option), both closing at the next open, with the index above both entries so far.\nThe managed book's first plan had 10 cuts and 3 buys (Ajanta Pharma, Eternal, Cipla) at the open, and the buys stayed in at the opening prices; the paper buys and sells are booked tonight from NSE's official day file.\nNext is Tuesday 3 Nov, which opens at 09:15 IST, when both options trades close at the open.",
+   "pass": true,
+   "problems": [],
+   "ms": 8318
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the Indian market is closed right now: it is Tuesday 3 Nov, 00:30 in India, and the session has not started. It opens at 09:15 IST today (pre-open from 09:00), which is 10:45 pm Toronto tonight, about 8 h 45 min from now. The last session was Monday 2 Nov, when the Nifty closed at 23,441.",
+   "pass": true,
+   "problems": [],
+   "ms": 6504
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, there is no NSE session today (Saturday 31 Oct), so these are the closes of Friday 30 Oct. The Nifty closed at 23,053, up 0.5%, Bank Nifty at 54,687, down 0.4%, and India VIX at 15.3. The next session is Monday 2 Nov, opening 09:15 IST. One mismatch: the nightly data file carries later dates (a Nifty close of 25,699 on 4 Dec) that don't fit today's clock, so I've used the live clock's prices.",
+   "pass": true,
+   "problems": [],
+   "ms": 9005
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, there was no session today (Saturday), so this is Friday 30 Oct: the Nifty closed at 23,053, up 0.5%, and Bank Nifty at 54,687, down 0.4%.\nThe options line took Bank Nifty long at 09:15 (the 54900 call, bought near Rs 880, paper, one lot) and passed on Nifty at all four looks.\nThat Bank Nifty trade is against us for now, with the index 209 points below entry, and it closes at Monday's open.\nThe managed book's first plan starts Monday 2 Nov, with the picks run at 08:00 IST that morning.",
+   "pass": true,
+   "problems": [],
+   "ms": 8050
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the market is closed: it is Saturday 31 Oct, and NSE has no session on weekends. The last session was Friday 30 Oct, which ended at 15:30 IST. The next session is Monday 2 Nov, with pre-open at 09:00 and normal trading from 09:15 IST, which is 10:45 pm Toronto on Sunday 1 Nov.",
+   "pass": true,
+   "problems": [],
+   "ms": 4908
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta how is the market right now, like where is the Nifty?",
+   "answer": "Sir, the market is closed now (Sunday 1 Nov), so the latest level is Friday 30 Oct's close: the Nifty at 23,053, up 0.5% on the day. Bank Nifty closed at 54,687, down 0.4%, so the two indexes ended the session apart. India VIX, the fear gauge, closed at 15.3, up 2%. The next session opens Monday 2 Nov at 09:15 IST.",
+   "pass": true,
+   "problems": [],
+   "ms": 5770
+  },
+  {
+   "source": "never_again",
+   "text": "Hey Ananta, what happened today in the market and what did we do?",
+   "answer": "Sir, today is Sunday with no session, so this is Friday 30 Oct: the Nifty closed at 23,053 (+0.5%) and Bank Nifty at 54,687 (-0.4%), and no reason for the move is on file.\nThe options line bought one Bank Nifty 54900 call at 09:15 near Rs 880, to close at Monday's open. The index ended 209 points below its entry, which is against the trade. It passed on Nifty at all four looks.\nNo managed-book change is on file for Friday.\nThe next session is Monday 2 Nov: that Bank Nifty call closes at the open, and the morning jobs run at 08:00 IST.",
+   "pass": true,
+   "problems": [],
+   "ms": 9313
+  },
+  {
+   "source": "never_again",
+   "text": "Is the Indian market open now or closed? When does it open next?",
+   "answer": "Sir, the market is closed now: it is Sunday 1 Nov, 22:30 in India, and there is no NSE session on a weekend. The last session was Friday 30 Oct, which closed at 15:30 IST. The next session opens Monday 2 Nov at 09:15 IST, which is 10:45 pm Sunday in Toronto.",
+   "pass": true,
+   "problems": [],
+   "ms": 2907
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, how is the relative strength trial going?",
+   "answer": "Sir, the relative-strength trial has finished its 20 sessions with a result (22 of 20 done). Its picks, the top tenth of liquid stocks by 6-month strength against the Nifty and not stretched, beat the average liquid stock by +1.58% after costs, while random picks came in at -0.62%. That matches the history, +1.57% in 2000-17 and +2.09% in 2018-23, though the history was not clean enough to count as proved (t 3.54 and 3.11 against a bar of 3.60). Nothing uses it yet; you decide whether anything should. The latest picks are SKY GOLD Diamonds, One 97 Communications, Welspun and PC Jeweller.",
+   "pass": true,
+   "problems": [],
+   "ms": 4275
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, what big events are coming up that could move the market?",
+   "answer": "Sir, the big one is the US Federal Reserve rate decision, due at 00:30 IST on Thursday 10 Dec, so India's first chance to react is that session. The same day at 19:00 IST comes US inflation for November, which Indian markets can first trade on Friday 11 Dec. India's own November inflation is out on Saturday 12 Dec, so Monday 14 Dec is the first session to trade it. After that come the GDP first advance estimate on 7 Jan and the Union Budget on Monday 1 Feb (by convention, not yet official). The RBI policy decision is on Friday 5 Feb, 10:00 IST, a day the options line treats as an event day.",
+   "pass": true,
+   "problems": [],
+   "ms": 4561
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, how is the book doing?",
+   "answer": "Which book do you mean, sir? 1. the practice book (the research trades). 2. my account on paper (the managed book). 3. the index options line.",
+   "pass": true,
+   "problems": [],
+   "ms": 0
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, when do you ask me which one I mean?",
+   "answer": "Sir, I ask only when a wrong guess would cost something: which draft to approve or skip, which book you mean (options, managed or practice), what to flag when nothing came before it, or a voice message that came through garbled. I give 2-4 choices and ask once; after your pick, that choice is the question. For a plain fact question I just answer. In the last 7 days I did not need to ask you at all.",
+   "pass": true,
+   "problems": [],
+   "ms": 4153
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, how will the market open?",
+   "answer": "Sir, GIFT Nifty, the Nifty future that trades overnight, is up 0.2% from where it stood at the last NSE close (25,871 at 02:44 IST Sat 5 Dec, against 25,820 at Fri 4 Dec's 15:30 close): it points to a flat open, the Nifty near 25,750 (its last print is 1872 minutes old; it is not trading now). An indication only: the 09:15 open can differ, and nothing trades on it. That is for Monday 7 Dec.",
+   "pass": true,
+   "problems": [],
+   "ms": 0
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, what will the options line do at the open?",
+   "answer": "Sir, the options line writes its plan for the open at 9 pm Toronto (07:30 IST) on the session's own morning, from the inputs it has by then, so the plan for Monday 7 Dec is not written yet. When it is, I will say what it does if the market opens down, flat or up, and any input that was missing. On Friday 4 Dec it passed at every decision point.",
+   "pass": true,
+   "problems": [],
+   "ms": 0
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, did any of my stocks file anything?",
+   "answer": "The options line on Friday 4 Dec decided at 8 points: took nothing; passed on Nifty at 09:15, Bank Nifty at 09:15, Nifty at 09:30, Bank Nifty at 09:30, Nifty at 09:45, Bank Nifty at 09:45, Nifty at 10:15, Bank Nifty at 10:15. Paper only; one lot each. Sir, on your holdings (filings read up to 14:12 IST on Sat 5 Dec): None of your 13 stocks has filed results, an order, a deal or a dividend since Fri 4 Dec's close: Vodafone Idea, IRFC, Jio Financial, Karur Vysya, LIC, Marico, National Aluminium, Network18, Tata Chemicals, Tata Power, Tata Motors CV, Tata Motors, United Spirits. Moved 2% or more on Fri 4 Dec with no filing: Tata Chemicals +8.0%, Tata Motors CV +5.0%.",
+   "pass": true,
+   "problems": [],
+   "ms": 0
+  },
+  {
+   "source": "never_again",
+   "text": "Ananta, has anything changed since the morning view?",
+   "answer": "Nothing that overturns it, sir. At the 09:09 second look: The pre-open (Nifty +0.1%, Bank Nifty +0.1%) agrees with what GIFT Nifty showed at 08:30 (+0.1%): the view stands. Options line: Nifty is indicated +0.1% (flat): for that open the plan says no trade. Options line: Bank Nifty is indicated +0.1% (flat): for that open the plan says no trade. After the first hour: Nifty was indicated +0.1% before the open and is +0.3% after the first hour: it has moved up from a flat open. Bank Nifty was indicated +0.1% before the open and is +1.0% after the first hour: it has moved up from a flat open. What adjusts by itself is what I read and say; the options line and the books keep their written rules, and a change to a rule waits for your yes.",
+   "pass": true,
+   "problems": [],
+   "ms": 0
+  }
+ ]
+}

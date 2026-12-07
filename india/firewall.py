@@ -82,6 +82,13 @@ ALLOWED_REFS = {
     ("jarvis/india/selfparts.py", r"india\.duckdb"): "the same map names the query database by its file name; it never opens it",
     # 9 Nov 2026 morning review: the Ask's company names (8 Nov) shipped without its line; the scan failed on it as on preopen.py (6 Nov)
     ("jarvis/india/askwords.py", r"ananta_data/india"): "the Ask's spoken company names read manifests/quotebook_names.json (read-only)",
+    # 7 Dec 2026 (flag 418; Madhav's yes in the app, Sun 6 Dec 20:13 Toronto): three files added 5 Dec that read the records' readiness plan
+    ("jarvis/service/openlist.py", r"ananta-records"): ("the open list's live-ready reader reads india/registrations/liveready_plan_v1.json "
+                                                        "(the readiness plan's days, read-only); no India data, token or sealed folder"),
+    ("tests/test_india_liveready_facts.py", r"ananta-records"): ("a test that the Ask's live-ready facts match india/registrations/"
+                                                                 "liveready_plan_v1.json (read-only); no India data, token or sealed folder"),
+    ("tests/test_india_golive_facts_t6.py", r"ananta-records"): ("a test that the Ask's go-live facts match india/registrations/pass_marks_v1.md "
+                                                                 "(read-only); no India data, token or sealed folder"),
 }
 CANARY_FILE = paths.manifest_dir() / "firewall_canary.txt"
 

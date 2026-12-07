@@ -453,7 +453,9 @@ def build(now: dt.datetime | None = None, launchctl_text: str | None = None, age
         lost.append(f"SP1 nightly replay: no result for {rday} (the latest is for {history[-1].get('date')}: {history[-1].get('status')})")
     else:
         st = str(mine.get("status"))
-        if not (st == "PASS" or st == "skipped (holiday)" or st.startswith("skipped (no ledger rows)")):
+        if st == "PASS" and str(mine.get("detail") or "").startswith("bar revision"):      # 7 Dec 2026 (flag 367): named, not a fault
+            lost.append(f"SP1 nightly replay {rday}: PASS, with a {mine.get('detail')}")
+        elif not (st == "PASS" or st == "skipped (holiday)" or st.startswith("skipped (no ledger rows)")):
             lost.append(f"SP1 nightly replay {rday}: {st}" + (f" ({mine.get('detail')})" if mine.get("detail") else "")
                         + (f"; next sign-in {ctx['signin']}" if st == "skipped (no token)" else ""))
     lost += storage_problems(D, now)

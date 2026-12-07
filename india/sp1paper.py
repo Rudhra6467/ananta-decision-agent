@@ -1129,6 +1129,8 @@ def replay_ledger(day: dt.date, log=print) -> dict:
                     mism.append({"what": f"plan D0 {sym} gap {b}", "live": a1, "replay": a2})
     else:
         mism.append({"what": "plan file", "live": "missing", "replay": "rebuilt"})
+    revisions = []
+    c_live = (json.loads(lp.read_text()).get("c") if lp.exists() else None) or plan.get("c") or {}
     for r in dec:
         mine = next((x for x in rows.get(r["index"], []) if x["point"] == r["point"]), None)
         tag = f"{r['index']} {r['point']}"
@@ -1136,15 +1138,30 @@ def replay_ledger(day: dt.date, log=print) -> dict:
             mism.append({"what": tag, "live": "decision", "replay": "no row"})
             continue
         ca, cb = (r.get("choice") or {}).get("action"), (mine.get("choice") or {}).get("action")
-        if ca != cb:
-            mism.append({"what": f"{tag} choice", "live": ca, "replay": cb})
-        if (r.get("levels") or {}) != (mine.get("levels") or {}):
-            mism.append({"what": f"{tag} levels", "live": r.get("levels"), "replay": mine.get("levels")})
         dv = _diff_values(r.get("state") or {}, mine.get("state") or {}, COLS_FLOAT, COLS_OTHER)
         if dv:
             sdiff.append({"what": tag, "diff": dv})
+        differs = ca != cb or (r.get("levels") or {}) != (mine.get("levels") or {})
+        # 7 Dec 2026 (flag 367): the replay reads the session's bars hours later, and Kite revises bars after the live read (1 Dec and 4 Dec:
+        # the live 09:30 read and the evening read of the same bars differed, agreement flipped). The replay now asks first whether the live
+        # choice follows from what the live decision itself read (its recorded candidates, the same choose() and c). If it does, and the
+        # later bars differ, that is a BAR REVISION, reported as its own line, not a fault of the live code. A live choice that does not
+        # follow from its own inputs, or a different choice with identical inputs, is still a mismatch.
+        if differs:
+            own = choose(r.get("candidates") or [], float(c_live.get(r["index"], 1.0))) if r.get("candidates") is not None else "unknown"
+            own_a = own.get("action") if isinstance(own, dict) else (None if own is None else own)
+            if dv and own_a == ca:
+                revisions.append({"what": tag, "live": ca, "replay_on_later_bars": cb, "live_levels": r.get("levels"),
+                                  "later_levels": mine.get("levels"), "bars_changed": sorted(dv)})
+            else:
+                if ca != cb:
+                    mism.append({"what": f"{tag} choice", "live": ca, "replay": cb})
+                if (r.get("levels") or {}) != (mine.get("levels") or {}):
+                    mism.append({"what": f"{tag} levels", "live": r.get("levels"), "replay": mine.get("levels")})
+                if own_a != ca:
+                    mism.append({"what": f"{tag} live choice from its own inputs", "live": ca, "recomputed": own_a})
         log(f"replay-ledger {day} {tag}: live {ca} replay {cb}; state differences {dv}")
-    return {**out, "compared": len(dec), "mismatches": mism, "state_differences": sdiff}
+    return {**out, "compared": len(dec), "mismatches": mism, "state_differences": sdiff, "bar_revisions": revisions}
 
 
 def replay(dates: list[dt.date], log=print) -> dict:

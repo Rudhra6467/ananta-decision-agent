@@ -88,6 +88,9 @@ def run(day: dt.date | None = None, log=print) -> dict:
                 rep = sp1paper.replay_ledger(day, log)
                 out["replay"] = rep
                 status = "PASS" if not rep["mismatches"] else "FAIL"
+                if rep.get("bar_revisions"):           # 7 Dec 2026 (flag 367): said as its own line, never hidden, never a code fault
+                    out["detail"] = "bar revision (Kite's bars changed after the live read; the live choice follows from what it read): " + "; ".join(
+                        f"{x['what']} live {x['live']}, on the later bars {x['replay_on_later_bars']}" for x in rep["bar_revisions"])
                 try:
                     out["opens"] = open_check(day, led, rep)
                     paths.manifest_dir().mkdir(parents=True, exist_ok=True)

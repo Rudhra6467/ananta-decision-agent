@@ -1,6 +1,6 @@
-# The one map (2026-12-05T20:50)
+# The one map (2026-12-06T20:50)
 
-The map holds 178 studies and 1551 variants. 87 mismatches between layers: 30 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 16 need Madhav's yes.
+The map holds 178 studies and 1551 variants. 90 mismatches between layers: 33 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 16 need Madhav's yes.
 
 ## Mismatches
 
@@ -23,9 +23,12 @@ The map holds 178 studies and 1551 variants. 87 mismatches between layers: 30 pl
 | A planned, not done | EVC | tracker: BLOCKED: Event channel model: wars, unrest, oil and rupee shocks through GDELT conflict and unrest counts and | SAFE | build it, or mark it dropped with a reason |
 | A planned, not done | EXIT_LESSON:CTL:GAVE_BACK | an approved draft with no study answering it | SAFE | register and run it, or record why not |
 | A planned, not done | EXIT_LESSON:PULL:GAVE_BACK | an approved draft with no study answering it | SAFE | register and run it, or record why not |
+| A planned, not done | EXIT_LESSON:REV:GAVE_BACK | an approved draft with no study answering it | SAFE | register and run it, or record why not |
+| A planned, not done | EXIT_LESSON:REV:LEFT_ON_TABLE | an approved draft with no study answering it | SAFE | register and run it, or record why not |
 | A planned, not done | F05 | tracker: BLOCKED: O-04 straddle, estimated version, to be calibrated against the recorder before it is trusted | SAFE | 18 Oct: synthetic reconstruction 2015-2023 (928 expiry days): O-04 loses about 1% of the Rs 50,000 book per expiry day;  |
 | A planned, not done | G02 | tracker: BLOCKED: Two families validated on development plus validation years; holdout opened once per family, and the | SAFE | build it, or mark it dropped with a reason |
 | A planned, not done | K02 | tracker: BLOCKED: Daily scored call (M-11): bullish, bearish and neutral written before the open, scored at the checkp | SAFE | 18 Oct: daily mechanical Nifty call (rule v0 from E08/C01/E04) written each evening with a coin-flip null, scored at 1/5 |
+| A planned, not done | LEAGUE_GAP:others:H5:run_extension | an approved draft with no study answering it | SAFE | register and run it, or record why not |
 | A planned, not done | MISS_PATTERN:down:overbought_drop:intraday_selloff | an approved draft with no study answering it | SAFE | register and run it, or record why not |
 | A planned, not done | MISS_PATTERN:up:breakout_range:intraday_run | an approved draft with no study answering it | SAFE | register and run it, or record why not |
 | A planned, not done | OPTIONS_LINE:SP1 | an approved draft with no study answering it | SAFE | register and run it, or record why not |

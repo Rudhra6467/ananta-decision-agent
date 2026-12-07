@@ -34,8 +34,17 @@ def on() -> bool:
     return bool(settings().get("on"))
 
 
+def frozen() -> bool:
+    """Crypto frozen (Madhav, 4 Dec 2026: "completely turn off crypto - freeze it and let's get back to it after India is live and
+    settled"). Stronger than the hold: no paid crypto work at all (not even weekly), no crypto briefs or turnover notes, and crypto
+    items left out of the self-check and the run check. Set with "frozen": true in docs/knowledge/crypto_hold.json; only Madhav lifts it."""
+    return on() and bool(settings().get("frozen"))
+
+
 def weekly_day(dt: datetime) -> bool:
-    """True when the paid weekly work may run on this day: always when there is no hold, Sundays when there is."""
+    """True when the paid weekly work may run on this day: always when there is no hold, Sundays when there is, never when frozen."""
+    if frozen():
+        return False
     return (not on()) or dt.weekday() == WEEKLY_DAY
 
 
@@ -43,6 +52,8 @@ def turnover(j, push=None, state: dict | None = None) -> dict:
     """While on hold: if the dial is OPEN and he has not been told yet, send one phone note. Free (code only)."""
     if not on():
         return {"hold": False}
+    if frozen():                                   # 4 Dec 2026: frozen, no crypto notes at all until Madhav lifts it
+        return {"hold": True, "frozen": True}
     if state is None:
         try:
             from jarvis.service import exposure

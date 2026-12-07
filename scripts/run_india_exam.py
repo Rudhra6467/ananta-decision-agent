@@ -4,7 +4,7 @@ thread folder (<data>/ask_exam/) so the runs never show in Madhav's chat history
 code against the facts the Ask was given; writes <data>/manifests/exam_latest.json and exam_history.jsonl.
 
   python scripts/run_india_exam.py            run now
-  python scripts/run_india_exam.py --if-due   run only when the last full run is 6 or more days old (the India evening job, weekly cadence)
+  python scripts/run_india_exam.py --if-due   run only when due: Saturday night (Toronto) with the last run 4+ days old, else 8+ days old (flag 419)
 """
 from __future__ import annotations
 
@@ -19,7 +19,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 RECORDS = Path(os.getenv("ANANTA_RECORDS", os.path.expanduser("~/code/ananta-records")))
-DUE_DAYS = 6
+DUE_DAYS = 6           # kept for readers of the old rule; the rule itself is below (flag 419)
+# 6 Dec 2026 (flag 419): the exam belongs on Saturday night, after the Ask's Saturday landing, so that night's replay and exam both test it.
+# The old "6 days since the last run" drifted to Monday after one extra run (30 Nov) and skipped Sat 5 Dec. Now: due on a Saturday night
+# (Toronto) when the last run is 4 or more days old; on any other night only when a Saturday was missed (8 or more days old). One a week.
+SATURDAY_MIN_DAYS = 4
+CATCHUP_DAYS = 8
 
 
 def judges():
@@ -34,7 +39,12 @@ def due(ex, now: dt.datetime | None = None) -> bool:
     if not rs:
         return True
     last = dt.datetime.fromtimestamp(rs[-1]["t"], dt.timezone.utc)
-    return (now or dt.datetime.now(dt.timezone.utc)) - last >= dt.timedelta(days=DUE_DAYS)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    age = now - last
+    from zoneinfo import ZoneInfo
+    if now.astimezone(ZoneInfo("America/Toronto")).weekday() == 5:          # Saturday night in Toronto
+        return age >= dt.timedelta(days=SATURDAY_MIN_DAYS)
+    return age >= dt.timedelta(days=CATCHUP_DAYS)
 
 
 def run(ex=None, ask_mod=None) -> dict:

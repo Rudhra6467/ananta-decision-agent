@@ -136,7 +136,7 @@ def _board(j, now: float) -> list[dict]:
         kind = r.get("waits") if r.get("waits") in KINDS else ("YOU" if r["num"] in picks and r["status"] == "OPEN" else "WORK")
         last = float(r.get("updated_t") or r.get("t") or now)
         it = {"id": r["label"], "num": r["num"], "kind": kind, "market": market_of(r), "line": r.get("line") or plain(r["text"]), "since": _day(r.get("t")),
-              "days": int((now - float(r.get("t") or now)) // 86400), "source": "board"}
+              "days": int((now - float(r.get("t") or now)) // 86400), "source": "board", **({"own_line": True} if r.get("line") else {})}
         if int(r.get("seen") or 1) > 1:
             it["seen"] = int(r["seen"])
         if r.get("due"):
@@ -293,6 +293,8 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
                      "Every before-live item on the plan is done; the live-ready read checks every line again, and Madhav alone decides the day."),
             "rule": plan.get("rule"), "decided": plan.get("decided"), "live_date": plan.get("live_date"),
             "live_date_words": plan.get("live_date_words"), "next_read": plan.get("next_read"),
+            # 5 Dec 2026 (Madhav: "the report on the abilities"): what Ananta can and cannot do, and the changes he said yes to
+            **({"abilities": plan["abilities"]} if isinstance(plan.get("abilities"), dict) else {}),
             "open_by_day": left, "open_count": open_n, "done_count": done_n, "as_of": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(now)),
             "source": "records india/registrations/liveready_plan_v1.json (the live-ready plan of 4 Dec); open or done read live from the open list"}
 
@@ -409,12 +411,16 @@ def apply_closes(j, path: Path | None = None, force: bool = False) -> list[int]:
 
 
 def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None = None, topic: str | None = None, advice: str | None = None,
-              by: str = "claude", on_yes: str | None = None) -> dict:
-    """A new hand-kept item on the board with its kind. The same words or the same topic as an open item join it (no second copy)."""
+              by: str = "claude", on_yes: str | None = None, line: str | None = None) -> dict:
+    """A new hand-kept item on the board with its kind. The same words or the same topic as an open item join it (no second copy).
+    line: the item in one plain sentence for the app (5 Dec 2026, Madhav: "What is the language used in here? Why is it still very bad"):
+    `text` is the record, with its sources and codes; `line` is what he reads. An India item opened without one is named in problems()."""
     from jarvis.service import requests_log
 
     if waits not in KINDS:
         raise ValueError(f"kind is one of {KINDS}")
+    if line and RECORD_WORDS.search(line):
+        raise ValueError("the plain line carries a file path or a code: write it for Madhav, in plain words")
     market = market if market in ("crypto", "india", "both") else "crypto"
     where = {"india": "[Indian market · list] ", "crypto": "[Crypto · list] ", "both": "[Both markets · list] "}[market]
     r = requests_log.add(j, "idea", where + text.strip(), about=f"list:{market}", by=by, topic=topic, waits=waits, due=due)
@@ -424,7 +430,14 @@ def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None 
     if on_yes and not r.get("duplicate"):                # "done": his yes closes it (a look, a confirmation); otherwise a yes makes it work to do
         j.db.execute("UPDATE owner_requests SET on_yes=? WHERE num=?", (on_yes, r["num"]))
         j.db.commit()
+    if line and not r.get("duplicate"):
+        j.db.execute("UPDATE owner_requests SET line=? WHERE num=?", (whole_clip(line, 300), r["num"]))
+        j.db.commit()
     return r
+
+
+# 5 Dec 2026: what marks a line as the record's words rather than Madhav's: a file path or name, an audit or test code, an internal name
+RECORD_WORDS = re.compile(r"~/|/Users/|\.(?:md|py|json|jsonl)\b|\b[SNGRQT]-?\d{1,3}\b|\bR-\d+|\bpkg\d|\bSP1\b|\bG0\d\b|\b[a-z]+_[a-z_]+\b")
 
 
 # ---------------------------------------------------------------- his answers from the app (Madhav, 10 Nov 22:33)
@@ -754,6 +767,9 @@ def problems(j, board: list[dict] | None = None) -> list[str]:
             out.append(f"{x['id']} was due on {x['due']} and is still open")
         if x.get("stale"):
             out.append(f"{x['id']} has not moved in {STALE_DAYS} days: keep, park or drop it")
+        # 5 Dec 2026 (Madhav: "Why is it still very bad"): an India item the app shows in the record's words, not a plain line
+        if x.get("market") in ("india", "both") and x.get("source") == "board" and (not x.get("own_line") or RECORD_WORDS.search(x.get("line") or "")):
+            out.append(f"{x['id']} has no plain line for the app: write one (set_kind line=)")
     try:
         have = {r[0] for r in j.db.execute("SELECT num FROM owner_requests")}
         for ln in CHANGES.read_text().splitlines():

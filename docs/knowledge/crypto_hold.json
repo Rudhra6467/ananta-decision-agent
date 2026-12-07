@@ -1,7 +1,11 @@
 {
   "on": true,
+  "frozen": true,
   "since": "2026-11-23",
-  "what": "Crypto's paid checks run weekly: the night test on Sundays (UTC), one crypto brief on Sunday mornings (Toronto), the crypto morning review on Mondays. Paper trading is unchanged.",
-  "until": "Madhav says so; when the exposure dial opens (Bitcoin above its 50-day and 200-day averages) his phone gets one note asking whether to go back to daily.",
-  "by": "Madhav, 23 Nov 2026: 'right now the crypto market, we can keep it aside and we can keep it weekly ... once we see there is a turnover ... it can ask me the notification if I want to do this test again' (chose 'Yes, as described')"
+  "frozen_since": "2026-12-05",
+  "what": "Crypto is frozen: no paid crypto work at all (no night test, no crypto brief, no crypto morning review, no turnover note), the crypto background jobs are stopped, and crypto items are left out of the self-check and the run check. India, the app server, backups and the records commit run as before.",
+  "until": "Madhav says so, after India is live and settled.",
+  "by": "Madhav, 4 Dec 2026 15:24: 'completely turn off crypto - freeze it and let's get back to it after India is live and settled. Complete focus and usage can be achieved.' (Before that, 23 Nov 2026: the weekly hold.)",
+  "jobs_stopped": ["com.ananta.explorer", "com.ananta.hands", "com.ananta.exam", "com.ananta.othersdaily", "com.ananta.polymarketshadow", "com.ananta.workerpull", "com.ananta.chronosshadow", "com.ananta.hfnews.shadow", "com.ananta.lake", "com.ananta.mongoarchive"],
+  "undo": "Set \"frozen\": false here, then for each label in jobs_stopped: launchctl enable gui/$(id -u)/<label> && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist ; then restart com.ananta.jarvis (launchctl kickstart -k gui/$(id -u)/com.ananta.jarvis)."
 }

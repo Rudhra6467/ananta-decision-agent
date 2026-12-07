@@ -409,6 +409,15 @@ def headline(plan: dict, clk: dict) -> str:
     return f"{n_cuts} cut{'s' if n_cuts != 1 else ''} {ref}, cash kept"
 
 
+def counted(n, word: str) -> str:
+    """'1 cut', '2 cuts', '0 buys' (flag 416, 5 Dec: Home's plan card said '1 cuts')."""
+    try:
+        n = int(n or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
 def plan_sentence(plan: dict) -> str:
     """The managed plan as one sentence with company names (1 Nov: "a sentence, not a list of ten tickers")."""
     import re as _re
@@ -423,10 +432,10 @@ def plan_sentence(plan: dict) -> str:
     if plan.get("no_change"):
         return f"No change on {day}: the managed book has nothing new to cut or buy."   # 3 Nov: not "nothing is on the cut list"
     if not buys:
-        return f"On {day}, {n_cuts} cuts free about ₹{freed:,.0f}; the money stays in cash this time."
+        return f"On {day}, {counted(n_cuts, 'cut')} free{'s' if n_cuts == 1 else ''} about ₹{freed:,.0f}; the money stays in cash this time."
     swaps = ", ".join(f"{say_names(b['symbol'])} for {say_names(str(b.get('for_cut')).split('+')[0])}" + (" and the small stakes" if "+" in str(b.get("for_cut")) else "") for b in buys)
     swaps = _re.sub(r"\b([A-Z]) (?=[A-Z]\b)", r"\1", swaps)
-    return f"On {day}, {n_cuts} cuts free about ₹{freed:,.0f}: {swaps}. Each with a 7% stop."
+    return f"On {day}, {counted(n_cuts, 'cut')} free{'s' if n_cuts == 1 else ''} about ₹{freed:,.0f}: {swaps}. Each with a 7% stop."
 
 
 def _running(health: dict) -> dict:
@@ -481,7 +490,7 @@ def today(full: bool = True) -> dict:
     if plan.get("words") and not plan.get("no_change"):   # a no-change plan is the headline itself; its card only repeated it
         cards.append({"kind": "plan", "label": f"{_dw(plan.get('for_session'))}'s plan · managed book", "text": plan["words"], "accent": True,
                       "points": _plan_points(plan),
-                      "foot": f"{len(plan.get('cuts') or [])} cuts · {len(plan.get('buys') or [])} buys · a buy opening over 2% up is skipped"})
+                      "foot": f"{counted(len(plan.get('cuts') or []), 'cut')} · {counted(len(plan.get('buys') or []), 'buy')} · a buy opening over 2% up is skipped"})
     if m.get("view"):
         label = "The market" if view_is_current else f"The morning view written before the {m.get('session_words') or 'last'} open"
         cards.append({"kind": "market", "label": label, "text": " ".join(m["view"][:2]), "points": _view_points(m["view"])})

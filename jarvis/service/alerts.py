@@ -178,6 +178,8 @@ class Alerts:
             return None
         try:                                    # 23 Nov 2026 (Madhav): crypto on hold, one brief a week (Sunday morning)
             from jarvis.service import crypto_hold
+            if crypto_hold.frozen():            # 4 Dec 2026 (Madhav): crypto frozen, no crypto brief at all
+                return None
             if crypto_hold.on() and (now.weekday() != crypto_hold.WEEKLY_DAY or kind != "morning"):
                 return None
         except ImportError:

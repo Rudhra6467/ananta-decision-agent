@@ -158,7 +158,7 @@ def plan_page(money: dict | None = None, today: dict | None = None) -> dict:
     clock = m.get("clock") or {}
     if clock.get("sessions") is not None:
         nxt.append(f"This is session {clock['sessions']} of {clock.get('of') or 60}. The book's result is judged only after session {clock.get('of') or 60}.")
-    parts = [K.pill("No change" if none else f"{plan.get('cuts') or 0} cuts · {len(plan.get('buys') or [])} buys", icon="check"),
+    parts = [K.pill("No change" if none else f"{IS.counted(plan.get('cuts') or 0, 'cut')} · {IS.counted(len(plan.get('buys') or []), 'buy')}", icon="check"),
              K.heading(f"The plan for {IS._dw(fs)}" if fs else "The next session's plan"),
              K.line(str(plan.get("brief") or t.get("decision") or "No plan is written yet.").split(" (")[0].rstrip(".") + "."),
              K.points(checked, title="What was checked") if checked else None,
@@ -287,7 +287,7 @@ def _events(full: bool = True) -> list[tuple]:
         day = str(p.get("written_day") or "")[:10]
         if day < since:
             continue
-        sub = "No change" if p.get("no_change") else f"{len(p.get('cuts') or [])} cuts · {len(p.get('buys') or [])} buys"
+        sub = "No change" if p.get("no_change") else f"{IS.counted(len(p.get('cuts') or []), 'cut')} · {IS.counted(len(p.get('buys') or []), 'buy')}"
         pg = K.page("The plan", [K.heading(f"The plan for {IS._dw(p.get('for_session'))}"), K.points([IS._tidy(x) for x in IS._split_points(str(p.get("words") or ""))]),
                                  K.trust(f"Written {IS._dw(day)} · {p.get('rules') or ''} · fills at the open · nothing is placed")],
                     ask_q=f"Tell me about the plan for {IS._dw(p.get('for_session'))}.")

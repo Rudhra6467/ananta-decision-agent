@@ -76,7 +76,8 @@ def test_one_list_four_kinds_and_the_bar_is_its_first_part(j):
     assert "research drafts" in bar["line"] and bar["line"].endswith("waiting for your yes.")
     assert [x["id"] for x in openlist.short(j, market="india", now=NOW)["work_to_do"]] == []                              # the crypto work is not India's
     assert [x["line"] for x in openlist.short(j, market="crypto", now=NOW)["work_to_do"]] == ["Ananta cannot say when you last spoke."]
-    assert p["num"] and openlist.market_of({"about": "list:india", "text": "x"}) == "india" and L["problems"] == []
+    # 5 Dec 2026: an India item with no plain line is named (tests/test_notes_language_5dec.py); every other problem is still none
+    assert p["num"] and openlist.market_of({"about": "list:india", "text": "x"}) == "india" and [x for x in L["problems"] if "no plain line" not in x] == []
     t = openlist.text(j, NOW)
     assert "## Needs your yes (3)" in t and "## Work to do (1)" in t and "due 2026-11-23" in t and "Advice: yes, it is one step" in t
 

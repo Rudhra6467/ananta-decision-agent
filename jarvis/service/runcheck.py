@@ -218,6 +218,11 @@ def _miss(part: dict, kind: str, t: int, to: int, found: float | None = None, de
             "day_tz": cad.get("tz") if "daily" in cad and cad.get("tz") not in (None, "UTC", SHOW_TZ) else None}
 
 
+# 4 Dec 2026 (crypto frozen): the parts with no area that serve India too keep being checked, named as shared ("both").
+SHARED_WHEN_FROZEN = frozenset({"backup", "backup_r2", "records_commit", "outside_watchdog", "health_loop", "health_outages", "awake",
+                                "digest_morning", "digest_night", "jobs_loop", "jobs_steps"})
+
+
 def hold_now() -> dict:
     """The crypto hold (docs/knowledge/crypto_hold.json) when it is on, else {}."""
     try:
@@ -465,8 +470,13 @@ def run(paths: dict | None = None, now: float | None = None, parts: list[dict] |
     now = int(now or time.time())
     hold = hold_now() if hold is None else hold
     out = {"now": now, "windows": {}}
+    parts = list(parts if parts is not None else PARTS)
+    if (hold or {}).get("on") and hold.get("frozen"):    # 4 Dec 2026 (Madhav): crypto frozen, its parts are switched off, not missed
+        parts = [p if p.get("area") == "india" else {**p, "area": "both"} for p in parts
+                 if p.get("area") == "india" or p["id"] in SHARED_WHEN_FROZEN]
+        out["frozen"] = "crypto"
     for label, span in WINDOWS:
-        judged = [judge(p, paths, now, span, hold) for p in (parts if parts is not None else PARTS)]
+        judged = [judge(p, paths, now, span, hold) for p in parts]
         misses = merge([m for r in judged for m in r["misses"]])
         out["windows"][label] = {
             "parts": len(judged), "expected": sum(r["expected"] or 0 for r in judged), "ok": sum(r["ok"] or 0 for r in judged),

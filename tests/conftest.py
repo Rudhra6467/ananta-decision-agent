@@ -48,6 +48,7 @@ def pytest_terminal_summary(terminalreporter):
 
 
 os.environ["ANANTA_NTFY_TOPIC"] = ""
+os.environ["ANANTA_LIVE_WATCH_HOST"] = ""      # 7 Dec 2026 (flag 337): no test reaches the worker Mac
 
 
 @pytest.fixture(autouse=True)

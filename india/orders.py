@@ -368,6 +368,19 @@ def alert_step(plan: Plan) -> str:
     return f"Open Kite, Positions, exit {plan.tradingsymbol}, 1 lot ({int(plan.lot) * rules.LOTS} units), as a LIMIT sell near the bid."
 
 
+def _watch(is_open: bool, plan: Plan) -> str:
+    """7 Dec 2026 (flag 337, the off-Mac alarm): the worker Mac is told when a live entry is placed (open, with the exact step) and when
+    its exit is done (closed), through india/live_alerts.py (outside this module, as the kill switch's phone note). Reached only after a
+    send that passed the gate, so never while LIVE_ORDERS is off. Never raises: a failed write is returned and logged, the path goes on."""
+    if not switches.LIVE_ORDERS:
+        return "off: no live position while LIVE_ORDERS is off"
+    try:
+        from india import live_alerts
+        return live_alerts.watch(is_open, alert_step(plan) if is_open else None)
+    except Exception as e:  # noqa: BLE001
+        return f"failed: {type(e).__name__}"
+
+
 def _refused(plan: Plan, what: str, why: str) -> dict:
     note(plan, what, why)
     return {"done": False, "why": why}
@@ -444,7 +457,7 @@ def enter(kite, plan: Plan, held: list[Plan], why: str = "the paper line's decis
     why_rej = rejected(kite, plan, ans.get("order_id"), "entry")
     if why_rej:
         return {"done": False, "why": why_rej}
-    return {"done": True, "order_id": ans.get("order_id"), "exit_route": reason}
+    return {"done": True, "order_id": ans.get("order_id"), "exit_route": reason, "watch": _watch(True, plan)}
 
 
 def rejected(kite, plan: Plan, order_id, what: str) -> str | None:
@@ -528,6 +541,8 @@ def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | Non
             out["backstop"] = {"done": False, "why": "kept: the exit was rejected, so the position still needs its backstop"}
         return out
     out = {"done": True, "order_id": ans.get("order_id")}
+    if ans.get("order_id") and order_status(kite, str(ans["order_id"]))["status"] == "COMPLETE":
+        out["watch"] = _watch(False, plan)             # flag 337: closed only once Zerodha shows the exit filled; until then the alarm stays armed
     if trigger_id is not None:
         out["backstop"] = delete_backstop(kite, plan, trigger_id)
     return out
@@ -573,7 +588,7 @@ def morning_check(kite, plan: Plan, amo_order_id: str, filled: bool, t_ist: dt.t
                   repriced: bool = False) -> dict:
     """The 09:15 job: the AMO filled, or by 09:20 IST it is re-priced once (cancel, then a LIMIT sell at the new price); then an alert."""
     if filled:
-        return {"done": True, "why": "the next-open exit filled"}
+        return {"done": True, "why": "the next-open exit filled", "watch": _watch(False, plan)}
     if t_ist < dt.time(9, 20):
         return {"done": False, "why": "waiting until 09:20 IST"}
     if repriced:

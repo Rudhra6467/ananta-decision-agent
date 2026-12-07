@@ -50,6 +50,55 @@ def _post(url: str, data: bytes, headers: dict) -> int:
     return requests.post(url, data=data, headers=headers, timeout=10).status_code
 
 
+WATCH_HOST_DEFAULT = "ananta-worker"
+WATCH_ADDR_DEFAULT = "192.168.2.39"
+
+
+def _watch_run(body: str) -> str:
+    """Writes ~/ananta_worker/live.json on the worker Mac over SSH (the same host and address the app's jarvis/service/worker.py uses):
+    by the address first, then by the host name. Returns 'written' or 'failed: <why>'."""
+    import subprocess
+    host = os.environ.get("ANANTA_LIVE_WATCH_HOST", WATCH_HOST_DEFAULT)
+    if not host:                           # set and empty means off (the tests' switch, as the phone topic)
+        return "failed: no worker host"
+    addr = os.environ.get("ANANTA_WORKER_ADDR", WATCH_ADDR_DEFAULT)
+    cmd = "umask 077; cat > ~/ananta_worker/live.json.tmp && mv ~/ananta_worker/live.json.tmp ~/ananta_worker/live.json"
+    why = "failed: no route"
+    for route in ([["-o", f"HostName={addr}"]] if addr else []) + [[]]:
+        try:
+            r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", *route, host, cmd],
+                               input=body, capture_output=True, text=True, timeout=20)
+        except Exception as e:  # noqa: BLE001
+            why = f"failed: {type(e).__name__}"
+            continue
+        if r.returncode == 0:
+            return "written"
+        why = f"failed: ssh rc {r.returncode}"
+    return why
+
+
+def watch(is_open: bool, step: str | None = None, run=None, now: float | None = None) -> str:
+    """7 Dec 2026 (flag 337, the off-Mac alarm; Madhav's yes in chat 29 Nov): tell the worker Mac whether a LIVE position is open, so that
+    if this Mac goes quiet the worker pages Madhav with the exact step (worker collector v1.2 reads live.json: an urgent note after 3
+    minutes down while open). The file holds no figure, no key and no account detail: open or closed, when, and the step in words.
+    Returns 'written' or 'failed: <why>', writes one WATCH line to alerts.jsonl, and never raises: the live path goes on."""
+    t = int(now or time.time())
+    body = json.dumps({"open": bool(is_open), "t": t, **({"step": str(step)[:300]} if step and is_open else {})})
+    try:
+        result = (run or _watch_run)(body)
+    except Exception as e:  # noqa: BLE001
+        result = f"failed: {type(e).__name__}"
+    try:
+        p = _live_dir() / "alerts.jsonl"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a") as f:
+            f.write(json.dumps({"t": t, "kind": "WATCH", "title": "live position open" if is_open else "live position closed",
+                                "result": result}) + "\n")
+    except (OSError, RuntimeError):
+        pass
+    return result
+
+
 def send(title: str, body: str, kind: str = "STEP", post=None, now: float | None = None) -> str:
     """One note to the phone, at once. kind STEP (Madhav must act), WARN or INFO. Returns 'sent' or 'failed: <why>'; never raises."""
     topic = _topic()

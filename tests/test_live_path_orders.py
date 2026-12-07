@@ -7,7 +7,7 @@ import pytest
 from india import orders
 from india.live import rules, switches
 from india.live.rules import Plan
-from live_fakes import FakeKite
+from live_fakes import FakeKite, sent_by_us
 
 BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0)
 STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", "BANKNIFTY26DEC63400CE", 30, 1000.0,
@@ -107,6 +107,7 @@ def test_never_enter_when_the_exit_cannot_be_placed(switched_on):
 
 def test_unfilled_entry_is_cancelled_after_60_seconds_never_chased(switched_on):
     k = FakeKite()
+    sent_by_us(order_ids=["O1"])
     k._history["O1"] = [{"status": "OPEN", "filled_quantity": 0}]       # 2 Dec (review M3): only an order still open is cancelled
     assert not orders.cancel_if_unfilled(k, BN, "O1", placed_t=1000.0, filled=False, now=1059.0)["done"]
     assert orders.cancel_if_unfilled(k, BN, "O1", placed_t=1000.0, filled=False, now=1060.0)["done"]
@@ -159,6 +160,7 @@ def test_index_stop_watch():
 
 def test_morning_check_reprices_once_then_alerts(switched_on):
     k = FakeKite()
+    sent_by_us(order_ids=["A1"])
     assert orders.morning_check(k, BN, "A1", filled=True, t_ist=dt.time(9, 16))["done"]
     assert "waiting" in orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 17))["why"]
     out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)

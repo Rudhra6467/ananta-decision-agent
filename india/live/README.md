@@ -59,3 +59,14 @@ A separate agent that did not build this read the design and the code and found 
 ## Changes of 7 Dec 2026 (flag 337, the off-Mac alarm; Madhav's yes in chat 29 Nov; still switched off)
 
 - **The worker Mac is told when a live position is open.** A live entry placed (`orders.enter`, done) writes `~/ananta_worker/live.json` on the worker as open, with the exact step (`alert_step`); an exit that Zerodha shows filled (`orders.exit_now` reads the order once, COMPLETE) or a next-open exit that filled (`orders.morning_check`) writes it closed. Until the fill shows, the alarm stays armed. While `LIVE_ORDERS` is off nothing is written. The writer is `india/live_alerts.watch` (SSH to `ananta-worker`, the same host the app's `jarvis/service/worker.mark_live` uses; the body holds open, the time and the step, no figure and no key); it never raises, and each result is a `WATCH` line in the live folder's `alerts.jsonl`. The worker's collector v1.2 (app branch `offmac-337`) pages Madhav at top priority after 3 minutes down while it reads open. Tests: `tests/test_live_path_offmac_watch_337.py`. The install, the test note and the Wi-Fi drill are with Madhav, Tue 8 Dec 10:00 Toronto (records `india/registrations/prelive/offmac_alarm_steps_337.md`).
+
+## The outside review's LOW finds, 7 Dec 2026 (flag 379; still switched off)
+
+Tests: `tests/test_live_path_review_low_379.py`.
+
+- **The safety scan reads more.** `live_alerts.py` reaches only the phone (`requests.post` in `_post`) and the worker (`ssh` in `_watch_run`), and imports nothing of India's or Kite's; no `getattr`, `setattr`, `eval`, `exec` or `__import__` in the live path names a network call or a switch; no file under `india/` or `scripts/` but `switches.py` sets `LIVE_ORDERS` or `ENFORCE`.
+- **One India clock.** `orders.ist_clock(now)` gives the India time from an aware clock and refuses a naive one (the Toronto-for-IST mistake); tested across both Toronto clock changes.
+- **Refused inside `_http` is not sent.** An `OrdersOff` there is written `sent: false`, as at the gate.
+- **Only what we sent is cancelled.** A cancel or a GTT delete goes only for an order id or trigger id this ledger's own sends got back.
+- **The phone's two tries are 3 seconds apart.**
+- **Not closed here:** "only Madhav turns it off" is a recorded word, not a proof of who typed it. Its own item (flag on the open list), with a proposal.

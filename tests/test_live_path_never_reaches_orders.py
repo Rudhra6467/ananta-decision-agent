@@ -69,6 +69,7 @@ SAMPLES = {
     "orders.note": lambda k, p: orders.note(BN, "test", "test"),
     "orders.send": lambda k, p: pytest.raises(switches.OrdersOff, orders.send, k, orders.entry_request(BN), BN, "test"),
     "orders.amo_window_open": lambda k, p: orders.amo_window_open(dt.time(16, 0)),
+    "orders.ist_clock": lambda k, p: orders.ist_clock(dt.datetime(2026, 12, 7, 14, 0, tzinfo=dt.timezone.utc)),
     "orders.backstop_trigger": lambda k, p: orders.backstop_trigger(1000.0, 0.5, 63400.0, 63000.0),
     "orders.index_stop_hit": lambda k, p: orders.index_stop_hit("CE", 1.0, 2.0),
     "orders.exit_route": lambda k, p: orders.exit_route(ST),
@@ -153,7 +154,12 @@ def test_nothing_running_imports_the_live_path():
         src = f.read_text(errors="ignore")
         if "india.orders" in src or "india.live" in src or "from india import orders" in src or "import orders" in src:
             bad.append(str(f.relative_to(ROOT)))
-    assert bad == []
+    # 7 Dec 2026 (flag 404, the 10-session dry run; Madhav's yes 4 Dec): the one allowed reader, and it may call only the dry run and the
+    # price helpers, never a step that sends
+    assert bad == ["scripts/live_dry_run.py"]
+    tree = ast.parse((ROOT / "scripts" / "live_dry_run.py").read_text())
+    used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}
+    assert used <= {"dry_run", "limit_price", "amo_sell_price"}, used
 
 
 def test_kite_client_stays_get_plus_the_calculator():

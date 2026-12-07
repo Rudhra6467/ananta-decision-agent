@@ -208,6 +208,18 @@ def _prior(req: dict, plan: Plan) -> dict | None:
     return None
 
 
+def _ours(req: dict) -> bool:
+    """7 Dec 2026 (live-path review LOW, flag 379): the order id (cancel) or trigger id (GTT delete) at the end of the request's path is one
+    this ledger's own sends got back (an ok or settled 'after' line), so the live path never cancels or deletes what it did not place."""
+    target = str(req["path"]).rstrip("/").rsplit("/", 1)[-1]
+    key = "trigger_id" if req["what"] == "gtt_delete" else "order_id"
+    for r in read_ledger():
+        a = r.get("answer")
+        if r.get("step") == "after" and r.get("ok") and isinstance(a, dict) and str(a.get(key)) == target:
+            return True
+    return False
+
+
 REDUCING = ("exit", "exit_amo")
 
 
@@ -297,8 +309,15 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
     except switches.OrdersOff as e:
         _ledger({"step": "after", "ok": False, "sent": False, "answer": f"refused at the gate: {e}", **line})
         raise
+    if req["what"] in ("cancel", "gtt_delete") and not _ours(req):
+        # 7 Dec 2026 (live-path review LOW, flag 379): a cancel or a GTT delete goes only for an order or trigger this ledger sent
+        _ledger({"step": "after", "ok": False, "sent": False, "answer": "refused: not an order or trigger this ledger sent", **line})
+        raise Refused(f"{req['what']} {req['path']}: not an order or trigger this ledger sent")
     try:
         ans = _http(kite, req)
+    except switches.OrdersOff as e:                     # 7 Dec (review LOW, flag 379): refused inside _http is not sent, and says so
+        _ledger({"step": "after", "ok": False, "sent": False, "answer": f"refused at the gate: {e}", **line})
+        raise
     except Exception as e:  # noqa: BLE001  settled, logged, counted
         err = f"{type(e).__name__}: {e}"[:300]
         state, found = settle(kite, req, plan)
@@ -324,6 +343,18 @@ def _http(kite, req: dict) -> dict:
     r = kite.s.request(req["method"], BASE + req["path"], data=req["data"] or None, timeout=20)
     r.raise_for_status()
     return r.json().get("data") or {}
+
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def ist_clock(now: dt.datetime | None = None) -> dt.time:
+    """7 Dec 2026 (live-path review LOW, flag 379): the India time every t_ist in this module means, from an aware clock (the Mac runs on
+    Toronto time, which moves an hour in March and November; India does not). A naive time is refused: it is the Toronto-for-IST mistake."""
+    now = dt.datetime.now(dt.timezone.utc) if now is None else now
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("a naive time cannot say the India time; pass an aware one")
+    return now.astimezone(IST).time().replace(tzinfo=None)
 
 
 # ---------------------------------------------------------------- the exits (design part 3)

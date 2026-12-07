@@ -74,3 +74,13 @@ class FakeKite:
         if self.reads_fail:
             raise ConnectionError("no answer")
         return self._orders
+
+
+def sent_by_us(order_ids=(), trigger_ids=()):
+    """7 Dec 2026 (flag 379): the live path cancels or deletes only what its own ledger sent. A test that starts from an order or a
+    trigger placed earlier writes that earlier send's 'after' line first, as the real day would have."""
+    from india import orders
+    for o in order_ids:
+        orders._ledger({"step": "after", "ok": True, "sent": True, "what": "earlier", "answer": {"order_id": str(o)}})
+    for g in trigger_ids:
+        orders._ledger({"step": "after", "ok": True, "sent": True, "what": "earlier", "answer": {"trigger_id": int(g)}})

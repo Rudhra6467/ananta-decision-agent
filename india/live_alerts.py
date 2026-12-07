@@ -99,14 +99,21 @@ def watch(is_open: bool, step: str | None = None, run=None, now: float | None = 
     return result
 
 
-def send(title: str, body: str, kind: str = "STEP", post=None, now: float | None = None) -> str:
-    """One note to the phone, at once. kind STEP (Madhav must act), WARN or INFO. Returns 'sent' or 'failed: <why>'; never raises."""
+TRY_PAUSE_S = 3
+
+
+def send(title: str, body: str, kind: str = "STEP", post=None, now: float | None = None, sleep=None) -> str:
+    """One note to the phone, at once. kind STEP (Madhav must act), WARN or INFO. Returns 'sent' or 'failed: <why>'; never raises.
+    7 Dec 2026 (live-path review LOW, flag 379): a pause of TRY_PAUSE_S between the two tries, so a brief network blink is not tried twice
+    inside the same second."""
     topic = _topic()
     result = "failed: no phone topic"
     if topic:
         server = os.getenv("ANANTA_NTFY_SERVER", "https://ntfy.sh").rstrip("/")
         headers = {"Title": title.encode("ascii", "replace").decode()[:100], "Priority": PRIORITY.get(kind, "4"), "Tags": "india,live," + kind.lower()}
-        for _ in range(TRIES):
+        for i in range(TRIES):
+            if i:
+                (sleep or time.sleep)(TRY_PAUSE_S)
             try:
                 code = int((post or _post)(f"{server}/{topic}", body[:500].encode(), headers))
                 result = "sent" if 200 <= code < 300 else f"failed: HTTP {code}"

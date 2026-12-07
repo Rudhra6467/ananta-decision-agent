@@ -10,7 +10,7 @@ import pytest
 from india import orders
 from india.live import reconcile, rules, switches
 from india.live.rules import Plan
-from live_fakes import FakeKite
+from live_fakes import FakeKite, sent_by_us
 
 SYM = "BANKNIFTY26DEC63400CE"
 BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0)
@@ -119,6 +119,7 @@ def test_h2_a_definite_failure_may_be_tried_again(switched_on):
 # ---------------------------------------------------------------- H3
 def test_h3_amo_filled_before_the_cancel_is_never_sold_again(switched_on):
     k = FakeKite()
+    sent_by_us(order_ids=["A1"])
     k._history["A1"] = [{"status": "OPEN", "filled_quantity": 0}, {"status": "COMPLETE", "filled_quantity": 30}]
     out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
     assert out["done"] and "filled before the cancel" in out["why"]
@@ -127,6 +128,7 @@ def test_h3_amo_filled_before_the_cancel_is_never_sold_again(switched_on):
 
 def test_h3_half_filled_or_pending_means_no_resell_and_a_step(switched_on):
     k = FakeKite()
+    sent_by_us(order_ids=["A1"])
     k._history["A1"] = [{"status": "CANCELLED", "filled_quantity": 10}]
     out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
     assert not out["done"] and "units still held" in out["alert"] and len(k.sent) == 1
@@ -137,6 +139,7 @@ def test_h3_half_filled_or_pending_means_no_resell_and_a_step(switched_on):
 
 def test_h3_cancelled_with_nothing_filled_is_repriced_once(switched_on):
     k = FakeKite()
+    sent_by_us(order_ids=["A1"])
     k._history["A1"] = [{"status": "CANCELLED", "filled_quantity": 0}]
     out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
     assert out["done"] and [m for m, *_ in k.sent] == ["DELETE", "POST"] and "/orders/A1" in k.gets

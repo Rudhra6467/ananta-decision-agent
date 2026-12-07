@@ -7,7 +7,7 @@ import pytest
 from india import orders
 from india.live import switches
 from india.live.rules import Plan
-from live_fakes import FakeKite
+from live_fakes import FakeKite, sent_by_us
 
 BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0)
 STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", "BANKNIFTY26DEC63400CE", 30, 1000.0,
@@ -36,6 +36,7 @@ def test_the_next_open_amo_is_priced_to_fill_on_a_gap_down(switched_on):
 
 def test_an_exit_deletes_the_backstop_so_it_cannot_sell_twice(switched_on):
     k = FakeKite()
+    sent_by_us(trigger_ids=[905])
     out = orders.exit_now(k, STOP, 1000.0, "the Mac saw the index stop", trigger_id=905)
     assert out["done"] and out["backstop"]["done"]
     assert [(m, u.rsplit("/", 1)[-1]) for m, u, _ in k.sent] == [("POST", "regular"), ("DELETE", "905")]

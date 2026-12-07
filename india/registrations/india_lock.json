@@ -138,7 +138,7 @@
   },
   "no_order_rule": {
    "what": "The leak check that forbids every order call until the gate (india/leakcheck.py, lines of code).",
-   "sha256": "e3009923034d4d8e76575540524a4a667f184e6044d6042e9395e2c442b9e2b7",
+   "sha256": "4782fd7e1d0806dc951ff09a2e9d2df346f1e1bc9a6f6cd33bd019484df14d77",
    "history": [
     {
      "date": "2026-10-23",
@@ -165,6 +165,14 @@
      "sha256": "e3009923034d4d8e76575540524a4a667f184e6044d6042e9395e2c442b9e2b7",
      "door": "repair",
      "commit": "71a31334"
+    },
+    {
+     "date": "2026-12-07",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: check_fill_after_signal names an empty or unreadable book file and fails as the crash did (flag 384, pre-live T3 F2; Madhav's yes in chat 3 Dec); no decision changes. Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "4782fd7e1d0806dc951ff09a2e9d2df346f1e1bc9a6f6cd33bd019484df14d77",
+     "door": "repair",
+     "commit": "1bc2cb8c"
     }
    ]
   },

@@ -1,0 +1,38 @@
+{
+ "day": "2026-12-07",
+ "made_at": "2026-12-07T14:01:44+00:00",
+ "form": "morning-after, from the recorder's book",
+ "decisions": [
+  {
+   "index": "BANKNIFTY",
+   "point": "D0",
+   "decided_at": "2026-12-07T09:15:10+05:30",
+   "tradable": true,
+   "tradingsymbol": "BANKNIFTY26DEC64200CE",
+   "exit": "NEXTOPEN",
+   "decision_quote": 1258.8,
+   "best_ask": 1263.1,
+   "best_bid": 1255.75,
+   "limit": 1269.55,
+   "units": 30,
+   "fills_at_once": true,
+   "premium_at_limit": 38086.5,
+   "within_cap": false,
+   "ask_over_quote_pct": 0.34,
+   "amo_limit": 884.15,
+   "lower_band": 174.7,
+   "amo_inside_band": true,
+   "paper_fill": null,
+   "what": "checked",
+   "dry_run": {
+    "done": false,
+    "why": "skip: premium over Rs 37,500",
+    "margin_1lot": null,
+    "exit_route": null,
+    "would_send": []
+   },
+   "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+  }
+ ],
+ "nothing_sent": true
+}

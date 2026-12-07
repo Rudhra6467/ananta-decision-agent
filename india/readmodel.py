@@ -302,7 +302,7 @@ def sp1(day: str) -> dict:
     # Sun 8 Nov was not there at 07:30 IST, so breadth read 0 names), but the read model, the app and the Ask never said so. Madhav, 25 Oct: a
     # decision made on stale inputs is marked, never stopped. Reporting only; the SP1 rules are untouched.
     plan = next((r for r in reversed(rows) if r.get("kind") == "plan"), None) or {}
-    stale = [SP1_STALE_WORDS.get(k, k) for k, v in (plan.get("stale") or {}).items() if v]
+    stale = [SP1_STALE_WORDS.get(k, k) for k, v in us_rechecked(plan, d / "plans").items() if v]
     inputs = {"stale": stale, "marked": bool(stale), "rule": "stale inputs are marked, never stopped or dropped (Madhav, 25 Oct 2026)"}
     if stale and decisions:
         words += f" (marked: planned on stale inputs: {'; '.join(stale)})"
@@ -321,6 +321,26 @@ def sp1(day: str) -> dict:
 
 SP1_STALE_WORDS = {"us_qqq": "the US close (QQQ)", "participant_oi": "the participants' open interest",
                    "cm_bhavcopy": "the previous session's cash-market file (market breadth)"}
+
+
+def us_rechecked(plan: dict, plans_dir: Path) -> dict:
+    """7 Dec 2026 (flag 328): a plan row written before flag 293's fix (28 Nov) marked the US close stale across a US holiday (Fri 27 Nov
+    read Wed 25 Nov's close; the US market was shut Thu 26 Nov for Thanksgiving), and the read model kept repeating it. The row itself is
+    hash-chained and never changes; its words re-check the mark against the US holiday list (india/ussessions.py), reading the US date
+    the plan used from that day's plan file. Reporting only: no decision reads this."""
+    st = dict(plan.get("stale") or {})
+    if not st.get("us_qqq"):
+        return st
+    try:
+        from india import ussessions
+        day = dt.date.fromisoformat(str(plan.get("date"))[:10])
+        full = json.loads((plans_dir / f"{day.isoformat()}.json").read_text())
+        qd = ((full.get("overnight") or {}).get("NIFTY") or {}).get("us_qqq_date")
+        if qd and dt.date.fromisoformat(str(qd)[:10]) >= ussessions.last_us_session_before(day):
+            st["us_qqq"] = False
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass                                               # unreadable: the mark stays as it was recorded
+    return st
 
 
 def learning(day: str) -> dict:

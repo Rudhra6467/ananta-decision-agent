@@ -19,12 +19,27 @@ from india import nse, paths, results
 REF = {"Referer": "https://www.nseindia.com/reports/asm"}
 
 
-def _get(url: str):
-    s = results._session()
-    nse._global_slot()
-    r = s.get(url, headers=REF, timeout=40)
-    r.raise_for_status()
-    return r.json()
+RETRY_WAIT_S = 60
+
+
+def _get(url: str, tries: int = 2, sleep=None):
+    """7 Dec 2026 (flag 395): NSE answered 403 on 3 Dec 12:45 and 4 Dec 02:30 and 200 at 08:39, and the one try made both nights unclean.
+    Now a refused or failed fetch is tried once more after RETRY_WAIT_S on a new session; a second failure raises as before (whether a
+    stale list may still count as a clean night is Madhav's call, not made here)."""
+    import time
+    last = None
+    for i in range(tries):
+        try:
+            s = results._session()
+            nse._global_slot()
+            r = s.get(url, headers=REF, timeout=40)
+            r.raise_for_status()
+            return r.json()
+        except Exception as e:  # noqa: BLE001  tried again once, then raised
+            last = e
+            if i < tries - 1:
+                (sleep or time.sleep)(RETRY_WAIT_S)
+    raise last
 
 
 def snapshot() -> dict:

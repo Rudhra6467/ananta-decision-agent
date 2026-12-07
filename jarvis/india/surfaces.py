@@ -946,9 +946,11 @@ def exam_explain(replay: dict | None, research: dict) -> dict:
     points = ["Every night Ananta re-asks the real questions of the day and a bank of past questions, and grades each answer against that day's facts: "
               "a wrong day, a wrong number, a missing part or jargon counts as a fail."]
     if s.get("night"):
-        points.append(f"Last night ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0)} of {s.get('today_turns') or 0} of the day's answers passed; "
-                      f"the bank of past questions {(s.get('bank_checked') or 0) - (s.get('bank_failed') or 0)} of {s.get('bank_checked') or 0} ({s.get('bank_fixed') or 0} fixed for good, {s.get('bank_open') or 0} still open); "
-                      f"the never-again cases {(s.get('never_again_checked') or 0) - (s.get('never_again_failed') or 0)} of {s.get('never_again_checked') or 0}.")
+        ng = {k: int(s.get(f"{k}_not_graded") or 0) for k in ("today", "bank", "never_again")}   # 7 Dec (flag 397): not graded is not passed
+        tail = f"; {sum(ng.values())} not graded (the grader's reply could not be read)" if sum(ng.values()) else ""
+        points.append(f"Last night ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0) - ng['today']} of {s.get('today_turns') or 0} of the day's answers passed; "
+                      f"the bank of past questions {(s.get('bank_checked') or 0) - (s.get('bank_failed') or 0) - ng['bank']} of {s.get('bank_checked') or 0} ({s.get('bank_fixed') or 0} fixed for good, {s.get('bank_open') or 0} still open); "
+                      f"the never-again cases {(s.get('never_again_checked') or 0) - (s.get('never_again_failed') or 0) - ng['never_again']} of {s.get('never_again_checked') or 0}{tail}.")
     else:
         points.append("The nightly check has not written a result yet.")
     if ex.get("day"):

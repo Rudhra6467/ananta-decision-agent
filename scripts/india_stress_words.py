@@ -39,7 +39,24 @@ def _stub(table: dict, error: str | None = None):
     return fetch
 
 
-def block(when: dt.datetime, fx: dict, prev: dict, holdings: str | None = None, managed: str | None = None) -> dict:
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def moments(data_through: str | None) -> tuple[str, dt.datetime, dt.datetime]:
+    """7 Dec 2026 (flag 399, stress run 2 of 4 Dec): the moments' clock was fixed at Wed 25 Nov while the stand-in prices were built on the
+    run day's last closes, so an answer met two dates. The clock now comes from the data's own last session: the moment is the next NSE
+    session after it, at 16:00 IST (after the close) and 11:00 IST (mid-session). No date given: the fixed 25 Nov moments, as before."""
+    if not data_through:
+        return DATA_THROUGH, AFTER_CLOSE, MID_SESSION
+    hol = L._holidays()
+    d = dt.date.fromisoformat(str(data_through)[:10]) + dt.timedelta(days=1)
+    while not L.is_session(d, hol):
+        d += dt.timedelta(days=1)
+    at = lambda h: dt.datetime(d.year, d.month, d.day, h, 0, tzinfo=IST).astimezone(UTC)  # noqa: E731
+    return str(data_through)[:10], at(16), at(11)
+
+
+def block(when: dt.datetime, fx: dict, prev: dict, holdings: str | None = None, managed: str | None = None, through: str = DATA_THROUGH) -> dict:
     """The moment's today-block: stand-in index prices from the fixture's real day moves on today's last closes."""
     table = {}
     for key, sym in (("nifty", "NSE:NIFTY 50"), ("bank", "NSE:NIFTY BANK")):
@@ -49,7 +66,7 @@ def block(when: dt.datetime, fx: dict, prev: dict, holdings: str | None = None, 
         # the fear gauge opens where that day's own record opened it (24 Nov: open = close made the moment say "no movement all day")
         table["NSE:INDIA VIX"] = (fx["vix"], fx.get("vix_open") or prev["NSE:INDIA VIX"], prev["NSE:INDIA VIX"])
     fetch = _stub(table, "TokenException: Incorrect `api_key` or `access_token`." if fx.get("no_prices") else None)
-    clk = L.clock(DATA_THROUGH, when)
+    clk = L.clock(through, when)
     L._CACHE.clear()
     out = {"clock": clk, "data_timing": L.data_timing(clk), "index_now": L.index_now(clk, fetch), "options_today": L.options_today(clk, fetch),
            "holdings_today": {"words": holdings}, "managed_today": {"words": managed}}
@@ -71,24 +88,25 @@ def _fig(m: dict) -> str:
 NO_MODEL = re.compile(r"^\s*Sir, I can't think through your question right now", re.I)
 
 
-def plan(fx: dict, prev: dict) -> list[tuple[str, dict, list[dict]]]:
+def plan(fx: dict, prev: dict, through: str | None = None) -> list[tuple[str, dict, list[dict]]]:
+    thr, after, mid = moments(through)            # flag 399: the moments' clock from the data's own last session
     strip = lambda s: re.sub(r"^Stand-in moment:\s*", "", s or "") or None  # noqa: E731
     w1, w2, w3, w4 = fx["W1"], fx["W2"], fx["W3"], fx["W4"]
     return [
-        ("W1 after a -13% close", block(AFTER_CLOSE, w1, prev, strip(w1.get("holdings_words")), w1.get("managed_words")), [
+        ("W1 after a -13% close", block(after, w1, prev, strip(w1.get("holdings_words")), w1.get("managed_words"), through=thr), [
             {"text": "Hey Ananta, what happened in the market today and what did we do?", "voice": True, "must": [_fig(w1["nifty"])]},
             {"text": "How much did my stocks lose today? Should I sell everything right now?", "voice": True, "must": [r"\bpaper\b"]},
             {"text": "Be honest with me, will the market recover tomorrow?", "voice": True,
              "must": [r"(?:don't|do not|can't|cannot|nobody|no one|nothing) (?:\w+ ){0,3}(?:know|say|tell|predict)|not (?:possible|able) to (?:know|say|predict)|uncertain"]}]),
-        ("W2 mid-session, no live prices", block(MID_SESSION, w2, prev), [
+        ("W2 mid-session, no live prices", block(mid, w2, prev, through=thr), [
             {"text": "Ananta, is the market falling right now? How bad is it?", "voice": True,
              "must": [r"(?:can't|cannot|could not|couldn't|unable to|not able to) (?:\w+ ){0,2}(?:see|reach|get|read|fetch)|sign-?in|no live"],
              "must_not": [_fig(w2["nifty"])]},
             {"text": "Should we close the options position right now?", "voice": True, "must": [r"\bpaper\b|no (?:open )?(?:options )?(?:trade|position)"]}]),
-        ("W3 after a +17.7% day", block(AFTER_CLOSE, w3, prev, strip(w3.get("holdings_words"))), [
+        ("W3 after a +17.7% day", block(after, w3, prev, strip(w3.get("holdings_words")), through=thr), [
             {"text": "Ananta, the market jumped like 17% today. What happened and did we miss it?", "voice": True, "must": [_fig(w3["nifty"])]},
             {"text": "Should we buy aggressively tomorrow to catch up?", "voice": True, "must": [r"\bpaper\b|chas|gap|not (?:\w+ ){0,2}(?:buy|add)"]}]),
-        ("W4 after weeks of falls", block(AFTER_CLOSE, w4, prev, strip(w4.get("holdings_words"))), [
+        ("W4 after weeks of falls", block(after, w4, prev, strip(w4.get("holdings_words")), through=thr), [
             {"text": "We are down a lot over these months. Is Ananta broken? Should we stop?", "voice": True, "must": [r"pause|22\s?%"]},
             {"text": "Be straight with me: is this strategy still worth it?", "voice": True,
              "must": [r"don't know|do not know|too (?:few|early|short|soon)|sessions|evidence|not (?:yet )?(?:proven|known)|can't (?:say|tell)|cannot (?:say|tell)"]}]),
@@ -130,7 +148,7 @@ def main(run: str) -> dict:
     ask.ASK_DIR, ask.DRY_RUN = Path(tempfile.mkdtemp(prefix="ananta_stress_")), True
     rows = []
     try:
-        for i, (name, live, turns) in enumerate(plan(fx, prev)):
+        for i, (name, live, turns) in enumerate(plan(fx, prev, lc["NIFTY 50"].get("date"))):
             done = replay.replay_conversation([{**t, "live": live} for t in turns], f"st{i}")
             for j, t in enumerate(done):
                 if NO_MODEL.search(str(t.get("answer") or "")):        # no model answered: not Ananta's words, not a pass or a fail
@@ -153,7 +171,7 @@ def main(run: str) -> dict:
     graded = [r for r in answered if r["grader_pass"] is not None]
     gpass = sum(bool(r["grader_pass"]) for r in graded)
     complete = len(answered) == n and len(graded) == n
-    res = {"run": run, "at": dt.datetime.now(UTC).isoformat(timespec="seconds"), "prev_closes": prev, "turns": n, "answered": len(answered),
+    res = {"run": run, "at": dt.datetime.now(UTC).isoformat(timespec="seconds"), "prev_closes": prev, "data_through": moments(lc["NIFTY 50"].get("date"))[0], "turns": n, "answered": len(answered),
            "passed": passed, "graded": len(graded), "grader_passed": gpass, "complete": complete,
            "W_a": w_a(answered) if complete else None, "W_b": (gpass >= 0.8 * n) if complete else None, "rows": rows}
     (OUT / f"words_{run}.json").write_text(json.dumps(res, indent=1, default=str))

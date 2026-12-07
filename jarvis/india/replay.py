@@ -199,11 +199,31 @@ def judge(history: list[dict], turn: dict, post=None) -> dict:
             err = r["error"] if isinstance(r["error"], dict) else {"message": str(r["error"])}
             return {"pass": True, "problems": [], "judge_error": f"api {err.get('type') or 'error'}: {str(err.get('message'))[:100]}"}
         text = "".join(c.get("text", "") for c in (r.get("content") or []) if c.get("type") == "text")
-        m = re.search(r"\{.*\}", text, re.S)
-        v = json.loads(m.group(0)) if m else {}
-        return {"pass": bool(v.get("pass", True)), "problems": [p for p in (v.get("problems") or []) if isinstance(p, dict)][:5]}
+        return read_grade(text)
     except Exception as e:  # noqa: BLE001  a grader failure is not Ananta's failure
         return {"pass": True, "problems": [], "judge_error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+
+def read_grade(text: str) -> dict:
+    """7 Dec 2026 (flag 397, stress run 2): the grader's reply, read leniently. Before, a reply that was not clean JSON (a quoted problem
+    text broke it) or that had no 'pass' counted as a pass that no report showed. Now: clean JSON is read as before; broken JSON with a
+    readable "pass": true/false keeps that grade (its problems read where they can be); anything else is NOT GRADED (judge_error), which
+    the counts and the morning line say. Never Ananta's failure, never a silent pass."""
+    m = re.search(r"\{.*\}", text or "", re.S)
+    if not m:
+        return {"pass": True, "problems": [], "judge_error": "no grade in the grader's reply"}
+    try:
+        v = json.loads(m.group(0))
+    except ValueError:
+        g = re.search(r'"pass"\s*:\s*(true|false)', m.group(0))
+        if not g:
+            return {"pass": True, "problems": [], "judge_error": "the grader's reply could not be read"}
+        codes = re.findall(r'"code"\s*:\s*"([A-Z_]+)"', m.group(0))
+        return {"pass": g.group(1) == "true", "problems": [{"code": c, "why": "(the grader's words could not be read)"} for c in codes][:5],
+                "read_leniently": True}
+    if not isinstance(v, dict) or not isinstance(v.get("pass"), bool):
+        return {"pass": True, "problems": [], "judge_error": "the grader gave no pass or fail"}
+    return {"pass": v["pass"], "problems": [p for p in (v.get("problems") or []) if isinstance(p, dict)][:5]}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ bank
@@ -309,6 +329,8 @@ def run(hours: float = 24.0, use_bank: bool = True, notify=None) -> dict:
             done = replay_conversation(turns, f"bk{bi:03d}")
             g = _judged(done[:-1], done[-1])
             results.append({"source": "bank", "key": b["key"], **done[-1], **g})
+            if g.get("judge_error"):                           # 7 Dec (flag 397): not graded is not a pass; the bank item is not moved
+                continue
             b["history"] = (b.get("history") or [])[-9:] + [[night, g["pass"]]]
             b["passes_in_a_row"] = (b.get("passes_in_a_row", 0) + 1) if g["pass"] else 0
             if b["passes_in_a_row"] >= FIXED_AFTER:
@@ -335,10 +357,17 @@ def run(hours: float = 24.0, use_bank: bool = True, notify=None) -> dict:
                "bank_open": sum(1 for b in bank() if b.get("status") != "fixed"), "bank_fixed": sum(1 for b in bank() if b.get("status") == "fixed"),
                "never_again_checked": sum(1 for r in results if r["source"] == "never_again"),
                "never_again_failed": sum(1 for r in results if r["source"] == "never_again" and not r["pass"])}
-    summary["words"] = (f"Nightly check {night}: {summary['today_turns'] - summary['today_failed']} of {summary['today_turns']} of today's answers passed; "
-                        f"the regression bank: {summary['bank_checked'] - summary['bank_failed']} of {summary['bank_checked']} passed "
+    # 7 Dec 2026 (flag 397, stress run 2): a turn the grader could not grade (judge_error) is counted as NOT GRADED, never as passed
+    ng = {s: sum(1 for r in results if r["source"] == s and r.get("judge_error")) for s in ("today", "bank", "never_again")}
+    summary.update({"today_not_graded": ng["today"], "bank_not_graded": ng["bank"], "never_again_not_graded": ng["never_again"],
+                    "not_graded": sum(ng.values())})
+
+    def _part(checked, failed, n_ng):
+        return f"{checked - failed - n_ng} of {checked} passed" + (f", {n_ng} not graded" if n_ng else "")
+    summary["words"] = (f"Nightly check {night}: {_part(summary['today_turns'], summary['today_failed'], ng['today'])} of today's answers; "
+                        f"the regression bank: {_part(summary['bank_checked'], summary['bank_failed'], ng['bank'])} "
                         f"({summary['bank_fixed']} fixed for good, {summary['bank_open']} still open); the never-again cases of 1-2 Nov: "
-                        f"{summary['never_again_checked'] - summary['never_again_failed']} of {summary['never_again_checked']} passed.")
+                        f"{_part(summary['never_again_checked'], summary['never_again_failed'], ng['never_again'])}.")
     # 3 Nov (Madhav: "Yes for all", the Map's change 11): one question bank. The India exam's questions run from this job (weekly, when due,
     # just before the replay) and its result is reported here, judged by its own pinned judges and pass marks (records india/exam.py)
     summary["exam"] = exam_line()
@@ -353,7 +382,7 @@ def run(hours: float = 24.0, use_bank: bool = True, notify=None) -> dict:
     new = [r for r in results if not r["pass"] and _fkey(r) not in before]
     summary["new_failures"] = len(new)
     rep = {"summary": summary, "failures": [{k: r.get(k) for k in ("source", "text", "answer", "problems", "error")} for r in results if not r["pass"]],
-           "results": [{k: r.get(k) for k in ("source", "text", "answer", "pass", "problems", "ms")} for r in results]}
+           "results": [{k: r.get(k) for k in ("source", "text", "answer", "pass", "problems", "ms", "judge_error")} for r in results]}
     (OUT / f"{night}.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
     (OUT / "latest.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
     if notify and new:

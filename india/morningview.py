@@ -134,6 +134,13 @@ def overnight(plan: dict, session: str | None = None) -> dict:
             if have:
                 out["notes"].append(f"{name}: the day plan had the {have.get('date')} close; the newest is {f['date']}")
             out["india"][name] = {**f, "plan_close": have.get("close"), "plan_date": have.get("date")}
+    try:    # flag 351 (8 Dec 2026): a close Zerodha changed after it was first read is named, not silently replaced
+        from india import technicals
+        ch = technicals.close_changes()
+        if ch:
+            out["close_changes"] = ch
+    except Exception as e:  # noqa: BLE001
+        out["notes"].append(f"close changes not read: {e.__class__.__name__}")
     fd = ov.get("FII_DII") or {}
     for k, name in (("FII/FPI", "foreign institutions"), ("DII", "domestic institutions")):
         v = fd.get(k)
@@ -523,8 +530,11 @@ def lines(f: dict) -> dict:
     n = ind.get("Nifty") or {}
     if n:
         tr = {"above_both": "in an uptrend", "below_both": "in a downtrend", "mixed": "with no clear trend"}.get(s.get("trend_state"), "")
-        view.append(f"Nifty closed at {n['close']:,.0f} on {_dw(n.get('date'))} ({_pct(n.get('d1'))}), {tr}: {_pct(n.get('vs_sma50'))} against its ten-week average, {_pct(n.get('vs_sma200'))} against its long-term average; "
+        prov = " (provisional: fetched the same afternoon, Zerodha can still revise it)" if n.get("provisional") else ""
+        view.append(f"Nifty closed at {n['close']:,.0f} on {_dw(n.get('date'))}{prov} ({_pct(n.get('d1'))}), {tr}: {_pct(n.get('vs_sma50'))} against its ten-week average, {_pct(n.get('vs_sma200'))} against its long-term average; "
                     f"{100 * (s.get('breadth_200d') or 0):.0f}% of the 250 most-traded stocks are above their long-term average.")
+    for ch in ov.get("close_changes") or []:     # flag 351
+        view.append(ch["words"])
     if (ov.get("since_last_session") or {}).get("words"):
         view.append(ov["since_last_session"]["words"])
     v = ind.get("fear gauge") or {}

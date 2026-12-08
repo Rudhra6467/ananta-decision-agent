@@ -115,10 +115,11 @@ def newer_closes(day: str) -> dict:
         fresh = technicals.latest_index(["NIFTY 50", "NIFTY BANK", "INDIA VIX"])
     except Exception:  # noqa: BLE001  no index files (or none newer): nothing to add
         return {}
-    out = {n: {"date": f["date"], "close": f["close"], "d1": f["d1"]} for n, f in fresh.items() if str(f.get("date")) > day}
+    out = {n: {"date": f["date"], "close": f["close"], "d1": f["d1"], "provisional": bool(f.get("provisional"))} for n, f in fresh.items() if str(f.get("date")) > day}
     if not out:
         return {}
-    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])})" for n, v in out.items() if isinstance(v, dict))
+    # flag 351 (8 Dec 2026): a close fetched the same afternoon is said to be provisional
+    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])}{', provisional' if v['provisional'] else ''})" for n, v in out.items() if isinstance(v, dict))
     out["meaning"] = f"the index data runs past the decision day {day}; the section above is as decided on {day}, these are the newer closes"
     return out
 

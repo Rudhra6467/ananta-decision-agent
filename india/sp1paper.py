@@ -1277,6 +1277,11 @@ if __name__ == "__main__":
         print(json.dumps(live(dt.date.fromisoformat(arg[0]) if arg else None, lg), indent=1))
     elif cmd == "score":
         print(json.dumps(score(dt.date.fromisoformat(arg[0]) if arg else None, lg), indent=1, default=str))
+        try:    # flag 306 (8 Dec 2026): the paper fills beside the recorder's book, a check only (manifests/sp1_fillcheck.json); never changes a score
+            from india import fillcheck
+            print(fillcheck.run()["words"])
+        except Exception as e:  # noqa: BLE001
+            print(f"fill check not written: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
     elif cmd == "verify":
         print(json.dumps(verify(), indent=1))
     elif cmd == "run":

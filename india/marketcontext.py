@@ -181,6 +181,9 @@ def opening_gaps() -> dict:
         o, c, pc = float(g["open"].iloc[-1]), float(g["close"].iloc[-1]), float(g["close"].iloc[-2])
         out[nm] = {"date": str(pd.Timestamp(g["date"].iloc[-1]).date()), "prev_close": round(pc, 2), "open": round(o, 2), "close": round(c, 2),
                    "gap": round(o / pc - 1, 4), "open_to_close": round(c / o - 1, 4), "day": round(c / pc - 1, 4)}
+    prov = technicals.provisional_day()     # flag 351 (8 Dec 2026): a same-afternoon close is provisional
+    for v in out.values():
+        v["provisional"] = bool(prov and v["date"] == prov)
     if not out:
         return {"status": "missing", "why": "no rows with an open"}
     return {"status": "ok", "rows": out, "as_of": max(v["date"] for v in out.values()),
@@ -258,7 +261,8 @@ def build() -> dict:
         for nm, g in gaps["rows"].items():
             kind = "gap-up" if g["gap"] >= 0.0025 else "gap-down" if g["gap"] <= -0.0025 else "flat open"
             lines.append(f"{nm} on {_dw(g['date'])}: opened {g['open']:,.2f} against the previous close {g['prev_close']:,.2f} ({_pc(g['gap'])}, a {kind}), "
-                         f"closed {g['close']:,.2f} ({_pc(g['open_to_close'])} from the open, {_pc(g['day'])} on the day).")
+                         f"closed {g['close']:,.2f} ({_pc(g['open_to_close'])} from the open, {_pc(g['day'])} on the day)"
+                         + ("; the close is provisional (fetched the same afternoon, Zerodha can still revise it)." if g.get("provisional") else "."))
     if rupee.get("status") == "ok":
         w = "weaker (more rupees per dollar)" if rupee["change_1"] > 0 else "stronger"
         lines.append(f"The rupee, same day: USD/INR {rupee['value']:.2f} on {_dw(rupee['as_of'])} ({_pc(rupee['change_1'])} on the day, {w}; {_pc(rupee['change_5'])} over five sessions).")

@@ -268,10 +268,17 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
     skip = set(plan.get("not_before_live") or [])
     today = _day(now)
     left, done_n, open_n, seen = [], 0, 0, set()
-    for d in plan.get("days") or []:
+    # 8 Dec 2026 (readiness run, flag 428): an item the plan moved to a later day stays listed on its first day too, and was counted there:
+    # asked "are we ready to go live?", Ananta said "Mon 7 Dec (overdue): done: ..." for items whose day is now Wed 9, Thu 10 or Fri 18.
+    # An item counts on the LAST day that lists it (the day it now stands on).
+    last = {}
+    for k, d in enumerate(plan.get("days") or []):
+        for f in d.get("flags") or []:
+            last[f] = k
+    for k, d in enumerate(plan.get("days") or []):
         still, closed = [], []
         for f in d.get("flags") or []:
-            if f in seen or f in skip:
+            if f in seen or f in skip or last.get(f) != k:
                 continue
             seen.add(f)
             rows = requests_log._select(j, "WHERE num=?", (int(f) + 81,))

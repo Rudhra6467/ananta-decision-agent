@@ -52,7 +52,8 @@ def test_the_plan_is_read_and_its_items_are_open_or_done_by_the_list(plan, monke
     assert lr["open_count"] == 3 and lr["done_count"] == 2           # 168, 401, 400 open; 153 done, 320 closed; 388 is not before live; 401 once
     days = {d["day"]: d for d in lr["open_by_day"]}
     assert [x["flag"] for x in days["Sat 5 Dec"]["open"]] == [168] and days["Sat 5 Dec"]["done"] == [153] and days["Sat 5 Dec"]["overdue"]
-    assert [x["flag"] for x in days["Mon 7 Dec"]["open"]] == [401] and "Wed 9 Dec" not in days    # 401 counted once; 320 closed
+    # 8 Dec 2026 (flag 428): 401 is counted once, on the LAST day that lists it (Wed 9), not as overdue on Mon 7, where it was first planned
+    assert "Mon 7 Dec" not in days and [x["flag"] for x in days["Wed 9 Dec"]["open"]] == [401] and days["Wed 9 Dec"]["done"] == [320]
     assert "Mon 21 Dec" in days and not days["Mon 21 Dec"].get("overdue")
     assert lr["line"].startswith("Not live-ready yet: 3 before-live items still open, 2 done; the next read is Mon 21 Dec.")
     assert "There is no live date yet" in lr["line"]
@@ -107,8 +108,9 @@ def test_the_go_live_questions_are_answered_in_code_from_the_record(plan, monkey
         r = ask.golive_flow(q, _wait(lr))
         a = r["answer"]
         assert a.startswith("Sir, not yet: we are not live-ready. 4 before-live items are still open and 1 is done.")
-        assert "Sat 5 Dec" in a and "flag 168" in a and "Mon 7 Dec" in a and "flag 401" in a
-        assert "Wed 9 Dec" not in a and "Then 2 more days of items, through the live-ready read." in a
+        # 8 Dec 2026 (flag 428): 401 stands on Wed 9 (the last day listing it), so Mon 7 is not named
+        assert "Sat 5 Dec" in a and "flag 168" in a and "Wed 9 Dec" in a and "flags 401, 320" in a
+        assert "Mon 7 Dec" not in a and "Then 1 more day of items, through the live-ready read." in a
         assert "Mon 21 Dec is the live-ready read." in a and "There is no live date yet" in a and "you alone decide the day" in a
         assert "Madhav alone" not in a and "January 4" not in a
     a = ask.golive_flow("What did the pre-live tests find?", _wait(lr))["answer"]

@@ -67,6 +67,7 @@ def _plain_detail(detail) -> str:
     return det
 
 
+LOST_SESSION_PARTS = {"india_sp1_session": "no options decision was recorded between 09:15 and 10:15 IST"}    # flag 286
 PART_WORDS = {"hands_login": "Hands sign-in", "universe_feed": "the universe feed", "jobs": "the 15-minute jobs",
               "explorer": "the Explorer", "worker": "the worker Mac", "tunnel": "the public address", "hands": "Hands"}
 
@@ -88,6 +89,11 @@ def _runs(now: float) -> list[dict]:
         name = str(m.get("name") or "a scheduled job").split(" (")[0]
         if m.get("kind") == "down":
             what = f"a part was down at {_when(m.get('t') or now)}" + (f" ({det})" if det else "")
+        elif m.get("part") in LOST_SESSION_PARTS:
+            # flag 286 (8 Dec 2026): on 26 Nov the self-check said the Mac slept and some parts paused, not that India's options session was lost
+            ist = time.strftime("%a %d %b", time.gmtime((m.get("t") or now) + 19800)).replace(" 0", " ")
+            what = (f"India's options session of {ist} was lost: {LOST_SESSION_PARTS[m['part']]} "
+                    f"(first missed at {_when(m.get('t') or now)})")
         else:
             what = f"{name} {KIND_WORDS.get(m.get('kind'), m.get('kind'))} at {_when(m.get('t') or now)}" + (f" ({det})" if det else "")
         out.append({"market": m.get("area") or "both", "severity": m.get("severity") or "medium", "source": "lost-runs check", "what": what})
@@ -1042,6 +1048,11 @@ def fold_sleep(items: list[dict], windows: list[tuple[float, float]], notes: lis
     for x in items:
         t = _item_time(x, now)
         hit = None
+        if x.get("market") == "india" and x.get("severity") == "high":
+            # flag 286 (8 Dec 2026): a lost India session is never folded into the sleep line; it stays a HIGH India line of its own
+            # (the sleep line still names the Mac's window, and this one says what it cost)
+            out.append(x)
+            continue
         if t is not None and x.get("source") in ("lost-runs check", "watchdog", "self-scan"):
             for i, (a, b) in enumerate(windows):
                 if a - 900 <= t <= b + 900:

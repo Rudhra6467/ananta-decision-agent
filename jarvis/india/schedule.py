@@ -66,10 +66,31 @@ TARGETS: dict[str, tuple[list[str], tuple[int, ...] | None]] = {
 }
 
 
-def wanted(label: str, on: dt.date | None = None) -> list[dict]:
-    """The launchd StartCalendarInterval entries (Toronto clock) that put the job at its Indian time, for the offset in force on the date."""
+def _next_at(hhmm: str, now: dt.datetime, wd: int | None = None) -> dt.datetime:
+    """The next moment after `now` at which the Indian clock reads hhmm (on Indian weekday wd, when given), in Toronto time."""
+    h, m = map(int, hhmm.split(":"))
+    n = now.astimezone(IST)
+    t = dt.datetime.combine(n.date(), dt.time(h, m), IST)
+    while t <= n or (wd is not None and t.weekday() != wd):
+        t += dt.timedelta(days=1)
+    return t.astimezone(TOR)
+
+
+def wanted(label: str, on: dt.date | None = None, now: dt.datetime | None = None) -> list[dict]:
+    """The launchd StartCalendarInterval entries (Toronto clock) that put the job at its Indian time, for the offset in force on the date.
+    Without a date (the schedule check), each entry is set for the offset in force at that time's NEXT run (flag 289, 8 Dec 2026: on Sat
+    13 Mar 2027 the 18:00 check set the fact map's 00:05 IST for Sunday 14 Mar's offset, so the run of Monday 15 Mar 00:05 IST, after Toronto's
+    clock change, would have fired at 23:05 IST Sunday)."""
     times, days = TARGETS[label]
-    on = on or dt.datetime.now(IST).date()
+    if on is None:
+        now = now or dt.datetime.now(TOR)
+        out = []
+        for hhmm in times:
+            for wd in (days if days is not None else (None,)):
+                t = _next_at(hhmm, now, wd)
+                e = {"Hour": t.hour, "Minute": t.minute}
+                out.append(e if wd is None else {"Weekday": (t.weekday() + 1) % 7, **e})    # launchd: 0 = Sunday
+        return out
     out = []
     for hhmm in times:
         h, m = map(int, hhmm.split(":"))

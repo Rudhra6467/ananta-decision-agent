@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-07",
+  "as_of": "2026-12-08",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -52,7 +52,6 @@
       "day": "Mon 7 Dec",
       "what": "done: the off-Mac alarm landed switched off, the live path marks a live position (337; install with Madhav Tue 8); the replay's grader says 'not graded' (397); the stress harness's clock (399); the US-holiday mark (328); the NSE list retries (395); the leak check names an empty file (384, repair door); the options replay names a bar revision (367); the live path's LOW finds (379, all but who may turn the kill switch off: 426); the three abilities tests and OHL1 registered before they run (365, 345, 413; 388); the 10-session dry run started, morning-after form (404, session 1 of 10). Found: the Rs 37,500 cap would have skipped 7 Dec's trade, 4 of the last 8 (423). Moved to Tue 8: the provisional close (351), app build 26 (392). Route B's numbers were confirmed 4 Dec (401).",
       "flags": [
-        337,
         397,
         399,
         328,
@@ -60,38 +59,31 @@
         384,
         367,
         379,
-        365,
-        345,
-        413,
-        388,
-        404,
-        423,
-        426
+        388
       ]
     },
     {
       "date": "2026-12-08",
       "day": "Tue 8 Dec",
-      "what": "the off-Mac alarm, set up with Madhav; his arrival times of the 1 Dec test notes; the live yardstick; the paper fills against the recorder's book; the stocks GTT code; the self-check names a lost session; the clock-change fact map; app build 26; the provisional close (351); with Madhav at 10:00, also the dry run's night-time job if he says yes (424)",
+      "what": "done: the provisional close is said and a revised close named (351); the paper fills beside the recorder's book, a check only (306); the self-check names a lost options session (286); the clock-change fact map (289); the live order code takes a stock's exchange and product, and the survival rules' hook in the entry path, switched off (378); the live yardstick ready for day one (241); the dry run's session 2 of 10. Found and fixed: asked what is left, Ananta called Monday's finished work overdue (428; its never-again check lands Sat 12)",
       "flags": [
         241,
         286,
         289,
         306,
-        337,
         351,
-        357,
-        378,
-        392,
-        412,
-        424
+        378
       ]
     },
     {
       "date": "2026-12-09",
       "day": "Wed 9 Dec",
-      "what": "data marks for studies; the weekly loss review wired in; route B's stops written through the repair door and built switched off, T15 re-run; the three tests run on 2000-2023 only; only a person at the Mac turns the live kill switch off (426)",
+      "what": "with Madhav at both Macs, 10:00 Toronto (moved from Tue 8): the off-Mac alarm installed and drilled (337, 412) and the dry run's night-time job if he says yes (424); his arrival times of the 1 Dec test notes (357); data marks for studies; the weekly loss review wired in; route B's stops written through the repair door and built switched off, T15 re-run; the three tests run on 2000-2023 only; only a person at the Mac turns the live kill switch off (426)",
       "flags": [
+        337,
+        412,
+        424,
+        357,
         320,
         321,
         322,
@@ -130,7 +122,7 @@
     {
       "date": "2026-12-12",
       "day": "Sat 12 Dec",
-      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421)",
+      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421); the never-again check for the go-live answer's moved days (428)",
       "flags": [
         301,
         302,
@@ -142,7 +134,16 @@
         146,
         147,
         420,
-        421
+        421,
+        428
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "day": "Mon 14 Dec",
+      "what": "app build 26 to TestFlight: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the icon (moved from Tue 8; does not touch live money)",
+      "flags": [
+        392
       ]
     },
     {

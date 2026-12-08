@@ -96,6 +96,47 @@ def order_differences(ledger: list[dict], orders: list[dict]) -> list[str]:
     return out
 
 
+def fills(ledger: list[dict], trades: list[dict]) -> list[dict]:
+    """8 Dec 2026 (flag 241): the live fills for the yardstick, one row per order the ledger sent that Zerodha shows traded: the decision it
+    belongs to, buy or sell, the units and their average price. A pure function; run() keeps them in the live folder (fills.jsonl)."""
+    mine = {str((r.get("answer") or {}).get("order_id")): r for r in _sent(ledger, ("entry", "exit", "exit_amo"))}
+    agg: dict[str, dict] = {}
+    for t in trades or []:
+        oid = str(t.get("order_id"))
+        if oid not in mine:
+            continue
+        a = agg.setdefault(oid, {"qty": 0, "value": 0.0, "side": str(t.get("transaction_type") or "").upper(), "at": t.get("fill_timestamp") or t.get("exchange_timestamp")})
+        q = int(t.get("quantity") or 0)
+        a["qty"] += q
+        a["value"] += q * float(t.get("average_price") or t.get("price") or 0)
+    out = []
+    for oid, a in agg.items():
+        if a["qty"] <= 0:
+            continue
+        d = mine[oid].get("decision") or {}
+        out.append({"order_id": oid, "date": d.get("date"), "index": d.get("index"), "point": d.get("point"), "tradingsymbol": d.get("tradingsymbol"),
+                    "what": mine[oid].get("what"), "side": a["side"], "qty": a["qty"], "price": round(a["value"] / a["qty"], 2), "at": str(a["at"] or "")})
+    return out
+
+
+def keep_fills(rows: list[dict], path=None) -> int:
+    """Add new fills to the live folder's fills.jsonl (by order id; an order already kept is not written twice). Returns how many were added."""
+    import json
+    path = path or switches.live_dir() / "live" / "fills.jsonl"
+    have = set()
+    try:
+        have = {json.loads(x).get("order_id") for x in path.read_text().splitlines() if x.strip()}
+    except FileNotFoundError:
+        pass
+    new = [r for r in rows if r["order_id"] not in have]
+    if new:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as fh:
+            for r in new:
+                fh.write(json.dumps(r, sort_keys=True) + "\n")
+    return len(new)
+
+
 def run(kite, ledger: list[dict]) -> dict:
     """Read Zerodha (GET) and compare. A difference, or a read that fails, turns the kill switch on."""
     try:
@@ -104,6 +145,10 @@ def run(kite, ledger: list[dict]) -> dict:
         why = f"reconciliation could not read Zerodha ({type(e).__name__})"
         switches.turn_on(why)
         return {"ok": False, "differences": [why]}
+    try:
+        keep_fills(fills(ledger, trades or []))            # flag 241: the live yardstick's fills; a record, never a reason to stop
+    except Exception:  # noqa: BLE001
+        pass
     diffs = differences(ledger, trades or [], positions or {}, gtts or [], orders or [])
     if diffs:
         switches.turn_on("reconciliation: " + "; ".join(diffs)[:500])

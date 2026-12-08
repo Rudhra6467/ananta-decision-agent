@@ -70,9 +70,23 @@ def limit_price(side: str, ref: float) -> float:
     return _tick_down(ref * (1 - BAND_PCT) - BAND_TICKS * TICK)
 
 
+# 8 Dec 2026 (live-path review M8, flag 378): the exchange and the product come from the instrument, so the stocks step (a week after options)
+# can use this code: an option on NFO is NRML; a stock on NSE is held as delivery, CNC. Anything else is refused. The options line's plans
+# carry no exchange and stay NFO / NRML, as before.
+INSTRUMENTS = {"NFO": "NRML", "NSE": "CNC"}
+
+
+def instrument(plan: Plan) -> tuple[str, str]:
+    exch = str((plan.extra or {}).get("exchange") or EXCHANGE).upper()
+    if exch not in INSTRUMENTS:
+        raise Refused(f"exchange {exch} is not one this module trades ({', '.join(INSTRUMENTS)})")
+    return exch, INSTRUMENTS[exch]
+
+
 def _order(plan: Plan, side: str, price: float) -> dict:
-    return {"exchange": EXCHANGE, "tradingsymbol": plan.tradingsymbol, "transaction_type": side, "order_type": "LIMIT",
-            "quantity": int(plan.lot) * rules.LOTS, "product": PRODUCT, "price": price}
+    exch, product = instrument(plan)
+    return {"exchange": exch, "tradingsymbol": plan.tradingsymbol, "transaction_type": side, "order_type": "LIMIT",
+            "quantity": int(plan.lot) * rules.LOTS, "product": product, "price": price}
 
 
 def entry_request(plan: Plan) -> dict:
@@ -111,7 +125,7 @@ def gtt_request(plan: Plan, trigger: float, last_price: float) -> dict:
     if not 0 < trig < last_price:
         raise Refused(f"a sell backstop must sit under the last price (trigger {trig}, last {last_price})")
     order = _order(plan, "SELL", limit_price("SELL", trig))
-    cond = {"exchange": EXCHANGE, "tradingsymbol": plan.tradingsymbol, "trigger_values": [trig], "last_price": last_price}
+    cond = {"exchange": instrument(plan)[0], "tradingsymbol": plan.tradingsymbol, "trigger_values": [trig], "last_price": last_price}
     return {"what": "gtt", "method": "POST", "path": GTT_PATH, "data": {"type": "single", "condition": json.dumps(cond), "orders": json.dumps([order])},
             "order": order}
 
@@ -140,10 +154,11 @@ def validate(req: dict, plan: Plan) -> None:
         raise Refused(f"only LIMIT orders (asked {o.get('order_type')!r}); never a market order on options")
     if int(o.get("quantity") or 0) != int(plan.lot) * rules.LOTS or not plan.lot:
         raise Refused(f"exactly 1 lot ({plan.lot}); asked {o.get('quantity')}")
-    if o.get("tradingsymbol") != plan.tradingsymbol or not plan.tradingsymbol or o.get("exchange") != EXCHANGE:
+    exch, product = instrument(plan)
+    if o.get("tradingsymbol") != plan.tradingsymbol or not plan.tradingsymbol or o.get("exchange") != exch:
         raise Refused(f"{o.get('tradingsymbol')} is not the contract the paper decision chose ({plan.tradingsymbol})")
-    if o.get("product") != PRODUCT:
-        raise Refused("NRML only")
+    if o.get("product") != product:
+        raise Refused(f"{product} only for {exch}")
     price = float(o.get("price") or 0)
     if price <= 0 or abs(round(price / TICK) * TICK - price) > 1e-6:
         raise Refused(f"price {price} is not on the 0.05 step")
@@ -418,6 +433,30 @@ def _refused(plan: Plan, what: str, why: str) -> dict:
 
 
 # ---------------------------------------------------------------- the steps the live day would run (none runs today)
+def survival_path():
+    """The book's daily survival rows, as india.live.daily.record writes them (the same file T15 reads)."""
+    from india.live import daily
+    return daily.rows_path()
+
+
+def enforce_block(path=None) -> str | None:
+    """8 Dec 2026 (live-path review M8, flag 378): ENFORCE had no hook in enter(). With switches.ENFORCE off (as it is) this returns None and
+    changes nothing. On, every entry first reads the book's survival rows (survival.guard: an unreadable or stale check turns the kill switch
+    on and refuses), and refuses an entry on a day the 5% day line was crossed, or once the 22% pause line was crossed until Madhav resumes."""
+    if not switches.ENFORCE:
+        return None
+    from india.live import survival
+    g = survival.guard(path or survival_path())
+    if not g["ok"]:
+        return f"skip: {g['why']}"
+    last = g["rows"][-1]
+    if last["day_line"]:
+        return "skip: the 5% day line was crossed today; no new entry (survival rules, enforce mode)"
+    if last["paused"]:
+        return "skip: the book is 22% or more under its high-water mark; no new entry until Madhav resumes (survival rules, enforce mode)"
+    return None
+
+
 def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, float | None, str | None]:
     """Every check before an entry, shared by enter() and dry_run(): (plan, exit route, margin, None), or (plan, None, None, why not)."""
     import dataclasses
@@ -433,6 +472,9 @@ def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, floa
     v, why = rules.verdict(priced, held)
     if v != "trade":
         return plan, None, None, why
+    blocked = enforce_block()                              # flag 378: the survival rules' hook in the entry path (ENFORCE off: nothing)
+    if blocked:
+        return plan, None, None, blocked
     ok, route = exit_route(plan)
     if not ok:
         return plan, None, None, f"skip: the exit cannot be placed ({route})"

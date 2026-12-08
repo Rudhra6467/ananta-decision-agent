@@ -65,6 +65,9 @@ SAMPLES = {
     "orders.gtt_delete_request": lambda k, p: orders.gtt_delete_request(901),
     "orders.validate": lambda k, p: orders.validate(orders.entry_request(BN), BN),
     "orders.ledger_path": lambda k, p: orders.ledger_path(),
+    "orders.instrument": lambda k, p: orders.instrument(BN),                  # flag 378
+    "orders.survival_path": lambda k, p: orders.survival_path(),              # flag 378
+    "orders.enforce_block": lambda k, p: orders.enforce_block(),              # flag 378 (ENFORCE off: None)
     "orders.read_ledger": lambda k, p: orders.read_ledger(),
     "orders.note": lambda k, p: orders.note(BN, "test", "test"),
     "orders.send": lambda k, p: pytest.raises(switches.OrdersOff, orders.send, k, orders.entry_request(BN), BN, "test"),
@@ -107,6 +110,8 @@ SAMPLES = {
     "rules.margin_check": lambda k, p: rules.margin_check(k, BN, []),
     "reconcile.differences": lambda k, p: reconcile.differences([], [], {}, []),
     "reconcile.run": lambda k, p: reconcile.run(k, []),
+    "reconcile.fills": lambda k, p: reconcile.fills([], []),                                  # flag 241
+    "reconcile.keep_fills": lambda k, p: reconcile.keep_fills([]),                            # flag 241 (nothing to add: writes nothing)
     "survival.check": lambda k, p: survival.check(DAYS),
     "survival.actions": lambda k, p: survival.actions(survival.check(DAYS)),
     "survival.read_series": lambda k, p: survival.read_series(p),

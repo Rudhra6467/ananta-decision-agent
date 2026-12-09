@@ -1,0 +1,35 @@
+{
+ "day": "2026-12-09",
+ "made_at": "2026-12-09T13:49:58+00:00",
+ "form": "morning-after, from the recorder's book",
+ "decisions": [
+  {
+   "index": "BANKNIFTY",
+   "point": "D3",
+   "decided_at": "2026-12-09T10:15:41+05:30",
+   "tradable": true,
+   "tradingsymbol": "BANKNIFTY26DEC64300PE",
+   "exit": "ORSTOP",
+   "decision_quote": 869.6,
+   "best_ask": 865.55,
+   "best_bid": 863.05,
+   "limit": 874.05,
+   "units": 30,
+   "fills_at_once": true,
+   "premium_at_limit": 26221.5,
+   "within_cap": true,
+   "ask_over_quote_pct": -0.47,
+   "paper_fill": 864.95,
+   "what": "checked",
+   "dry_run": {
+    "done": false,
+    "why": "skip: the exit cannot be placed (an index-level stop with no delta or stop level: its GTT backstop cannot be set)",
+    "margin_1lot": null,
+    "exit_route": null,
+    "would_send": []
+   },
+   "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+  }
+ ],
+ "nothing_sent": true
+}

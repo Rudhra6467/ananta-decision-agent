@@ -206,6 +206,33 @@ def words(r: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def last_of_week(d: dt.date, hol: set | None = None) -> bool:
+    """True when the next NSE session falls in a later week (Monday-start)."""
+    from india import morning
+    nxt = morning.next_session(d + dt.timedelta(days=1), hol)       # next_session counts its own day
+    return nxt.isocalendar()[:2] != d.isocalendar()[:2]
+
+
+def out_dir() -> Path:
+    return paths.data_dir() / "paper" / "lossreview"
+
+
+def weekly(day: str, out: Path | None = None) -> Path | None:
+    """9 Dec 2026 (flag 363, the wiring): called at the end of the reconstruction's evening run (india/reconstruct.py, one guarded line).
+    On the week's last session (usually Friday; the Thursday when Friday is an NSE holiday) it writes the week's review
+    (lossreview_<day>.md and .json) beside the paper record; on any other day it does nothing. Reporting only, and a failure here never
+    stops the evening run (the caller guards it)."""
+    if not last_of_week(dt.date.fromisoformat(day)):
+        return None
+    out = out or out_dir()
+    out.mkdir(parents=True, exist_ok=True)
+    r = review(day)
+    (out / f"lossreview_{day}.json").write_text(json.dumps(r, indent=1, default=str))
+    p = out / f"lossreview_{day}.md"
+    p.write_text(words(r))
+    return p
+
+
 def main(argv: list[str]) -> int:
     end = argv[0] if argv and not argv[0].startswith("--") else dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()
     r = review(end)

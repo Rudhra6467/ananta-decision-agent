@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-08",
+  "as_of": "2026-12-09",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -78,28 +78,25 @@
     {
       "date": "2026-12-09",
       "day": "Wed 9 Dec",
-      "what": "with Madhav at both Macs, 10:00 Toronto (moved from Tue 8): the off-Mac alarm installed and drilled (337, 412) and the dry run's night-time job if he says yes (424); his arrival times of the 1 Dec test notes (357); data marks for studies; the weekly loss review wired in; route B's stops written through the repair door and built switched off, T15 re-run; the three tests run on 2000-2023 only; only a person at the Mac turns the live kill switch off (426)",
+      "what": "done: the three abilities tests run on 2017-2023, all three FAIL, so nothing changes (365, 345, 413; results abilities_tests_results_v1.md); route B's stops built switched off on the live path, T15 re-run PASS (401); only a person typing at the Mac's terminal turns the live kill switch off (426); the weekly loss review wired into the Friday evening run (363); the dry run 3 of 10. Found: the live path would skip every index-stop trade (8 of 27 Bank Nifty paper trades), its stop level is not in the decision (430, Fri 11); route B's second stop has no live input yet (431, Fri 11)",
       "flags": [
-        337,
-        412,
-        424,
-        357,
-        320,
-        321,
-        322,
-        345,
-        363,
         365,
-        401,
+        345,
         413,
-        426
+        401,
+        426,
+        363
       ]
     },
     {
       "date": "2026-12-10",
       "day": "Thu 10 Dec, with Madhav",
-      "what": "managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found: a pass enters the live rule only through the change door with Madhav's written yes and the record split, a fail changes nothing; with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427)",
+      "what": "with Madhav at both Macs, 10:00 Toronto (moved from Wed 9 unless done then): the off-Mac alarm installed and drilled (337, 412) and the dry run's night-time job (424); his arrival times of the 1 Dec test notes (357); managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found: a pass enters the live rule only through the change door with Madhav's written yes and the record split, a fail changes nothing; with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427)",
       "flags": [
+        337,
+        412,
+        424,
+        357,
         152,
         342,
         389,
@@ -112,11 +109,13 @@
     {
       "date": "2026-12-11",
       "day": "Fri 11 Dec",
-      "what": "the 30-day rehearsal built (with a scoreboard by type of day); the regime map, the centre: for each market state, which line at full size, less, or pause; the 19 Nov service freeze looked for again (the service is shared with India)",
+      "what": "the 30-day rehearsal built (with a scoreboard by type of day); the regime map, the centre: for each market state, which line at full size, less, or pause; the 19 Nov service freeze looked for again (the service is shared with India); the live path reads each index-stop decision's stop level and delta, so an ATR or opening-range stop trade is not skipped (430); route B's second stop reads today's first live trade from reconciliation's fills (431)",
       "flags": [
         402,
         390,
-        209
+        209,
+        430,
+        431
       ]
     },
     {
@@ -144,6 +143,16 @@
       "what": "app build 26 to TestFlight: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the icon (moved from Tue 8; does not touch live money)",
       "flags": [
         392
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "day": "Tue 15 Dec",
+      "what": "the research data marks (moved from Wed 9; research only, they do not touch live money): the two 2009 Bank Nifty gaps skipped by every study reader (321); the Kite-against-NSE stock days listed, NMDC's demerger first (322); which study results held on a later look, marked wherever they are shown (320)",
+      "flags": [
+        321,
+        322,
+        320
       ]
     },
     {

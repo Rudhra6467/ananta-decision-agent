@@ -930,6 +930,13 @@ if __name__ == "__main__":
     if cmd == "evening":
         c = evening(sys.argv[2] if len(sys.argv) > 2 else None)
         print(c["headline"])
+        try:                                     # 9 Dec 2026 (flag 363): the weekly loss review on Fridays; never stops the evening run
+            from india import lossreview
+            w = lossreview.weekly(c["day"])
+            if w:
+                print(f"weekly loss review: {w}")
+        except Exception as e:  # noqa: BLE001
+            print(f"weekly loss review: not written ({type(e).__name__}: {e})")
     elif cmd == "stairs":
         print(json.dumps(staircase(), indent=1))
     else:

@@ -1,0 +1,581 @@
+{
+ "at": "2026-12-09T13:41:16+00:00",
+ "commit": "b3ce22d4",
+ "registration": "india/registrations/abilities_tests_v1.md",
+ "data": "gold/studies/SP1_outcomes.parquet and gold/scenario/index_states.parquet, 2017-2023 only (SEEN; exploratory)",
+ "sp1_spec_sha": "37e918d37d0f1e3f",
+ "reproduction": {
+  "NIFTY": "7 of 7 years match SP1_policy_trades.parquet trade for trade (dates)",
+  "BANKNIFTY": "7 of 7 years match SP1_policy_trades.parquet trade for trade (dates)"
+ },
+ "tests": {
+  "1a": {
+   "NIFTY": {
+    "mean_diff_bps": -1.425,
+    "boot_t": -1.55,
+    "days": 1722,
+    "p_one_sided": 0.9394,
+    "years_positive": 2,
+    "per_year_diff": {
+     "2017": 0.004,
+     "2018": -2.725,
+     "2019": -1.117,
+     "2020": -3.056,
+     "2021": -5.646,
+     "2022": -2.8,
+     "2023": 5.416
+    },
+    "as_is_mean": 3.059,
+    "filtered_mean": 1.634,
+    "worst_year_as_is": -1303.3,
+    "worst_year_filtered": -382.3,
+    "max_drop_as_is": -1427.2,
+    "max_drop_filtered": -1314.0,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 162,
+     "2019": 174,
+     "2020": 227,
+     "2021": 189,
+     "2022": 227,
+     "2023": 216
+    },
+    "trades_filtered": {
+     "2017": 67,
+     "2018": 79,
+     "2019": 77,
+     "2020": 149,
+     "2021": 90,
+     "2022": 158,
+     "2023": 106
+    },
+    "option_diff_bps_premium": -245.446
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": 0.336,
+    "boot_t": 0.523,
+    "days": 1722,
+    "p_one_sided": 0.3006,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 1.301,
+     "2018": -0.28,
+     "2019": 1.134,
+     "2020": -0.614,
+     "2021": -2.41,
+     "2022": 1.082,
+     "2023": 2.165
+    },
+    "as_is_mean": 1.809,
+    "filtered_mean": 2.145,
+    "worst_year_as_is": -883.1,
+    "worst_year_filtered": -563.0,
+    "max_drop_as_is": -1620.6,
+    "max_drop_filtered": -1636.5,
+    "trades_as_is": {
+     "2017": 230,
+     "2018": 39,
+     "2019": 31,
+     "2020": 168,
+     "2021": 186,
+     "2022": 220,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 38,
+     "2018": 23,
+     "2019": 26,
+     "2020": 148,
+     "2021": 116,
+     "2022": 161,
+     "2023": 207
+    },
+    "option_diff_bps_premium": 23.022
+   }
+  },
+  "1b": {
+   "NIFTY": {
+    "mean_diff_bps": 1.06,
+    "boot_t": 1.121,
+    "days": 1722,
+    "p_one_sided": 0.1312,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 0.0,
+     "2018": -1.48,
+     "2019": 0.955,
+     "2020": 4.012,
+     "2021": 4.679,
+     "2022": 0.821,
+     "2023": -1.639
+    },
+    "as_is_mean": -0.065,
+    "filtered_mean": 0.995,
+    "worst_year_as_is": -1302.5,
+    "worst_year_filtered": -1704.1,
+    "max_drop_as_is": -3522.6,
+    "max_drop_filtered": -2324.9,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 245,
+     "2019": 244,
+     "2020": 250,
+     "2021": 246,
+     "2022": 246,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 246,
+     "2018": 244,
+     "2019": 244,
+     "2020": 249,
+     "2021": 246,
+     "2022": 246,
+     "2023": 245
+    },
+    "option_diff_bps_premium": 24.673
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": -2.812,
+    "boot_t": -1.24,
+    "days": 1722,
+    "p_one_sided": 0.8925,
+    "years_positive": 2,
+    "per_year_diff": {
+     "2017": -1.97,
+     "2018": -5.195,
+     "2019": -5.775,
+     "2020": -12.071,
+     "2021": 10.407,
+     "2022": -5.609,
+     "2023": 0.657
+    },
+    "as_is_mean": 5.156,
+    "filtered_mean": 2.344,
+    "worst_year_as_is": -765.1,
+    "worst_year_filtered": -1125.6,
+    "max_drop_as_is": -2310.1,
+    "max_drop_filtered": -3550.2,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 245,
+     "2019": 244,
+     "2020": 250,
+     "2021": 246,
+     "2022": 246,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 246,
+     "2018": 241,
+     "2019": 235,
+     "2020": 250,
+     "2021": 246,
+     "2022": 246,
+     "2023": 245
+    },
+    "option_diff_bps_premium": -215.293
+   }
+  },
+  "4": {
+   "NIFTY": {
+    "mean_diff_bps": -0.147,
+    "boot_t": -0.189,
+    "days": 1722,
+    "p_one_sided": 0.5751,
+    "years_positive": 3,
+    "per_year_diff": {
+     "2017": 0.622,
+     "2018": -0.717,
+     "2019": -0.081,
+     "2020": 2.662,
+     "2021": -3.483,
+     "2022": -1.572,
+     "2023": 1.5
+    },
+    "as_is_mean": 3.059,
+    "filtered_mean": 2.912,
+    "worst_year_as_is": -1303.3,
+    "worst_year_filtered": -935.7,
+    "max_drop_as_is": -1427.2,
+    "max_drop_filtered": -1123.9,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 162,
+     "2019": 174,
+     "2020": 227,
+     "2021": 189,
+     "2022": 227,
+     "2023": 216
+    },
+    "trades_filtered": {
+     "2017": 233,
+     "2018": 129,
+     "2019": 160,
+     "2020": 169,
+     "2021": 162,
+     "2022": 148,
+     "2023": 194
+    },
+    "option_diff_bps_premium": -39.853
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": -0.008,
+    "boot_t": -0.009,
+    "days": 1722,
+    "p_one_sided": 0.5034,
+    "years_positive": 3,
+    "per_year_diff": {
+     "2017": 0.624,
+     "2018": -0.59,
+     "2019": -0.457,
+     "2020": -1.812,
+     "2021": 0.373,
+     "2022": -0.913,
+     "2023": 2.754
+    },
+    "as_is_mean": 1.809,
+    "filtered_mean": 1.801,
+    "worst_year_as_is": -883.1,
+    "worst_year_filtered": -729.5,
+    "max_drop_as_is": -1620.6,
+    "max_drop_filtered": -1601.9,
+    "trades_as_is": {
+     "2017": 230,
+     "2018": 39,
+     "2019": 31,
+     "2020": 168,
+     "2021": 186,
+     "2022": 220,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 217,
+     "2018": 26,
+     "2019": 27,
+     "2020": 122,
+     "2021": 158,
+     "2022": 139,
+     "2023": 214
+    },
+    "option_diff_bps_premium": -23.233
+   }
+  }
+ },
+ "stay_out_parts": {
+  "so_event": {
+   "NIFTY": {
+    "mean_diff_bps": 0.081,
+    "boot_t": 0.357,
+    "days": 1722,
+    "p_one_sided": 0.3607,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 0.569,
+     "2018": -0.911,
+     "2019": -0.823,
+     "2020": 0.412,
+     "2021": -0.071,
+     "2022": 0.894,
+     "2023": 0.485
+    },
+    "as_is_mean": 3.059,
+    "filtered_mean": 3.141,
+    "worst_year_as_is": -1303.3,
+    "worst_year_filtered": -1184.3,
+    "max_drop_as_is": -1427.2,
+    "max_drop_filtered": -1314.0,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 162,
+     "2019": 174,
+     "2020": 227,
+     "2021": 189,
+     "2022": 227,
+     "2023": 216
+    },
+    "trades_filtered": {
+     "2017": 238,
+     "2018": 156,
+     "2019": 168,
+     "2020": 224,
+     "2021": 186,
+     "2022": 220,
+     "2023": 210
+    },
+    "option_diff_bps_premium": 5.832
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": 0.362,
+    "boot_t": 1.26,
+    "days": 1722,
+    "p_one_sided": 0.1038,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 0.529,
+     "2018": -0.073,
+     "2019": -1.156,
+     "2020": 0.678,
+     "2021": -0.484,
+     "2022": 1.886,
+     "2023": 1.137
+    },
+    "as_is_mean": 1.809,
+    "filtered_mean": 2.171,
+    "worst_year_as_is": -883.1,
+    "worst_year_filtered": -752.9,
+    "max_drop_as_is": -1620.6,
+    "max_drop_filtered": -1650.3,
+    "trades_as_is": {
+     "2017": 230,
+     "2018": 39,
+     "2019": 31,
+     "2020": 168,
+     "2021": 186,
+     "2022": 220,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 222,
+     "2018": 36,
+     "2019": 30,
+     "2020": 165,
+     "2021": 183,
+     "2022": 213,
+     "2023": 238
+    },
+    "option_diff_bps_premium": 23.322
+   }
+  },
+  "so_qqq": {
+   "NIFTY": {
+    "mean_diff_bps": 0.029,
+    "boot_t": 0.039,
+    "days": 1722,
+    "p_one_sided": 0.4845,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 0.053,
+     "2018": -0.132,
+     "2019": 0.742,
+     "2020": 3.292,
+     "2021": -3.011,
+     "2022": -2.077,
+     "2023": 1.29
+    },
+    "as_is_mean": 3.059,
+    "filtered_mean": 3.088,
+    "worst_year_as_is": -1303.3,
+    "worst_year_filtered": -987.1,
+    "max_drop_as_is": -1427.2,
+    "max_drop_filtered": -1175.4,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 162,
+     "2019": 174,
+     "2020": 227,
+     "2021": 189,
+     "2022": 227,
+     "2023": 216
+    },
+    "trades_filtered": {
+     "2017": 241,
+     "2018": 134,
+     "2019": 166,
+     "2020": 177,
+     "2021": 169,
+     "2022": 155,
+     "2023": 199
+    },
+    "option_diff_bps_premium": -33.572
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": -0.133,
+    "boot_t": -0.159,
+    "days": 1722,
+    "p_one_sided": 0.5632,
+    "years_positive": 4,
+    "per_year_diff": {
+     "2017": 0.095,
+     "2018": -0.957,
+     "2019": 0.699,
+     "2020": -1.097,
+     "2021": 0.391,
+     "2022": -1.417,
+     "2023": 1.381
+    },
+    "as_is_mean": 1.809,
+    "filtered_mean": 1.677,
+    "worst_year_as_is": -883.1,
+    "worst_year_filtered": -859.7,
+    "max_drop_as_is": -1620.6,
+    "max_drop_filtered": -1777.5,
+    "trades_as_is": {
+     "2017": 230,
+     "2018": 39,
+     "2019": 31,
+     "2020": 168,
+     "2021": 186,
+     "2022": 220,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 225,
+     "2018": 28,
+     "2019": 28,
+     "2020": 130,
+     "2021": 165,
+     "2022": 145,
+     "2023": 222
+    },
+    "option_diff_bps_premium": -37.838
+   }
+  },
+  "so_vix": {
+   "NIFTY": {
+    "mean_diff_bps": 0.327,
+    "boot_t": 0.699,
+    "days": 1722,
+    "p_one_sided": 0.2424,
+    "years_positive": 2,
+    "per_year_diff": {
+     "2017": 0.0,
+     "2018": -0.326,
+     "2019": 0.0,
+     "2020": 2.588,
+     "2021": -0.204,
+     "2022": 0.187,
+     "2023": 0.0
+    },
+    "as_is_mean": 3.059,
+    "filtered_mean": 3.386,
+    "worst_year_as_is": -1303.3,
+    "worst_year_filtered": -1303.3,
+    "max_drop_as_is": -1427.2,
+    "max_drop_filtered": -1427.2,
+    "trades_as_is": {
+     "2017": 246,
+     "2018": 162,
+     "2019": 174,
+     "2020": 227,
+     "2021": 189,
+     "2022": 227,
+     "2023": 216
+    },
+    "trades_filtered": {
+     "2017": 246,
+     "2018": 161,
+     "2019": 174,
+     "2020": 217,
+     "2021": 184,
+     "2022": 222,
+     "2023": 216
+    },
+    "option_diff_bps_premium": 3.875
+   },
+   "BANKNIFTY": {
+    "mean_diff_bps": -0.005,
+    "boot_t": -0.016,
+    "days": 1722,
+    "p_one_sided": 0.5064,
+    "years_positive": 3,
+    "per_year_diff": {
+     "2017": 0.0,
+     "2018": -0.44,
+     "2019": 0.0,
+     "2020": -0.936,
+     "2021": 0.591,
+     "2022": 0.49,
+     "2023": 0.272
+    },
+    "as_is_mean": 1.809,
+    "filtered_mean": 1.804,
+    "worst_year_as_is": -883.1,
+    "worst_year_filtered": -883.1,
+    "max_drop_as_is": -1620.6,
+    "max_drop_filtered": -1728.3,
+    "trades_as_is": {
+     "2017": 230,
+     "2018": 39,
+     "2019": 31,
+     "2020": 168,
+     "2021": 186,
+     "2022": 220,
+     "2023": 245
+    },
+    "trades_filtered": {
+     "2017": 230,
+     "2018": 38,
+     "2019": 31,
+     "2020": 160,
+     "2021": 181,
+     "2022": 216,
+     "2023": 243
+    },
+    "option_diff_bps_premium": -0.369
+   }
+  }
+ },
+ "verdicts": {
+  "1a": {
+   "verdict": "FAIL",
+   "criteria": {
+    "1_mean_and_p": false,
+    "2_years": false,
+    "3_worst_year_and_drop": false
+   },
+   "holm": {
+    "p": 0.3006,
+    "bar": 0.016666666666666666,
+    "ok": false
+   },
+   "nifty_other_way": true
+  },
+  "1b": {
+   "verdict": "FAIL",
+   "criteria": {
+    "1_mean_and_p": false,
+    "2_years": false,
+    "3_worst_year_and_drop": false
+   },
+   "holm": {
+    "p": 0.8925,
+    "bar": 0.05,
+    "ok": false
+   },
+   "nifty_other_way": false
+  },
+  "4": {
+   "verdict": "FAIL",
+   "criteria": {
+    "1_mean_and_p": false,
+    "2_years": false,
+    "3_worst_year_and_drop": true
+   },
+   "holm": {
+    "p": 0.5034,
+    "bar": 0.025,
+    "ok": false
+   },
+   "nifty_other_way": true
+  }
+ },
+ "sp1_null_mean_trades_val": {
+  "NIFTY": 1203.415,
+  "BANKNIFTY": 681.14
+ },
+ "stay_out_days": {
+  "NIFTY": {
+   "so_event": 44,
+   "so_qqq": 236,
+   "so_vix": 23,
+   "stay_out": 289
+  },
+  "BANKNIFTY": {
+   "so_event": 44,
+   "so_qqq": 236,
+   "so_vix": 23,
+   "stay_out": 289
+  }
+ }
+}

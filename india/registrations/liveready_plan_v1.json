@@ -14,7 +14,7 @@
   "live_date_words": "There is no live date yet. First live money is aimed at early January, after the holiday weeks, and only after the live-ready read; Madhav alone decides the day. Go-live follows readiness, not the calendar.",
   "next_read": {
     "date": "2026-12-21",
-    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary; then it goes to Madhav. It also answers in writing: is the first live step a test of the plumbing with accepted-risk money (route B) or a bet on profit, and after how many live trades the cost rule judges it (Madhav's yes, 9 Dec)."
+    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary, the regime map with BD1's big-day odds; then it goes to Madhav. It also answers in writing: is the first live step a test of the plumbing with accepted-risk money (route B) or a bet on profit, and after how many live trades the cost rule judges it (Madhav's yes, 9 Dec)."
   },
   "days": [
     {
@@ -79,7 +79,7 @@
     {
       "date": "2026-12-09",
       "day": "Wed 9 Dec",
-      "what": "done: the three abilities tests run on 2017-2023, all three FAIL, so nothing changes (365, 345, 413; results abilities_tests_results_v1.md); route B's stops built switched off on the live path, T15 re-run PASS (401); only a person typing at the Mac's terminal turns the live kill switch off (426); the weekly loss review wired into the Friday evening run (363); the dry run 3 of 10. Found: the live path would skip every index-stop trade (8 of 27 Bank Nifty paper trades), its stop level is not in the decision (430, Fri 11); route B's second stop has no live input yet (431, Fri 11); asked what the tests found, Ananta gave the exam of 30 Nov (PASS) instead of 8 Dec (FAIL) (432, Sat 12)",
+      "what": "done: the three abilities tests run on 2017-2023, all three FAIL, so nothing changes (365, 345, 413; results abilities_tests_results_v1.md); route B's stops built switched off on the live path, T15 re-run PASS (401); only a person typing at the Mac's terminal turns the live kill switch off (426); the weekly loss review wired into the Friday evening run (363); the dry run 3 of 10. Found: the live path would skip every index-stop trade (8 of 27 Bank Nifty paper trades), its stop level is not in the decision (430, Fri 11); route B's second stop has no live input yet (431, Fri 11); asked what the tests found, Ananta gave the exam of 30 Nov (PASS) instead of 8 Dec (FAIL) (432, Sat 12); Madhav's yes: BD1, big-day odds, written down before it runs (436, Mon 14 with the regime map)",
       "flags": [
         365,
         345,
@@ -111,12 +111,11 @@
     {
       "date": "2026-12-11",
       "day": "Fri 11 Dec",
-      "what": "first, the two live-money fixes: the live path reads each index-stop decision's stop level and delta (430) and route B's second stop reads today's first live trade (431); then the 30-day rehearsal built (with a scoreboard by type of day) and the regime map (for each market state, which line at full size, less, or pause); the 19 Nov service freeze looked for again (209). The regime map may slip a day if needed; it does not touch live money",
+      "what": "first, the two live-money fixes: the live path reads each index-stop decision's stop level and delta (430) and route B's second stop reads today's first live trade (431); then the 30-day rehearsal built, with a scoreboard by type of day (402), ready for its run on Wed 16; the 19 Nov service freeze looked for again (209)",
       "flags": [
         430,
         431,
         402,
-        390,
         209
       ]
     },
@@ -144,8 +143,10 @@
     {
       "date": "2026-12-14",
       "day": "Mon 14 Dec",
-      "what": "app build 26 to TestFlight: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the icon (moved from Tue 8; does not touch live money)",
+      "what": "the regime map, the centre: for each market state, which line at full size, less, or pause (390, moved from Fri 11); with it BD1, big-day odds, registered 9 Dec before it runs: can the big days be foreseen, and would passing quiet days or holding a big-day winner overnight help (436; research only, nothing changes before the first live step); then app build 26 to TestFlight: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the icon (moved from Tue 8; does not touch live money)",
       "flags": [
+        390,
+        436,
         392
       ]
     },

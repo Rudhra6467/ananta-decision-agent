@@ -7,13 +7,14 @@
   "decided": [
     "Options first: Bank Nifty only, exactly 1 lot, Rs 75,000 of options money, a trade whose 1-lot premium is over Rs 37,500 is skipped, at most one options position overnight; the paper line stays Rs 50,000 and runs beside it.",
     "Route B (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops: no new options entry once the sleeve is 40% under its high-water mark, until Madhav says resume; no second entry on a day the first trade lost more than half its premium (flag 401: confirmed 4 Dec, built switched off on Wed 9 Dec).",
-    "Stocks a week after options, with Zerodha GTT stops and the 5% day line and 22% pause on enforce."
+    "Stocks a week after options, with Zerodha GTT stops and the 5% day line and 22% pause on enforce.",
+    "Scope freeze (Madhav's yes, 9 Dec): from Sat 19 Dec until the first live step, only fixes of findings and the dated reads land; anything new waits until after (flag 435)."
   ],
   "live_date": null,
   "live_date_words": "There is no live date yet. First live money is aimed at early January, after the holiday weeks, and only after the live-ready read; Madhav alone decides the day. Go-live follows readiness, not the calendar.",
   "next_read": {
     "date": "2026-12-21",
-    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary; then it goes to Madhav."
+    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary; then it goes to Madhav. It also answers in writing: is the first live step a test of the plumbing with accepted-risk money (route B) or a bet on profit, and after how many live trades the cost rule judges it (Madhav's yes, 9 Dec)."
   },
   "days": [
     {
@@ -91,7 +92,7 @@
     {
       "date": "2026-12-10",
       "day": "Thu 10 Dec, with Madhav",
-      "what": "with Madhav at both Macs, 10:00 Toronto (moved from Wed 9 unless done then): the off-Mac alarm installed and drilled (337, 412) and the dry run's night-time job (424); his arrival times of the 1 Dec test notes (357); managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found (all three FAIL on 9 Dec, so nothing changes; a pass would have entered only through the change door with Madhav's written yes); with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427)",
+      "what": "with Madhav at both Macs, 10:00 Toronto (moved from Wed 9 unless done then): the off-Mac alarm installed and drilled (337, 412) and the dry run's night-time job (424); his arrival times of the 1 Dec test notes (357); managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found (all three FAIL on 9 Dec, so nothing changes; a pass would have entered only through the change door with Madhav's written yes); with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427); the live code run over every past Bank Nifty paper decision, to find any other gap like 430 before the dry-run read (434, the readiness run)",
       "flags": [
         337,
         412,
@@ -103,25 +104,26 @@
         414,
         423,
         425,
-        427
+        427,
+        434
       ]
     },
     {
       "date": "2026-12-11",
       "day": "Fri 11 Dec",
-      "what": "the 30-day rehearsal built (with a scoreboard by type of day); the regime map, the centre: for each market state, which line at full size, less, or pause; the 19 Nov service freeze looked for again (the service is shared with India); the live path reads each index-stop decision's stop level and delta, so an ATR or opening-range stop trade is not skipped (430); route B's second stop reads today's first live trade from reconciliation's fills (431)",
+      "what": "first, the two live-money fixes: the live path reads each index-stop decision's stop level and delta (430) and route B's second stop reads today's first live trade (431); then the 30-day rehearsal built (with a scoreboard by type of day) and the regime map (for each market state, which line at full size, less, or pause); the 19 Nov service freeze looked for again (209). The regime map may slip a day if needed; it does not touch live money",
       "flags": [
+        430,
+        431,
         402,
         390,
-        209,
-        430,
-        431
+        209
       ]
     },
     {
       "date": "2026-12-12",
       "day": "Sat 12 Dec",
-      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421); the never-again check for the go-live answer's moved days (428); the go-live tests answer reads the exam from its own file and says the three abilities tests (432)",
+      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421); the never-again check for the go-live answer's moved days (428); the go-live tests answer reads the exam from its own file and says the three abilities tests (432); two app tests pointed at their own fact-map folder (433)",
       "flags": [
         301,
         302,
@@ -135,7 +137,8 @@
         420,
         421,
         428,
-        432
+        432,
+        433
       ]
     },
     {
@@ -173,9 +176,17 @@
       ]
     },
     {
+      "date": "2026-12-19",
+      "day": "Sat 19 Dec",
+      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435)",
+      "flags": [
+        435
+      ]
+    },
+    {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "the live-ready read, to Madhav; the running rhythm written",
+      "what": "the live-ready read, to Madhav; the running rhythm written; it answers in writing whether the first live step is a plumbing test or a profit bet, and when the cost rule judges it",
       "flags": [
         400,
         238,

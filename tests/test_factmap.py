@@ -93,3 +93,14 @@ def test_the_stress_test_files_are_internal_with_a_reason(tmp_path, monkeypatch)
     stress = [r for r in rows if r["pattern"].startswith("reports/stress/")]
     assert len(stress) == 5
     assert all(r["route"] == "internal" and r["why"] for r in stress)
+
+
+def test_the_8_dec_close_watch_and_fill_check_have_a_route(tmp_path, monkeypatch):
+    """9 Dec 2026 morning review: flag 351's close watch and flag 306's fill check (records, 8 Dec) wrote files with no route, and the
+    fact map exited 1 from 8 Dec 13:35. The close watch feeds the morning view; the fill check is a check only (internal, with a reason)."""
+    monkeypatch.setattr(factmap, "DATA", tmp_path)
+    _make(tmp_path, "manifests/index_close_watch.json")
+    _make(tmp_path, "manifests/sp1_fillcheck.json")
+    rows = {r["pattern"]: r for r in factmap.routes(factmap.producers(time.time()))}
+    assert rows["manifests/index_close_watch.json"]["route"] not in ("NONE", None)
+    assert rows["manifests/sp1_fillcheck.json"]["route"] == "internal" and rows["manifests/sp1_fillcheck.json"]["why"]

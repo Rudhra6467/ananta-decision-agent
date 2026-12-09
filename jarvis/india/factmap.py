@@ -87,6 +87,10 @@ INTERNAL = [
     ("paper/shadow/sf1/rows.jsonl", "SF1's sealed forward rows: forecasts, not spoken before they are scored (flag 166)"),
     ("paper/shadow/sf1/score.json", "SF1's score: nothing is scored before the 20th session after 16 Nov and no verdict before 60 falling evenings; "
                                     "saying its clock in the Ask is an open item"),
+    # 9 Dec 2026 (morning review): flag 306's fill check (records india/fillcheck.py, 8 Dec) wrote a file with no route, and the fact map
+    # exited 1 from 8 Dec 13:35. It is a check only and never changes a score; records prelive/fillcheck_<date>.md is the report for Madhav.
+    ("manifests/sp1_fillcheck.json", "a check only: the options line's paper fills beside the recorder's bid and ask (flag 306); "
+                                     "never changes a score; records prelive/fillcheck_<date>.md is the report for Madhav"),
 ]
 # Inputs to another file that IS read: (pattern, the file it feeds, the job that turns one into the other)
 FEEDS = [
@@ -94,6 +98,8 @@ FEEDS = [
     ("paper/others_history.jsonl", "manifests/others_DATE.json", "india.others"), ("paper/sp1/outcomes.jsonl", "paper/sp1/book.json", "india.sp1paper score"),
     ("paper/decisions/DATE.universe.json", "paper/decisions/DATE.json", "india.paper"), ("manifests/kite_fill.json", "the stock 5-minute candles", "india.kite_fill"),
     ("manifests/fii_dii_coverage.json", "manifests/market_context.json", "india.fiidii build"),
+    # 9 Dec 2026 (morning review): flag 351's close watch is read by the morning view's build through technicals.close_changes()
+    ("manifests/index_close_watch.json", "paper/morningview/DATE.json", "india.morningview (technicals.close_changes, flag 351)"),
 ]
 # Files read through a path built in code (a date, a loop), which a text search cannot see: (pattern, reader, a token the reader must contain)
 READ_BY = [

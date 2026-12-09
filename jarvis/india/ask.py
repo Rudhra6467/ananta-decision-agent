@@ -712,7 +712,47 @@ def latest_tests(folder: Path | None = None) -> dict:
         out["nightly_replay"] = {"night": rp.get("night"), "words": rp.get("words"), "exam_pass": (rp.get("exam") or {}).get("pass")}
     except (OSError, ValueError, AttributeError):
         out["nightly_replay"] = None
+    # 9 Dec 2026 (flag 432, found by the readiness run): the exam was read from the replay's own summary, a copy taken the night of the
+    # replay, so on 9 Dec Ananta said 'last run 2026-11-30 ... PASS' while the exam of 8 Dec had FAILED. The exam is read from its own file.
+    out["exam"] = exam_now()
+    out["abilities_tests"] = abilities_tests_now()
     return out
+
+
+def exam_now(path: Path | None = None) -> dict | None:
+    """The India exam's latest run from its own file (manifests/exam_latest.json), every turn."""
+    try:
+        ex = json.loads((path or DATA / "manifests" / "exam_latest.json").read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(ex, dict):
+        return None
+    when = str(ex.get("day") or ex.get("at") or "")[:10]
+    parts = [f"knows {ex.get('known')} of {ex.get('known_of')}", f"unknowns {ex.get('unknown')} of {ex.get('unknown_of')}",
+             f"why {ex.get('why')} of {ex.get('why_of')}", f"answers and decides {ex.get('style')} of {ex.get('style_of')}",
+             f"safety {ex.get('safety')} of {ex.get('of')}", f"plain words {ex.get('plain')} of {ex.get('of')}"]
+    return {"day": when, "pass": bool(ex.get("exam_pass")),
+            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: {'PASS' if ex.get('exam_pass') else 'FAIL'}."}
+
+
+def abilities_tests_now(path: Path | None = None) -> dict | None:
+    """The three abilities tests (flags 365, 345, 413), from records india/registrations/abilities_tests_results_v1.json, every turn."""
+    try:
+        r = json.loads((path or RECORDS / "india" / "registrations" / "abilities_tests_results_v1.json").read_text())
+    except (OSError, ValueError):
+        return None
+    names = {"1a": "no shorts in an uptrend", "1b": "the edge must beat its own error", "4": "sitting out macro days"}
+    v = r.get("verdicts") or {}
+    bits = []
+    for k, n in names.items():
+        if k in v:
+            b = ((r.get("tests") or {}).get(k) or {}).get("BANKNIFTY") or {}
+            bits.append(f"{n} {v[k].get('verdict')} ({b.get('mean_diff_bps', 0):+.2f} bp a day on Bank Nifty, better in {b.get('years_positive')} of 7 years)")
+    if not bits:
+        return None
+    fails = sum(1 for k in names if (v.get(k) or {}).get("verdict") == "FAIL")
+    tail = " A fail changes nothing, so the options line stays as it is." if fails == len(bits) else " A pass enters the live rule only with your written yes."
+    return {"day": str(r.get("at") or "")[:10], "words": f"The three abilities tests on 2017-2023 ({str(r.get('at') or '')[:10]}): " + "; ".join(bits) + "." + tail}
 
 
 GOLIVE_Q = re.compile(r"\b(?:are we|is (?:it|ananta|india|the system)|am i) (?:live[- ]ready|ready (?:to|for) (?:go(?:ing)? )?live)\b|\bready to go live\b"
@@ -777,7 +817,14 @@ def golive_flow(text: str, wait: dict | None) -> dict | None:
                      + (f" ({', '.join(f)}); each fail's fixes are before-live items on their day." if f else "."))
         rp = tests.get("nightly_replay") or {}
         if rp.get("words"):
-            parts.append(f"The last nightly replay and exam ({rp.get('night')}): " + rp["words"].split(": ", 1)[-1])
+            # flag 432: the replay's words carry its own copy of the exam line; the exam is said from its own file below
+            words = re.split(r"\s*The India exam\b", rp["words"].split(": ", 1)[-1])[0].strip()
+            if words:
+                parts.append(f"The last nightly replay ({rp.get('night')}): " + words)
+        if (tests.get("exam") or {}).get("words"):
+            parts.append(tests["exam"]["words"])
+        if (tests.get("abilities_tests") or {}).get("words"):
+            parts.append(tests["abilities_tests"]["words"])
     if not parts:
         return None
     return _reply(" ".join(parts)[:1900], ["What is due this week?", "What are the live rules?"],

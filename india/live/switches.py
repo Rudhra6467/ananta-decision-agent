@@ -91,12 +91,44 @@ def turn_on(why: str, by: str = "ananta") -> dict:
     return d
 
 
+OFF_PHRASE = "TURN OFF"
+
+
+def _terminal_presence() -> tuple[bool, str]:
+    """9 Dec 2026 (flag 426, live-path review LOW): 'by=Madhav' was a word any script could write. Turning the kill switch off now needs a
+    terminal a person is typing in (stdin and stdout are a terminal: no launchd job, no app service and no agent shell here has one) and
+    the words TURN OFF typed at the prompt. It is a guard against a job or an agent turning it off, not a proof of identity: anyone at the
+    Mac's keyboard can type the words, so the record keeps the Mac's user, the terminal and the time."""
+    import sys
+    try:
+        if not (sys.stdin and sys.stdin.isatty() and sys.stdout and sys.stdout.isatty()):
+            return False, "no terminal a person is typing in"
+        typed = input(f"Type {OFF_PHRASE} to turn the live kill switch off: ")
+    except Exception as e:  # noqa: BLE001  no prompt, no turning off
+        return False, f"the prompt could not be read ({type(e).__name__})"
+    if typed.strip() != OFF_PHRASE:
+        return False, "the words typed were not TURN OFF"
+    try:
+        tty = os.ttyname(0)
+    except OSError:
+        tty = "?"
+    return True, tty
+
+
+PRESENCE = _terminal_presence          # tests put a stand-in here; nothing running replaces it
+
+
 def turn_off(by: str, why: str = "") -> dict:
-    """Only Madhav turns the kill switch off."""
+    """Only Madhav turns the kill switch off, at a terminal he is typing in (flag 426)."""
     if by != OFF_BY:
         raise PermissionError(f"only {OFF_BY} turns the kill switch off (asked by {by!r})")
+    ok, how = PRESENCE()
+    if not ok:
+        raise PermissionError(f"the kill switch stays on: turning it off needs a person at the Mac's terminal ({how})")
+    import getpass
     _set_fails(0, "turned off by Madhav")
-    return _write({"state": "off", "by": by, "why": why or "turned off by Madhav", "t": time.time(), "fails": 0})
+    return _write({"state": "off", "by": by, "why": why or "turned off by Madhav", "t": time.time(), "fails": 0,
+                   "user": getpass.getuser(), "terminal": how})
 
 
 # 2 Dec 2026 (live-path review M4, flag 374): the failure count lives in its own file. note_failure and note_success used to read the

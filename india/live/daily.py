@@ -99,7 +99,7 @@ def rows_path() -> Path:
 def record(paper_dir: Path, minutes, start: float = START_RS) -> list[dict]:
     """The daily job's body, record mode: build the rows, check them, write them to the live folder. Acts on nothing."""
     trades, sessions = load_trades(paper_dir)
-    checked = survival.check(day_rows(trades, sessions, minutes, start))
+    checked = survival.sleeve_stop(survival.check(day_rows(trades, sessions, minutes, start)))   # route B's sleeve line (flag 401)
     f = rows_path()
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in checked))

@@ -114,6 +114,8 @@ SAMPLES = {
     "reconcile.keep_fills": lambda k, p: reconcile.keep_fills([]),                            # flag 241 (nothing to add: writes nothing)
     "survival.check": lambda k, p: survival.check(DAYS),
     "survival.actions": lambda k, p: survival.actions(survival.check(DAYS)),
+    "survival.sleeve_stop": lambda k, p: survival.sleeve_stop(survival.check(DAYS)),                                      # flag 401
+    "survival.second_entry_blocked": lambda k, p: survival.second_entry_blocked([{"premium_rs": 37500, "net_rs": -20000}]),  # flag 401
     "survival.read_series": lambda k, p: survival.read_series(p),
     "survival.record": lambda k, p: survival.record(p),
     "switches.live_dir": lambda k, p: switches.live_dir(),

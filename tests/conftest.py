@@ -94,3 +94,14 @@ def _no_private_people(tmp_path, monkeypatch):
     except Exception:  # noqa: BLE001  a checkout without the India package
         return
     monkeypatch.setattr(telugu, "PEOPLE", tmp_path / "india_people.json")
+
+
+@pytest.fixture(autouse=True)
+def _person_at_the_terminal(monkeypatch):
+    """9 Dec 2026 (flag 426): turning the live kill switch off needs a person typing at a terminal. Tests stand in for that person; the
+    refusal itself is tested in test_live_path_killswitch_person_426.py."""
+    try:
+        from india.live import switches
+    except Exception:  # noqa: BLE001  a checkout without the live path
+        return
+    monkeypatch.setattr(switches, "PRESENCE", lambda: (True, "test"))

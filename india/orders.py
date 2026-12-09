@@ -439,16 +439,25 @@ def survival_path():
     return daily.rows_path()
 
 
-def enforce_block(path=None) -> str | None:
+def enforce_block(path=None, book: str = "stocks", trades_today: list[dict] | None = None) -> str | None:
     """8 Dec 2026 (live-path review M8, flag 378): ENFORCE had no hook in enter(). With switches.ENFORCE off (as it is) this returns None and
     changes nothing. On, every entry first reads the book's survival rows (survival.guard: an unreadable or stale check turns the kill switch
-    on and refuses), and refuses an entry on a day the 5% day line was crossed, or once the 22% pause line was crossed until Madhav resumes."""
+    on and refuses), and refuses an entry on a day the 5% day line was crossed, or once the 22% pause line was crossed until Madhav resumes.
+    9 Dec 2026 (flag 401, route B, Madhav 4 Dec): the options sleeve's own stops take the place of the 5% and 22% lines for book='options':
+    no entry once the sleeve is 40% under its high-water mark (until Madhav says resume), and no second entry on a day the first trade lost
+    more than half its premium (trades_today: the day's earlier trades, {'premium_rs', 'net_rs'}). Stocks keep 5% and 22%."""
     if not switches.ENFORCE:
         return None
     from india.live import survival
     g = survival.guard(path or survival_path())
     if not g["ok"]:
         return f"skip: {g['why']}"
+    if book == "options":
+        if survival.sleeve_stop(g["rows"])[-1]["sleeve_stopped"]:
+            return "skip: the options sleeve is 40% or more under its high-water mark; no new entry until Madhav says resume (route B, enforce mode)"
+        if survival.second_entry_blocked(trades_today or []):
+            return "skip: today's first trade lost more than half its premium; no second entry today (route B, enforce mode)"
+        return None
     last = g["rows"][-1]
     if last["day_line"]:
         return "skip: the 5% day line was crossed today; no new entry (survival rules, enforce mode)"
@@ -472,7 +481,8 @@ def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, floa
     v, why = rules.verdict(priced, held)
     if v != "trade":
         return plan, None, None, why
-    blocked = enforce_block()                              # flag 378: the survival rules' hook in the entry path (ENFORCE off: nothing)
+    book = "stocks" if str((plan.extra or {}).get("exchange") or "NFO").upper() in ("NSE", "BSE") else "options"
+    blocked = enforce_block(book=book)                     # flags 378, 401: the survival rules' hook in the entry path (ENFORCE off: nothing)
     if blocked:
         return plan, None, None, blocked
     ok, route = exit_route(plan)

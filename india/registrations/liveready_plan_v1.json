@@ -95,7 +95,7 @@
     {
       "date": "2026-12-10",
       "day": "Thu 10 Dec, with Madhav",
-      "what": "app build 26 to TestFlight right after the session (Madhav, 10 Dec), uploaded 05:28 Toronto: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the small-mark icon, search pinned on Markets and full-height stock pages (392, 440); his arrival times of the 1 Dec test notes (357); managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found (all three FAIL on 9 Dec, so nothing changes; a pass would have entered only through the change door with Madhav's written yes); with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427); the live code run over every past Bank Nifty paper decision, to find any other gap like 430 before the dry-run read (434, the readiness run); the real-time dry run in the schedule check and the job watch (437)",
+      "what": "app build 26 to TestFlight right after the session (Madhav, 10 Dec), uploaded 05:28 Toronto: a tapped note opens its page, the Notifications box, Open and Later, the time-sensitive permission, the small-mark icon, search pinned on Markets and full-height stock pages (392, 440); his arrival times of the 1 Dec test notes (357); managed-v4 (a cut's money to the index fund) and the options line's 09:09 prices from the 09:14 read: both change what Ananta trades, built in a session with Madhav; OHL1 run; what the three tests found (all three FAIL on 9 Dec, so nothing changes; a pass would have entered only through the change door with Madhav's written yes); with Madhav also: the cap that binds at the limit price (423), the options line's lock past its end day (425), the stale watch list and a clean night (427); the live code run over every past Bank Nifty paper decision, to find any other gap like 430 before the dry-run read (434, the readiness run); the real-time dry run in the schedule check and the job watch (437) Readiness run 10 Dec: the back-run over every past Bank Nifty paper decision found 16 of 28 that live would treat differently (9 exits it cannot place, flag 430; 7 entries that would not fill at once, new flag 441; 4 over the cap, flag 423); the real-time dry run on Indian time and watched (437); OHL1 ran: FAIL, nothing changes (389).",
       "flags": [
         357,
         152,
@@ -157,11 +157,12 @@
     {
       "date": "2026-12-15",
       "day": "Tue 15 Dec",
-      "what": "the research data marks (moved from Wed 9; research only, they do not touch live money): the two 2009 Bank Nifty gaps skipped by every study reader (321); the Kite-against-NSE stock days listed, NMDC's demerger first (322); which study results held on a later look, marked wherever they are shown (320)",
+      "what": "the research data marks (moved from Wed 9; research only, they do not touch live money): the two 2009 Bank Nifty gaps skipped by every study reader (321); the Kite-against-NSE stock days listed, NMDC's demerger first (322); which study results held on a later look, marked wherever they are shown (320) And the live entry price for D1-D3 decisions (flag 441, touches live money): on 7 of 14 past ones the book's ask sat above the live order's limit at the decision minute; read the TTL minute, then the choice goes to Madhav.",
       "flags": [
         321,
         322,
-        320
+        320,
+        441
       ]
     },
     {

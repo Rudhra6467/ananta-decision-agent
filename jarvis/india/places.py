@@ -551,6 +551,69 @@ def home(full: bool = True) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ Markets
+# 10 Dec 2026 (flag 439; Madhav in chat: "Yes please add and do necessary changes", after another app's Earnings row): what is coming up,
+# from what the service already reads: the one calendar (desk.calendar_events, records india/registrations/calendar_ahead.json), the results
+# board meetings ahead (desk.json results_ahead, NSE's board-meetings calendar) for his holdings and the big banks of Bank Nifty, the monthly
+# Bank Nifty contract's last day (the morning view's expiry, from Kite's instruments master), and a holding's results once filed (the morning
+# view's holdings lines). No "beat" or "missed": there are no analysts' estimates on file (flag 199).
+BIG_BANKS = ("HDFCBANK", "ICICIBANK", "SBIN", "KOTAKBANK", "AXISBANK", "INDUSINDBK", "BANKBARODA", "PNB", "FEDERALBNK", "IDFCFIRSTB", "AUBANK", "CANBK")
+EVENT_TITLE = {"rbi_policy": "RBI rate decision", "union_budget": "Union Budget"}
+
+
+def _when_words(day: dt.date, today: dt.date) -> str:
+    n = (day - today).days
+    return "Today" if n <= 0 else "Tomorrow" if n == 1 else f"In {n} days"
+
+
+def coming_up(hs: list[dict], mv: dict, today: dt.date | None = None, events: list[dict] | None = None, results: dict | None = None) -> list[dict]:
+    """One row per dated thing ahead, soonest first: {date, title, sub}."""
+    from jarvis.india import desk
+    today = today or dt.date.today()
+    out = []
+    for e in (events if events is not None else (IS._safe(desk.calendar_events, 10) or [])):
+        try:
+            d = dt.date.fromisoformat(str(e.get("date"))[:10])
+        except ValueError:
+            continue
+        what = str(e.get("what") or "")
+        title = (EVENT_TITLE.get(str(e.get("kind") or "")) or ("RBI rate decision" if re.match(r"RBI\b", what) else None)
+                 or K.clip(re.sub(r"\s*\(.*?\)", "", what), 6, 34))
+        out.append({"date": d, "title": title, "sub": f"{d:%a} {d.day} {d:%b}" + (" · options line sits out" if e.get("options_line_event_day") else "")})
+    held = {str(h.get("symbol") or "") for h in hs}
+    ra = results if results is not None else ((IS._safe(desk.load) or {}).get("results_ahead") or {})
+    for day, syms in ra.items():
+        try:
+            d = dt.date.fromisoformat(str(day)[:10])
+        except ValueError:
+            continue
+        for s in syms or []:
+            if s in held or s in BIG_BANKS:
+                out.append({"date": d, "title": f"{_name(s)} results", "sub": f"{d:%a} {d.day} {d:%b} · " + ("your holding" if s in held else "a big Bank Nifty bank")})
+    bn = (((mv.get("expiry") or {}).get("by_index") or {}).get("BANKNIFTY") or {})
+    if bn.get("date") and bn.get("monthly"):
+        try:
+            d = dt.date.fromisoformat(str(bn["date"])[:10])
+            out.append({"date": d, "title": "Bank Nifty monthly expiry", "sub": f"{d:%a} {d.day} {d:%b} · the contract's last day"})
+        except ValueError:
+            pass
+    out = [x for x in out if x["date"] >= today]
+    out.sort(key=lambda x: (x["date"], x["title"]))
+    filed = [x for x in (mv.get("holdings") or []) if isinstance(x, str) and re.search(r"\bresults?\b", x, re.I) and not x.startswith("None")]
+    return [{"date": today, "title": "Results filed", "sub": K.clip(x, 9, 60)} for x in filed[:2]] + out
+
+
+def coming_up_part(hs: list[dict], mv: dict) -> dict | None:
+    rows = coming_up(hs, mv)
+    if not rows:
+        return None
+    today = dt.date.today()
+    rs = [K.row(r["title"], r["sub"], right=_when_words(r["date"], today), icon="clock") for r in rows]
+    page = K.page("Coming up", [K.rows(None, rs), K.trust("From Ananta's one calendar, NSE's board-meetings calendar and Kite's contract list. "
+                                                         "No beat or miss: there are no analysts' estimates on file.")],
+                  ask_q="What is coming up that could move the market, and what does the options line do on those days?")
+    return K.rows("Coming up", rs[:3], count=len(rs), more=K.to_page(page) if len(rs) > 3 else None, tags=["all"])
+
+
 def markets(full: bool = True) -> dict:
     t, m = IS.today(full), IS.money(full)
     mv = views.morning()
@@ -599,6 +662,7 @@ def markets(full: bool = True) -> dict:
                                       right_tone=_tone(ob.get("pnl_inr")), to=K.place("options"))], tags=["all", "options"]) if ob else None,
              {**K.rows("Morning view", [{**_split_row(x), "icon": _view_icon(x)} for x in pick], sub=f"before the {mv.get('session_words') or 'last'} open",
                        more=K.to_page(morning_page(mv)), tags=["all", "view"]), "style": "cards"} if pick else None]
+    parts.insert(3, IS._safe(coming_up_part, hs, mv))          # 10 Dec 2026 (flag 439): after the boxes and the trend line
     parts += IS._safe(W.sections) or []
     return K.surface("markets", "india", parts, title="Markets", search={"hint": "Search a stock or company", "list": "stocklist", "place": "stock:"})
 

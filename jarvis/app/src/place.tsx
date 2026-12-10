@@ -24,14 +24,14 @@ import { showToast } from "./visitor";
 import { StockSearch, WatchAdd, WatchManage, WatchNew } from "./watch";
 
 // ---------------------------------------------------------------------------------------------------- where a tap goes
-export type To = { tab?: string; place?: string; page?: any; sheet?: any; ask?: string; route?: string; action?: string; as?: string; peek?: any } | null | undefined;
+export type To = { tab?: string; place?: string; page?: any; sheet?: any; ask?: string; route?: string; action?: string; as?: string; peek?: any; full?: boolean } | null | undefined;
 const PAGES = new Map<string, any>();
 let nextId = 1;
 export const pageOf = (id: string) => PAGES.get(id);
 
 export function go(to: To) {
   if (!to) return;
-  if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek }); return; }   // a place drawn in a tall sheet over this screen
+  if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek, full: !!to.full }); return; }   // a place drawn in a tall sheet over this screen
   if (to.tab || to.place || to.page) closeSheet();                                  // leaving for a tab or a page closes an open sheet
   if (to.tab) { goTab(`/new/${to.tab}`); return; }
   if (to.place) { router.push({ pathname: "/page", params: { place: to.place } } as any); return; }
@@ -890,7 +890,7 @@ export function SheetHost() {
   useEffect(() => { const f = () => bump((n) => n + 1); sheetSubs.add(f); return () => { sheetSubs.delete(f); }; }, []);
   if (!sheet) return null;
   const s = sheet;
-  if (s.place) return <PlaceSheet key={s.place} name={s.place} peek={s.peek} />;
+  if (s.place) return <PlaceSheet key={s.place} name={s.place} peek={s.peek} full={!!s.full} />;
   return <ItemSheet key={String(s.key || s.title || "")} s={s} />;
 }
 
@@ -942,10 +942,12 @@ function Fade() {
   );
 }
 
-function PlaceSheet({ name, peek }: { name: string; peek?: any }) {
+// 10 Dec 2026 (build 26, flag 440; Madhav: "Yes please add and do necessary changes"): a stock or index page opens at full height, the
+// screen behind still stepping back and the same swipe down closing it; the quick numbers (Home's boxes) keep the 75-80% sheet of 10 Nov.
+function PlaceSheet({ name, peek, full }: { name: string; peek?: any; full?: boolean }) {
   const { height } = useWindowDimensions();
   const ins = useSafeAreaInsets();
-  const H = Math.round(Math.min(height * 0.78, height - ins.top - 8));
+  const H = Math.round(full ? height - ins.top - 8 : Math.min(height * 0.78, height - ins.top - 8));
   const mk = useMarket();
   const key = `${mk}:${name}`;
   const got = usePlace(name);
@@ -1325,8 +1327,9 @@ function Search({ s }: { s: any }) {
 
 // ---------------------------------------------------------------------------------------------------- the parts, in order
 const SHEET_PLACES = ["home", "markets"];
-const sheetTo = (to: any, b: any) => (to && to.place ? { ...to, as: "sheet", peek: { label: b.label, value: b.value, change: b.change, tone: b.tone, since: b.since } } : to);
-const inSheet = (b: any) => ({ ...b, to: sheetTo(b.to, b), pages: b.pages ? b.pages.map((x: any) => ({ ...x, to: sheetTo(x.to, x) })) : b.pages });
+const sheetTo = (to: any, b: any, full = false) => (to && to.place ? { ...to, as: "sheet", full, peek: { label: b.label, value: b.value, change: b.change, tone: b.tone, since: b.since } } : to);
+// flag 440: on Markets an index or a watchlist opens at full height; on Home the quick numbers keep the 75-80% sheet
+const inSheet = (b: any, full = false) => ({ ...b, to: sheetTo(b.to, b, full), pages: b.pages ? b.pages.map((x: any) => ({ ...x, to: sheetTo(x.to, x, full) })) : b.pages });
 // 14 Nov 2026 (Madhav, "Recents ⌄"): a dated list read oldest first (the days and the rows in each turned round), or as one A-Z / Z-A list
 // with each row's day put in front of its grey line. The day sections are the untagged, titled row sections of a page with a sort chip.
 function ordered(parts: any[], chipPart: any, order: string): any[] {
@@ -1349,7 +1352,12 @@ function ordered(parts: any[], chipPart: any, order: string): any[] {
   return out;
 }
 
-export function Parts({ data, needs }: { data: any; needs?: any }) {
+// flag 440: the place's search box on its own, so Markets can pin it at the top while the page scrolls under it
+export function SearchBox({ s }: { s: any }) {
+  return s.list ? <StockSearch s={s} /> : <Search s={s} />;
+}
+
+export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSearch?: boolean }) {
   const raw: any[] = data?.parts || [];
   const chipPart = raw.find((p) => p.t === "chips");
   const [order, setOrder] = useState<string>(chipPart?.sort?.[0]?.id || "recent");
@@ -1362,7 +1370,7 @@ export function Parts({ data, needs }: { data: any; needs?: any }) {
     return on === first || (p.t === "rows" && (p.rows || []).some((r: any) => r.tag === on));
   };
   const out: React.ReactNode[] = [];
-  if (data?.search) out.push(data.search.list ? <StockSearch key="search" s={data.search} /> : <Search key="search" s={data.search} />);
+  if (data?.search && !noSearch) out.push(<SearchBox key="search" s={data.search} />);
   parts.forEach((p, i) => {
     if (!shown(p)) return;
     const k = `${p.t}${i}`;
@@ -1371,10 +1379,10 @@ export function Parts({ data, needs }: { data: any; needs?: any }) {
       case "today": out.push(<TodayCard key={k} p={p} />); break;
       case "boxes": {
         const overHome = SHEET_PLACES.includes(data?.name);   // Madhav, 10 Nov 22:12: Home's two boxes open each number in a tall sheet over Home
-        out.push(<View key={k} style={{ flexDirection: "row", gap: 12 }}>{(p.items || []).map((b: any, j: number) => <Box key={j} b={overHome ? inSheet(b) : b} tall={(p.items || []).some((x: any) => x.pages && x.pages.length > 1)} />)}</View>);
+        out.push(<View key={k} style={{ flexDirection: "row", gap: 12 }}>{(p.items || []).map((b: any, j: number) => <Box key={j} b={overHome ? inSheet(b, data?.name === "markets") : b} tall={(p.items || []).some((x: any) => x.pages && x.pages.length > 1)} />)}</View>);
         break;
       }
-      case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map(inSheet) } : p} />); break;   // 22:23: Markets' boxes too
+      case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map((b: any) => inSheet(b, data?.name === "markets")) } : p} />); break;   // 22:23: Markets' boxes too
       case "rows": {
         const rows = chipPart && on !== first && !p.tags ? (p.rows || []).filter((r: any) => r.tag === on) : p.rows;
         out.push(<Section key={k} p={p} rows={rows} />);

@@ -11,10 +11,12 @@ BODY = PLACE.split("function PlaceSheet(", 1)[1].split("\nfunction ", 1)[0]     
 def test_home_and_markets_boxes_open_their_numbers_in_a_tall_sheet():
     assert 'const SHEET_PLACES = ["home", "markets"];' in PLACE
     assert "const overHome = SHEET_PLACES.includes(data?.name);" in PLACE, "Home's two boxes"
-    assert 'case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map(inSheet) } : p} />)' in PLACE, "Markets' boxes"
+    # 10 Dec 2026 (build 26, flag 440): Markets' boxes open at full height; Home's quick numbers keep the 78% sheet
+    assert ('case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map((b: any) => '
+            'inSheet(b, data?.name === "markets")) } : p} />)') in PLACE, "Markets' boxes"
     assert "pages: b.pages ? b.pages.map(" in PLACE, "every number of a paged box, not only the first"
-    assert 'if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek }); return; }' in PLACE
-    assert "if (s.place) return <PlaceSheet key={s.place} name={s.place} peek={s.peek} />;" in PLACE
+    assert 'if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek, full: !!to.full }); return; }' in PLACE
+    assert "if (s.place) return <PlaceSheet key={s.place} name={s.place} peek={s.peek} full={!!s.full} />;" in PLACE
 
 
 def test_the_sheet_is_tall_and_easy_to_close():

@@ -224,6 +224,57 @@ def _option_story(r: dict, name: str, what: str) -> list[str]:
     return out
 
 
+def managed_trade_page(r: dict) -> dict:
+    """One managed-book buy or sell, its own page (10 Dec 2026: Activity and Trade history both open it)."""
+    day = str(r.get("for_session") or "")[:10]
+    nm = _name(r.get("symbol"))
+    side = "Bought" if r.get("side") == "BUY" else "Sold"
+    return K.page("Trade", [K.hero(f"{side} {nm} · {IS._dw(day)}", _rs(r.get("value_inr")), since="the managed book, on paper"),
+                          K.kv([K.kvrow("Quantity", str(r.get("qty"))), K.kvrow("Price", _rs(r.get("price"))), K.kvrow("Costs", _rs(r.get("cost_inr"))),
+                                K.kvrow("Opened", f"{r['gap_pct']:+.1f}% from the close" if isinstance(r.get("gap_pct"), (int, float)) else "—"),
+                                K.kvrow("Safety stop", _rs(r.get("stop")))]),
+                          K.points([IS._tidy(str(r.get("why")))], title="Why") if r.get("why") else None,
+                          K.points([("It stays in the paper book" + (f", with a safety stop at {_rs(r.get('stop'))}" if r.get("stop") else "") + ".") if r.get("side") == "BUY"
+                                    else "The money went back into the paper book's cash."], title="What happens next"),
+                          _actions([_act(f"Why {'buy' if r.get('side') == 'BUY' else 'sell'} it?", "Ananta explains the reason", "ask",
+                                         K.ask(f"In plain words, why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}?")),
+                                    _act("How is it doing now?", "Since this trade", "bars", K.ask(f"How has {nm} done since the managed book {'bought' if r.get('side') == 'BUY' else 'sold'} it on {IS._dw(day)}?")),
+                                    _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
+                                         K.ask(f"I want to flag a problem with the paper trade in {nm} on {IS._dw(day)}. Ask me what looks wrong before you file it."))]),
+                          K.trust("Paper only, at the NSE open.")],
+                 ask_q=f"Why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}, and how is it doing?")
+
+
+def option_trade_page(r: dict) -> dict:
+    """One closed options trade, its own page (10 Dec 2026: Activity and Trade history both open it)."""
+    day = str(r.get("date") or "")
+    opt = (r.get("legs") or {}).get("option") or {}
+    net = opt.get("net_rs_realistic")
+    name = IDX.get(str(r.get("index")), str(r.get("index")))
+    what, detail = _option_bought(r)
+    late = bool(r.get("scored_late"))
+    ended = {"ATRSTOP": "Its stop", "ORSTOP": "The range stop", "NEXTOPEN": "At the next open"}.get(str(r.get("exit")), str(r.get("exit") or "—"))
+    if late and str(r.get("exit")) == "NEXTOPEN":
+        ended = "At the next regular open, scored late"
+    return K.page("Options trade", [K.hero(f"Bought a {what} · {IS._dw(day)}", _rs(round(net)), tone=_tone(net),
+                                         since="one lot, on paper, after costs" + (f"; {detail}" if detail else "")),
+                                  K.kv([K.kvrow("Option", str(opt.get("tradingsymbol") or "—")), K.kvrow("In", _rs(opt.get("entry_realistic"))), K.kvrow("Out", _rs(opt.get("exit"))),
+                                        K.kvrow("Lot", f"{opt.get('lot'):.0f}" if isinstance(opt.get("lot"), (int, float)) else "—"),
+                                        K.kvrow("How it ended", ended),
+                                        K.kvrow("Result", _rs(round(net)), tone=_tone(net), bold=True)]),
+                                  K.points(_option_story(r, name, what), title="What happened"),
+                                  K.points([IS._tidy(str(r.get("late_why") or ""))], title="Scored late") if late and r.get("late_why") else None,
+                                  K.points(["One trade changes no rule. The options line is graded after 20 sessions on record."], title="What happens next"),
+                                  _actions([_act("Why this trade?", "What Ananta saw that morning", "ask",
+                                                 K.ask(f"In plain words, why did the options line buy a {what} on {IS._dw(day)}? What did it see that morning?")),
+                                            _act("What did it teach?", "The lesson, if any", "note", K.ask(f"What did the options trade on {name} on {IS._dw(day)} teach, and does it change anything?")),
+                                            _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
+                                                 K.ask(f"I want to flag a problem with the options trade on {name} on {IS._dw(day)}. Ask me what looks wrong before you file it.")),
+                                            _act("All options trades", "The whole record", "list", K.place("options"))]),
+                                  K.trust("Paper only: no real money is involved.")],
+                 ask_q=f"Tell me about the options trade on {name} on {IS._dw(day)}: why, how it ended, and what it taught.")
+
+
 def _events(full: bool = True) -> list[tuple]:
     since = (dt.date.today() - dt.timedelta(days=DAYS_BACK)).isoformat()
     out = []
@@ -235,21 +286,8 @@ def _events(full: bool = True) -> list[tuple]:
         if r.get("filled"):
             side = "Bought" if r.get("side") == "BUY" else "Sold"
             sub = f"For the {_name(r.get('for_cut'))} cut" if r.get("for_cut") else K.clip(IS._tidy(r.get("why")), 6, 40)
-            pg = K.page("Trade", [K.hero(f"{side} {nm} · {IS._dw(day)}", _rs(r.get("value_inr")), since="the managed book, on paper"),
-                                  K.kv([K.kvrow("Quantity", str(r.get("qty"))), K.kvrow("Price", _rs(r.get("price"))), K.kvrow("Costs", _rs(r.get("cost_inr"))),
-                                        K.kvrow("Opened", f"{r['gap_pct']:+.1f}% from the close" if isinstance(r.get("gap_pct"), (int, float)) else "—"),
-                                        K.kvrow("Safety stop", _rs(r.get("stop")))]),
-                                  K.points([IS._tidy(r.get("why"))], title="Why"),
-                                  K.points([("It stays in the paper book" + (f", with a safety stop at {_rs(r.get('stop'))}" if r.get("stop") else "") + ".") if r.get("side") == "BUY"
-                                            else "The money went back into the paper book's cash."], title="What happens next"),
-                                  _actions([_act(f"Why {'buy' if r.get('side') == 'BUY' else 'sell'} it?", "Ananta explains the reason", "ask",
-                                                 K.ask(f"In plain words, why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}?")),
-                                            _act("How is it doing now?", "Since this trade", "bars", K.ask(f"How has {nm} done since the managed book {'bought' if r.get('side') == 'BUY' else 'sold'} it on {IS._dw(day)}?")),
-                                            _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
-                                                 K.ask(f"I want to flag a problem with the paper trade in {nm} on {IS._dw(day)}. Ask me what looks wrong before you file it."))]),
-                                  K.trust("Paper only, at the NSE open.")],
-                         ask_q=f"Why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}, and how is it doing?")
-            out.append((day, 2, K.row(f"{side} {nm}", sub, right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="trade", to=K.to_page(pg))))
+            pg = managed_trade_page(r)
+            out.append((day, 2, K.row(f"{side} {nm}", sub, right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="trade", to=K.to_page(pg)) | {"kind": "stocks"}))
         else:
             out.append((day, 2, K.row(f"Skipped {nm}", K.clip(IS._tidy(r.get("skipped") or "Not filled"), 7, 44), icon="pause", tag="trade")))
     for r in IS._safe(IS._sp1_outcomes) or []:              # 12 Nov (G-01): one row per trade, a late score marked
@@ -261,28 +299,9 @@ def _events(full: bool = True) -> list[tuple]:
         name = IDX.get(str(r.get("index")), str(r.get("index")))
         what, detail = _option_bought(r)                    # 12 Nov (G-23): a bought put or call, its strike, month and premium
         late = bool(r.get("scored_late"))
-        ended = {"ATRSTOP": "Its stop", "ORSTOP": "The range stop", "NEXTOPEN": "At the next open"}.get(str(r.get("exit")), str(r.get("exit") or "—"))
-        if late and str(r.get("exit")) == "NEXTOPEN":
-            ended = "At the next regular open, scored late"
-        pg = K.page("Options trade", [K.hero(f"Bought a {what} · {IS._dw(day)}", _rs(round(net)), tone=_tone(net),
-                                             since="one lot, on paper, after costs" + (f"; {detail}" if detail else "")),
-                                      K.kv([K.kvrow("Option", str(opt.get("tradingsymbol") or "—")), K.kvrow("In", _rs(opt.get("entry_realistic"))), K.kvrow("Out", _rs(opt.get("exit"))),
-                                            K.kvrow("Lot", f"{opt.get('lot'):.0f}" if isinstance(opt.get("lot"), (int, float)) else "—"),
-                                            K.kvrow("How it ended", ended),
-                                            K.kvrow("Result", _rs(round(net)), tone=_tone(net), bold=True)]),
-                                      K.points(_option_story(r, name, what), title="What happened"),
-                                      K.points([IS._tidy(str(r.get("late_why") or ""))], title="Scored late") if late and r.get("late_why") else None,
-                                      K.points(["One trade changes no rule. The options line is graded after 20 sessions on record."], title="What happens next"),
-                                      _actions([_act("Why this trade?", "What Ananta saw that morning", "ask",
-                                                     K.ask(f"In plain words, why did the options line buy a {what} on {IS._dw(day)}? What did it see that morning?")),
-                                                _act("What did it teach?", "The lesson, if any", "note", K.ask(f"What did the options trade on {name} on {IS._dw(day)} teach, and does it change anything?")),
-                                                _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
-                                                     K.ask(f"I want to flag a problem with the options trade on {name} on {IS._dw(day)}. Ask me what looks wrong before you file it.")),
-                                                _act("All options trades", "The whole record", "list", K.place("options"))]),
-                                      K.trust("Paper only: no real money is involved.")],
-                     ask_q=f"Tell me about the options trade on {name} on {IS._dw(day)}: why, how it ended, and what it taught.")
+        pg = option_trade_page(r)
         out.append((day, 1.5, K.row(f"Options · {what}", "Bought, closed on paper" + (", scored late" if late else ""), right=_rs(round(net)), right_tone=_tone(net),
-                                    icon="down" if net < 0 else "up", tag="trade", to=K.to_page(pg))))
+                                    icon="down" if net < 0 else "up", tag="trade", to=K.to_page(pg)) | {"kind": "options"}))
     for p in _jsonl(IS.DATA / "paper" / "managed" / "plans.jsonl"):
         day = str(p.get("written_day") or "")[:10]
         if day < since:
@@ -301,10 +320,16 @@ def _events(full: bool = True) -> list[tuple]:
     return out
 
 
+TRADE_KINDS = [{"id": "all", "label": "All trades"}, {"id": "options", "label": "Options"}, {"id": "stocks", "label": "Stocks"},
+               {"id": "practice", "label": "Practice"}]
+
+
 def activity(full: bool = True) -> dict:
     ev = _events(full)
-    parts = [K.chips([{"id": "all", "label": "All"}, {"id": "trade", "label": "Trades"}, {"id": "change", "label": "Changes"}, {"id": "note", "label": "Plans"},
-                      {"id": "fix", "label": "Fixes"}, {"id": "you", "label": "For you"}], sort=K.SORT_DATED, on="trade" if any(r.get("tag") == "trade" for _d, _o, r in ev) else None),   # 14 Nov (Madhav): Recents ⌄; opens on Trades when there are any
+    chips = K.chips([{"id": "all", "label": "All"}, {"id": "trade", "label": "Trades"}, {"id": "change", "label": "Changes"}, {"id": "note", "label": "Plans"},
+                     {"id": "fix", "label": "Fixes"}, {"id": "you", "label": "For you"}], sort=K.SORT_DATED, on="trade" if any(r.get("tag") == "trade" for _d, _o, r in ev) else None)   # 14 Nov (Madhav): Recents ⌄; opens on Trades when there are any
+    chips["sub"] = {"trade": TRADE_KINDS}                     # 10 Dec 2026 (Madhav): Trades gets a sub-filter by trade type; rows carry 'kind'
+    parts = [chips,
              {"t": "needs", "title": "Waiting for you", "tags": ["you"]}]
     if full:                                                  # 5 Dec 2026 (flag 385): what is open now, and the practice trades' box
         try:
@@ -1345,6 +1370,20 @@ def _short_day(d) -> str:
         return str(d or "")[:10]
 
 
+def open_option_page(x: dict, entry, mv) -> dict:
+    """An options lot still open today, its own page (10 Dec 2026). Every figure is read from the session's record."""
+    nm = f"{IDX.get(x.get('index'), x.get('index'))} {x.get('option') or 'option'}"
+    return K.page("Options trade", [K.hero(f"Open · {nm}", _rs(mv, sign=True) if isinstance(mv, (int, float)) else "Open", tone=_tone(mv),
+                                           since="one lot, on paper, marked now"),
+                                    K.kv([K.kvrow("In", _rs(entry) if entry else "—"), K.kvrow("Now", _rs(x.get("option_price_now")) if x.get("option_price_now") else "—"),
+                                          K.kvrow("Lot", "1")]),
+                                    K.points(["It closes at its stop or at the next open, and the result is scored then."], title="What happens next"),
+                                    _actions([_act("Why this trade?", "What Ananta saw that morning", "ask", K.ask(f"In plain words, why did the options line buy the {nm} today?")),
+                                              _act("All options trades", "The whole record", "list", K.place("options"))]),
+                                    K.trust("Paper only: no real money is involved.")],
+                  ask_q=f"Tell me about the open options trade, the {nm}: why, and how it is doing now.")
+
+
 def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = None) -> list[dict]:
     """Every open options lot (the latest session's, marked now) and every managed-book position, each with its entry, today's mark and paper
     result. One row each; the options lot opens the options record, a position opens its holding."""
@@ -1360,7 +1399,7 @@ def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = No
             out.append(K.row(f"{IDX.get(x.get('index'), x.get('index'))} {x.get('option') or 'option'}",
                              " · ".join(v for v in (f"In {_rs(entry)}" if entry else "", f"now {_rs(x.get('option_price_now'))}" if x.get("option_price_now") else "", "1 lot") if v),
                              right=_rs(mv, sign=True) if isinstance(mv, (int, float)) else "Open", right_tone=_tone(mv), icon="bars", tag="trade",
-                             to=K.place("options")))
+                             to=K.to_page(open_option_page(x, entry, mv))) | {"kind": "options"})
     except Exception:  # noqa: BLE001  the stocks still show
         pass
     mb = managed if managed is not None else IS._managed()
@@ -1370,8 +1409,16 @@ def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = No
         a = h.get("avg") or avg.get(sym)
         out.append(K.row(_name(sym), " · ".join(v for v in (f"In {_rs(a)}" if a else "", f"now {_rs(h.get('last'))}" if h.get("last") else "", f"{h.get('qty')} shares" if h.get("qty") else "") if v),
                          right=_pct(h.get("pnl_pct"), 1) if isinstance(h.get("pnl_pct"), (int, float)) else _rs(h.get("value_inr")),
-                         right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade", to=K.place("holdings")))
+                         right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade", to=K.place(f"stock:{sym}")) | {"kind": "stocks"})
     return out
+
+
+def _page_or(build, r: dict, fallback: dict) -> dict:
+    """The trade's own page; one odd record falls back to the list it belongs to and never empties Trade history."""
+    try:
+        return K.to_page(build(r))
+    except Exception:  # noqa: BLE001
+        return fallback
 
 
 def _history(full: bool = True) -> list[tuple]:
@@ -1383,7 +1430,7 @@ def _history(full: bool = True) -> list[tuple]:
         if net is None:
             continue
         row = _trade_row(r)
-        row.update({"tag": "options", "to": K.place("options")})
+        row.update({"tag": "options", "kind": "options", "to": _page_or(option_trade_page, r, K.place("options"))})
         ev.append((str(r.get("date") or ""), 1, row))
     for r in _jsonl(IS.DATA / "paper" / "managed" / "ledger.jsonl"):
         if not r.get("filled"):
@@ -1391,7 +1438,8 @@ def _history(full: bool = True) -> list[tuple]:
         day = str(r.get("for_session") or "")[:10]
         side = "Bought" if r.get("side") == "BUY" else "Sold"
         ev.append((day, 0, K.row(f"{side} {_name(r.get('symbol'))}", " · ".join(v for v in (IS._dw(day), f"{r.get('qty')} at {_rs(r.get('price'))}" if r.get("qty") else "", "managed") if v),
-                                 right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="stocks", to=K.place("holdings"))))
+                                 right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="stocks", to=_page_or(managed_trade_page, r, K.place("holdings")))
+                                 | {"kind": "stocks"}))
     ev.sort(key=lambda e: (e[0], e[1]), reverse=True)
     return ev
 
@@ -1420,14 +1468,30 @@ def _practice_raw() -> list[tuple]:
     return ev
 
 
-def _practice_row(kind: str, p: dict) -> dict:
+def practice_trade_page(kind: str, p: dict) -> dict:
+    """One practice trade, its own page (10 Dec 2026). The research book's, not his money."""
+    nm = _name(p.get("coin"))
     camp = views.CAMPAIGN.get(p.get("campaign"), p.get("campaign"))
     if kind == "open":
+        hero = K.hero(f"Open · {nm}", _pct(p.get("pnl_pct"), 1), tone=_tone(p.get("pnl_pct")), since="the research book, not your money")
+        kv = [K.kvrow("Since", _short_day(p.get("since"))), K.kvrow("Campaign", str(camp or "—"))]
+    else:
+        hero = K.hero(f"Closed · {nm}", _rs(p.get("net_usd"), sign=True), tone=_tone(p.get("net_usd")), since="the research book, not your money")
+        kv = [K.kvrow("Closed", _short_day(p.get("exit_date"))), K.kvrow("Campaign", str(camp or "—")),
+              K.kvrow("How it ended", str(p.get("why") or "—").replace("exit: ", ""))]
+    return K.page("Practice trade", [hero, K.kv(kv), K.trust("Practice only: the research book, not your money.")],
+                  ask_q=f"Tell me about the practice trade in {nm}: why it was taken and what it taught.")
+
+
+def _practice_row(kind: str, p: dict) -> dict:
+    camp = views.CAMPAIGN.get(p.get("campaign"), p.get("campaign"))
+    to = K.to_page(practice_trade_page(kind, p))
+    if kind == "open":
         return K.row(_name(p.get("coin")), " · ".join(v for v in (f"Open since {_short_day(p.get('since'))}", camp) if v),
-                     right=_pct(p.get("pnl_pct"), 1), right_tone=_tone(p.get("pnl_pct")), icon="bars", tag="open")
+                     right=_pct(p.get("pnl_pct"), 1), right_tone=_tone(p.get("pnl_pct")), icon="bars", tag="open", to=to) | {"kind": "practice"}
     why = str(p.get("why") or "").replace("exit: ", "")
     return K.row(_name(p.get("coin")), " · ".join(v for v in (f"Closed {_short_day(p.get('exit_date'))}", camp, why) if v),
-                 right=_rs(p.get("net_usd"), sign=True), right_tone=_tone(p.get("net_usd")), icon="check", tag="closed")
+                 right=_rs(p.get("net_usd"), sign=True), right_tone=_tone(p.get("net_usd")), icon="check", tag="closed", to=to) | {"kind": "practice"}
 
 
 ANALYSE_Q = ("Analyse the research book's practice trades: which rules are working against the random picks, what the closed trades "

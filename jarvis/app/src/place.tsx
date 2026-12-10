@@ -6,7 +6,7 @@
 // them, so a wording fix never needs a new app build. A tap ("to") goes to a tab, a place, a page that rode in with the payload, a bottom
 // sheet, a question for Ask, or an older screen. Colours come from C (the theme) so dark and light both work; bronze is the one accent.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, LayoutAnimation, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Animated, BackHandler, Easing, LayoutAnimation, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
@@ -32,6 +32,9 @@ export const pageOf = (id: string) => PAGES.get(id);
 export function go(to: To) {
   if (!to) return;
   if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek, full: !!to.full }); return; }   // a place drawn in a tall sheet over this screen
+  // 10 Dec 2026 (Madhav, build 28): a page one tap down (a trade, a note, a plan) opens in the sheet over this screen, which he can drag up to
+  // full, down to a small bar above the tabs, or swipe away; "as": "screen" keeps the old pushed page.
+  if (to.page && to.as !== "screen") { openSheet({ page: to.page, key: `p${nextId++}` }); return; }
   if (to.tab || to.place || to.page) closeSheet();                                  // leaving for a tab or a page closes an open sheet
   if (to.tab) { goTab(`/new/${to.tab}`); return; }
   if (to.place) { router.push({ pathname: "/page", params: { place: to.place } } as any); return; }
@@ -445,7 +448,7 @@ function Section({ p, rows, needs }: { p: any; rows?: any[]; needs?: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------------- 5 · chip line
-function Chips({ p, on, set, order, setOrder }: { p: any; on: string; set: (id: string) => void; order?: string; setOrder?: (id: string) => void }) {
+function Chips({ p, on, set, order, setOrder, small }: { p: any; on: string; set: (id: string) => void; order?: string; setOrder?: (id: string) => void; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const sorts: any[] = p.sort || [];
   const cur = sorts.find((s) => s.id === order) || sorts[0];
@@ -464,8 +467,9 @@ function Chips({ p, on, set, order, setOrder }: { p: any; on: string; set: (id: 
         const sel = c.id === on;
         return (
           <Pressable key={c.id} onPress={() => set(c.id)} accessibilityRole="button" accessibilityState={{ selected: sel }}
-            style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center", borderWidth: 1, borderColor: sel ? C.text : C.line, backgroundColor: sel ? C.text : C.card }}>
-            <Text style={{ color: sel ? C.bg : C.text, fontSize: 14, fontWeight: "600" }}>{c.label}{c.count ? ` · ${c.count}` : ""}</Text>
+            style={{ height: small ? 30 : 36, paddingHorizontal: small ? 12 : 14, borderRadius: 999, justifyContent: "center", borderWidth: 1, borderColor: sel ? C.text : C.line,
+                     backgroundColor: sel ? (small ? C.card2 : C.text) : C.card }}>
+            <Text style={{ color: sel && !small ? C.bg : C.text, fontSize: small ? 13 : 14, fontWeight: "600" }}>{c.label}{c.count ? ` · ${c.count}` : ""}</Text>
           </Pressable>
         );
       })}
@@ -885,12 +889,13 @@ let sheet: any = null;
 const sheetSubs = new Set<() => void>();
 export function openSheet(s: any) { sheet = s; sheetSubs.forEach((f) => f()); }
 export function closeSheet() { if (sheet) { sheet = null; sheetSubs.forEach((f) => f()); } }
+function minimiseSheet(v: boolean) { if (sheet && !!sheet.mini !== v) { sheet.mini = v; sheetSubs.forEach((f) => f()); } }   // 10 Dec 2026: the small bar above the tabs
 export function SheetHost() {
   const [, bump] = useState(0);
   useEffect(() => { const f = () => bump((n) => n + 1); sheetSubs.add(f); return () => { sheetSubs.delete(f); }; }, []);
   if (!sheet) return null;
   const s = sheet;
-  if (s.place) return <PlaceSheet key={s.place} name={s.place} peek={s.peek} full={!!s.full} />;
+  if (s.place || s.page) return <PlaceSheet key={s.place || s.key} name={s.place} page={s.page} peek={s.peek} full={!!s.full} mini={!!s.mini} />;
   return <ItemSheet key={String(s.key || s.title || "")} s={s} />;
 }
 
@@ -911,7 +916,7 @@ const BACK = { stiffness: 280, damping: 26, mass: 1 };
 // The screen behind a tall sheet: it steps back a little, with rounded corners, on black.
 export function SheetStage({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  useEffect(() => { const f = () => setOpen(!!(sheet && sheet.place)); sheetSubs.add(f); return () => { sheetSubs.delete(f); }; }, []);
+  useEffect(() => { const f = () => setOpen(!!(sheet && (sheet.place || sheet.page) && !sheet.mini)); sheetSubs.add(f); return () => { sheetSubs.delete(f); }; }, []);
   const scale = SHEET_Y.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1], extrapolate: "clamp" });
   return (
     <View style={{ flex: 1, backgroundColor: open ? "#000" : C.bg }}>
@@ -944,78 +949,157 @@ function Fade() {
 
 // 10 Dec 2026 (build 26, flag 440; Madhav: "Yes please add and do necessary changes"): a stock or index page opens at full height, the
 // screen behind still stepping back and the same swipe down closing it; the quick numbers (Home's boxes) keep the 75-80% sheet of 10 Nov.
-function PlaceSheet({ name, peek, full }: { name: string; peek?: any; full?: boolean }) {
+// 10 Dec 2026 (build 28; Madhav, with Wealthsimple's Solana sheet and Claude's View usage sheet: "I should be able to drag it up and down to
+// full until close, fully interactive ... close it by going back, minimise it, swipe it away"): the same sheet now carries a page one tap
+// down (a trade, a plan, a note) as well as a place, and rests at three stops: full, the 78% sheet, and minimised, a small bar above the
+// tabs with the screen behind usable again. It follows the finger between them; a fling down hard closes it; the bar opens again on a tap
+// or a swipe up and goes on a swipe down or sideways. The X, a tap on the dimmed screen, Android's back, a swipe in from the left edge and
+// Escape on the web close it.
+const MINI_H = 60;
+const TABS_UP = 58 + 12;                               // the tab bar's pill (app/new/_layout.tsx BAR_H) and a gap above it
+function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: any; peek?: any; full?: boolean; mini?: boolean }) {
   const { height } = useWindowDimensions();
   const ins = useSafeAreaInsets();
-  const H = Math.round(full ? height - ins.top - 8 : Math.min(height * 0.78, height - ins.top - 8));
+  const H = Math.round(height - ins.top - 8);           // the sheet's whole height, at the full stop
+  const U = H + LIFT;                                   // SHEET_Y is a share of this: 0 full, BIG the 78% stop, 1 off the screen
+  const big = Math.round(Math.min(height * 0.78, H));
+  const BIG = (H - big) / U;
   const mk = useMarket();
-  const key = `${mk}:${name}`;
-  const got = usePlace(name);
+  const key = `${mk}:${name || ""}`;
+  const got = usePlace(name ?? null);
   const needs = useNeeds();
-  if (got.data) SHEET_CACHE.set(key, got.data);
-  const data = got.data ?? SHEET_CACHE.get(key);
+  if (name && got.data) SHEET_CACHE.set(key, got.data);
+  const data = page ?? got.data ?? (name ? SHEET_CACHE.get(key) : undefined);
   const shown = useRef(new Animated.Value(data ? 1 : 0)).current;
+  const miniA = useRef(new Animated.Value(0)).current;
+  const edgeX = useRef(new Animated.Value(0)).current;
+  const miniX = useRef(new Animated.Value(0)).current;
+  const at = useRef<number>(full ? 0 : BIG);            // the stop it rests at (1 when minimised)
+  const from = useRef<number>(0);
   const leaving = useRef(false);
-  const past = useRef(false);
   const dismiss = (v = 0) => {
     if (leaving.current) return;
     leaving.current = true;
+    if (at.current >= 1) { Animated.timing(miniA, { toValue: 0, duration: 160, useNativeDriver: NATIVE }).start(() => closeSheet()); return; }
     Animated.spring(SHEET_Y, { toValue: 1, velocity: v, stiffness: 320, damping: 34, mass: 1, overshootClamping: true, restDisplacementThreshold: 0.01,
                                restSpeedThreshold: 0.05, useNativeDriver: NATIVE }).start(() => closeSheet());
   };
-  const keep = useKeepRef({ dismiss, H });
+  const settle = (to: number, v = 0) => {
+    if (to >= 1) {                                      // minimised: the sheet goes down, the bar comes up
+      at.current = 1;
+      soft();
+      Animated.spring(SHEET_Y, { toValue: 1, velocity: v, stiffness: 320, damping: 34, mass: 1, overshootClamping: true, useNativeDriver: NATIVE }).start();
+      miniX.setValue(0);
+      minimiseSheet(true);
+      return;
+    }
+    if (at.current !== to) soft();
+    at.current = to;
+    Animated.spring(SHEET_Y, { toValue: to, velocity: v, ...BACK, useNativeDriver: NATIVE }).start();
+  };
+  const restore = () => {
+    if (leaving.current) return;
+    tap();
+    at.current = BIG;
+    minimiseSheet(false);
+    Animated.spring(SHEET_Y, { toValue: BIG, ...OPEN, useNativeDriver: NATIVE }).start();
+  };
+  const keep = useKeepRef({ dismiss, settle, restore, U, BIG });
   useEffect(() => {
     SHEET_Y.setValue(1);
     tap();
-    Animated.spring(SHEET_Y, { toValue: 0, ...OPEN, useNativeDriver: NATIVE }).start();
+    Animated.spring(SHEET_Y, { toValue: at.current, ...OPEN, useNativeDriver: NATIVE }).start();
     const esc = (e: any) => { if (e.key === "Escape") keep.current.dismiss(0); };
     const web = !NATIVE && typeof window !== "undefined";
     if (web) window.addEventListener("keydown", esc);
-    return () => { if (web) window.removeEventListener("keydown", esc); SHEET_Y.stopAnimation(); SHEET_Y.setValue(1); };
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { keep.current.dismiss(0); return true; });
+    return () => { if (web) window.removeEventListener("keydown", esc); back.remove(); SHEET_Y.stopAnimation(); SHEET_Y.setValue(1); };
   }, []);
   useEffect(() => { if (got.data) Animated.timing(shown, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start(); }, [!!got.data]);
+  useEffect(() => { Animated.timing(miniA, { toValue: mini ? 1 : 0, duration: mini ? 220 : 140, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start(); }, [!!mini]);
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 3 && Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderGrant: () => { SHEET_Y.stopAnimation(); past.current = false; },
+    onPanResponderGrant: () => { SHEET_Y.stopAnimation(); from.current = at.current; },
     onPanResponderMove: (_e, g) => {
-      const h = keep.current.H;
-      SHEET_Y.setValue((g.dy >= 0 ? g.dy : -Math.min(LIFT - 12, Math.sqrt(-g.dy) * 4)) / h);   // up: a little give, then no more
-      const over = g.dy > h * 0.22;
-      if (over !== past.current) { past.current = over; soft(); }                            // a tick at the point where letting go closes it
+      const u = keep.current.U;
+      const px = from.current * u + g.dy;
+      SHEET_Y.setValue((px >= 0 ? px : -Math.min(LIFT - 12, Math.sqrt(-px) * 4)) / u);   // above full: a little give, then no more
     },
     onPanResponderRelease: (_e, g) => {
-      const h = keep.current.H;
-      if (g.dy > h * 0.22 || g.vy > 0.75) keep.current.dismiss((g.vy * 1000) / h);
-      else Animated.spring(SHEET_Y, { toValue: 0, velocity: (g.vy * 1000) / h, ...BACK, useNativeDriver: NATIVE }).start();
+      const { U: u, BIG: b } = keep.current;
+      const v = (g.vy * 1000) / u;
+      if (g.vy > 2.2 && g.dy > 40) { keep.current.dismiss(v); return; }                   // a hard fling down closes it
+      const aim = (from.current * u + g.dy + g.vy * 140) / u;                              // where the finger was taking it
+      const stops = [0, b, 1];
+      const to = stops.reduce((best, s) => (Math.abs(s - aim) < Math.abs(best - aim) ? s : best), stops[0]);
+      keep.current.settle(to, v);
     },
     onPanResponderTerminationRequest: () => false,
-    onPanResponderTerminate: () => Animated.spring(SHEET_Y, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start(),
+    onPanResponderTerminate: () => keep.current.settle(at.current),
+  })).current;
+  // a swipe in from the left edge is "going back": it closes the sheet
+  const edge = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_e, g) => g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderMove: (_e, g) => edgeX.setValue(Math.max(0, g.dx)),
+    onPanResponderRelease: (_e, g) => {
+      if (g.dx > 90 || g.vx > 0.6) Animated.timing(edgeX, { toValue: 600, duration: 180, useNativeDriver: NATIVE }).start(() => closeSheet());
+      else Animated.spring(edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start(),
+  })).current;
+  // the small bar: a tap or a swipe up opens the sheet again; a swipe down or sideways closes it
+  const miniPan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
+    onPanResponderMove: (_e, g) => { if (Math.abs(g.dx) > Math.abs(g.dy)) miniX.setValue(g.dx); },
+    onPanResponderRelease: (_e, g) => {
+      if (g.dy < -20 || g.vy < -0.4) { keep.current.restore(); return; }
+      if (Math.abs(g.dx) > 90 || Math.abs(g.vx) > 0.7) {
+        Animated.timing(miniX, { toValue: g.dx > 0 ? 600 : -600, duration: 160, useNativeDriver: NATIVE }).start(() => closeSheet());
+        return;
+      }
+      if (g.dy > 24 || g.vy > 0.5) { keep.current.dismiss(0); return; }
+      Animated.spring(miniX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(miniX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start(),
   })).current;
   const dim = SHEET_Y.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: "clamp" });
-  const y = SHEET_Y.interpolate({ inputRange: [0, 1], outputRange: [0, H + LIFT] });
+  const y = SHEET_Y.interpolate({ inputRange: [0, 1], outputRange: [0, U] });
+  // the main button stays at the bottom of the screen at the 78% stop (the sheet's own bottom is then below the screen)
+  const pinY = SHEET_Y.interpolate({ inputRange: [0, BIG, 1], outputRange: [0, -(H - big), -(H - big)], extrapolate: "clamp" });
+  const title = String(data?.title || peek?.label || "");
+  const hero = (data?.parts || []).find((p: any) => p.t === "hero");
+  const line = [hero?.value, hero?.label && hero.label !== title ? hero.label : ""].filter(Boolean).join(" · ");
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: dim }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
+      <Animated.View pointerEvents={mini ? "none" : "auto"} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: dim }}>
         <Pressable onPress={() => dismiss(0)} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: C.overlay }} />
       </Animated.View>
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: -LIFT, height: H + LIFT, transform: [{ translateY: y }], maxWidth: 720, marginHorizontal: "auto",
-        width: "100%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.bg, shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 28, shadowOffset: { width: 0, height: -6 }, elevation: 24 }}>
-        <View accessibilityViewIsModal style={{ flex: 1, paddingBottom: LIFT, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden", backgroundColor: C.bg,
+      <Animated.View pointerEvents={mini ? "none" : "auto"} style={{ position: "absolute", left: 0, right: 0, bottom: -LIFT, height: H + LIFT, transform: [{ translateY: y }, { translateX: edgeX }],
+        maxWidth: 720, marginHorizontal: "auto", width: "100%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.bg, shadowColor: "#000", shadowOpacity: 0.45,
+        shadowRadius: 28, shadowOffset: { width: 0, height: -6 }, elevation: 24 }}>
+        <View accessibilityViewIsModal={!mini} style={{ flex: 1, paddingBottom: LIFT, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden", backgroundColor: C.bg,
           borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1, borderColor: C.line }}>
-          <View {...pan.panHandlers} style={[{ height: 58, paddingTop: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 },
+          <View {...pan.panHandlers} style={[{ height: 58, paddingTop: 12, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 },
             NATIVE ? null : ({ userSelect: "none", cursor: "grab", touchAction: "none" } as any)]}>
             <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center" }}>
               <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.faint, opacity: 0.7 }} />
             </View>
+            <Pressable onPress={() => settle(1)} accessibilityRole="button" accessibilityLabel="Minimise" hitSlop={6} style={ROUND()}>
+              <ChevDown color={C.text} size={18} />
+            </Pressable>
+            <Text numberOfLines={1} style={{ flex: 1, textAlign: "center", color: C.text, fontSize: 15, fontWeight: "600" }}>{page ? title : ""}</Text>
             <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
               <Icon name="close" size={17} color={C.text} stroke={2} />
             </Pressable>
           </View>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 28, gap: 16 }} showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16} onScrollEndDrag={(e) => { if (e.nativeEvent.contentOffset.y < -64) dismiss(0); }}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 28 + (H - big), gap: 16 }} showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16} onScroll={(e) => { if (e.nativeEvent.contentOffset.y > 12 && at.current > 0 && at.current < 1) settle(0); }}   // reading on at 78% takes it to full, as the iPhone's sheets do
+            onScrollEndDrag={(e) => { if (e.nativeEvent.contentOffset.y < -64) settle(at.current <= 0 && BIG > 0.01 ? BIG : 1); }}>
             {data && data.ready !== false ? (
-              <Animated.View style={{ gap: 16, opacity: shown }}><Parts data={data} needs={needs.data} /></Animated.View>
+              <Animated.View style={{ gap: 16, opacity: page ? 1 : shown }}><Parts data={data} needs={needs.data} /></Animated.View>
             ) : data && data.ready === false ? (
               <Text style={{ color: C.text, fontSize: 15, lineHeight: 22 }}>{data.words}</Text>
             ) : (
@@ -1025,8 +1109,25 @@ function PlaceSheet({ name, peek, full }: { name: string; peek?: any; full?: boo
               </View>
             )}
           </ScrollView>
-          <View style={{ paddingBottom: Math.max(ins.bottom, 8) }}><Fade /><Pinned p={data?.pinned} /></View>
+          <Animated.View style={{ paddingBottom: Math.max(ins.bottom, 8), transform: [{ translateY: pinY }] }}><Fade /><Pinned p={data?.pinned} /></Animated.View>
         </View>
+        <View {...edge.panHandlers} style={{ position: "absolute", left: 0, top: 58, bottom: LIFT, width: 16 }} />
+      </Animated.View>
+      <Animated.View pointerEvents={mini ? "auto" : "none"} {...miniPan.panHandlers}
+        style={{ position: "absolute", left: 12, right: 12, bottom: Math.max(ins.bottom, 12) + TABS_UP, height: MINI_H, maxWidth: 696, alignSelf: "center",
+          opacity: miniA, transform: [{ translateY: miniA.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { translateX: miniX }],
+          borderRadius: 20, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12 }}>
+        <Pressable onPress={restore} accessibilityRole="button" accessibilityLabel={`Open ${title || "the page"} again`}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10, gap: 10 }}>
+          <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.faint, opacity: 0.7, position: "absolute", top: 6, left: "50%", marginLeft: -18 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text numberOfLines={1} style={{ color: C.text, fontSize: 15, fontWeight: "600" }}>{title || "Page"}</Text>
+            {line ? <Text numberOfLines={1} style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{line}</Text> : null}
+          </View>
+          <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
+            <Icon name="close" size={15} color={C.text} stroke={2} />
+          </Pressable>
+        </Pressable>
       </Animated.View>
     </View>
   );
@@ -1364,6 +1465,12 @@ export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSea
   const parts: any[] = ordered(raw, chipPart, order);
   const [on, setOn] = useState<string>(chipPart?.on || chipPart?.items?.[0]?.id || "all");   // 14 Nov 2026: Activity opens on Trades
   const first = chipPart?.items?.[0]?.id || "all";
+  // 10 Dec 2026 (Madhav: "in the activity tab, trades sub- we will add sub filter for trade types"): a chip can carry a second row of
+  // chips ("sub": {chip id: [{id, label}]}); its rows say their type ("kind") and only that type shows. Picking another chip resets it.
+  const [sub, setSub] = useState<string>("all");
+  const subs: any[] | undefined = chipPart?.sub?.[on];
+  const subOn = subs && sub !== "all" ? sub : null;
+  const pick = (id: string) => { setOn(id); setSub("all"); };
   const shown = (p: any) => {
     if (!chipPart || p.t === "chips") return true;
     if (p.tags) return p.tags.includes(on) || (on === first && p.tags.includes("all"));
@@ -1384,12 +1491,16 @@ export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSea
       }
       case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map((b: any) => inSheet(b, data?.name === "markets")) } : p} />); break;   // 22:23: Markets' boxes too
       case "rows": {
-        const rows = chipPart && on !== first && !p.tags ? (p.rows || []).filter((r: any) => r.tag === on) : p.rows;
+        let rows = chipPart && on !== first && !p.tags ? (p.rows || []).filter((r: any) => r.tag === on) : p.rows;
+        if (subOn) { rows = (rows || []).filter((r: any) => r.kind === subOn); if (!rows.length) break; }
         out.push(<Section key={k} p={p} rows={rows} />);
         break;
       }
       case "needs": out.push(<Section key={k} p={{ ...p, count: needs?.count }} rows={(needs?.rows || []).slice(0, p.tags ? 40 : 3)} needs={needs?.count} />); break;
-      case "chips": out.push(<Chips key={k} p={p} on={on} set={setOn} order={order} setOrder={setOrder} />); break;
+      case "chips":
+        out.push(<Chips key={k} p={p} on={on} set={pick} order={order} setOrder={setOrder} />);
+        if (subs) out.push(<Chips key={`${k}sub`} p={{ items: subs }} on={sub} set={setSub} small />);
+        break;
       case "tiles": out.push(<Tiles key={k} p={p} needs={needs} />); break;
       case "pill": out.push(<Pill key={k} p={p} />); break;
       case "heading": out.push(<Text key={k} accessibilityRole="header" style={[T.title, { color: C.text }]}>{p.text}</Text>); break;

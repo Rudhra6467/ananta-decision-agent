@@ -58,7 +58,9 @@ def test_search_is_pinned_on_markets():
 
 def test_stock_and_index_pages_open_at_full_height_and_home_keeps_78():
     body = PLACE.split("function PlaceSheet(", 1)[1].split("\nfunction ", 1)[0]
-    assert "full ? height - ins.top - 8 : Math.min(height * 0.78, height - ins.top - 8)" in body
+    # 10 Dec 2026 (build 28): one full-height sheet that rests at full (a stock or index) or at the 78% stop (Home's numbers)
+    assert "const H = Math.round(height - ins.top - 8);" in body and "const big = Math.round(Math.min(height * 0.78, H));" in body
+    assert "const at = useRef<number>(full ? 0 : BIG);" in body
     assert 'inSheet(b, data?.name === "markets")' in PLACE, "Markets' boxes full, Home's 78%"
     assert 'go({ place: `stock:${sym}`, as: "sheet", full: true })' in WATCH, "a searched stock opens full over Markets"
-    assert "PanResponder.create" in body and "g.dy > h * 0.22 || g.vy > 0.75" in body, "the same swipe down closes it"
+    assert "PanResponder.create" in body and "keep.current.settle(to, v);" in body, "a swipe moves it between its stops"

@@ -37,6 +37,12 @@ from india.live import rules  # noqa: E402
 DATA = Path(os.path.expanduser(os.getenv("INDIA_DATA_DIR", "~/ananta_data/india")))
 
 
+def today_ist(now: dt.datetime | None = None) -> str:
+    """Today's date in India (IST, UTC+5:30, no clock change)."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return (now.astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))).date().isoformat()
+
+
 def _jsonl(p: Path) -> list[dict]:
     try:
         return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
@@ -101,7 +107,9 @@ def check(d: dict, outcomes: list[dict], data: Path = DATA) -> dict:
 
 def run(day: str | None = None, out_dir: Path | None = None, use_kite: bool = True, data: Path = DATA) -> dict:
     decs = [d for d in _jsonl(data / "paper" / "sp1" / "decisions.jsonl") if d.get("kind") == "decision"]
-    day = day or max((str(d.get("date")) for d in decs if d.get("choice")), default=None)
+    # 10 Dec 2026 (flag 437): with no day given, the day is today in India, never 'the last day with a decision': at 09:17 IST the
+    # session's own D0 decision may not be on file yet, and the first real-time run of 10 Dec read 9 Dec instead.
+    day = day or today_ist()
     todays = [d for d in decs if str(d.get("date")) == day and d.get("choice")]
     outcomes = _jsonl(data / "paper" / "sp1" / "outcomes.jsonl")
     rows = []
@@ -124,7 +132,8 @@ def run(day: str | None = None, out_dir: Path | None = None, use_kite: bool = Tr
         r["only_real_time_can_see"] = "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
         rows.append(r)
     res = {"day": day, "made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "form": "morning-after, from the recorder's book",
-           "decisions": rows, "nothing_sent": True}
+           "decisions": rows, "nothing_sent": True,
+           "note": None if todays else "no options decision with a choice on file for this day yet (or none was taken)"}
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / f"dryrun_{day}.json").write_text(json.dumps(res, indent=1, default=str))
@@ -151,6 +160,6 @@ if __name__ == "__main__":
     out = Path(a[a.index("--out") + 1]).expanduser() if "--out" in a else None
     day_arg = next((x for x in a if x[:2] == "20" and len(x) == 10), None)
     res = run(day_arg, out, use_kite="--no-kite" not in a)
-    print(f"dry run {res['day']} ({res['form']}); nothing sent")
+    print(f"dry run {res['day']} ({res['form']}); nothing sent" + (f"; {res['note']}" if res.get("note") else ""))
     for r in res["decisions"]:
         print(" - " + line(r))

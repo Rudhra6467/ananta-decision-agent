@@ -163,10 +163,14 @@ def test_nothing_running_imports_the_live_path():
             bad.append(str(f.relative_to(ROOT)))
     # 7 Dec 2026 (flag 404, the 10-session dry run; Madhav's yes 4 Dec): the one allowed reader, and it may call only the dry run and the
     # price helpers, never a step that sends
-    assert bad == ["scripts/live_dry_run.py"]
-    tree = ast.parse((ROOT / "scripts" / "live_dry_run.py").read_text())
-    used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}
-    assert used <= {"dry_run", "limit_price", "amo_sell_price"}, used
+    # 10 Dec 2026 (flag 434, the back-run over every past decision; Madhav's yes 9 Dec): the second allowed reader, with no Zerodha at all,
+    # and only the plan-level checks (the 09:15 reference, the limit price, whether the exit can be placed)
+    assert sorted(bad) == ["scripts/live_back_run.py", "scripts/live_dry_run.py"]
+    for name, allowed in (("live_dry_run.py", {"dry_run", "limit_price", "amo_sell_price"}),
+                          ("live_back_run.py", {"entry_reference", "limit_price", "exit_route"})):
+        tree = ast.parse((ROOT / "scripts" / name).read_text())
+        used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}
+        assert used <= allowed, (name, used)
 
 
 def test_kite_client_stays_get_plus_the_calculator():

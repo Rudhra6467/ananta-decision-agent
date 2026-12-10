@@ -772,11 +772,15 @@ def proof(full: bool = True) -> dict:
     research = rm.get("research") or {}
     exam = _json(DATA.parent / "ananta_runs" / "benchmark_20261030" / "scorecard.json", {}) or {}
     replay = None
+    exam_now = None
     try:
         from jarvis.india import replay as rp
         replay = _json(rp.OUT / "latest.json", {}).get("summary") if (rp.OUT / "latest.json").exists() else None
+        # 10 Dec 2026 (flag 432, seen again on More's India exam tile: "Pass · 30 Nov" while the exam of 8 Dec FAILED): the tile read the
+        # nightly replay's own copy of the exam line; the exam is now read from its own file (manifests/exam_latest.json) every time
+        exam_now = (rp.exam_line() or {}).get("words")
     except Exception:  # noqa: BLE001
-        replay = None
+        replay = replay or None
     missed = None
     try:
         missed = views.ROUTES["missed"]() if "missed" in views.ROUTES else None
@@ -791,7 +795,7 @@ def proof(full: bool = True) -> dict:
             "studies": {"run": research.get("versions_tested"), "held_up": (research.get("verdicts") or {}).get("VALIDATED"), "conditional": (research.get("verdicts") or {}).get("CONDITIONAL"),
                         "words": f"{research.get('versions_tested')} versions tested; {(research.get('verdicts') or {}).get('VALIDATED')} held up, {(research.get('verdicts') or {}).get('CONDITIONAL')} with conditions", "basis": "2000–2023 only; 2024 on is sealed",
                         "explain": _safe(studies_explain, rm)},      # 7 Nov (Madhav): the card opens an explanation, updated nightly, with an Ask Ananta button
-            "exam": {"grade": (exam.get("outsider_r5") or exam.get("outsider_r4") or {}).get("overall") if isinstance(exam.get("outsider_r5") or exam.get("outsider_r4"), dict) else None, "words": replay.get("words") if replay else None,
+            "exam": {"grade": (exam.get("outsider_r5") or exam.get("outsider_r4") or {}).get("overall") if isinstance(exam.get("outsider_r5") or exam.get("outsider_r4"), dict) else None, "words": exam_now or (replay.get("words") if replay else None),
                      "explain": _safe(exam_explain, replay, research)},
             "clocks": clocks, "missed": {"words": (missed or {}).get("words") or (missed or {}).get("headline"), "day": (missed or {}).get("day")} if missed else None,
             "last_night": {"words": (recon or {}).get("words") or (recon or {}).get("headline")} if recon else None,

@@ -273,8 +273,10 @@ def openlist_page(j, c: dict | None = None, market: str = "crypto") -> dict:
             rs.append(K.row(t, sub, right=(S._dm(it["due"]) if it.get("due") else "On evidence" if key == "dated" else "First" if it.get("first") else "Built" if it.get("built") else str(it.get("id") or "")), icon=right,
                             to=_item_sheet(j, it, right)))
         return K.rows(title, rs, count=len(items)) if rs else None
-    n = col.get("counts") or {}
-    parts = [K.hero("The open list", f"{n.get('YOU', 0)} need you", since=f"{n.get('WORK', 0)} to do · {n.get('DATE', 0)} wait for a date · {n.get('PARKED', 0)} parked"),
+    # 10 Dec 2026 (Madhav's screenshot: More's tile said "0 need you", this page "1 need you"): the counts are this market's, as the rows
+    # below and the tile (needs, per market) are; the other market's item was counted here too
+    mine = lambda key: sum(1 for x in col.get(key) or [] if x.get("market") in (market, "both", None))  # noqa: E731
+    parts = [K.hero("The open list", f"{mine('you')} need you", since=f"{mine('work')} to do · {mine('dated')} wait for a date · {mine('parked')} parked"),
              sec("Needs you", "you", "you"), sec("Work to do", "work", "tool"), sec("Waiting for a date", "dated", "clock"), sec("Parked on purpose", "parked", "pause"),
              K.trust("This is the only place that says what is open. Something not on it is done or dropped.")]
     return K.page("The open list", parts, ask_q="What is on the open list today, and what needs me first?")

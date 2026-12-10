@@ -77,3 +77,23 @@ By India VIX band (build-year terciles [14.0, 16.37]):
 Coverage (F&O stocks with 5-minute bars, after corporate-action days are dropped): 2015 127 stocks, 27027 stock-days; 2016 136 stocks, 32517 stock-days; 2017 165 stocks, 38076 stock-days; 2018 165 stocks, 39680 stock-days; 2019 161 stocks, 35237 stock-days; 2020 132 stocks, 30940 stock-days; 2021 178 stocks, 36135 stock-days; 2022 183 stocks, 44295 stock-days; 2023 180 stocks, 43101 stock-days.
 Stock-days open-high and open-low at once (not traded): 2890 across all variants. F&O ban days: not counted: no F&O ban list is on file for 2015-2023.
 5-minute bars cannot tell where in a bar a level first broke: a bar touching stop and target counts as stopped (the cautious reading). Shorting cash intraday (MIS) is assumed possible. Costs are india/costs.py estimates (spread and slippage are not observed).
+
+## The catches the plan names (added Thu 10 Dec evening; a description of the chosen variant only, the verdict above unchanged)
+
+Same trades as above (band 0.05% | 10:15 | target 1.5R), split further. Gross is before costs. Made by `~/ananta_runs/ohl1_catches.py` and `ohl1_gaps.py`; numbers in `ohl1_catches_v1.json`.
+
+| Period | Trades | Gross a trade | Costs a trade | Net a trade | Win rate before costs |
+|---|---|---|---|---|---|
+| Build 2015-2019 | 39010 | +0.037% | 0.257% | -0.221% | 46% |
+| Check 2020-2023 | 32189 | +0.054% | 0.267% | -0.213% | 47% |
+
+1. **Costs against small targets.** The setup does have a small edge before costs (about +0.04% to +0.05% a trade, positive in 8 of 9 years). The modelled round trip costs about 0.26%, five times that edge. Even at the plan's own low guess of 0.1% a round trip, the net would be about -0.05% a trade. Costs are the main reason it fails. Better targets don't fix it: all 30 variants lost on the build years.
+2. **A well-known screen.** The edge before costs did not clearly shrink over time (2015 +0.07%, 2020 +0.11%, 2023 +0.01%). The 2023 figure is the lowest, but one year is not a trend. It was never large enough to pay the costs.
+3. **Trend days against sideways days.** Each day is graded by the Nifty's own close against its open, which is known only after the close, so this can never be a signal. On the top third of days (Nifty move 0.64% or more): before costs +0.20% a trade, after costs -0.07%. On the bottom third (0.29% or less): -0.04% before costs, -0.30% after. Only shorts on trend days covered costs: +0.02% a trade on 2020-2023 and -0.01% on 2015-2019. You cannot know such a day at 10:15.
+4. **Shorts in an uptrend.** Here the shorts are the better side, not the worse one (unlike the options line, flag 365). With the Nifty above both its averages, shorts made +0.105% before costs (-0.163% after) on the check years. Buys made -0.039% (-0.306% after). The buys from open-lows are the weak half in every trend state except a downtrend.
+
+**This task's wording of the pass mark.** This run's instructions asked for positive results after costs and better than random in both periods, corrected for the 30 looks. The registration of 7 Dec puts the test on the check years only, with one variant chosen on the build years. The registration stands as written. The answer is the same either way: all 30 variants lost after costs on the build years, and all 30 did worse than the random yardstick there. FAIL holds under both wordings.
+
+**Leverage.** The worst day alone would limit each position to 4.2% of the book. That day had 71 signals, so taking them all means about 3 times the book in total. The losing streak (32 trades × 0.99% average loss ≈ 32% of one position) would allow up to about 69% of the book per position before the 22% pause. The worst day is the tighter limit. But with a negative result after costs, no position size helps. The leverage this study supports is **none**.
+
+**Data gaps (filed on the open list as ohl1-data-gaps).** F&O stock-days with five-minute bars: 2015 72%, 2016 77%, 2017 77%, 2018 78%, 2019 83%, 2020 88%, 2021 90%, 2022 91%, 2023 94% (about 83% overall). The first 21 sessions of 2015 (from 1 Jan) have no five-minute bars at all. The missing stocks are probably mostly those later removed from F&O or renamed, so the tested set leans toward survivors. Nothing was filled in from other data. No F&O ban list is on file. The edge before costs is small and steady across years with very different coverage, so the gap is unlikely to hide a pass.

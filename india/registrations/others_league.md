@@ -6,80 +6,79 @@ picks over the same horizon. Coverage counts, among the best 20 rises per horizo
 a family fired but did not hold (PASSED), or nothing fired (NOT_COVERED). INFORMED hit rates score each participant's index-futures stance and that
 day's change on the next session's Nifty move; Ananta's daily call is scored the same way. Ratings are decision quality, not rupees.
 
-## League, trailing 20 review sessions (through 2026-12-09; 20 sessions)
+## League, trailing 20 review sessions (through 2026-12-10; 20 sessions)
 
 | H | sessions | HINDSIGHT | MARKET | RANDOM (median) | ANANTA | Ananta pct vs random | TAKEN | CONTROL | PASSED | NOT_COVERED | had a rule | took |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 20 | +4.15% | -0.20% | -0.19% | -0.15% | 55% | 260 | 45 | 33 | 62 | 73% | 65% |
-| 5 | 20 | +9.94% | +0.58% | +0.62% | +0.35% | 43% | 307 | 24 | 11 | 58 | 80% | 77% |
-| 20 | 16 | +23.60% | +5.62% | +5.67% | +0.88% | 7% | 238 | 28 | 3 | 51 | 75% | 74% |
+| 1 | 20 | +3.96% | -0.29% | -0.29% | -0.25% | 54% | 257 | 48 | 28 | 67 | 71% | 64% |
+| 5 | 20 | +9.63% | +0.35% | +0.39% | +0.23% | 46% | 315 | 25 | 10 | 50 | 81% | 79% |
+| 20 | 17 | +23.29% | +5.33% | +5.38% | +0.77% | 8% | 255 | 30 | 4 | 51 | 76% | 75% |
 
 ## Informed money and Ananta's call, next-session hit rates (last 20 scored sessions)
 
 | who | stance hit rate (n) | flow hit rate (n) | latest |
 |---|---|---|---|
-| FII | 40% (20) | 55% (20) | 2026-12-09: short -87516 index futures, added shorts |
-| DII | 60% (20) | 45% (20) | 2026-12-09: long 19351 index futures, added shorts |
-| Pro | 30% (20) | 50% (20) | 2026-12-09: short -2104 index futures, added longs |
-| Client | 60% (20) | 40% (20) | 2026-12-09: long 70269 index futures, added longs |
-| ANANTA call | 45% (20) | | 2026-12-09: BEARISH |
+| FII | 45% (20) | 55% (20) | 2026-12-10: short -84703 index futures, added longs |
+| DII | 55% (20) | 45% (20) | 2026-12-10: long 18361 index futures, added shorts |
+| Pro | 35% (20) | 50% (20) | 2026-12-10: short -12972 index futures, added shorts |
+| Client | 55% (20) | 40% (20) | 2026-12-10: long 79314 index futures, added longs |
+| ANANTA call | 50% (20) | | 2026-12-10: BEARISH |
 
-## 2026-12-09: best 1-session trips that closed on the day (entry 2026-12-08, 250 eligible, 0 dropped)
-
-| symbol | net | class | why | situation at entry |
-|---|---|---|---|---|
-| OLAELEC | +7.80% | TAKEN | held by REV (signal 2026-10-23) | rising while below its 200-day average |
-| NAUKRI | +6.40% | CONTROL | held only by CTL, the random control draw: luck by construction | inside its range in an uptrend |
-| PWL | +6.32% | TAKEN | held by PULL (signal 2026-10-22) | inside its range in an uptrend |
-| TATAELXSI | +6.06% | TAKEN | held by BRK (signal 2026-12-07) | inside its range in an uptrend, on 2.9x its 20-day volume |
-| ETERNAL | +5.75% | TAKEN | held by PULL (signal 2026-10-22) | inside its range in an uptrend |
-| CUPID | +5.56% | TAKEN | held by PULL (signal 2026-10-28) | extending a run of +33% in 20 sessions |
-| MAHABANK | +5.19% | TAKEN | held by BRK (signal 2026-11-05) | inside its range in an uptrend |
-| HFCL | +4.70% | TAKEN | held by PULL (signal 2026-12-07) | rebounding from a pullback in an uptrend |
-| ENGINERSIN | +4.67% | TAKEN | held by BRK, PULL (signal 2026-10-21, 2026-11-11) | inside its range in an uptrend |
-| FCL | +4.21% | TAKEN | held by PULL (signal 2026-11-18) | inside its range in an uptrend |
-
-Ananta's research picks open at 2026-12-08: 154, mean +0.24% to 2026-12-09; random band -0.73% .. -0.08% .. +0.68%; market -0.04%.
-
-## 2026-12-09: best 5-session trips that closed on the day (entry 2026-12-02, 250 eligible, 0 dropped)
+## 2026-12-10: best 1-session trips that closed on the day (entry 2026-12-09, 250 eligible, 0 dropped)
 
 | symbol | net | class | why | situation at entry |
 |---|---|---|---|---|
-| OLAELEC | +14.83% | TAKEN | held by REV (signal 2026-10-23) | rising while below its 200-day average |
-| HCLTECH | +14.71% | TAKEN | held by BRK (signal 2026-10-16) | inside its range in an uptrend |
-| DIACABS | +13.48% | TAKEN | held by PULL (signal 2026-12-01) | rebounding from a pullback in an uptrend |
-| HSCL | +12.21% | TAKEN | held by BRK (signal 2026-12-08) | rising while below its 200-day average |
-| AVALON | +10.71% | TAKEN | held by PULL (signal 2026-11-20) | inside its range in an uptrend |
-| COFORGE | +10.12% | TAKEN | held by BRK (signal 2026-10-26) | inside its range in an uptrend |
-| BANKINDIA | +9.75% | TAKEN | held by BRK (signal 2026-11-11) | extending a run of +24% in 20 sessions |
-| PCJEWELLER | +9.09% | TAKEN | held by PULL (signal 2026-11-03) | inside its range in an uptrend |
-| NAUKRI | +8.90% | CONTROL | held only by CTL, the random control draw: luck by construction | inside its range in an uptrend |
-| FORTIS | +8.70% | TAKEN | held by REV (signal 2026-10-21) | rising while below its 200-day average |
+| SWIGGY | +5.42% | NOT_COVERED | no family fired in the window | rising while below its 200-day average, on 6.5x its 20-day volume |
+| CGCL | +3.79% | TAKEN | held by PULL, REV (signal 2026-11-30, 2026-12-02) | inside its range in an uptrend |
+| SKYGOLD | +3.14% | TAKEN | held by PULL (signal 2026-10-28) | inside its range in an uptrend |
+| ADANIENSOL | +2.60% | NOT_COVERED | no family fired in the window | rising while below its 200-day average, on 2.7x its 20-day volume |
+| PIDILITIND | +2.17% | TAKEN | held by REV (signal 2026-10-28) | inside its range in an uptrend |
+| HFCL | +2.16% | TAKEN | held by PULL (signal 2026-12-07) | rebounding from a pullback in an uptrend |
+| DIACABS | +2.16% | TAKEN | held by PULL (signal 2026-12-01) | inside its range in an uptrend |
+| ADANIPOWER | +1.75% | NOT_COVERED | no family fired in the window | rising while below its 200-day average |
+| BEL | +1.55% | CONTROL | held only by CTL, the random control draw: luck by construction | rising while below its 200-day average |
+| ABB | +1.38% | TAKEN | held by BRK (signal 2026-11-30) | inside its range in an uptrend |
 
-Ananta's research picks open at 2026-12-02: 156, mean +1.35% to 2026-12-09; random band +0.06% .. +1.29% .. +2.82%; market +1.29%.
+Ananta's research picks open at 2026-12-09: 157, mean -1.15% to 2026-12-10; random band -1.59% .. -1.16% .. -0.55%; market -1.11%.
 
-## 2026-12-09: best 20-session trips that closed on the day (entry 2026-11-09, 250 eligible, 0 dropped)
+## 2026-12-10: best 5-session trips that closed on the day (entry 2026-12-03, 250 eligible, 0 dropped)
 
 | symbol | net | class | why | situation at entry |
 |---|---|---|---|---|
-| CUPID | +36.60% | TAKEN | held by PULL (signal 2026-10-28) | inside its range in an uptrend |
-| RATNAVEER | +29.89% | TAKEN | held by BRK (signal 2026-11-02) | inside its range in an uptrend |
-| POLICYBZR | +28.59% | TAKEN | held by REV (signal 2026-10-21) | rising while below its 200-day average |
-| MTARTECH | +28.41% | TAKEN | held by PULL (signal 2026-11-06) | inside its range in an uptrend |
-| FORCEMOT | +27.36% | PASSED | BRK fired on 2026-11-11; rejected: no_chase | rising while below its 200-day average |
-| NAVINFLUOR | +25.84% | TAKEN | held by BRK, PULL (signal 2026-10-23, 2026-10-30) | to a 52-week high |
-| BANKINDIA | +24.81% | TAKEN | held by BRK (signal 2026-11-11) | breaking out of a tight 20-day base (12% wide) |
-| RAYMOND | +23.48% | TAKEN | held by BRK, PULL (signal 2026-10-21, 2026-11-27) | inside its range in an uptrend |
-| PARAS | +20.93% | TAKEN | held by BRK, PULL (signal 2026-10-22, 2026-11-30) | inside its range in an uptrend |
-| GESHIP | +20.62% | TAKEN | held by BRK, PULL (signal 2026-11-05, 2026-12-02) | rebounding from a pullback in an uptrend |
+| OLAELEC | +16.83% | TAKEN | held by REV (signal 2026-10-23) | rising while below its 200-day average |
+| HCLTECH | +12.60% | TAKEN | held by BRK (signal 2026-10-16) | inside its range in an uptrend |
+| HSCL | +12.28% | TAKEN | held by BRK (signal 2026-12-08) | rising while below its 200-day average |
+| CGCL | +10.95% | TAKEN | held by PULL, REV (signal 2026-11-30, 2026-12-02) | bouncing from oversold (RSI 27) |
+| DIACABS | +10.82% | TAKEN | held by PULL (signal 2026-12-01) | rebounding from a pullback in an uptrend |
+| BANKINDIA | +10.46% | TAKEN | held by BRK (signal 2026-11-11) | extending a run of +23% in 20 sessions |
+| CUPID | +9.24% | TAKEN | held by PULL (signal 2026-10-28) | extending a run of +27% in 20 sessions |
+| SAILIFE | +9.11% | NOT_COVERED | no family fired in the window | extending a run of +22% in 20 sessions |
+| NAUKRI | +7.96% | TAKEN | held by BRK (signal 2026-12-09) | inside its range in an uptrend |
+| COFORGE | +7.93% | TAKEN | held by BRK (signal 2026-10-26) | inside its range in an uptrend |
 
-Ananta's research picks open at 2026-11-09: 130, mean +0.56% to 2026-12-09; random band -0.83% .. +2.64% .. +6.07%; market +2.61%.
+Ananta's research picks open at 2026-12-03: 154, mean +0.62% to 2026-12-10; random band -0.94% .. +0.28% .. +1.77%; market +0.25%.
+
+## 2026-12-10: best 20-session trips that closed on the day (entry 2026-11-11, 250 eligible, 0 dropped)
+
+| symbol | net | class | why | situation at entry |
+|---|---|---|---|---|
+| CUPID | +32.46% | TAKEN | held by PULL (signal 2026-10-28) | inside its range in an uptrend |
+| RATNAVEER | +27.81% | TAKEN | held by BRK (signal 2026-11-02) | inside its range in an uptrend |
+| POLICYBZR | +25.31% | TAKEN | held by REV (signal 2026-10-21) | rising while below its 200-day average |
+| MTARTECH | +24.10% | TAKEN | held by PULL (signal 2026-11-06) | inside its range in an uptrend |
+| FORCEMOT | +21.45% | PASSED | BRK fired on 2026-11-11; rejected: no_chase | breaking above its 20-day range, on 2.7x its 20-day volume |
+| RAYMOND | +19.71% | TAKEN | held by BRK, PULL (signal 2026-10-21, 2026-11-27) | inside its range in an uptrend |
+| PARAS | +18.88% | TAKEN | held by BRK, PULL (signal 2026-10-22, 2026-11-30) | inside its range in an uptrend |
+| NAVINFLUOR | +18.14% | TAKEN | held by BRK, PULL (signal 2026-10-23, 2026-10-30) | to a 52-week high, on 3.1x its 20-day volume |
+| BANKINDIA | +18.09% | TAKEN | held by BRK (signal 2026-11-11) | breaking out of a tight 20-day base (15% wide), on 2.3x its 20-day volume |
+| MAHABANK | +16.49% | TAKEN | held by BRK (signal 2026-11-05) | breaking above its 20-day range |
+
+Ananta's research picks open at 2026-11-11: 133, mean -0.86% to 2026-12-10; random band -3.03% .. +0.75% .. +3.64%; market +0.68%.
 
 ## History
 
 | date | status | H1 hindsight / market / Ananta | H5 | H20 | NOT_COVERED keys | drafts |
 |---|---|---|---|---|---|---|
-| 2026-11-10 | no session (NSE holiday) | | | | | |
 | 2026-11-11 | ok | +5.61% / +0.77% / +0.89% | +14.97% / +4.76% / +3.09% |  | 2 | 0 |
 | 2026-11-12 | ok | +5.18% / +0.40% / +0.74% | +14.46% / +3.62% / +1.96% |  | 4 | 2 |
 | 2026-11-13 | ok | +3.60% / -0.75% / -0.53% | +11.10% / +1.74% / +0.98% |  | 3 | 0 |
@@ -109,3 +108,4 @@ Ananta's research picks open at 2026-11-09: 130, mean +0.56% to 2026-12-09; rand
 | 2026-12-07 | ok | +4.76% / +0.26% / -0.02% | +8.80% / -0.14% / +0.13% | +22.09% / +2.37% / +0.62% | 4 | 0 |
 | 2026-12-08 | ok | +4.87% / +0.19% / +0.22% | +8.39% / +0.36% / +0.18% | +23.43% / +3.26% / +1.52% | 5 | 1 |
 | 2026-12-09 | ok | +4.58% / -0.04% / +0.24% | +9.40% / +1.29% / +1.35% | +22.12% / +2.61% / +0.56% | 1 | 0 |
+| 2026-12-10 | ok | +1.87% / -1.11% / -1.15% | +8.78% / +0.25% / +0.62% | +18.20% / +0.68% / -0.86% | 3 | 0 |

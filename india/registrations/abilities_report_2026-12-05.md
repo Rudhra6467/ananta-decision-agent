@@ -37,3 +37,5 @@ Figures are as of the morning summary of 5 Dec (28 scored options trades, 26 Oct
 | - | The 30-day rehearsal reports each made-up day by type (trend, chop, gap, crash, expiry, event), so the line's shape shows plainly; it tests behaviour and safety, never profit | built Fri 11 Dec, read Wed 16 Dec | 402, 403 |
 
 The live-ready read stays Mon 21 Dec. Every test is written down before it runs, reads 2000-2023 only, and keeps 2024 onwards sealed.
+
+**Where the map is (added Fri 11 Dec, flag 390):** method `india/registrations/regime_map_v1.md` (committed before any result), results `india/registrations/regime_map_results_v1.md` (with `.json` and the code `regime_map_v1.py`). Reporting only until Madhav decides any use.

@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-10",
+  "as_of": "2026-12-11",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -114,25 +114,17 @@
     {
       "date": "2026-12-11",
       "day": "Fri 11 Dec",
-      "what": "first, the two live-money fixes: the live path reads each index-stop decision's stop level and delta (430) and route B's second stop reads today's first live trade (431); then the 30-day rehearsal built, with a scoreboard by type of day (402), ready for its run on Wed 16; the 19 Nov service freeze looked for again (209) And, moved from Thu 10 Dec, the session with Madhav: the 1 Dec arrival times (357), the three tests' result (414), the cap at the limit price (423), the options line's lock (425), the stale watch list (427), managed-v4 (342) and the pre-open heavy-stock read (152).",
+      "what": "done: the live path reads each index-stop decision's stop and delta, and the back-run reads all nine such exits ready (430; its stops agree with the paper line's on 27 of 27); route B's second stop is fed the day's trades (431); the 30-day rehearsal built with its scoreboard by type of day, ready for Wed 16 (402); the 19 Nov service freeze looked for again: one more gap on 25 Nov, none since 26 Nov, kept as a watch (209); the dry run 5 of 10. Found: the next-open trades' same-day stop is not watched live (449) and the live code has no refusal of its own for an option expiring that day (450), both Thu 17 Dec. Not reached with Madhav, moved to Sat 12 Dec: 357, 414, 423, 425, 427, 342, 152.",
       "flags": [
         430,
         431,
-        402,
-        209,
-        357,
-        414,
-        423,
-        425,
-        427,
-        342,
-        152
+        402
       ]
     },
     {
       "date": "2026-12-12",
       "day": "Sat 12 Dec",
-      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421); the never-again check for the go-live answer's moved days (428); the go-live tests answer reads the exam from its own file and says the three abilities tests (432); two app tests pointed at their own fact-map folder (433); Notices in two tabs, For you and What's new (438), and Coming up on Markets (439), live with the restart (inside build 26)",
+      "what": "Ask batch 2: the answer guard checks dates and figures that disagree; words faults; the unasked internal tail; plain reasons instead of raw errors; what changed today; older India date and label wording; Madhav greeted by name, never 'grader' (420); every part of a several-part question answered (421); the never-again check for the go-live answer's moved days (428); the go-live tests answer reads the exam from its own file and says the three abilities tests (432); two app tests pointed at their own fact-map folder (433); Notices in two tabs, For you and What's new (438), and Coming up on Markets (439), live with the restart (inside build 26) With Madhav (moved from Fri 11): the 1 Dec arrival times (357), the three tests' result (414), the cap at the limit price (423), the options line's lock (425), the stale watch list (427), managed-v4 (342) and the pre-open heavy-stock read (152). Madhav's: whether the read-only connector of pull request 46 lands with the service code (451).",
       "flags": [
         301,
         302,
@@ -149,7 +141,15 @@
         432,
         433,
         438,
-        439
+        439,
+        357,
+        414,
+        423,
+        425,
+        427,
+        342,
+        152,
+        451
       ]
     },
     {
@@ -181,6 +181,15 @@
       ]
     },
     {
+      "date": "2026-12-17",
+      "day": "Thu 17 Dec",
+      "what": "two live-path findings of 11 Dec, both touching live money: the next-open trades' same-day stop watched live, as the paper line stops them (449); the live code's own refusal of an option that expires that day, held overnight (450, a new live rule, to Madhav with the fix)",
+      "flags": [
+        449,
+        450
+      ]
+    },
+    {
       "date": "2026-12-18",
       "day": "Fri 18 Dec",
       "what": "the 10-session live dry run read",
@@ -204,7 +213,8 @@
         400,
         238,
         253,
-        405
+        405,
+        209
       ]
     },
     {

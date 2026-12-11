@@ -1,0 +1,42 @@
+{
+ "day": "2026-12-11",
+ "made_at": "2026-12-11T13:51:57+00:00",
+ "form": "morning-after, from the recorder's book",
+ "decisions": [
+  {
+   "index": "BANKNIFTY",
+   "point": "D0",
+   "decided_at": "2026-12-11T09:15:10+05:30",
+   "tradable": true,
+   "tradingsymbol": "BANKNIFTY26DEC63500CE",
+   "exit": "NEXTOPEN",
+   "decision_quote": 1147.85,
+   "best_ask": 1159.7,
+   "best_bid": 1152.35,
+   "limit": 1165.6,
+   "units": 30,
+   "fills_at_once": true,
+   "premium_at_limit": 34968.0,
+   "within_cap": true,
+   "ask_over_quote_pct": 1.03,
+   "amo_limit": 811.75,
+   "lower_band": 143.45,
+   "amo_inside_band": true,
+   "paper_fill": null,
+   "what": "checked",
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "margin_1lot": 34968.0,
+    "exit_route": "an AMO at Zerodha from 15:45 IST, sent at the next 09:15 without the Mac",
+    "would_send": [
+     "entry /orders/regular",
+     "exit_amo /orders/amo"
+    ]
+   },
+   "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+  }
+ ],
+ "nothing_sent": true,
+ "note": null
+}

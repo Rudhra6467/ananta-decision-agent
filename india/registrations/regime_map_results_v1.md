@@ -369,3 +369,14 @@ Under 40 days for every line: up / no VIX on file / weak (21 market days); mixed
 ## What waits for Madhav
 
 Whether and how he wants the map used: a YOU item on the open list. Until he decides, the map is reporting only. It goes into the live-ready read of Mon 21 Dec (flag 400).
+
+## Madhav's decision (Fri 11 Dec 2026, ~14:20 Toronto, in chat: "Yes to all"; flag 452)
+
+1. **The options line stays exactly as it is**: no market-state gate, size or pause from the map.
+2. **Background on the morning note:** each morning, today's kind of market (trend / VIX / breadth, as in `regime_map_v1.md`) and the options line's history in it, as a fact the words are checked against. Display only: no size, pause or call changes. To land by Fri 18 Dec (before the 19 Dec scope freeze), else after the first live step.
+3. **Options trades tagged by kind of market:** the morning fact is each session's tag; after 20-30 live sessions, read the options line by kind of market, watching only (its soft spot on history: the calm, broad uptrend).
+4. **Practice book:** no live use of breakouts; picks in their worst markets (VIX over 20, weak breadth, falling Nifty) labelled in the readings. Pullbacks: nothing to adapt. Reversals: the one market-dependent finding, registered as REVP1 (`revp1_v1.md`), run once on the sealed 2024-2026 years after the first live step has settled.
+5. **OHL1:** the paper line goes ahead as registered (`ohl1_paper_v1.md`), with no market filter.
+6. **Managed book:** replay its rules on history after the first live step, so it gets its own row.
+
+Nothing here changes a rule, size, gate or trading call; the map stays reporting only.

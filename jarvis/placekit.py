@@ -250,10 +250,11 @@ def counts(title, items, to=None) -> dict:
     return _drop({"t": "counts", "title": title, "items": items, "to": to})
 
 
-def page(title: str, parts: list, ask_q: str | None = None, second: dict | None = None, bar_kind: str = "back") -> dict:
-    """A page one tap down: its own short list of parts, one main button pinned (rule 6), and at most one quiet second button."""
+def page(title: str, parts: list, ask_q: str | None = None, second: dict | None = None, bar_kind: str = "back", sheet: str | None = None) -> dict:
+    """A page one tap down: its own short list of parts, one main button pinned (rule 6), and at most one quiet second button.
+    sheet (11 Dec 2026, Madhav): "mini" lets the app's sheet minimise it to a bar above the tabs; only trade detail pages ask for it."""
     return _drop({"kind": "page", "title": title, "bar": bar_kind, "parts": [p for p in parts if p],
-                  "pinned": _drop({"ask": ask_q, "second": second}) if (ask_q or second) else None})
+                  "pinned": _drop({"ask": ask_q, "second": second}) if (ask_q or second) else None, "sheet": sheet})
 
 
 def surface(name: str, market: str, parts: list, bell: int = 0, title: str | None = None, ask_q: str | None = None, second: dict | None = None, **more) -> dict:
@@ -292,6 +293,19 @@ def _texts(x):
 
 def words_on(payload: dict) -> int:
     return sum(nwords(s) for s in _texts(payload.get("parts") or []))
+
+
+def words_shown(payload: dict) -> int:
+    """The words on the screen as it opens (11 Dec 2026): a page with chips opens on its first chip, so a part tagged only for another chip
+    (Markets' full Holdings list, a watchlist's full list) is not on the screen until that chip is tapped, and is not counted here."""
+    parts = payload.get("parts") or []
+    chips = next((p for p in parts if p.get("t") == "chips"), None)
+    if not chips:
+        return words_on(payload)
+    first = ((chips.get("items") or [{}])[0] or {}).get("id") or "all"
+    on = chips.get("on") or first
+    shown = [p for p in parts if not p.get("tags") or on in p["tags"] or (on == first and "all" in p["tags"])]
+    return words_on({"parts": shown})
 
 
 def pages_in(x):
@@ -381,8 +395,8 @@ def problems(name: str, payload: dict, _depth: int = 0) -> list[str]:
                     say("a before-and-after row with too many words", r.get("label"))
         if t == "line" and nwords(p.get("text")) > MAX["page_line"]:
             say("a page's one line is too long", p.get("text"))
-    if over and words_on(payload) > MAX.get(name + "_words", 10 ** 6):
-        say(f"{words_on(payload)} words on the screen, over the budget of {MAX[name + '_words']}")
+    if over and words_shown(payload) > MAX.get(name + "_words", 10 ** 6):
+        say(f"{words_shown(payload)} words on the screen, over the budget of {MAX[name + '_words']}")
     if payload.get("kind") == "page":
         if not (payload.get("pinned") or {}).get("ask"):
             say("a page with no main button (rule 6)", payload.get("title"))

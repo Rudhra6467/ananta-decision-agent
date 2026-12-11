@@ -955,6 +955,9 @@ function Fade() {
 // tabs with the screen behind usable again. It follows the finger between them; a fling down hard closes it; the bar opens again on a tap
 // or a swipe up and goes on a swipe down or sideways. The X, a tap on the dimmed screen, Android's back, a swipe in from the left edge and
 // Escape on the web close it.
+// 11 Dec 2026 (build 29; Madhav, 10 Dec: "doesn't need minimise, when dragged down, it closes. Not everything needs that action"):
+// minimising is only for a trade's own page (the server marks it "sheet": "mini"); every other sheet, a stock, an index, a holding, the
+// options line, a watchlist, Home's numbers, rests at full or 78% and closes when dragged down past the 78% stop, as on 10 Nov.
 const MINI_H = 60;
 const TABS_UP = 58 + 12;                               // the tab bar's pill (app/new/_layout.tsx BAR_H) and a gap above it
 function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: any; peek?: any; full?: boolean; mini?: boolean }) {
@@ -974,6 +977,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
   const miniA = useRef(new Animated.Value(0)).current;
   const edgeX = useRef(new Animated.Value(0)).current;
   const miniX = useRef(new Animated.Value(0)).current;
+  const canMini = page?.sheet === "mini";               // only a trade's own page can be minimised
   const at = useRef<number>(full ? 0 : BIG);            // the stop it rests at (1 when minimised)
   const from = useRef<number>(0);
   const leaving = useRef(false);
@@ -1004,7 +1008,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
     minimiseSheet(false);
     Animated.spring(SHEET_Y, { toValue: BIG, ...OPEN, useNativeDriver: NATIVE }).start();
   };
-  const keep = useKeepRef({ dismiss, settle, restore, U, BIG });
+  const keep = useKeepRef({ dismiss, settle, restore, U, BIG, canMini, bigPx: big });
   useEffect(() => {
     SHEET_Y.setValue(1);
     tap();
@@ -1027,13 +1031,19 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
       SHEET_Y.setValue((px >= 0 ? px : -Math.min(LIFT - 12, Math.sqrt(-px) * 4)) / u);   // above full: a little give, then no more
     },
     onPanResponderRelease: (_e, g) => {
-      const { U: u, BIG: b } = keep.current;
+      const { U: u, BIG: b, canMini: cm, bigPx } = keep.current;
       const v = (g.vy * 1000) / u;
-      if (g.vy > 2.2 && g.dy > 40) { keep.current.dismiss(v); return; }                   // a hard fling down closes it
       const aim = (from.current * u + g.dy + g.vy * 140) / u;                              // where the finger was taking it
-      const stops = [0, b, 1];
-      const to = stops.reduce((best, s) => (Math.abs(s - aim) < Math.abs(best - aim) ? s : best), stops[0]);
-      keep.current.settle(to, v);
+      if (cm) {                                                                            // a trade's page: full, 78% or minimised
+        if (g.vy > 2.2 && g.dy > 40) { keep.current.dismiss(v); return; }                 // a hard fling down closes it
+        const stops = [0, b, 1];
+        const to = stops.reduce((best, s) => (Math.abs(s - aim) < Math.abs(best - aim) ? s : best), stops[0]);
+        keep.current.settle(to, v);
+        return;
+      }
+      const past = from.current * u + g.dy - b * u;                                         // how far below the 78% stop it was let go
+      if (past > bigPx * 0.22 || (g.vy > 0.75 && past > 0) || (g.vy > 1.4 && g.dy > 40)) { keep.current.dismiss(v); return; }   // dragged down: it closes
+      keep.current.settle(Math.abs(aim) < Math.abs(aim - b) ? 0 : b, v);
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => keep.current.settle(at.current),
@@ -1087,9 +1097,11 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
             <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center" }}>
               <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.faint, opacity: 0.7 }} />
             </View>
-            <Pressable onPress={() => settle(1)} accessibilityRole="button" accessibilityLabel="Minimise" hitSlop={6} style={ROUND()}>
-              <ChevDown color={C.text} size={18} />
-            </Pressable>
+            {canMini ? (
+              <Pressable onPress={() => settle(1)} accessibilityRole="button" accessibilityLabel="Minimise" hitSlop={6} style={ROUND()}>
+                <ChevDown color={C.text} size={18} />
+              </Pressable>
+            ) : <View style={{ width: 36 }} />}
             <Text numberOfLines={1} style={{ flex: 1, textAlign: "center", color: C.text, fontSize: 15, fontWeight: "600" }}>{page ? title : ""}</Text>
             <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
               <Icon name="close" size={17} color={C.text} stroke={2} />
@@ -1097,7 +1109,10 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
           </View>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 28 + (H - big), gap: 16 }} showsVerticalScrollIndicator={false}
             scrollEventThrottle={16} onScroll={(e) => { if (e.nativeEvent.contentOffset.y > 12 && at.current > 0 && at.current < 1) settle(0); }}   // reading on at 78% takes it to full, as the iPhone's sheets do
-            onScrollEndDrag={(e) => { if (e.nativeEvent.contentOffset.y < -64) settle(at.current <= 0 && BIG > 0.01 ? BIG : 1); }}>
+            onScrollEndDrag={(e) => {
+              if (e.nativeEvent.contentOffset.y >= -64) return;
+              if (at.current <= 0 && BIG > 0.01) settle(BIG); else if (canMini) settle(1); else dismiss(0);   // a pull down past the top steps it down, then closes
+            }}>
             {data && data.ready !== false ? (
               <Animated.View style={{ gap: 16, opacity: page ? 1 : shown }}><Parts data={data} needs={needs.data} /></Animated.View>
             ) : data && data.ready === false ? (
@@ -1428,6 +1443,8 @@ function Search({ s }: { s: any }) {
 
 // ---------------------------------------------------------------------------------------------------- the parts, in order
 const SHEET_PLACES = ["home", "markets"];
+// 11 Dec 2026 (build 29): on Markets a row that opens a place opens it in the sheet over Markets, at full height, as a holding does
+const rowInSheet = (r: any) => (r && r.to && r.to.place && !r.to.as ? { ...r, to: { ...r.to, as: "sheet", full: true } } : r);
 const sheetTo = (to: any, b: any, full = false) => (to && to.place ? { ...to, as: "sheet", full, peek: { label: b.label, value: b.value, change: b.change, tone: b.tone, since: b.since } } : to);
 // flag 440: on Markets an index or a watchlist opens at full height; on Home the quick numbers keep the 75-80% sheet
 const inSheet = (b: any, full = false) => ({ ...b, to: sheetTo(b.to, b, full), pages: b.pages ? b.pages.map((x: any) => ({ ...x, to: sheetTo(x.to, x, full) })) : b.pages });
@@ -1492,6 +1509,7 @@ export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSea
       case "peek": out.push(<Peek key={k} p={SHEET_PLACES.includes(data?.name) ? { ...p, items: (p.items || []).map((b: any) => inSheet(b, data?.name === "markets")) } : p} />); break;   // 22:23: Markets' boxes too
       case "rows": {
         let rows = chipPart && on !== first && !p.tags ? (p.rows || []).filter((r: any) => r.tag === on) : p.rows;
+        if (data?.name === "markets") rows = (rows || []).map(rowInSheet);   // 11 Dec 2026 (Madhav): Options and the watchlist open in the sheet
         if (subOn) { rows = (rows || []).filter((r: any) => r.kind === subOn); if (!rows.length) break; }
         out.push(<Section key={k} p={p} rows={rows} />);
         break;

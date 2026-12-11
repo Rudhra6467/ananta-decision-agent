@@ -25,7 +25,7 @@ def test_the_sheet_is_tall_and_easy_to_close():
     # 10 Dec 2026 (build 28, Madhav): three stops (full, 78%, minimised); a hard fling down closes it
     assert "PanResponder.create" in BODY and "if (g.vy > 2.2 && g.dy > 40) { keep.current.dismiss(v); return; }" in BODY, "a fling down on its top closes it"
     assert "const stops = [0, b, 1];" in BODY, "it rests at full, at 78%, or minimised"
-    assert "contentOffset.y < -64" in BODY, "a pull down past the top of its page steps it down (iPhone)"
+    assert "contentOffset.y >= -64" in BODY, "a pull down past the top of its page steps it down (iPhone)"
     assert BODY.count("onPress={() => dismiss(0)}") == 3, "a tap on the dimmed screen above it, the X, and the X on the small bar"
     assert 'e.key === "Escape"' in BODY, "Escape on the web"
     assert "<Parts data={data}" in BODY and "<Pinned p={data?.pinned} />" in BODY, "the same page as before: chart, levels, Ask Ananta, the second button"

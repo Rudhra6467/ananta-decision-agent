@@ -224,6 +224,19 @@ def _option_story(r: dict, name: str, what: str) -> list[str]:
     return out
 
 
+def _mini(build):
+    """11 Dec 2026 (Madhav, 10 Dec: "doesn't need minimise, when dragged down, it closes. Not everything needs that action"): only a
+    trade's own page can be minimised in the app's sheet; every other page closes when dragged down."""
+    def wrapped(*a, **k):
+        p = build(*a, **k)
+        if isinstance(p, dict):
+            p["sheet"] = "mini"
+        return p
+    wrapped.__name__, wrapped.__doc__ = build.__name__, build.__doc__
+    return wrapped
+
+
+@_mini
 def managed_trade_page(r: dict) -> dict:
     """One managed-book buy or sell, its own page (10 Dec 2026: Activity and Trade history both open it)."""
     day = str(r.get("for_session") or "")[:10]
@@ -245,6 +258,7 @@ def managed_trade_page(r: dict) -> dict:
                  ask_q=f"Why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}, and how is it doing?")
 
 
+@_mini
 def option_trade_page(r: dict) -> dict:
     """One closed options trade, its own page (10 Dec 2026: Activity and Trade history both open it)."""
     day = str(r.get("date") or "")
@@ -712,7 +726,7 @@ def options_page(full: bool = True) -> dict:
              K.line(str(ob.get("open_words") or "")), K.kv(rows, title="By index", foot=(left[:1].upper() + left[1:] + ".") if left else None),
              # 12 Nov 2026 (G-11): how the account counts this line, in the account's own sentence (its result since the book started)
              K.line(str(m.get("options_counted"))) if m.get("options_counted") else None,
-             K.rows("Trades on paper", [_trade_row(r) for r in trades[:3]], count=len(trades), more=K.to_page(option_trades_page(trades)) if len(trades) > 3 else None) if trades and full else None,
+             K.rows("Trades on paper", [_with_page(r) for r in trades[:3]], count=len(trades), more=K.to_page(option_trades_page(trades)) if len(trades) > 3 else None) if trades and full else None,
              K.bars([K.bar("Sessions on record", ob.get("sessions") or 0, 20, right=f"{ob.get('sessions') or 0} of 20", note="It earns a bigger share only after 20")]),
              K.points([IS._tidy(op.get("words"))]) if op.get("words") else None,
              K.trust(str(ob.get("words") or ""))]
@@ -1315,9 +1329,19 @@ def _left_total() -> str:
     return f"{n} options trade{'s' if n != 1 else ''} left out" if n else ""
 
 
+def _with_page(r: dict) -> dict:
+    """An options trade row that opens the trade's own page (11 Dec 2026)."""
+    row = _trade_row(r)
+    if ((r.get("legs") or {}).get("option") or {}).get("net_rs_realistic") is not None:
+        row["to"] = _page_or(option_trade_page, r, None)
+        if row["to"] is None:
+            row.pop("to")
+    return row
+
+
 def option_trades_page(rows: list[dict]) -> dict:
     return K.page("Options trades", [K.hero("Options trades", str(len(rows)), since="on paper, one option lot each"),
-                                     K.rows(None, [_trade_row(r) for r in rows], plain=True),
+                                     K.rows(None, [_with_page(r) for r in rows], plain=True),
                                      K.trust("Realistic fills. A trade with no result stays in the list, marked.")],
                   ask_q="Walk me through the options line's trades: what worked, what did not, and why.")
 
@@ -1370,6 +1394,38 @@ def _short_day(d) -> str:
         return str(d or "")[:10]
 
 
+@_mini
+def position_page(h: dict, avg=None) -> dict:
+    """A stock the managed book holds, its trade details (11 Dec 2026; Madhav: a trade in Activity "should show the trade details"):
+    shares, the price in, now, the value and the result, since when, and each of its buys and sells, which open their own Trade page.
+    Every figure is read from the managed book and its ledger; nothing is computed anew but the day count."""
+    sym = h.get("symbol")
+    nm = _name(sym)
+    led = [r for r in _jsonl(IS.DATA / "paper" / "managed" / "ledger.jsonl") if r.get("filled") and r.get("symbol") == sym]
+    led.sort(key=lambda r: str(r.get("for_session") or ""), reverse=True)
+    buys = [str(r.get("for_session") or "")[:10] for r in led if r.get("side") == "BUY"]
+    since = min(buys) if buys else None
+    pct = h.get("pnl_pct")
+    rows = [K.row(f"{'Bought' if r.get('side') == 'BUY' else 'Sold'} {r.get('qty')} shares", IS._dw(str(r.get("for_session") or "")[:10]),
+                  right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", to=_page_or(managed_trade_page, r, None))
+            for r in led[:10]]
+    rows = [{k: v for k, v in x.items() if not (k == "to" and v is None)} for x in rows]
+    return K.page("Position", [K.hero(f"{nm} · held", _pct(pct, 1) if isinstance(pct, (int, float)) else _rs(h.get("value_inr")), tone=_tone(pct),
+                                      since="the managed book, on paper"),
+                               K.kv([K.kvrow("Shares", str(h.get("qty")) if h.get("qty") is not None else "—"),
+                                     K.kvrow("In", _rs(avg) if avg else "—"), K.kvrow("Now", _rs(h.get("last")) if h.get("last") else "—"),
+                                     K.kvrow("Value", _rs(h.get("value_inr")) if h.get("value_inr") is not None else "—"),
+                                     K.kvrow("Result", _pct(pct, 1) if isinstance(pct, (int, float)) else "—", tone=_tone(pct), bold=True),
+                                     K.kvrow("Held since", IS._dw(since) if since else "—")]),
+                               K.rows("Its trades", rows, plain=True) if rows else None,
+                               _actions([_act("See the stock", "Its chart and numbers", "bars", K.place(f"stock:{sym}")),
+                                         _act("Why does the book hold it?", "Ananta explains", "ask",
+                                              K.ask(f"In plain words, why does the managed book hold {nm}, and what would make it sell?"))]),
+                               K.trust("Paper only: the managed book, not your Zerodha account.")],
+                  ask_q=f"How is {nm} doing in the managed book, and why is it held?")
+
+
+@_mini
 def open_option_page(x: dict, entry, mv) -> dict:
     """An options lot still open today, its own page (10 Dec 2026). Every figure is read from the session's record."""
     nm = f"{IDX.get(x.get('index'), x.get('index'))} {x.get('option') or 'option'}"
@@ -1409,7 +1465,8 @@ def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = No
         a = h.get("avg") or avg.get(sym)
         out.append(K.row(_name(sym), " · ".join(v for v in (f"In {_rs(a)}" if a else "", f"now {_rs(h.get('last'))}" if h.get("last") else "", f"{h.get('qty')} shares" if h.get("qty") else "") if v),
                          right=_pct(h.get("pnl_pct"), 1) if isinstance(h.get("pnl_pct"), (int, float)) else _rs(h.get("value_inr")),
-                         right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade", to=K.place(f"stock:{sym}")) | {"kind": "stocks"})
+                         right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade",
+                         to=_page_or(lambda hh: position_page(hh, a), h, K.place(f"stock:{sym}"))) | {"kind": "stocks"})
     return out
 
 
@@ -1468,6 +1525,7 @@ def _practice_raw() -> list[tuple]:
     return ev
 
 
+@_mini
 def practice_trade_page(kind: str, p: dict) -> dict:
     """One practice trade, its own page (10 Dec 2026). The research book's, not his money."""
     nm = _name(p.get("coin"))

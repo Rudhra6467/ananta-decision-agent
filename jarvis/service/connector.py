@@ -42,6 +42,8 @@ MIN_KEY = 32
 MAX_CHARS = 60_000                                            # one answer stays readable: longer records are cut and say so
 READ_EXT = (".md", ".json", ".jsonl", ".txt", ".csv")
 READ_ROOTS = ("india/registrations", "docs")                  # read_record's reach inside the records checkout
+NEVER = (("docs", "library"),)                                # 11 Dec 2026 (the outside review): the knowledge library is never read, whatever the checkout holds
+MAX_BATCH = 20
 OK_ORIGINS = re.compile(r"^https://([a-z0-9-]+\.)*(claude\.ai|claude\.com|anthropic\.com|livetrading247\.com)$")
 router = APIRouter()
 
@@ -80,7 +82,9 @@ def key() -> str:
 
 
 class _ReadOnly:
-    """What the open-list helpers expect of Jarvis (.db and .now), over a connection SQLite itself keeps read-only."""
+    """What the open-list helpers expect of Jarvis (.db and .now), over a connection SQLite itself keeps read-only.
+    It has no .dir on purpose (11 Dec 2026, the outside review): jarvis/feed.py's _ro(j) reads j.dir and would create universe_bars.sqlite
+    when it is missing; without .dir that helper fails and is caught, so nothing is written. tests/test_connector.py keeps it so."""
 
     def __init__(self, path: Path):
         from jarvis.service.core import SafeDB
@@ -369,8 +373,10 @@ def read_record(args: dict) -> dict:
     inside = [(base / r).resolve() for r in READ_ROOTS]
     if not any(p == r or r in p.parents for r in inside):
         raise ValueError("that path leads outside the records")
+    if _never(base, p):
+        raise ValueError("that folder is not read by Ananta")
     if p.is_dir():
-        items = sorted(p.iterdir(), key=lambda x: x.name)
+        items = sorted((x for x in p.iterdir() if not _never(base, x.resolve())), key=lambda x: x.name)
         return {"folder": _where(p), "folders": [x.name for x in items if x.is_dir()][:200],
                 "files": [x.name for x in items if x.is_file() and x.suffix in READ_EXT][:400]}
     if not p.is_file():
@@ -382,12 +388,21 @@ def read_record(args: dict) -> dict:
             "text": text[:MAX_CHARS - 2000], **({"cut": True} if len(text) > MAX_CHARS - 2000 else {})}
 
 
+def _never(base: Path, p: Path) -> bool:
+    """True for a path in a folder Ananta never reads (the knowledge library), compared after resolving, and without regard to letter case."""
+    for n in NEVER:
+        no = base.joinpath(*n).resolve()
+        if str(p).lower() == str(no).lower() or str(p).lower().startswith(str(no).lower() + "/"):
+            return True
+    return False
+
+
 def _recent(base: Path, n: int = 40) -> list[dict]:
     files = []
     for r in READ_ROOTS:
         root = base / r
         if root.is_dir():
-            files += [p for p in root.rglob("*") if p.is_file() and p.suffix in READ_EXT]
+            files += [p for p in root.rglob("*") if p.is_file() and p.suffix in READ_EXT and not _never(base, p.resolve())]
     files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
     return [{"path": str(p.relative_to(base)), "modified": dt.datetime.fromtimestamp(p.stat().st_mtime, dt.timezone.utc).isoformat(timespec="seconds")}
             for p in files[:n]]
@@ -445,8 +460,19 @@ INSTRUCTIONS = ("Ananta is Madhav's paper-trading system (India first: the Bank 
 
 # --------------------------------------------------------------------------------------------------------------------------- the wire
 
+def _clean(x: Any) -> Any:
+    """A NaN or an infinity in a record becomes null (11 Dec 2026): strict JSON, as Claude and the response both need."""
+    if isinstance(x, float) and (x != x or x in (float("inf"), float("-inf"))):
+        return None
+    if isinstance(x, dict):
+        return {k: _clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_clean(v) for v in x]
+    return x
+
+
 def _capped(data: Any) -> str:
-    text = json.dumps(data, ensure_ascii=False, default=str, indent=1)
+    text = json.dumps(_clean(data), ensure_ascii=False, default=str, indent=1)
     if len(text) <= MAX_CHARS:
         return text
     return text[:MAX_CHARS] + f"\n... [cut: the record is {len(text):,} characters; ask for one part, or read the file with read_record]"
@@ -470,17 +496,32 @@ def _call(params: dict) -> dict:
     text = _capped(data)
     out: dict = {"content": [{"type": "text", "text": text}], "isError": False}
     if isinstance(data, dict) and len(text) <= MAX_CHARS:
-        out["structuredContent"] = json.loads(json.dumps(data, default=str))
+        try:                                                     # 11 Dec 2026: strict JSON only; a NaN or infinity leaves it out
+            out["structuredContent"] = json.loads(json.dumps(_clean(data), default=str, allow_nan=False))
+        except ValueError:
+            pass
     return out
 
 
 def _answer(msg: Any) -> dict | None:
-    """One JSON-RPC message in, its answer out (None for a notification)."""
+    """One JSON-RPC message in, its answer out (None for a notification). 11 Dec 2026: nothing escapes as a 500."""
+    try:
+        return _answer_one(msg)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("uvicorn.error").warning("connector message failed: %s", type(e).__name__)
+        return {"jsonrpc": "2.0", "id": msg.get("id") if isinstance(msg, dict) else None, "error": {"code": -32603, "message": "Internal error"}}
+
+
+def _answer_one(msg: Any) -> dict | None:
+    if isinstance(msg, dict) and msg.get("jsonrpc") == "2.0" and "method" not in msg and ("result" in msg or "error" in msg):
+        return None                                              # a client's response to us: nothing to answer (202)
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         return {"jsonrpc": "2.0", "id": msg.get("id") if isinstance(msg, dict) else None, "error": {"code": -32600, "message": "Invalid Request"}}
     if "id" not in msg:
         return None
     method, params, mid = msg["method"], msg.get("params") or {}, msg["id"]
+    if not isinstance(params, dict):
+        return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "params must be an object"}}
     if method == "initialize":
         asked = str(params.get("protocolVersion") or "")
         result: Any = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
@@ -507,36 +548,63 @@ def _opened(given: str) -> bool:
 NOT_FOUND = {"detail": "Not Found"}                            # the same answer as any unknown address: a wrong key learns nothing
 
 
-@router.post("/mcp/{given}")
-async def mcp_post(given: str, request: Request):
+LIMIT: list = []                                               # 11 Dec 2026: at most two tool calls at once, so the app's own threads stay free
+
+
+def _limiter():
+    if not LIMIT:
+        import anyio
+
+        LIMIT.append(anyio.CapacityLimiter(2))
+    return LIMIT[0]
+
+
+def _header_key(request: Request) -> str:
+    """11 Dec 2026: the key may come in a request header instead of the address (Claude's 'Request headers': Authorization: Bearer <key>,
+    or x-api-key), so it never appears in a URL or a log line."""
+    a = (request.headers.get("authorization") or "").strip()
+    if a.lower().startswith("bearer "):
+        return a[7:].strip()
+    return (request.headers.get("x-api-key") or "").strip()
+
+
+async def _serve(request: Request, given: str):
     if not _opened(given):
         return JSONResponse(NOT_FOUND, status_code=404)
+    if request.method != "POST":
+        return Response(status_code=405, headers={"Allow": "POST"})
     origin = (request.headers.get("origin") or "").strip().lower()
     if origin and not OK_ORIGINS.match(origin):                  # the transport's rule against a web page calling it from a browser
         return JSONResponse({"detail": "origin not allowed"}, status_code=403)
+    raw = await request.body()
+    if len(raw) > 1_000_000:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request too large"}}, status_code=413)
     try:
-        body = json.loads(await request.body())
-    except ValueError:
+        body = json.loads(raw)
+    except (ValueError, RecursionError):
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}, status_code=400)
     import anyio
 
     if isinstance(body, list):                                     # a batch (2025-03-26); answered as one list
-        answers = [a for a in [await anyio.to_thread.run_sync(_answer, m) for m in body] if a is not None]
+        if not body or len(body) > MAX_BATCH:
+            return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}, status_code=400)
+        answers = [a for a in [await anyio.to_thread.run_sync(_answer, m, limiter=_limiter()) for m in body] if a is not None]
         return JSONResponse(answers) if answers else Response(status_code=202)
-    out = await anyio.to_thread.run_sync(_answer, body)
+    out = await anyio.to_thread.run_sync(_answer, body, limiter=_limiter())
     return JSONResponse(out) if out is not None else Response(status_code=202)
 
 
-@router.api_route("/mcp/{given}", methods=["GET", "DELETE"])
-async def mcp_other(given: str):
-    if not _opened(given):
-        return JSONResponse(NOT_FOUND, status_code=404)
-    return Response(status_code=405, headers={"Allow": "POST"})
+ALL_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]
 
 
-@router.get("/mcp")
-async def mcp_bare():
-    return JSONResponse(NOT_FOUND, status_code=404)
+@router.api_route("/mcp/{given}", methods=ALL_METHODS)
+async def mcp_path_key(given: str, request: Request):
+    return await _serve(request, given)
+
+
+@router.api_route("/mcp", methods=ALL_METHODS)
+async def mcp_header_key(request: Request):
+    return await _serve(request, _header_key(request))
 
 
 class _HideKey(logging.Filter):
@@ -544,9 +612,9 @@ class _HideKey(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
-            record.args = tuple(re.sub(r"/mcp/[^/?\s]+", "/mcp/<key>", a) if isinstance(a, str) else a for a in record.args)
-        if isinstance(record.msg, str) and "/mcp/" in record.msg:
-            record.msg = re.sub(r"/mcp/[^/?\s\"]+", "/mcp/<key>", record.msg)
+            record.args = tuple(re.sub(r"/mcp/[^/?\s]+", "/mcp/<key>", a, flags=re.I) if isinstance(a, str) else a for a in record.args)
+        if isinstance(record.msg, str) and "/mcp/" in record.msg.lower():
+            record.msg = re.sub(r"/mcp/[^/?\s\"]+", "/mcp/<key>", record.msg, flags=re.I)
         return True
 
 

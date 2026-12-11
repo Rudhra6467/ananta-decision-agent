@@ -204,7 +204,7 @@ def test_a_tool_cannot_write_the_database(world):
     j = connector._ro()
     try:
         with pytest.raises(Exception, match="readonly"):
-            j.db.execute("INSERT INTO failed_logins VALUES (1)")
+            j.db.execute("INSERT INTO failed_logins (t) VALUES (1)")   # the real table has (t, email): name the column
     finally:
         j.close()
 
@@ -226,3 +226,77 @@ def test_the_connector_has_no_write_call():
               r"orders", r"kite", r"subprocess"]
     found = [b for b in banned if re.search(b, code, re.I)]
     assert not found, found
+
+
+# ---------------------------------------------------------------------------------------- 11 Dec 2026: the check and the outside review
+
+def test_the_library_is_never_read(world):
+    lib = world["rec"] / "docs" / "library"
+    lib.mkdir()
+    (lib / "book.md").write_text("sealed reading")
+    for path in ("docs/library/book.md", "docs/library", "docs/Library/book.md"):
+        r = rpc(world["client"], "tools/call", {"name": "read_record", "arguments": {"path": path}}).json()["result"]
+        assert r["isError"], path
+    listed = call(world["client"], "read_record", {"path": "docs"})[1]
+    assert "library" not in listed["folders"]
+    recent = call(world["client"], "read_record")[1]["recent"]
+    assert not any("library" in x["path"] for x in recent)
+
+
+def test_a_nan_in_a_record_is_null_not_a_500(world):
+    p = world["data"] / "readmodel" / "latest.json"
+    p.write_text(p.read_text().replace('"capital_inr": 500000', '"capital_inr": NaN'))
+    r = rpc(world["client"], "tools/call", {"name": "last_session", "arguments": {}})
+    assert r.status_code == 200
+    res = r.json()["result"]
+    assert not res["isError"] and "NaN" not in res["content"][0]["text"]
+
+
+def test_bad_input_gets_a_json_rpc_error(world):
+    c = world["client"]
+    r = c.post(f"/mcp/{KEY}", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": [1]})
+    assert r.status_code == 200 and r.json()["error"]["code"] == -32602
+    deep = "[" * 100000 + "]" * 100000
+    r = c.post(f"/mcp/{KEY}", content=deep, headers={"content-type": "application/json"})
+    assert r.status_code in (400, 413)
+    assert c.post(f"/mcp/{KEY}", json=[]).status_code == 400
+    assert c.post(f"/mcp/{KEY}", json=[{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(21)]).status_code == 400
+    assert c.post(f"/mcp/{KEY}", json={"jsonrpc": "2.0", "id": 3, "result": {}}).status_code == 202
+
+
+def test_a_wrong_key_gets_404_whatever_the_method(world):
+    c = world["client"]
+    for m in ("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"):
+        assert c.request(m, "/mcp/" + "x" * 50).status_code == 404, m
+        assert c.request(m, "/mcp").status_code == 404, m
+    assert c.put(f"/mcp/{KEY}").status_code == 405
+
+
+def test_the_key_can_come_in_a_header(world, monkeypatch):
+    from jarvis.service import app as crypto_app
+
+    class _Main:                                                    # the app's sign-in check: a connector key is no sign-in token
+        def check(self, token, touch=False):
+            raise core.AuthError("bad token")
+    monkeypatch.setattr(crypto_app, "_main", lambda: _Main())
+    c = world["client"]
+    ok = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    assert c.post("/mcp", json=ok, headers={"Authorization": f"Bearer {KEY}"}).json() == {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert c.post("/mcp", json=ok, headers={"x-api-key": KEY}).json()["result"] == {}
+    assert c.post("/mcp", json=ok, headers={"Authorization": "Bearer " + "y" * 56}).status_code == 404
+    assert c.post("/mcp", json=ok).status_code == 404
+
+
+def test_the_log_filter_masks_any_letter_case():
+    rec = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                            ("1.2.3.4:5", "POST", f"/MCP/{KEY}", "1.1", 404), None)
+    connector._HideKey().filter(rec)
+    assert KEY not in rec.getMessage()
+
+
+def test_the_read_only_stand_in_has_no_dir():
+    assert not hasattr(connector._ReadOnly, "dir"), "jarvis/feed.py would create universe_bars.sqlite through j.dir"
+
+
+def test_the_filter_is_on_uvicorns_access_logger():
+    assert any(isinstance(f, connector._HideKey) for f in logging.getLogger("uvicorn.access").filters)

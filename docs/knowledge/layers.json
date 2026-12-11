@@ -1817,6 +1817,24 @@
    "files": [
     "jarvis/selfknow.py"
    ]
+  },
+  {
+   "id": "DUET_CONNECTOR",
+   "name": "The read-only connector for Claude Duet (MCP)",
+   "layer": 7,
+   "status": "EVIDENCE_ONLY",
+   "acts": false,
+   "regime": "ALL",
+   "depends_on": [
+    "MADHAV"
+   ],
+   "feeds": [
+    "MADHAV"
+   ],
+   "evidence": "Madhav, 10 Dec: 'Yes, plan it carefully and verify through'; Claude Duet's PR #46, checked 11 Dec; reads records only, cannot act",
+   "files": [
+    "jarvis/service/connector.py"
+   ]
   }
  ],
  "gaps": [

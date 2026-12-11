@@ -2665,3 +2665,10 @@ def voice_ui_result(b: UiResult, who: str = Depends(owner)) -> dict:
 
     j = J()
     return {"ok": _run(sayshow.record, j.db, b.answer_id, b.results, b.spots, int(j.now()))}
+
+
+# 11 Dec 2026 (Madhav: "Build the connector"): Ananta's own records, read-only, for Claude Duet over MCP at /mcp/<key>. Off unless
+# ANANTA_CONNECTOR_KEY is set in the .env. See jarvis/service/connector.py.
+from jarvis.service import connector as _connector  # noqa: E402
+
+app.include_router(_connector.router)

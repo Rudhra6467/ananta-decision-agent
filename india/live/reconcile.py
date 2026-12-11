@@ -119,6 +119,47 @@ def fills(ledger: list[dict], trades: list[dict]) -> list[dict]:
     return out
 
 
+def trades_today(fill_rows: list[dict], day: str, net: list[dict] | None = None) -> list[dict]:
+    """11 Dec 2026 (flag 431, route B's second stop; Madhav confirmed route B on 4 Dec): the day's options trades in entry order, as
+    survival.second_entry_blocked reads them: {'tradingsymbol', 'point', 'premium_rs', 'net_rs', 'open'}. From the live fills (fills()):
+    an entry's premium is its units times its fill price; a closed trade's result is its sells less its buys; a trade still open counts
+    its marked loss at Zerodha's last price (positions 'net', GET). An open trade with no last price counts its whole premium as lost:
+    any doubt is a no, so no second entry is made on a day the first trade cannot be valued. Gross of fees (about Rs 100 a lot)."""
+    marks = {}
+    for r in net or []:
+        if str(r.get("exchange") or "NFO").upper() == "NFO" and r.get("last_price") not in (None, ""):
+            try:
+                marks[r.get("tradingsymbol")] = float(r["last_price"])
+            except (TypeError, ValueError):
+                pass
+    todays = sorted((r for r in fill_rows or [] if str(r.get("date")) == str(day) and str(r.get("index") or "").upper() in ("BANKNIFTY", "NIFTY")),
+                    key=lambda r: str(r.get("at") or ""))
+    out, seen = [], {}
+    for r in todays:                                       # entries first, in fill order; then every sell joins its entry
+        key = (r.get("tradingsymbol"), r.get("point"))
+        if r.get("what") == "entry" and r.get("side") == "BUY":
+            seen[key] = {"tradingsymbol": key[0], "point": key[1], "units": int(r["qty"]), "buy": float(r["price"]), "sold_units": 0, "sold_value": 0.0}
+            out.append(seen[key])
+    for r in todays:
+        key = (r.get("tradingsymbol"), r.get("point"))
+        if key in seen and r.get("side") == "SELL":
+            seen[key]["sold_units"] += int(r["qty"])
+            seen[key]["sold_value"] += int(r["qty"]) * float(r["price"])
+    rows = []
+    for t in out:
+        prem = t["units"] * t["buy"]
+        left = t["units"] - t["sold_units"]
+        if left <= 0:
+            net_rs, is_open = t["sold_value"] - t["sold_units"] * t["buy"], False
+        else:
+            mark = marks.get(t["tradingsymbol"])
+            closed_part = t["sold_value"] - t["sold_units"] * t["buy"]
+            net_rs = closed_part + (left * (mark - t["buy"]) if mark is not None else -left * t["buy"])
+            is_open = True
+        rows.append({"tradingsymbol": t["tradingsymbol"], "point": t["point"], "premium_rs": round(prem, 2), "net_rs": round(net_rs, 2), "open": is_open})
+    return rows
+
+
 def keep_fills(rows: list[dict], path=None) -> int:
     """Add new fills to the live folder's fills.jsonl (by order id; an order already kept is not written twice). Returns how many were added."""
     import json

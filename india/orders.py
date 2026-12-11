@@ -392,6 +392,60 @@ def index_stop_hit(option_type: str, index_level: float, index_stop: float) -> b
     return index_level <= index_stop if option_type == "CE" else index_level >= index_stop
 
 
+BANKNIFTY_INDEX_TOKEN = 260105      # NSE:NIFTY BANK; the paper line's own day plan (paper/sp1/plans/<day>.json, index_tokens) is read first
+
+
+def index_token(day: str, name: str = "NIFTY BANK", data=None) -> int:
+    """The index's instrument token as the paper line recorded it that day; the known NSE token if the day's plan is not on file."""
+    import json as _json
+    import os as _os
+    from pathlib import Path as _P
+    base = _P(data) if data else _P(_os.path.expanduser(_os.getenv("INDIA_DATA_DIR", "~/ananta_data/india")))
+    try:
+        return int(_json.loads((base / "paper" / "sp1" / "plans" / f"{day}.json").read_text())["index_tokens"][name])
+    except Exception:  # noqa: BLE001
+        return BANKNIFTY_INDEX_TOKEN if name == "NIFTY BANK" else 256265
+
+
+def index_minutes(kite, day: str, token: int | None = None) -> dict:
+    """The index's minute bars of one day by GET (Kite's historical candles): {minute from 09:15: (open, high, low)}; {} if unreadable."""
+    import datetime as _dt
+    try:
+        d = _dt.date.fromisoformat(str(day))
+        rows = kite.historical(int(token or index_token(day)), "minute", d, d)
+    except Exception:  # noqa: BLE001
+        return {}
+    out = {}
+    for r in rows or []:
+        ts = str(r[0])
+        if ts[:10] != str(day):
+            continue
+        m = int(ts[11:13]) * 60 + int(ts[14:16]) - 555
+        if m >= 0:
+            out[m] = (float(r[1]), float(r[2]), float(r[3]))
+    return out
+
+
+def opening_range(kite, day: str, token: int | None = None, bars: dict | None = None) -> tuple[float, float] | None:
+    """11 Dec 2026 (flag 430): the index's 09:15-09:29 low and high (SP1's range stop: its first 15 minute bars), read by GET from Kite's
+    minute bars. None until all 15 bars have closed, or when they cannot be read: then an ORSTOP exit stays 'cannot be placed'."""
+    b = bars if bars is not None else index_minutes(kite, day, token)
+    first = [b[m] for m in range(15) if m in b]
+    if len(first) < 15:
+        return None
+    return min(x[2] for x in first), max(x[1] for x in first)
+
+
+def index_reading(kite, d: dict, token: int | None = None) -> dict:
+    """What the stop of one decision needs from the index's own bars (flag 430): the 09:15-09:29 range (ORSTOP) and the open of the
+    decision's entry bar (SP1's entry: its ATR and next-open stops are measured from it, not from the decision's estimate). A part not
+    yet there (the entry bar has not opened) is None, and the plan falls back or says it cannot place the exit."""
+    b = index_minutes(kite, d.get("date"), token or index_token(d.get("date")))
+    e = d.get("entry_bar")
+    return {"or_range": opening_range(kite, d.get("date"), bars=b),
+            "entry_open": (b[int(e)][0] if e is not None and int(e) in b else None)}
+
+
 def exit_route(plan: Plan) -> tuple[bool, str]:
     """Can this decision's exit be placed? Asked before the entry: the module never enters a trade whose exit it cannot place."""
     x = plan.exit
@@ -466,6 +520,23 @@ def enforce_block(path=None, book: str = "stocks", trades_today: list[dict] | No
     return None
 
 
+def _trades_today(kite, plan: Plan, net: list[dict] | None) -> list[dict] | None:
+    """11 Dec 2026 (flag 431): route B's second stop is fed the day's earlier options trades: the ledger's own entries and exits joined to
+    Zerodha's trades (GET /trades, as reconciliation's fills), each open one marked at Zerodha's last price. Read only while ENFORCE is on
+    (off, as now, nothing is read and nothing changes). A read that fails is a no: the day's first trade is then counted as wholly lost,
+    so no second entry is made blind."""
+    if not switches.ENFORCE:
+        return None
+    from india.live import reconcile
+    try:
+        rows = reconcile.fills(read_ledger(), kite.trades() or [])
+    except Exception:  # noqa: BLE001
+        sent = [r for r in read_ledger() if r.get("step") == "after" and r.get("ok") and r.get("what") == "entry"
+                and (r.get("decision") or {}).get("date") == plan.date]
+        return [{"tradingsymbol": "unreadable", "premium_rs": 1.0, "net_rs": -1.0, "open": True}] if sent else []
+    return reconcile.trades_today(rows, plan.date, net)
+
+
 def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, float | None, str | None]:
     """Every check before an entry, shared by enter() and dry_run(): (plan, exit route, margin, None), or (plan, None, None, why not)."""
     import dataclasses
@@ -482,7 +553,7 @@ def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, floa
     if v != "trade":
         return plan, None, None, why
     book = "stocks" if str((plan.extra or {}).get("exchange") or "NFO").upper() in ("NSE", "BSE") else "options"
-    blocked = enforce_block(book=book)                     # flags 378, 401: the survival rules' hook in the entry path (ENFORCE off: nothing)
+    blocked = enforce_block(book=book, trades_today=_trades_today(kite, plan, net) if book == "options" else None)   # flags 378, 401, 431
     if blocked:
         return plan, None, None, blocked
     ok, route = exit_route(plan)

@@ -119,7 +119,9 @@ def run(day: str | None = None, out_dir: Path | None = None, use_kite: bool = Tr
         k = kite_mod.Kite()
     for d in todays:
         r = check(d, outcomes, data)
-        plan = rules.plan_from_decision(d)
+        # 11 Dec 2026 (flag 430): the stop reads the index's own bars (GET, Kite's minute bars): the 09:15-09:29 range and the entry bar's open
+        ir = orders.index_reading(k, d, orders.index_token(d["date"], data=data)) if k is not None else {}
+        plan = rules.plan_from_decision(d, or_range=ir.get("or_range"), entry_open=ir.get("entry_open"))
         if k is not None and plan is not None and r.get("what") == "checked":
             if plan.point == "D0" and r.get("best_ask"):
                 plan = rules.Plan(**{**plan.__dict__, "extra": {**plan.extra, "ask_0915": r["best_ask"]}})

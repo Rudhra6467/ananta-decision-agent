@@ -53,9 +53,14 @@ def kinds_of(r: dict) -> list[str]:
     return k
 
 
-def one(d: dict, outcomes: list[dict], data: Path = DATA) -> dict:
+def one(d: dict, outcomes: list[dict], data: Path = DATA, or_range=None) -> dict:
+    """or_range: a function of the decision row giving the index's reading for its stop (flag 430: {'or_range': the 09:15-09:29 (low,
+    high), 'entry_open': the entry bar's open}); None: not read, and range stops stay 'cannot be placed'."""
     r = dry.check(d, outcomes, data)
-    plan = rules.plan_from_decision(d)
+    ir = (or_range(d) or {}) if or_range else {}
+    plan = rules.plan_from_decision(d, or_range=ir.get("or_range"), entry_open=ir.get("entry_open"))
+    if plan is not None and plan.extra.get("index_stop") is not None:
+        r["index_stop"], r["index_entry"], r["delta"] = plan.extra["index_stop"], plan.extra["index_entry"], plan.extra.get("delta")
     if plan is None:
         return r
     if r.get("best_ask") and plan.point == "D0":
@@ -72,24 +77,37 @@ def one(d: dict, outcomes: list[dict], data: Path = DATA) -> dict:
     return r
 
 
-def run(since: str = "2026-10-26", index: str = "BANKNIFTY", data: Path = DATA) -> dict:
+def run(since: str = "2026-10-26", index: str = "BANKNIFTY", data: Path = DATA, or_range=None) -> dict:
     decs = [d for d in dry._jsonl(data / "paper" / "sp1" / "decisions.jsonl")
             if d.get("kind") == "decision" and d.get("choice") and d.get("index") == index and str(d.get("date")) >= since]
     outcomes = dry._jsonl(data / "paper" / "sp1" / "outcomes.jsonl")
-    rows = [one(d, outcomes, data) for d in sorted(decs, key=lambda x: (str(x.get("date")), str(x.get("point"))))]
+    rows = [one(d, outcomes, data, or_range) for d in sorted(decs, key=lambda x: (str(x.get("date")), str(x.get("point"))))]
     count = collections.Counter(k for r in rows for k in r.get("differs") or [])
     return {"index": index, "since": since, "decisions": len(rows), "as_paper": sum(1 for r in rows if not r.get("differs")),
-            "by_kind": dict(count.most_common()), "rows": rows, "nothing_sent": True, "zerodha_asked": False}
+            "by_kind": dict(count.most_common()), "rows": rows, "nothing_sent": True,
+            "zerodha_asked": "GET only: the index's minute bars, for the index stops (flag 430)" if or_range else False}
+
+
+def kite_ranges(data: Path = DATA):
+    """11 Dec 2026 (flag 430): each decision's index reading (the 09:15-09:29 range, the entry bar's open) by GET from Kite's minute
+    bars (index history does not expire)."""
+    from india import kite as kite_mod
+    k = kite_mod.Kite()
+
+    def get(d: dict):
+        return orders.index_reading(k, d, orders.index_token(d["date"], data=data))
+    return get
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     since = a[a.index("--since") + 1] if "--since" in a else "2026-10-26"
     index = a[a.index("--index") + 1] if "--index" in a else "BANKNIFTY"
-    res = run(since, index)
+    res = run(since, index, or_range=None if "--no-kite" in a else kite_ranges())
     if "--out" in a:
         Path(a[a.index("--out") + 1]).expanduser().write_text(json.dumps(res, indent=1, default=str))
-    print(f"back-run {index} since {since}: {res['decisions']} decisions, {res['as_paper']} as paper; nothing sent, Zerodha not asked")
+    print(f"back-run {index} since {since}: {res['decisions']} decisions, {res['as_paper']} as paper; nothing sent; "
+          f"Zerodha: {res['zerodha_asked'] or 'not asked'}")
     for k, n in res["by_kind"].items():
         print(f"  {n:3d}  {k}")
     for r in res["rows"]:

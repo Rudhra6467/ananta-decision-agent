@@ -53,8 +53,10 @@ class Plan:
         return self.exit == OVERNIGHT_EXIT
 
 
-def plan_from_decision(d: dict) -> Plan | None:
-    """A paper decision row (paper/sp1/decisions.jsonl, kind 'decision' with a choice) as a Plan; None when it chose nothing."""
+def plan_from_decision(d: dict, or_range: tuple[float, float] | None = None, entry_open: float | None = None) -> Plan | None:
+    """A paper decision row (paper/sp1/decisions.jsonl, kind 'decision' with a choice) as a Plan; None when it chose nothing.
+    11 Dec 2026 (flag 430): the plan also carries what an index-stop exit needs (stop_inputs: the index entry, the index stop SP1 uses,
+    the option's delta at the decision), so its GTT backstop can be set. or_range: the index's 09:15-09:29 low and high (ORSTOP only)."""
     c = d.get("choice") or {}
     if d.get("kind") != "decision" or not c:
         return None
@@ -62,7 +64,111 @@ def plan_from_decision(d: dict) -> Plan | None:
     sym, lot = opt.get("tradingsymbol"), opt.get("lot")
     q = (d.get("quotes_at_decision") or {}).get(f"NFO:{sym}") if sym else None
     return Plan(date=d["date"], index=d["index"], point=d["point"], exit=c.get("exit") or "", tradingsymbol=sym or "",
-                lot=int(lot or 0), price=float(q or 0), expiry=opt.get("expiry"))
+                lot=int(lot or 0), price=float(q or 0), expiry=opt.get("expiry"), extra=stop_inputs(d, or_range, entry_open))
+
+
+# ---------------------------------------------------------------- flag 430: the stop and delta an index-stop exit needs
+# 11 Dec 2026. The live path never learned the index stop or the option's delta, so it skipped every index-stop trade (9 of 28 Bank Nifty
+# decisions since 26 Oct, the back-run of 10 Dec). They are read from the decision row itself, exactly as SP1 sets them (india/sp1.py
+# outcomes): ATRSTOP at the entry -/+ 0.5 x the previous ATR(14); ORSTOP at the 09:15-09:29 range's low (long) or high (short); NEXTOPEN's
+# intraday stop at the entry -/+ 1 x ATR. The entry is the open of the decision's entry bar, as the paper line scores it (the decision's
+# own estimate only until that bar opens). The paper line is not touched: nothing it records or decides changes. The delta is Black-76
+# on the decision's own quotes (the same-expiry future as the forward, as india/greeks.py does), from the option's quote; with any input
+# missing it is left out and the exit stays "cannot be placed".
+RATE = 0.065
+IST_CLOSE = "15:30:00+05:30"
+
+
+def _ncdf(x: float) -> float:
+    import math
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def _black76(F: float, K: float, T: float, sig: float, call: bool) -> tuple[float, float]:
+    """(price, delta) of a European option on a future (discounted at RATE)."""
+    import math
+    sd = sig * math.sqrt(T)
+    d1 = (math.log(F / K) + 0.5 * sd * sd) / sd
+    d2 = d1 - sd
+    df = math.exp(-RATE * T)
+    if call:
+        return df * (F * _ncdf(d1) - K * _ncdf(d2)), df * _ncdf(d1)
+    return df * (K * _ncdf(-d2) - F * _ncdf(-d1)), df * (_ncdf(d1) - 1.0)
+
+
+def option_delta(price: float, F: float, K: float, T: float, call: bool) -> float | None:
+    """The delta implied by the option's own quote (bisection on the volatility, as india/greeks.py); None when it cannot be solved."""
+    try:
+        price, F, K, T = float(price), float(F), float(K), float(T)
+    except (TypeError, ValueError):
+        return None
+    if not (price > 0 and F > 0 and K > 0 and T > 0):
+        return None
+    lo, hi = 1e-4, 5.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if _black76(F, K, T, mid, call)[0] < price:
+            lo = mid
+        else:
+            hi = mid
+    iv = 0.5 * (lo + hi)
+    val, delta = _black76(F, K, T, iv, call)
+    if abs(val - price) > max(0.05, 0.01 * price) or iv > 4.99 or iv < 1.1e-4:
+        return None
+    return round(delta, 4)
+
+
+def _years_to_expiry(decided_at: str | None, expiry: str | None) -> float | None:
+    import datetime as dt
+    try:
+        a = dt.datetime.fromisoformat(str(decided_at))
+        b = dt.datetime.fromisoformat(f"{expiry}T{IST_CLOSE}")
+    except (TypeError, ValueError):
+        return None
+    t = (b - a).total_seconds() / (365.0 * 86400.0)
+    return t if t > 0 else None
+
+
+def stop_inputs(d: dict, or_range: tuple[float, float] | None = None, entry_open: float | None = None) -> dict:
+    """{'index_entry', 'entry_source', 'index_stop' (ATRSTOP, ORSTOP), 'intraday_stop' (NEXTOPEN), 'delta', 'stop_rule'} from a decision
+    row; a key whose inputs are missing is left out, so orders.exit_route still says 'cannot be placed' rather than guess.
+    SP1 measures its ATR stops from the open of the entry bar (D0: 09:16; D1: 09:30; D2: 09:45; D3: 10:15), which the paper scorer uses:
+    entry_open is that open, read from the index's bars (orders.index_reading). Before that bar opens, the decision's own estimate stands
+    in, and the plan says so ('entry_source'): the stop is read again once the entry bar has opened (the live day's sheet)."""
+    c = d.get("choice") or {}
+    x, dirc = c.get("exit"), c.get("dir")
+    out: dict = {}
+    try:
+        entry = float(entry_open) if entry_open else float(d.get("entry_estimate"))
+    except (TypeError, ValueError):
+        entry = None
+    try:
+        atr = float((d.get("state") or {}).get("atr14_prev"))
+        atr = atr if atr == atr and atr > 0 else None
+    except (TypeError, ValueError):
+        atr = None
+    if dirc not in (1, -1) or not entry:
+        return out
+    out["index_entry"] = entry
+    out["entry_source"] = "the entry bar's open, as SP1" if entry_open else "the decision's estimate (the entry bar not yet open)"
+    if x == "ATRSTOP" and atr:
+        out["index_stop"], out["stop_rule"] = round(entry - dirc * 0.5 * atr, 2), "entry -/+ 0.5 x ATR(14), as SP1"
+    elif x == "ORSTOP" and or_range and all(v is not None for v in or_range):
+        lo, hi = float(or_range[0]), float(or_range[1])
+        out["index_stop"], out["stop_rule"] = (lo if dirc > 0 else hi), "the 09:15-09:29 range's low (long) or high (short), as SP1"
+    elif x == OVERNIGHT_EXIT and atr:
+        out["intraday_stop"], out["stop_rule"] = round(entry - dirc * 1.0 * atr, 2), "intraday: entry -/+ 1 x ATR(14), as SP1"
+    opt = (d.get("contracts") or {}).get("option") or {}
+    fut = ((d.get("contracts") or {}).get("future") or {}).get("tradingsymbol")
+    quotes = d.get("quotes_at_decision") or {}
+    F = quotes.get(f"NFO:{fut}") if fut else None
+    p = quotes.get(f"NFO:{opt.get('tradingsymbol')}") if opt.get("tradingsymbol") else None
+    T = _years_to_expiry(d.get("decided_at"), opt.get("expiry"))
+    if opt.get("strike") and opt.get("type") in ("CE", "PE") and F and p and T:
+        dl = option_delta(p, F, opt["strike"], T, opt["type"] == "CE")
+        if dl is not None:
+            out["delta"] = dl
+    return out
 
 
 def held_overnight(plan: Plan, held: list[Plan]) -> bool:

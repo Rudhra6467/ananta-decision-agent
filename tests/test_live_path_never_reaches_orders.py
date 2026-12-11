@@ -111,6 +111,14 @@ SAMPLES = {
     "reconcile.differences": lambda k, p: reconcile.differences([], [], {}, []),
     "reconcile.run": lambda k, p: reconcile.run(k, []),
     "reconcile.fills": lambda k, p: reconcile.fills([], []),                                  # flag 241
+    "reconcile.trades_today": lambda k, p: reconcile.trades_today([], "2026-12-14", []),      # flag 431
+    "rules.stop_inputs": lambda k, p: rules.stop_inputs({"choice": {"exit": "ATRSTOP", "dir": 1}, "entry_estimate": 63000.0,
+                                                        "state": {"atr14_prev": 1200.0}}),     # flag 430
+    "rules.option_delta": lambda k, p: rules.option_delta(800.0, 63200.0, 63000.0, 0.05, True),   # flag 430
+    "orders.index_token": lambda k, p: orders.index_token("2026-12-14", data=p.parent),         # flag 430
+    "orders.index_minutes": lambda k, p: orders.index_minutes(k, "2026-12-14", 260105),         # flag 430 (GET only)
+    "orders.opening_range": lambda k, p: orders.opening_range(k, "2026-12-14", 260105),         # flag 430 (GET only)
+    "orders.index_reading": lambda k, p: orders.index_reading(k, {"date": "2026-12-14", "entry_bar": 15}, 260105),   # flag 430
     "reconcile.keep_fills": lambda k, p: reconcile.keep_fills([]),                            # flag 241 (nothing to add: writes nothing)
     "survival.check": lambda k, p: survival.check(DAYS),
     "survival.actions": lambda k, p: survival.actions(survival.check(DAYS)),
@@ -165,12 +173,19 @@ def test_nothing_running_imports_the_live_path():
     # price helpers, never a step that sends
     # 10 Dec 2026 (flag 434, the back-run over every past decision; Madhav's yes 9 Dec): the second allowed reader, with no Zerodha at all,
     # and only the plan-level checks (the 09:15 reference, the limit price, whether the exit can be placed)
-    assert sorted(bad) == ["scripts/live_back_run.py", "scripts/live_dry_run.py"]
-    for name, allowed in (("live_dry_run.py", {"dry_run", "limit_price", "amo_sell_price"}),
-                          ("live_back_run.py", {"entry_reference", "limit_price", "exit_route"})):
+    # 11 Dec 2026 (flag 402, the 30-day rehearsal; Madhav's yes 4 and 5 Dec): the third allowed reader, on made-up days with a stand-in
+    # Zerodha in memory, through the dry run only; it reads the stop inputs (flag 430) and route B's input (flag 431), and writes only to a
+    # fresh temporary live folder. Flag 430 adds the index's reading (GET, minute bars) to the dry run and the back-run.
+    assert sorted(bad) == ["scripts/live_back_run.py", "scripts/live_dry_run.py", "scripts/rehearsal_30.py"]
+    for name, allowed in (("live_dry_run.py", {"dry_run", "limit_price", "amo_sell_price", "index_reading", "index_token"}),
+                          ("live_back_run.py", {"entry_reference", "limit_price", "exit_route", "index_reading", "index_token"}),
+                          ("rehearsal_30.py", {"index_reading", "dry_run", "backstop_trigger", "index_stop_hit", "limit_price",
+                                               "_ledger", "read_ledger"})):
         tree = ast.parse((ROOT / "scripts" / name).read_text())
         used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}
         assert used <= allowed, (name, used)
+    src = (ROOT / "scripts" / "rehearsal_30.py").read_text()
+    assert "LIVE_ORDERS =" not in src and "LIVE_ORDERS=" not in src     # the rehearsal never turns the master switch on, even in memory
 
 
 def test_kite_client_stays_get_plus_the_calculator():

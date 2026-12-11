@@ -1,0 +1,228 @@
+"""11 Dec 2026: the read-only connector for Claude Duet (jarvis/service/connector.py). It is off without a key, a wrong key learns nothing,
+it speaks MCP, every tool reads Ananta's records, and nothing it does changes a byte of the records, the India data or the database."""
+import hashlib
+import json
+import logging
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from jarvis.service import connector, core, requests_log
+
+KEY = "k" * 20 + "Ab3_x-Yz9" * 4                                   # a test key, 56 characters
+SESSION, DAY = "2026-12-11", "2026-12-10"
+
+
+def _tree_hash(*roots: Path) -> str:
+    h = hashlib.sha256()
+    for root in roots:
+        for p in sorted(root.rglob("*")):
+            if p.is_file():
+                h.update(str(p.relative_to(root)).encode())
+                h.update(p.read_bytes())
+    return h.hexdigest()
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    rec, data, agent = tmp_path / "records", tmp_path / "india_data", tmp_path / "agent"
+    reg = rec / "india" / "registrations"
+    (reg / "prelive" / "dryrun").mkdir(parents=True)
+    (rec / "docs").mkdir(parents=True)
+    agent.mkdir()
+    (tmp_path / "outside.md").write_text("not a record")
+    rm = {"built_at": "2026-12-11T03:30:00+00:00", "data_through": DAY, "next_session": SESSION, "brief": ["Options line: no trade."],
+          "market": {"words": "Nifty closed flat.", "trend_state": "range"},
+          "sp1": {"status": "ok", "date": DAY, "words": "No trade: the signal was not there.", "decisions": [], "book": {"sessions": 12},
+                  "capital_inr": 500000},
+          "stock_book": {"open_positions": 2, "positions": [{"symbol": "TCS", "units": 3}]},
+          "decisions_today": {"chosen": [{"symbol": "INFY"}]},
+          "research": {"gate_counters": {"D15": 4, "D16": 1, "D32": 0}, "gate": {"g02": "4 of 30"}},
+          "jobs": {"jobs": [{"label": "paper", "ok": True}, {"label": "news", "ok": False, "problems": ["late"]}]},
+          "guardrails": {"max_loss_inr": 5000}, "reconstruction": {"words": "a quiet day"}, "learning": [], "notable_results": []}
+    (data / "readmodel").mkdir(parents=True)
+    (data / "readmodel" / "latest.json").write_text(json.dumps(rm))
+    facts = {"session": SESSION, "nifty": 24000, "plan": "no trade"}
+    words = "Nifty at 24000; no trade planned."
+    sha = hashlib.sha256((words + json.dumps(facts, sort_keys=True, default=str)).encode()).hexdigest()
+    mv = {**facts, "words": words, "review": "agrees", "words_at": "08:10", "sealed": {"sha256": sha, "at": "08:11", "before_open": True}}
+    (data / "paper" / "morningview").mkdir(parents=True)
+    for n in (SESSION, "latest"):
+        (data / "paper" / "morningview" / f"{n}.json").write_text(json.dumps(mv))
+    dr = {"day": DAY, "decisions": [{"index": "BANKNIFTY", "dry_run": {"done": True, "would_send": {"qty": 15}}}], "nothing_sent": True}
+    (reg / "prelive" / "dryrun" / f"dryrun_{DAY}.json").write_text(json.dumps(dr))
+    (reg / "prelive" / "dryrun" / f"dryrun_{DAY}_realtime.json").write_text(json.dumps(dr))
+    (reg / "prelive" / "T3_2026-12-09.md").write_text("# T3\nResult: **PASS**. The order path held.\n")
+    (reg / "prelive" / "T4_2026-12-09.md").write_text("# T4\nResult: FAIL: the margin read was late.\n")
+    (reg / "prelive" / "golive_read_2026-12-04.md").write_text("# Go-live read\nNot yet.\n")
+    (reg / "pass_marks_v1.md").write_text("# Pass marks\n\n## Before\nx\n\n## Going live (Madhav, 23 Nov 2026)\n1. Kite signed in.\n2. Cap set.\n\n## After\ny\n")
+    (reg / "golive_plan_v1.md").write_text("# Plan\nTen sessions of dry run.\n")
+    (reg / "liveready_plan_v1.json").write_text(json.dumps({"next_read": {"words": "21 Dec: the live-ready read"}, "live_date_words": "No live date yet.",
+                                                            "days": [{"date": "2026-12-12", "day": "Sat 12 Dec", "what": "restart check", "flags": [5]}]}))
+    j = core.Jarvis(agent, owner_email="owner@x.com", password_hash=core.hash_password("correct horse 1"), secret="s" * 40)
+    requests_log.add(j, "data", "Check the Saturday restart.", waits="YOU")
+    j.db.con.close()
+    monkeypatch.setenv("ANANTA_RECORDS", str(rec))
+    monkeypatch.setenv("ANANTA_INDIA_DATA", str(data))
+    monkeypatch.setenv("JARVIS_AGENT_DIR", str(agent))
+    monkeypatch.setenv("ANANTA_CONNECTOR_KEY", KEY)
+    from jarvis.service import app as crypto_app
+
+    return {"rec": rec, "data": data, "agent": agent, "client": TestClient(crypto_app.app), "tmp": tmp_path}
+
+
+def rpc(client, method, params=None, mid=1, key=KEY, **kw):
+    return client.post(f"/mcp/{key}", json={"jsonrpc": "2.0", "id": mid, "method": method, **({"params": params} if params else {})}, **kw)
+
+
+def call(client, name, args=None):
+    r = rpc(client, "tools/call", {"name": name, "arguments": args or {}})
+    assert r.status_code == 200, r.text
+    res = r.json()["result"]
+    return res, json.loads(res["content"][0]["text"]) if not res["isError"] else res["content"][0]["text"]
+
+
+def test_off_without_a_key_and_a_wrong_key_learns_nothing(world, monkeypatch):
+    c = world["client"]
+    unknown = c.post("/no-such-page", json={})
+    wrong = rpc(c, "tools/list", key="x" * len(KEY))
+    assert wrong.status_code == 404 and wrong.json() == unknown.json()
+    assert c.post("/mcp", json={}).status_code in (404, 405)
+    monkeypatch.setenv("ANANTA_CONNECTOR_KEY", "")
+    assert rpc(c, "tools/list").status_code == 404
+    monkeypatch.setenv("ANANTA_CONNECTOR_KEY", "short")
+    assert rpc(c, "tools/list", key="short").status_code == 404           # a key under 32 characters never opens it
+
+
+def test_speaks_mcp(world):
+    c = world["client"]
+    r = rpc(c, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+    assert r.status_code == 200
+    res = r.json()["result"]
+    assert res["protocolVersion"] == "2025-06-18" and "tools" in res["capabilities"] and res["serverInfo"]["name"] == "ananta-readonly"
+    assert rpc(c, "initialize", {"protocolVersion": "2024-11-05"}).json()["result"]["protocolVersion"] == "2024-11-05"
+    note = c.post(f"/mcp/{KEY}", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+    assert note.status_code == 202
+    assert rpc(c, "ping").json()["result"] == {}
+    assert rpc(c, "resources/list").json()["error"]["code"] == -32601
+    assert c.get(f"/mcp/{KEY}").status_code == 405
+    assert c.delete(f"/mcp/{KEY}").status_code == 405
+    assert c.post(f"/mcp/{KEY}", content=b"{not json").status_code == 400
+    tools = rpc(c, "tools/list").json()["result"]["tools"]
+    assert {t["name"] for t in tools} == set(connector.TOOLS)
+    for t in tools:
+        a = t["annotations"]
+        assert a["readOnlyHint"] is True and a["destructiveHint"] is False and t["inputSchema"]["type"] == "object"
+
+
+def test_a_web_page_cannot_call_it(world):
+    c = world["client"]
+    assert rpc(c, "tools/list", headers={"Origin": "https://evil.example"}).status_code == 403
+    assert rpc(c, "tools/list", headers={"Origin": "https://claude.ai"}).status_code == 200
+
+
+def test_every_tool_reads_and_nothing_changes(world):
+    c = world["client"]
+    roots = (world["rec"], world["data"], world["agent"])
+    before = _tree_hash(*roots)
+
+    _, o = call(c, "overview")
+    assert o["as_of"]["data_through"] == DAY and o["gate"]["clean_sessions_D15"] == 4
+    assert [j["label"] for j in o["jobs"]["problems"]] == ["news"] and o["jobs"]["total"] == 2
+
+    _, s = call(c, "last_session")
+    assert s["options_line"]["words"].startswith("No trade") and s["stock_decisions"]["chosen"] == [{"symbol": "INFY"}]
+
+    _, d = call(c, "dry_run")
+    assert d["day"] == DAY and d["nothing_sent_everywhere"] is True and d["morning_after"]["decisions"][0]["index"] == "BANKNIFTY"
+    res, _ = call(c, "dry_run", {"day": "../../etc"})
+    assert res["isError"]
+
+    _, m = call(c, "morning_note")
+    assert m["note"]["words"].startswith("Nifty at 24000") and m["facts"]["nifty"] == 24000
+    assert m["seal"]["matches"] is True and "words" not in m["facts"]
+    _, m2 = call(c, "morning_note", {"session": SESSION})
+    assert m2["seal"]["matches"] is True
+
+    _, w = call(c, "what_needs_me")
+    assert any("Saturday restart" in x["line"] for x in w["open_list"]["you"]), w
+    assert "Not live-ready yet" in w["live_ready"]["line"]
+
+    _, b = call(c, "paper_books")
+    assert b["paper_only"] is True and b["stock_book"]["open_positions"] == 2 and b["options_book"]["capital_inr"] == 500000
+
+    _, e = call(c, "evidence")
+    tests = {t["test"]: t["result"] for t in e["prelive_tests"]["tests"]}
+    assert tests == {"T3": "PASS", "T4": "FAIL"} and e["gate"]["counters"]["D15"] == 4
+
+    _, g = call(c, "golive_checklist")
+    assert g["checklist"]["text"].startswith("## Going live") and "Cap set" in g["checklist"]["text"] and "## After" not in g["checklist"]["text"]
+    assert g["latest_read"]["source"].endswith("golive_read_2026-12-04.md") and "live-ready" in g["live_ready"]["line"]
+
+    _, r = call(c, "read_record", {"path": "india/registrations/pass_marks_v1.md"})
+    assert "Going live" in r["text"]
+    _, top = call(c, "read_record")
+    assert top["recent"]
+    _, folder = call(c, "read_record", {"path": "india/registrations/prelive"})
+    assert "T3_2026-12-09.md" in folder["files"]
+
+    assert _tree_hash(*roots) == before                                  # not one byte changed
+
+
+def test_morning_note_seal_catches_a_change(world):
+    p = world["data"] / "paper" / "morningview" / "latest.json"
+    mv = json.loads(p.read_text())
+    mv["nifty"] = 25000
+    p.write_text(json.dumps(mv))
+    _, m = call(world["client"], "morning_note")
+    assert m["seal"]["matches"] is False
+
+
+@pytest.mark.parametrize("path", ["../outside.md", "india/registrations/../../../outside.md", "/etc/passwd", "secrets/x.md",
+                                  "india/registrations/liveready_plan_v1.py", "india/../india/registrations/../../../outside.md"])
+def test_read_record_stays_inside_the_records(world, path):
+    res, text = call(world["client"], "read_record", {"path": path})
+    assert res["isError"], (path, text)
+
+
+def test_read_record_does_not_follow_a_link_out(world):
+    link = world["rec"] / "docs" / "out.md"
+    link.symlink_to(world["tmp"] / "outside.md")
+    res, _ = call(world["client"], "read_record", {"path": "docs/out.md"})
+    assert res["isError"]
+
+
+def test_missing_records_say_missing(world):
+    (world["data"] / "readmodel" / "latest.json").unlink()
+    _, o = call(world["client"], "overview")
+    assert o["read_model"]["status"] == "missing"
+
+
+def test_a_tool_cannot_write_the_database(world):
+    j = connector._ro()
+    try:
+        with pytest.raises(Exception, match="readonly"):
+            j.db.execute("INSERT INTO failed_logins VALUES (1)")
+    finally:
+        j.close()
+
+
+def test_the_key_never_reaches_the_log():
+    rec = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                            ("1.2.3.4:5", "POST", f"/mcp/{KEY}", "1.1", 200), None)
+    connector._HideKey().filter(rec)
+    assert KEY not in rec.getMessage() and "/mcp/<key>" in rec.getMessage()
+
+
+def test_the_connector_has_no_write_call():
+    src = Path(connector.__file__).read_text()
+    code = "\n".join(line.split("#")[0] for line in src.splitlines())
+    sql = [r"\bINSERT\s+INTO\b", r"\bUPDATE\s+\w+\s+SET\b", r"\bDELETE\s+FROM\b", r"\b(CREATE|DROP|ALTER)\s+TABLE\b"]
+    assert not [b for b in sql if re.search(b, code)], "SQL that writes"
+    banned = [r"\.write_text\(", r"\.write_bytes\(", r"open\([^)]*['\"][wa]", r"\.commit\(",
+              r"\.unlink\(", r"\.mkdir\(", r"rmtree", r"apply_closes", r"openlist\.collect", r"openlist\.short", r"requests_log\.(add|set_status)",
+              r"orders", r"kite", r"subprocess"]
+    found = [b for b in banned if re.search(b, code, re.I)]
+    assert not found, found

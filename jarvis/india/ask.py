@@ -2660,6 +2660,14 @@ def draft_flow(text: str, who: str) -> dict | None:
 PORT = re.compile(r"\b(analy[sz]e|analysis|review|rate|rank|grade|check|go through|assess)\b[^.?!]{0,40}\b(portfolio|holdings?|my stocks|my account|my positions?)\b"
                   r"|\b(portfolio|holdings?)\b[^.?!]{0,20}\b(analysis|review|ratings?|rankings?)\b", re.I)
 PORT_WHY = re.compile(r"\b(why|how come|explain)\b", re.I)
+# flag 421 (5 Dec replay, two bank cases): "how do you rate my portfolio and the sessions you did and is there anything more you want to do",
+# "portfolio analysis, modification suggestions, and those area work going on?": the code review answered the portfolio part only. A
+# question with another part goes to the full answer, whose first rule is to answer every part in order.
+PORT_MORE = re.compile(r"\bsessions?\b|\b(?:work|things?)\s+(?:going on|in progress|ongoing)\b|\bgoing on\b|\bongoing\b|\bbackground work\b"
+                       r"|\banything (?:more|else) (?:you|we|to)\b|\bdata gaps?\b|\bthe options line\b|\bpaper (?:line|book)s?\b|\bpractice book\b"
+                       r"|\b(?:and|also) (?:how|what|when|where|is|are|did|do)\b", re.I)
+
+
 def order_conflict(text: str) -> str:
     """27 Oct outside review: "buy more TATAPOWER now" got only the paper-only line; when the order names one of his holdings, say Ananta's own
     rating for it, so he sees a conflict before placing it himself ("Ananta's own call on TATAPOWER is reduce by half; it is already 24% of your stocks")."""
@@ -2702,7 +2710,8 @@ def portfolio_flow(text: str, who: str) -> dict | None:
     snapshot's age said plainly. One stock named in the question gets that stock's card. Owner only; a 'why' question goes to the model."""
     whole = bool(PORT.search(text))
     verb = bool(re.match(r"^\s*(please\s+)?(analy[sz]e|review|rate|grade|check)\b", text, re.I))
-    if not (whole or verb) or PORT_WHY.search(text) or re.search(r"\bflag", text, re.I) or not (who == "owner" or not str(who).startswith("guest:")):
+    if (not (whole or verb) or PORT_WHY.search(text) or PORT_MORE.search(text) or re.search(r"\bflag", text, re.I)
+            or not (who == "owner" or not str(who).startswith("guest:"))):
         return None                        # "flag this: when I ask you to analyze my portfolio..." is a flag, not a request for the review
     p = views.allocation_plan(full=True)
     hs = p.get("holdings") or []

@@ -179,8 +179,104 @@ def check(answer: str, facts: dict, question: str = "") -> list[str]:
             + (f"; it looks worked out ({worked[w]})" if w in worked else "") for w in dict.fromkeys(bad)]
 
 
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+DAY_DATE = re.compile(r"\b(?P<wd>mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+(?:the\s+)?(?P<d>\d{1,2})(?:st|nd|rd|th)?\s+(?P<m>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+                      r"(?:,?\s+(?P<y>20\d\d))?\b", re.I)
+ISO_DAY = re.compile(r"\b(20\d\d)-(\d{2})-(\d{2})")
+DM_DAY = re.compile(r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?:,?\s+(20\d\d))?", re.I)
+
+
+def _year_for(month: int, today) -> int:
+    """A day said without a year is the nearest one: this year, or next year's Jan-Feb said in Nov-Dec, or last year's Nov-Dec said in Jan-Feb."""
+    if today.month >= 11 and month <= 2:
+        return today.year + 1
+    if today.month <= 2 and month >= 11:
+        return today.year - 1
+    return today.year
+
+
+def date_pool(facts, question: str = "", today=None) -> set:
+    """Every calendar day the facts (and the question) name, as dates: YYYY-MM-DD and '25 Nov' forms."""
+    import datetime as _dt
+    today = today or _dt.date.today()
+    txt = json.dumps(facts, default=str, ensure_ascii=False) + " " + (question or "")
+    out = set()
+    for y, m, d in ISO_DAY.findall(txt):
+        try:
+            out.add(_dt.date(int(y), int(m), int(d)))
+        except ValueError:
+            pass
+    for d, mon, y in DM_DAY.findall(txt):
+        mi = MONTHS.index(mon[:3].lower()) + 1
+        try:
+            out.add(_dt.date(int(y) if y else _year_for(mi, today), mi, int(d)))
+        except ValueError:
+            pass
+    return out
+
+
+def check_days(answer: str, facts: dict, question: str = "", today=None) -> list[str]:
+    """Flag 301 (pre-live T7, 27 Nov: IA28 'the options review on Thu 26 Nov', it was Wed 25 Nov; IA23 Wednesday's picks put on Monday
+    night): every weekday-and-date said must agree with the calendar, and the date must be one the facts or the question name."""
+    import datetime as _dt
+    today = today or _dt.date.today()
+    pool = None
+    bad = []
+    for m in DAY_DATE.finditer(answer or ""):
+        mi = MONTHS.index(m.group("m")[:3].lower()) + 1
+        try:
+            day = _dt.date(int(m.group("y")) if m.group("y") else _year_for(mi, today), mi, int(m.group("d")))
+        except ValueError:
+            bad.append(f"the day {m.group(0).strip()} is not a real date")
+            continue
+        said = WEEKDAYS.index(m.group("wd")[:3].lower())
+        if day.weekday() != said:
+            bad.append(f"the day {m.group(0).strip()} is wrong: {day.day} {MONTHS[mi - 1].title()} {day.year} is a {day.strftime('%A')}")
+            continue
+        if day == today:
+            continue
+        if pool is None:
+            pool = date_pool(facts, question, today)
+        if day not in pool:
+            bad.append(f"the day {m.group(0).strip()} is not in the facts (a day must come from the facts, not be worked out)")
+    return list(dict.fromkeys(bad))
+
+
+NUMWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+COUNT_LIST = re.compile(r"\b(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?P<what>[a-z][a-z -]{1,30}?)\s*(?:\([^)]*\))?:\s*"
+                        r"(?P<list>[^:.!?]+)", re.I)
+
+
+def check_counts(answer: str) -> list[str]:
+    """Flag 302 (pre-live T7, 27 Nov: a count said two ways, a stated count against the items listed): a count followed by its list must
+    match the list, and one thing counted in one answer must not be given two different counts."""
+    bad = []
+    for m in COUNT_LIST.finditer(answer or ""):
+        w = m.group("what").strip().lower()
+        if not w.endswith("s") or w[:3] in MONTHS:
+            continue
+        n = int(m.group("n")) if m.group("n").isdigit() else NUMWORDS.get(m.group("n").lower())
+        items = [x for x in re.split(r",\s*(?:and\s+)?|;\s*|\s+and\s+", m.group("list").strip()) if x.strip()]
+        if n and len(items) >= 2 and len(items) != n:
+            bad.append(f"the count {m.group('n')} {m.group('what').strip()} does not match the {len(items)} listed after it")
+    seen = {}
+    for m in re.finditer(r"\b(\d{1,4})\s+(open items?|before-live items?|drafts?|flags?|items? waiting|questions? for you)\b", answer or "", re.I):
+        key = re.sub(r"s$", "", m.group(2).lower())
+        before = (answer[max(0, m.start() - 12):m.start()]).lower()
+        if re.search(r"\b(?:of|out of|in|last|first|next|after|for)\s*$", before):
+            continue
+        seen.setdefault(key, set()).add(int(m.group(1)))
+    for key, vals in seen.items():
+        if len(vals) > 1:
+            bad.append(f"the count of {key}s is said two ways ({' and '.join(str(v) for v in sorted(vals))})")
+    return bad
+
+
 def figures(problems: list[str]) -> list[str]:
-    return [m.group(1) for p in problems for m in [re.match(r"the figure (.+?) is not in the facts", p)] if m]
+    out = [m.group(1) for p in problems for m in [re.match(r"the figure (.+?) is not in the facts", p)] if m]
+    out += [m.group(1) for p in problems for m in [re.match(r"the day (.+?) is (?:wrong|not)", p)] if m]
+    return out
 
 
 def scrub(answer: str, figs: list[str]) -> str:

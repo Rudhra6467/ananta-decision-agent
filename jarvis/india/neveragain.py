@@ -143,6 +143,11 @@ FEATURE_QS = [
      lambda f: [r"holdings|stocks", r"fil(?:ed|ing)|not built yet"]),
     ("the second look", "Ananta, has anything changed since the morning view?",
      lambda f: [r"second look|pre-open|first hour", r"view"]),
+    # 8 Dec 2026 (readiness run, flag 428): asked what is left before live, Ananta said "Mon 7 Dec (overdue): done: ..." for items the plan had
+    # moved to a later day; an item counts on the last day that lists it, and a day's "done" words are never given as what is left
+    ("what is left before live", "Ananta, are we ready to go live, and what is left before live?",
+     lambda f: [r"live.ready|ready to go live|not ready|no live date", r"21 Dec|Mon 21|live-ready read"],
+     lambda f: [r"\(overdue\):\s*done:", r"overdue\)?:? done\b"]),
 ]
 
 
@@ -150,10 +155,11 @@ def run_features(replay_conversation) -> list[dict]:
     from jarvis.india import ask
     facts = {"rs_trial": ask._rs_trial()}
     out = []
-    for name, q, must in FEATURE_QS:
+    for name, q, must, *rest in FEATURE_QS:
         d = replay_conversation([{"text": q, "voice": True}], f"ft{abs(hash(name)) % 10**6}")[0]
         a = str(d.get("answer") or "")
         probs = [{"code": "MISSING", "why": f"must say /{m}/ (from the feature's own file)"} for m in must(facts) if not re.search(m, a, re.I)]
+        probs += [{"code": "FORBIDDEN", "why": f"must not say /{m}/"} for m in (rest[0](facts) if rest else []) if re.search(m, a, re.I)]
         out.append({"source": "never_again", "case": f"feature: {name}", "i": 0, **d, "live": None, "pass": not probs, "problems": probs})
     return out
 

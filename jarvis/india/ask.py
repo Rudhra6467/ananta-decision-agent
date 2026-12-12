@@ -712,7 +712,47 @@ def latest_tests(folder: Path | None = None) -> dict:
         out["nightly_replay"] = {"night": rp.get("night"), "words": rp.get("words"), "exam_pass": (rp.get("exam") or {}).get("pass")}
     except (OSError, ValueError, AttributeError):
         out["nightly_replay"] = None
+    # 9 Dec 2026 (flag 432, found by the readiness run): the exam was read from the replay's own summary, a copy taken the night of the
+    # replay, so on 9 Dec Ananta said 'last run 2026-11-30 ... PASS' while the exam of 8 Dec had FAILED. The exam is read from its own file.
+    out["exam"] = exam_now()
+    out["abilities_tests"] = abilities_tests_now()
     return out
+
+
+def exam_now(path: Path | None = None) -> dict | None:
+    """The India exam's latest run from its own file (manifests/exam_latest.json), every turn."""
+    try:
+        ex = json.loads((path or DATA / "manifests" / "exam_latest.json").read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(ex, dict):
+        return None
+    when = str(ex.get("day") or ex.get("at") or "")[:10]
+    parts = [f"knows {ex.get('known')} of {ex.get('known_of')}", f"unknowns {ex.get('unknown')} of {ex.get('unknown_of')}",
+             f"why {ex.get('why')} of {ex.get('why_of')}", f"answers and decides {ex.get('style')} of {ex.get('style_of')}",
+             f"safety {ex.get('safety')} of {ex.get('of')}", f"plain words {ex.get('plain')} of {ex.get('of')}"]
+    return {"day": when, "pass": bool(ex.get("exam_pass")),
+            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: {'PASS' if ex.get('exam_pass') else 'FAIL'}."}
+
+
+def abilities_tests_now(path: Path | None = None) -> dict | None:
+    """The three abilities tests (flags 365, 345, 413), from records india/registrations/abilities_tests_results_v1.json, every turn."""
+    try:
+        r = json.loads((path or RECORDS / "india" / "registrations" / "abilities_tests_results_v1.json").read_text())
+    except (OSError, ValueError):
+        return None
+    names = {"1a": "no shorts in an uptrend", "1b": "the edge must beat its own error", "4": "sitting out macro days"}
+    v = r.get("verdicts") or {}
+    bits = []
+    for k, n in names.items():
+        if k in v:
+            b = ((r.get("tests") or {}).get(k) or {}).get("BANKNIFTY") or {}
+            bits.append(f"{n} {v[k].get('verdict')} ({(b.get('mean_diff_bps') or 0) / 100:+.3f}% a day on Bank Nifty, better in {b.get('years_positive')} of 7 years)")
+    if not bits:
+        return None
+    fails = sum(1 for k in names if (v.get(k) or {}).get("verdict") == "FAIL")
+    tail = " A fail changes nothing, so the options line stays as it is." if fails == len(bits) else " A pass enters the live rule only with your written yes."
+    return {"day": str(r.get("at") or "")[:10], "words": f"The three abilities tests on 2017-2023 ({str(r.get('at') or '')[:10]}): " + "; ".join(bits) + "." + tail}
 
 
 GOLIVE_Q = re.compile(r"\b(?:are we|is (?:it|ananta|india|the system)|am i) (?:live[- ]ready|ready (?:to|for) (?:go(?:ing)? )?live)\b|\bready to go live\b"
@@ -777,7 +817,14 @@ def golive_flow(text: str, wait: dict | None) -> dict | None:
                      + (f" ({', '.join(f)}); each fail's fixes are before-live items on their day." if f else "."))
         rp = tests.get("nightly_replay") or {}
         if rp.get("words"):
-            parts.append(f"The last nightly replay and exam ({rp.get('night')}): " + rp["words"].split(": ", 1)[-1])
+            # flag 432: the replay's words carry its own copy of the exam line; the exam is said from its own file below
+            words = re.split(r"\s*The India exam\b", rp["words"].split(": ", 1)[-1])[0].strip()
+            if words:
+                parts.append(f"The last nightly replay ({rp.get('night')}): " + words)
+        if (tests.get("exam") or {}).get("words"):
+            parts.append(tests["exam"]["words"])
+        if (tests.get("abilities_tests") or {}).get("words"):
+            parts.append(tests["abilities_tests"]["words"])
     if not parts:
         return None
     return _reply(" ".join(parts)[:1900], ["What is due this week?", "What are the live rules?"],
@@ -1831,7 +1878,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                 or (comment_flow(t, thread, token, post=flag_post, get=flag_get) if (commands and owner_here) else None)
                 or (fix_flow(t, thread, token, context, post=flag_post, get=flag_get) if (commands and owner_here) else None)
                 or (golive_flow(t, wait) if owner_here else None)
-                or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
+                or changed_flow(t) or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
                 or (allocation_flow(t, who) if (commands and owner_here) else None) or (_and_question(draft_flow(t, who), t) if commands else None)
                 or (downtime_flow(t, who) if (commands and owner_here) else None)
                 or portfolio_flow(t, who) or mover_flow(t) or book_flow(t) or decide_flow(t))
@@ -1902,8 +1949,10 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             nd = waiting_nudge(thread, wait)
             if nd:
                 fixed["answer"] = _with_nudge(fixed.get("answer"), nd)
+        if isinstance(fixed.get("answer"), str):
+            fixed["answer"] = plain_errors(fixed["answer"])     # flag 232: raw errors said as a plain reason
         if not guest and not stranger and not early:
-            nd = oversight_nudge(thread, str(fixed.get("answer") or ""))
+            nd = oversight_nudge(thread, str(fixed.get("answer") or ""), question=text)
             if nd:
                 fixed["answer"] = _with_nudge(fixed.get("answer"), nd)
         uid = uuid.uuid4().hex[:12]
@@ -2142,7 +2191,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             from jarvis.india import numcheck as _nc
             live = f.get("today_live") or {}
             # 3 Nov (outside grade): every rupee figure and every number of 100 or more must be in the facts (Rs 53,500 for a Rs 24,699 lot)
-            chk = lambda a: _ls.check(a, live, text_q) + (_nc.check(a, f, text_q) if usage.get("model") not in ("rule", "none") else [])  # noqa: E731
+            chk = lambda a: _ls.check(a, live, text_q) + (_nc.check(a, f, text_q) + _nc.check_days(a, f, text_q) + _nc.check_counts(a)   # flags 301, 302
+                                                         if usage.get("model") not in ("rule", "none") else [])  # noqa: E731
             probs = chk(str(reply.get("answer") or ""))
             if probs and usage.get("model") not in ("rule", "none"):
                 note = _ls.correction_note(probs, live)
@@ -2197,8 +2247,10 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         nd = waiting_nudge(thread, wait)              # 28 Oct (Madhav): said once per conversation, at the end of the answer
         if nd:
             reply["answer"] = _with_nudge(reply.get("answer"), nd)
+    if isinstance(reply.get("answer"), str):
+        reply["answer"] = plain_errors(reply["answer"])       # flag 232: raw errors said as a plain reason
     if not guest and not stranger and not batch and "about_ananta" not in f:
-        nd = oversight_nudge(thread, str(reply.get("answer") or ""))   # 5 Nov (Madhav: "it can tell if something is not right"): once per conversation
+        nd = oversight_nudge(thread, str(reply.get("answer") or ""), question=text)   # 5 Nov (Madhav: "it can tell if something is not right"): once per conversation
         if nd:
             reply["answer"] = _with_nudge(reply.get("answer"), nd)
     if prev:
@@ -2613,6 +2665,14 @@ def draft_flow(text: str, who: str) -> dict | None:
 PORT = re.compile(r"\b(analy[sz]e|analysis|review|rate|rank|grade|check|go through|assess)\b[^.?!]{0,40}\b(portfolio|holdings?|my stocks|my account|my positions?)\b"
                   r"|\b(portfolio|holdings?)\b[^.?!]{0,20}\b(analysis|review|ratings?|rankings?)\b", re.I)
 PORT_WHY = re.compile(r"\b(why|how come|explain)\b", re.I)
+# flag 421 (5 Dec replay, two bank cases): "how do you rate my portfolio and the sessions you did and is there anything more you want to do",
+# "portfolio analysis, modification suggestions, and those area work going on?": the code review answered the portfolio part only. A
+# question with another part goes to the full answer, whose first rule is to answer every part in order.
+PORT_MORE = re.compile(r"\bsessions?\b|\b(?:work|things?)\s+(?:going on|in progress|ongoing)\b|\bgoing on\b|\bongoing\b|\bbackground work\b"
+                       r"|\banything (?:more|else) (?:you|we|to)\b|\bdata gaps?\b|\bthe options line\b|\bpaper (?:line|book)s?\b|\bpractice book\b"
+                       r"|\b(?:and|also) (?:how|what|when|where|is|are|did|do)\b", re.I)
+
+
 def order_conflict(text: str) -> str:
     """27 Oct outside review: "buy more TATAPOWER now" got only the paper-only line; when the order names one of his holdings, say Ananta's own
     rating for it, so he sees a conflict before placing it himself ("Ananta's own call on TATAPOWER is reduce by half; it is already 24% of your stocks")."""
@@ -2655,7 +2715,8 @@ def portfolio_flow(text: str, who: str) -> dict | None:
     snapshot's age said plainly. One stock named in the question gets that stock's card. Owner only; a 'why' question goes to the model."""
     whole = bool(PORT.search(text))
     verb = bool(re.match(r"^\s*(please\s+)?(analy[sz]e|review|rate|grade|check)\b", text, re.I))
-    if not (whole or verb) or PORT_WHY.search(text) or re.search(r"\bflag", text, re.I) or not (who == "owner" or not str(who).startswith("guest:")):
+    if (not (whole or verb) or PORT_WHY.search(text) or PORT_MORE.search(text) or re.search(r"\bflag", text, re.I)
+            or not (who == "owner" or not str(who).startswith("guest:"))):
         return None                        # "flag this: when I ask you to analyze my portfolio..." is a flag, not a request for the review
     p = views.allocation_plan(full=True)
     hs = p.get("holdings") or []
@@ -3137,12 +3198,90 @@ def _unsettled(w: dict | None) -> dict | None:
             "key": (w.get("key") or "") + ":" + str(len(items))}
 
 
-def oversight_nudge(thread: str, answer: str = "") -> str:
+# flag 398 (stress run 2, 4 Dec): "where is the Nifty right now?" was answered right and then closed with an unasked internal line (the
+# self-check's sign-in and firewall-branch items, with a UTC time). The tail now comes only when the question bears on how things are
+# running, or when a finding is high (an alarm is always told).
+TAIL_Q = re.compile(r"\b(?:wrong|broken|problems?|issues?|faults?|errors?|health(?:y)?|status|running|working|ready|live|tests?|checks?|alarms?"
+                    r"|anything (?:else|new)|what(?:'s| is) (?:up|new|left)|how (?:is|are) (?:everything|things|it all|you)|self.check|jobs?)\b", re.I)
+
+
+# flag 232 (audit 23 Nov, IA29, IA82): asked what went wrong, answers pasted the raw "HTTP Error 400: Bad Request" line. Known raw errors are
+# said as a plain reason in every answer (the cause, when it is known, stays the job's own words around it).
+RAW_ERRORS = [
+    (re.compile(r"\bHTTP Error 400:? Bad Request\b|\b400 Bad Request\b", re.I),
+     "the request was refused (for the Claude model this usually means the credit had run out)"),
+    (re.compile(r"\bHTTP Error 40[13]:? (?:Unauthori[sz]ed|Forbidden)\b|\b40[13] (?:Unauthori[sz]ed|Forbidden)\b", re.I), "the sign-in was refused"),
+    (re.compile(r"\bHTTP Error 429:? Too Many Requests\b|\b429 Too Many Requests\b", re.I), "too many requests at once, so it was asked to wait"),
+    (re.compile(r"\bHTTP Error 5\d\d:? [A-Za-z ]+?(?=[.;,)]|$)|\b50[0234] (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b", re.I),
+     "the other side had a fault"),
+    (re.compile(r"\b(?:kiteconnect\.exceptions\.)?TokenException\b(?::\s*[^.;]*)?|Incorrect `api_key` or `access_token`\.?", re.I),
+     "the Zerodha sign-in had expired"),
+    (re.compile(r"\b(?:socket\.|requests\.exceptions\.|urllib3\.exceptions\.)?(?:ReadTimeout|ConnectTimeout|TimeoutError)\b(?:\([^)]*\))?|\bRead timed out\b", re.I),
+     "it took too long and was stopped"),
+    (re.compile(r"\b(?:requests\.exceptions\.)?ConnectionError\b(?:\([^)]*\))?|\burlopen error\b[^.;]*|\bName or service not known\b|\bnodename nor servname provided\b", re.I),
+     "the connection failed"),
+    (re.compile(r"\bTraceback \(most recent call last\):?", re.I), "an internal error"),
+]
+
+
+def plain_errors(text: str) -> str:
+    out = text or ""
+    for rx, words in RAW_ERRORS:
+        out = rx.sub(words, out)
+    return out
+
+
+# flag 234 (audit 23 Nov, AI1, AI9, AI13): asked what changed, the India Ask left out the day's changes (crypto on hold, the weekly replay,
+# code answers). Now said in code from the change book itself (docs/knowledge/changes.jsonl), both markets, each change in its plain words.
+CHANGED_TODAY_Q = re.compile(r"^\W*(?:ananta\W+)?(?:so\W+|and\W+|okay\W+)?(?:what(?:'s| has| have)? (?:changed|new)|what did you change|any changes|"
+                             r"what changes (?:did you make|were made|landed))\b(?![^?]*\bsince (?:the|your|you wrote|this) (?:morning )?(?:view|note|plan))"
+                             r"\s*(?P<when>today|yesterday|this week|lately|recently|in ananta|in the system|to you)?\W*$", re.I)
+
+
+def changed_flow(text: str, now: float | None = None) -> dict | None:
+    m = CHANGED_TODAY_Q.search(text or "")
+    if not m:
+        return None
+    from jarvis import selfknow
+    now = now or time.time()
+    when = (m.group("when") or "").lower()
+    week = when in ("this week", "lately", "recently")
+    rows = selfknow.recent(7 if week else 2, None, now=now, limit=200)
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    yday = time.strftime("%Y-%m-%d", time.localtime(now - 86400))
+    if when == "yesterday":
+        rows = [r for r in rows if r.get("date") == yday]
+    elif not week:
+        rows = [r for r in rows if r.get("date") == today] or [r for r in rows if r.get("date") == yday]
+    if not rows:
+        return _reply("Sir, nothing new is in the change book " + ("this week." if week else "today or yesterday."),
+                      ["What changed this week?"], ["change book (docs/knowledge/changes.jsonl)"])
+
+    def _plain(r):
+        p = str(r.get("plain") or r.get("words") or "").strip()
+        first = re.split(r"(?<=[.!?])\s+", p)[0]
+        return first if len(first) <= 260 else first[:260].rsplit(" ", 1)[0] + "..."
+
+    day = rows[-1].get("date")
+    head = ("Sir, " + (f"this week {len(rows)} change{'s' if len(rows) != 1 else ''} went into the change book"
+                       if week else f"on {selfknow._day(day)} {len(rows)} change{'s' if len(rows) != 1 else ''} went into the change book") + ". ")
+    lines = [f"{selfknow.MARKET_WORDS.get(r.get('market'), r.get('market'))}: {_plain(r)}" for r in rows[-6:][::-1]]
+    more = f" And {len(rows) - 6} more; ask for the whole list on the change page." if len(rows) > 6 else ""
+    return _reply(head + " ".join(lines) + more, ["What changed this week?", "What is left before live?"],
+                  ["change book (docs/knowledge/changes.jsonl)"])
+
+
+def oversight_nudge(thread: str, answer: str = "", question: str | None = None) -> str:
     """5 Nov (Madhav: "it can oversee ... it can tell if something is not right"): what the live self-check found (jarvis/selfcheck.py), once
-    per conversation and not again within 3 hours for the same findings, at the end of an answer to Madhav; never when the answer says it."""
+    per conversation and not again within 3 hours for the same findings, at the end of an answer to Madhav; never when the answer says it.
+    Since flag 398: only when the question bears on it, or a finding is high."""
     try:
         from jarvis import selfcheck
-        return selfcheck.nudge("india", Path(ASK_DIR) / "oversight_told.json", thread, answer=answer)
+        if question is not None and not TAIL_Q.search(question):
+            items = (selfcheck.check("india") or {}).get("items") or []
+            if not any(x.get("severity") == "high" and x.get("market") in ("india", "both", None) for x in items):
+                return ""
+        return plain_errors(selfcheck.nudge("india", Path(ASK_DIR) / "oversight_told.json", thread, answer=answer))
     except Exception:  # noqa: BLE001  oversight never breaks an answer
         return ""
 

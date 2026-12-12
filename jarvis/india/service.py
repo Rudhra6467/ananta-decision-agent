@@ -568,6 +568,38 @@ def reconstruction_note(b: Note, who: str = Depends(signed_in)) -> dict:
 
 
 
+UNSUPPORTED = re.compile(r"\binvent(?:ed|s)?\b|\bnot (?:supported|in the facts)\b|\bfacts (?:do|does) not (?:support|show|hold|say)\b|\bdo(?:es)? not support\b"
+                         r"|\bfacts only say\b|\bsays? nothing about\b|\bno fact\b|\bunsupported\b", re.I)
+
+
+def drop_unsupported(words: str, review: str) -> tuple[str, list[str]]:
+    """Flag 364 (2 Dec, seen 8 times): the morning note said things its facts do not show; the reviewer named them and held the note back
+    from the phone, but the words stayed in the note on file. A sentence the reviewer quotes as invented or unsupported by the facts is now
+    taken out of the stored note and the app's copy; what was taken out is kept beside it, named. Other corrections (a nuance, a missing
+    point) leave the words as written."""
+    if not words or not review or "orrection" not in review:
+        return words, []
+    tail = review.split("orrections", 1)[1]
+    sents = re.split(r"(?<=[.!?])\s+", words)
+    dropped = []
+    for m in re.finditer(r"[\"“]([^\"”]{12,400})[\"”]\s*:\s*([^;]*)", tail):
+        quote, why = m.group(1).strip(" ."), m.group(2)
+        if not UNSUPPORTED.search(why):
+            continue
+        q = re.sub(r"\s+", " ", quote).lower()
+        for s in sents:
+            if s not in dropped and q[:60] in re.sub(r"\s+", " ", s).lower():
+                dropped.append(s)
+    if not dropped:
+        return words, []
+    kept = " ".join(s for s in sents if s not in dropped).strip()
+    return (kept or words), dropped
+
+
+# what the seal leaves out (the words themselves and what was written after them); jarvis/service/connector.py SEALED_OUT says the same
+SEALED_OUT = ("words", "review", "reviewer_scenarios", "words_at", "opening", "sealed", "words_as_written", "words_taken_out")
+
+
 class MorningWords(BaseModel):
     session: str
     words: str
@@ -596,11 +628,14 @@ def morning_words(b: MorningWords, who: str = Depends(signed_in)) -> dict:
         f["opening"] = {"words": plain.text(b.opening)[:1500], "at": now}
     else:
         f["words"], f["review"], f["words_at"] = plain.text(b.words)[:4000], plain.text(b.review)[:2500], now
+        kept, dropped = drop_unsupported(f["words"], f["review"])          # flag 364: what the facts do not show leaves the note on file
+        if dropped:
+            f["words_as_written"], f["words_taken_out"], f["words"] = f["words"], dropped, kept
         # 30 Oct (Phase 4.2): the note is sealed: a sha256 over the words and the facts they were written from, and whether it came before the
         # 09:15 IST open; the scorecard reads only sealed notes, so a take earns its record and cannot be rewritten after the fact
         import hashlib as _hl
 
-        facts_only = {k: v for k, v in f.items() if k not in ("words", "review", "reviewer_scenarios", "words_at", "opening", "sealed")}
+        facts_only = {k: v for k, v in f.items() if k not in SEALED_OUT}
         deadline = _dt.datetime.fromisoformat(b.session).replace(hour=9, minute=15, tzinfo=_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
         f["sealed"] = {"sha256": _hl.sha256((f["words"] + json.dumps(facts_only, sort_keys=True, default=str)).encode()).hexdigest(), "at": now,
                        "before_open": _dt.datetime.now(_dt.timezone.utc) < deadline, "deadline": deadline.isoformat()}

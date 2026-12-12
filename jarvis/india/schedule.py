@@ -63,6 +63,10 @@ TARGETS: dict[str, tuple[list[str], tuple[int, ...] | None]] = {
     # 15 Nov 2026 (Madhav: "sort this out beautifully without missing on anything important"): the night digest of routine notes from both
     # markets, after the pre-open read (09:09) and before the 09:15 open (src/intelligence/digest.py). The morning digest is on Toronto time.
     "com.ananta.digest.night": (["09:12"], None),
+    # 10 Dec 2026 (flag 437; the job itself installed with Madhav at the Macs on 9 Dec, flag 424): the live dry run's real-time form, a
+    # couple of minutes after each options decision point (09:15, 09:30, 09:45, 10:15 IST), session days only. GET and the margin
+    # calculator; nothing is ever sent. Here so the March clock change keeps it on Indian time.
+    "com.ananta.india.dryrun_realtime": (["09:17", "09:32", "09:47", "10:17"], WEEKDAYS),
 }
 
 

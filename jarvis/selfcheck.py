@@ -418,8 +418,17 @@ def _mac(stats: dict | None = None) -> list[dict]:
         return []
     bits = [f"{free}% of memory free" if free is not None else None, f"{swap} GB of swap in use" if swap is not None else None,
             f"load {load5} on {cores} cores" if load5 is not None else None]
+    # 10 Dec 2026 (India morning review): "getting tight (81% of memory free, 8.5 GB of swap...)" read as a contradiction; the low line
+    # now names what tripped it (much swap in use, little free memory, or a high load).
+    if medium:
+        state = "short of memory or overloaded"
+    else:
+        why = [w for w, hit in (("little memory free", free is not None and free < 20),
+                                ("a lot of swap in use", swap is not None and swap >= 8),
+                                ("a high load", load5 is not None and load5 >= cores)) if hit]
+        state = "getting tight: " + " and ".join(why)
     return [{"market": "both", "severity": "medium" if medium else "low", "source": "Mac load",
-             "what": (f"the Mac is {'short of memory or overloaded' if medium else 'getting tight'} ({', '.join(b for b in bits if b)}): the voice "
+             "what": (f"the Mac is {state} ({', '.join(b for b in bits if b)}): the voice "
                       "and the answers can be slow, and a service can be starved for a while, as the India service was at 19:34 on 5 Nov")}]
 
 

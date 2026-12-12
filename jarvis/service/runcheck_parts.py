@@ -331,6 +331,12 @@ PARTS: list[dict] = [
      "severity": "low", "since": "2026-11-16", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
      "min_work": 1,
      "proof": {"log": "{india}/paper/shadow/sf1/rows.jsonl", "regex": r'"entry_session": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
+    # 10 Dec 2026 (flag 437): the live dry run's real-time job (flag 424, installed 9 Dec): its file for each session, named by the Indian
+    # date (records scripts/live_dry_run.py reads today's Indian date since 10 Dec). Read-only; a missed run is seen the same morning.
+    {"id": "india_dryrun_realtime", "name": "India live dry run, real-time form (09:17-10:17 IST, nothing sent)", "job": "com.ananta.india.dryrun_realtime",
+     "area": "india", "severity": "low", "since": "2026-12-11",
+     "cadence": {"daily": "09:17", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
+     "proof": {"files": "{runs}/../ananta_live/india_dryrun/realtime/dryrun_{date}.json", "min_bytes": 100, "must_contain": '"nothing_sent": true'}},
     # ---------------------------------------------------------------- India (read-only; each job's latest run)
     # 5 Nov 2026 evening (Madhav's yes to the audit's recommendations): the one scheduled job the self-check did not watch
     {"id": "india_kite_fill", "name": "India Kite fill (Saturdays): the week's minute bars pulled and the intraday store rebuilt",

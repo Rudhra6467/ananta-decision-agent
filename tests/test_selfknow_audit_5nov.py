@@ -119,6 +119,10 @@ def test_the_self_check_watches_the_macs_memory_and_load():
     med = selfcheck._mac({"free_pct": 8, "swap_gb": 13.5, "load5": 21.0, "cores": 10})
     assert med[0]["severity"] == "medium" and "8% of memory free" in med[0]["what"] and "load 21.0 on 10 cores" in med[0]["what"]
     assert selfcheck._mac({"cores": 10}) == [], "nothing readable: no finding"
+    swap_only = selfcheck._mac({"free_pct": 81, "swap_gb": 8.5, "load5": 2.0, "cores": 10})
+    assert "getting tight: a lot of swap in use" in swap_only[0]["what"] and "little memory free" not in swap_only[0]["what"]
+    both = selfcheck._mac({"free_pct": 15, "swap_gb": 9.0, "load5": 2.0, "cores": 10})
+    assert "getting tight: little memory free and a lot of swap in use" in both[0]["what"]
     fine = selfcheck.fine({"at_words": "now", "items": med})
     assert "memory and CPU to spare" not in fine[0] and "Claude answers" in fine[0]
     assert "memory and CPU to spare" in selfcheck.fine({"at_words": "now", "items": []})[0]

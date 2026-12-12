@@ -262,8 +262,17 @@ def sp1(day: str) -> dict:
         when = f"{x:%a} {x.day} {x:%b}"
     except ValueError:
         when = newest
+    drows = [r for r in rows if r.get("kind") == "decision"]
+    # 26 Nov 2026 (flag 284): the Bank Nifty decision was made 87 minutes late (the Mac slept), marked not tradable and never scored, yet the
+    # brief said "traded BANKNIFTY at D0" and the Ask repeated it. A decision marked not tradable is named as such, never as a trade.
     trades = [f"{q['index']} at {q.get('point')} ({'long' if (r.get('choice') or {}).get('dir', 1) > 0 else 'short'}, exit {q.get('exit')})"
-              for q, r in zip(decisions, [r for r in rows if r.get("kind") == "decision"]) if q.get("action")]
+              for q, r in zip(decisions, drows) if q.get("action") and r.get("tradable") is not False]
+    late = [r for q, r in zip(decisions, drows) if r.get("tradable") is False]
+    late_words = ""
+    if late:
+        mins = round(max(float(r.get("late_s") or 0) for r in late) / 60)
+        late_words = (f"; no tradable decision for {', '.join(dict.fromkeys(str(r.get('index')) for r in late))}"
+                      + (f" (made {mins} min late)" if mins else "") + ": not traded and not scored")
     bi = book.get("by_index") or {}
     scored = "; ".join(f"{k}: {v.get('trades')} scored trade(s)" + (f" ({v['scored_late']} scored late)" if v.get("scored_late") else "")
                        + f", index {v.get('index_proxy_sum_bps', 0):+.0f} bp, one option lot Rs {v.get('option_1lot_rs_realistic_fill', 0):,.0f} "
@@ -298,7 +307,8 @@ def sp1(day: str) -> dict:
         except ValueError:
             return str(s)
     words = (f"{when}: session lost: " + errors[0]) if status == "lost" and errors else (
-        f"{when}: {len(decisions)} index decisions recorded" + (f", traded {', '.join(trades)}" if trades else ", no trade") if decisions else f"{when}: no SP1 rows")
+        f"{when}: {len(decisions)} index decisions recorded" + (f", traded {', '.join(trades)}" if trades else ", no trade") + late_words
+        if decisions else f"{when}: no SP1 rows")
     # 9 Nov 2026 (morning review): the day plan records which inputs were stale (Mon 9 Nov: the cash-market file for the Diwali Muhurat session of
     # Sun 8 Nov was not there at 07:30 IST, so breadth read 0 names), but the read model, the app and the Ask never said so. Madhav, 25 Oct: a
     # decision made on stale inputs is marked, never stopped. Reporting only; the SP1 rules are untouched.

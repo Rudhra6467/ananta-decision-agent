@@ -1,4 +1,4 @@
-# The one map (2026-12-10T20:50)
+# The one map (2026-12-11T20:50)
 
 The map holds 178 studies and 1551 variants. 90 mismatches between layers: 33 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 16 need Madhav's yes.
 

@@ -1,38 +1,43 @@
-# Reconstruction, session 2026-12-10 (rules rx-in-v2-2026-11-06, built 2026-12-11T02:30Z)
+# Reconstruction, session 2026-12-11 (rules rx-in-v2-2026-11-06, built 2026-12-12T02:30Z)
 
-10 Dec: Nifty in an uptrend. Ananta picked 1 stocks; of the day's 26 biggest rises it held 17 and missed 2 that no rule was watching, and it held 24 of the 25 biggest falls. 7 closed trades reviewed (4 clean, 1 lost small, 1 never worked, 1 gave back). Nothing went to the repair shop; no new idea tonight; 2 drafts wait for your yes or skip. Value since 22 Oct: 0 findings changed a rule; 30 approved and 2 skipped drafts started 4 studies (RX1, RX2, RX3, K02-R1).
+11 Dec: Nifty in an uptrend. Ananta picked 4 stocks; of the day's 25 biggest rises it held 14 and missed 5 that no rule was watching, and it held 20 of the 26 biggest falls. 14 closed trades reviewed (1 costs ate, 9 clean, 1 left on table, 2 lost small, 1 gave back). Nothing went to the repair shop; no new idea tonight; 2 drafts wait for your yes or skip. Value since 22 Oct: 0 findings changed a rule; 30 approved and 2 skipped drafts started 4 studies (RX1, RX2, RX3, K02-R1).
 
 ## A. The market
-Nifty 25,723, uptrend: above its 50- and 200-day averages (+6.4% vs 50-day, +7.2% vs 200-day); 64% of the liquid 250 above their 200-day; VIX 14.54.
-- Up: SWIGGY +5.8% (missed, class b); CGCL +4.2% (caught); SKYGOLD +3.5% (caught); ADANIENSOL +2.9% (missed, class b); PIDILITIND +2.5% (caught); DIACABS +2.5% (caught)
-- Down: GESHIP -5.9% (held_into_fall); JSWINFRA -5.6% (held_into_fall); SAGILITY -4.9% (held_into_fall); TATAELXSI -3.5% (held_into_fall); RELIANCE -3.5% (held_into_fall); GLAND -3.5% (held_into_fall)
+Nifty 25,942, uptrend: above its 50- and 200-day averages (+7.0% vs 50-day, +8.1% vs 200-day); 62% of the liquid 250 above their 200-day; VIX 14.85.
+- Up: SWIGGY +12.7% (missed, class b); PFOCUS +4.9% (missed, class b); SHADOWFAX +4.4% (caught); TVSMOTOR +3.7% (caught); TMPV +3.4% (caught); JSWENERGY +3.2% (missed, class b)
+- Down: PATANJALI -15.5% (missed, class b); PIIND -15.3% (missed, class b); PCJEWELLER -7.8% (held_into_fall); WELCORP -4.3% (held_into_fall); GVT&D -4.0% (held_into_fall); TFCILTD -4.0% (held_into_fall)
 
 ## B. What people did (public records, stamped at their public time; yardstick only)
-FII net bought ₹4,986 crore; DII net bought ₹3,944 crore; 74 bulk/block deals in our universe (largest: BCP TOPCO IX PTE. LTD. SELL MPHASIS ₹5544.6 crore); 78 announcements on universe names, 5 on today's movers (the news read (FinBERT): 6 positive, 1 negative, 71 neutral announcements; a note, never a reason to trade).
-- League: Of the day's 20 best one-day trades, Ananta held 12, passed on 0 and had no rule for 5. Its 157 positions did -1.1% against -1.1% for the average stock (better than 52% of random picks); the best possible was +1.9%.
+FII net sold ₹444 crore; DII net bought ₹1,272 crore; 9 bulk/block deals in our universe (largest: GRAVITON RESEARCH CAPITAL LLP SELL SWIGGY ₹492.3 crore); 78 announcements on universe names, 7 on today's movers (the news read (FinBERT): 6 positive, 4 negative, 68 neutral announcements; a note, never a reason to trade).
+- League: Of the day's 20 best one-day trades, Ananta held 12, passed on 0 and had no rule for 4. Its 158 positions did -0.5% against -0.4% for the average stock (better than 35% of random picks); the best possible was +3.1%.
 
 ## C. What Ananta did
-Chose 1 research signals and 5 random controls from 170 candidates; 164 rejected (most often: PULL outside_liq_top x59, REV outside_liq_top x40); 10 fills, 10 exits at the reference exit; called the next session BEARISH; index line: 7 decisions, 0 error; allocation: no row.
+Chose 4 research signals and 5 random controls from 166 candidates; 157 rejected (most often: REV outside_liq_top x51, PULL outside_liq_top x50); 6 fills, 17 exits at the reference exit; called the next session BEARISH; index line: 6 decisions, 0 error; allocation: no row.
 
 ## D. What it did not do, and was that right
-Of the top 26 rises the book held 17 (plus 4 by the random control), missed 3 after a family fired (class a), 2 with no family positioned (b), 0 untradeable (c); it held into 24 of the top 25 falls (₹98,007 against it so far). 
+Of the top 25 rises the book held 14 (plus 5 by the random control), missed 1 after a family fired (class a), 5 with no family positioned (b), 0 untradeable (c); it held into 20 of the top 26 falls (₹42,562 against it so far). 
 
-## E. Trade reviews (7 trades closed 3 sessions ago, exit day 2026-12-07)
-- CLEAN: ASTERDM (20-session breakout on volume): exit time, +5.7% net; a win that kept at least half of its best move
-- CLEAN: BAJFINANCE (20-session breakout on volume): exit time, +4.0% net; a win that kept at least half of its best move
-- CLEAN: NETWEB (oversold reversal): exit time, +5.9% net; a win that kept at least half of its best move
-- CLEAN: CHOLAFIN (random control): exit time, +1.3% net; a win that kept at least half of its best move
-- LOST_SMALL: ZYDUSLIFE (random control): exit time, -0.8% net; a loss smaller than a risk unit with no better path on record
-- NEVER_WORKED: CHENNPETRO (pullback in an uptrend): exit stop, -9.3% net; never got a quarter of a risk unit above the entry (the entry timing was poor)
-- GAVE_BACK: SBILIFE (20-session breakout on volume): exit stop, -4.8% net; was up one and a half risk units at some point and still closed at or under the entry (no plan to protect a winner)
+## E. Trade reviews (14 trades closed 3 sessions ago, exit day 2026-12-08)
+- COSTS_ATE: LENSKART (20-session breakout on volume): exit time, -0.1% net; the price moved less than the round-trip costs (the trade could not pay)
+- CLEAN: AUROPHARMA (20-session breakout on volume): exit time, +6.4% net; a win that kept at least half of its best move
+- CLEAN: MOTILALOFS (20-session breakout on volume): exit time, +12.2% net; a win that kept at least half of its best move
+- CLEAN: ASIANPAINT (20-session breakout on volume): exit time, +3.0% net; a win that kept at least half of its best move
+- CLEAN: INDIANB (20-session breakout on volume): exit time, +3.4% net; a win that kept at least half of its best move
+- CLEAN: EICHERMOT (20-session breakout on volume): exit time, +7.2% net; a win that kept at least half of its best move
+- LEFT_ON_TABLE: MAHABANK (20-session breakout on volume): exit time, +15.9% net; a win, and the price went another risk unit past the exit within three sessions (sold too early)
+- LOST_SMALL: CHOLAFIN (20-session breakout on volume): exit time, -1.8% net; a loss smaller than a risk unit with no better path on record
+- CLEAN: AEGISLOG (pullback in an uptrend): exit time, +20.3% net; a win that kept at least half of its best move
+- CLEAN: GESHIP (pullback in an uptrend): exit time, +17.7% net; a win that kept at least half of its best move
+- CLEAN: WELCORP (random control): exit time, +2.1% net; a win that kept at least half of its best move
+- LOST_SMALL: ICICIAMC (random control): exit time, -3.1% net; a loss smaller than a risk unit with no better path on record
 
 ## F. Findings
 - none tonight
 
 ## G. The staircase
-No rule has proved itself yet. The stock rules have 36 of 20 trial sessions; the options line has 31; Ananta beat chance and the average stock on 19 of the 10 days needed.
+No rule has proved itself yet. The stock rules have 37 of 20 trial sessions; the options line has 32; Ananta beat chance and the average stock on 19 of the 10 days needed.
 - stock:BRK: SHADOW · shadow 31/20 sessions · beats RANDOM and MARKET on 19/10 independent sessions
-- stock:PULL: SHADOW · shadow 22/20 sessions · beats RANDOM and MARKET on 19/10 independent sessions
+- stock:PULL: SHADOW · shadow 23/20 sessions · beats RANDOM and MARKET on 19/10 independent sessions
 - stock:REV: SHADOW · shadow 18/20 sessions · beats RANDOM and MARKET on 19/10 independent sessions
-- options:SP1: SHADOW · shadow 31/20 sessions · beats RANDOM and MARKET on 0/10 independent sessions
+- options:SP1: SHADOW · shadow 32/20 sessions · beats RANDOM and MARKET on 0/10 independent sessions
 - queue: {'to_file': 15, 'APPROVED': 30, 'SKIPPED': 2, 'NOTE': 1, 'DRAFT': 2}

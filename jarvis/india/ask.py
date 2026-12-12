@@ -1950,7 +1950,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             if nd:
                 fixed["answer"] = _with_nudge(fixed.get("answer"), nd)
         if not guest and not stranger and not early:
-            nd = oversight_nudge(thread, str(fixed.get("answer") or ""))
+            nd = oversight_nudge(thread, str(fixed.get("answer") or ""), question=text)
             if nd:
                 fixed["answer"] = _with_nudge(fixed.get("answer"), nd)
         uid = uuid.uuid4().hex[:12]
@@ -2245,7 +2245,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         if nd:
             reply["answer"] = _with_nudge(reply.get("answer"), nd)
     if not guest and not stranger and not batch and "about_ananta" not in f:
-        nd = oversight_nudge(thread, str(reply.get("answer") or ""))   # 5 Nov (Madhav: "it can tell if something is not right"): once per conversation
+        nd = oversight_nudge(thread, str(reply.get("answer") or ""), question=text)   # 5 Nov (Madhav: "it can tell if something is not right"): once per conversation
         if nd:
             reply["answer"] = _with_nudge(reply.get("answer"), nd)
     if prev:
@@ -3193,11 +3193,23 @@ def _unsettled(w: dict | None) -> dict | None:
             "key": (w.get("key") or "") + ":" + str(len(items))}
 
 
-def oversight_nudge(thread: str, answer: str = "") -> str:
+# flag 398 (stress run 2, 4 Dec): "where is the Nifty right now?" was answered right and then closed with an unasked internal line (the
+# self-check's sign-in and firewall-branch items, with a UTC time). The tail now comes only when the question bears on how things are
+# running, or when a finding is high (an alarm is always told).
+TAIL_Q = re.compile(r"\b(?:wrong|broken|problems?|issues?|faults?|errors?|health(?:y)?|status|running|working|ready|live|tests?|checks?|alarms?"
+                    r"|anything (?:else|new)|what(?:'s| is) (?:up|new|left)|how (?:is|are) (?:everything|things|it all|you)|self.check|jobs?)\b", re.I)
+
+
+def oversight_nudge(thread: str, answer: str = "", question: str | None = None) -> str:
     """5 Nov (Madhav: "it can oversee ... it can tell if something is not right"): what the live self-check found (jarvis/selfcheck.py), once
-    per conversation and not again within 3 hours for the same findings, at the end of an answer to Madhav; never when the answer says it."""
+    per conversation and not again within 3 hours for the same findings, at the end of an answer to Madhav; never when the answer says it.
+    Since flag 398: only when the question bears on it, or a finding is high."""
     try:
         from jarvis import selfcheck
+        if question is not None and not TAIL_Q.search(question):
+            items = (selfcheck.check("india") or {}).get("items") or []
+            if not any(x.get("severity") == "high" and x.get("market") in ("india", "both", None) for x in items):
+                return ""
         return selfcheck.nudge("india", Path(ASK_DIR) / "oversight_told.json", thread, answer=answer)
     except Exception:  # noqa: BLE001  oversight never breaks an answer
         return ""

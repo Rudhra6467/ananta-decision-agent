@@ -218,7 +218,7 @@ def dry_run(args: dict) -> dict:
     return out
 
 
-SEALED_OUT = ("words", "review", "reviewer_scenarios", "words_at", "opening", "sealed")    # as jarvis/india/service.py morning_words seals
+SEALED_OUT = ("words", "review", "reviewer_scenarios", "words_at", "opening", "sealed", "words_as_written", "words_taken_out")    # as jarvis/india/service.py morning_words seals
 
 
 def morning_note(args: dict) -> dict:

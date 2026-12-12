@@ -2191,7 +2191,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             from jarvis.india import numcheck as _nc
             live = f.get("today_live") or {}
             # 3 Nov (outside grade): every rupee figure and every number of 100 or more must be in the facts (Rs 53,500 for a Rs 24,699 lot)
-            chk = lambda a: _ls.check(a, live, text_q) + (_nc.check(a, f, text_q) if usage.get("model") not in ("rule", "none") else [])  # noqa: E731
+            chk = lambda a: _ls.check(a, live, text_q) + (_nc.check(a, f, text_q) + _nc.check_days(a, f, text_q) + _nc.check_counts(a)   # flags 301, 302
+                                                         if usage.get("model") not in ("rule", "none") else [])  # noqa: E731
             probs = chk(str(reply.get("answer") or ""))
             if probs and usage.get("model") not in ("rule", "none"):
                 note = _ls.correction_note(probs, live)

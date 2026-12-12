@@ -1878,7 +1878,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                 or (comment_flow(t, thread, token, post=flag_post, get=flag_get) if (commands and owner_here) else None)
                 or (fix_flow(t, thread, token, context, post=flag_post, get=flag_get) if (commands and owner_here) else None)
                 or (golive_flow(t, wait) if owner_here else None)
-                or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
+                or changed_flow(t) or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
                 or (allocation_flow(t, who) if (commands and owner_here) else None) or (_and_question(draft_flow(t, who), t) if commands else None)
                 or (downtime_flow(t, who) if (commands and owner_here) else None)
                 or portfolio_flow(t, who) or mover_flow(t) or book_flow(t) or decide_flow(t))
@@ -3198,6 +3198,46 @@ def _unsettled(w: dict | None) -> dict | None:
 # running, or when a finding is high (an alarm is always told).
 TAIL_Q = re.compile(r"\b(?:wrong|broken|problems?|issues?|faults?|errors?|health(?:y)?|status|running|working|ready|live|tests?|checks?|alarms?"
                     r"|anything (?:else|new)|what(?:'s| is) (?:up|new|left)|how (?:is|are) (?:everything|things|it all|you)|self.check|jobs?)\b", re.I)
+
+
+# flag 234 (audit 23 Nov, AI1, AI9, AI13): asked what changed, the India Ask left out the day's changes (crypto on hold, the weekly replay,
+# code answers). Now said in code from the change book itself (docs/knowledge/changes.jsonl), both markets, each change in its plain words.
+CHANGED_TODAY_Q = re.compile(r"^\W*(?:ananta\W+)?(?:so\W+|and\W+|okay\W+)?(?:what(?:'s| has| have)? (?:changed|new)|what did you change|any changes|"
+                             r"what changes (?:did you make|were made|landed))\b(?![^?]*\bsince (?:the|your|you wrote|this) (?:morning )?(?:view|note|plan))"
+                             r"\s*(?P<when>today|yesterday|this week|lately|recently|in ananta|in the system|to you)?\W*$", re.I)
+
+
+def changed_flow(text: str, now: float | None = None) -> dict | None:
+    m = CHANGED_TODAY_Q.search(text or "")
+    if not m:
+        return None
+    from jarvis import selfknow
+    now = now or time.time()
+    when = (m.group("when") or "").lower()
+    week = when in ("this week", "lately", "recently")
+    rows = selfknow.recent(7 if week else 2, None, now=now, limit=200)
+    today = time.strftime("%Y-%m-%d", time.localtime(now))
+    yday = time.strftime("%Y-%m-%d", time.localtime(now - 86400))
+    if when == "yesterday":
+        rows = [r for r in rows if r.get("date") == yday]
+    elif not week:
+        rows = [r for r in rows if r.get("date") == today] or [r for r in rows if r.get("date") == yday]
+    if not rows:
+        return _reply("Sir, nothing new is in the change book " + ("this week." if week else "today or yesterday."),
+                      ["What changed this week?"], ["change book (docs/knowledge/changes.jsonl)"])
+
+    def _plain(r):
+        p = str(r.get("plain") or r.get("words") or "").strip()
+        first = re.split(r"(?<=[.!?])\s+", p)[0]
+        return first if len(first) <= 260 else first[:260].rsplit(" ", 1)[0] + "..."
+
+    day = rows[-1].get("date")
+    head = ("Sir, " + (f"this week {len(rows)} change{'s' if len(rows) != 1 else ''} went into the change book"
+                       if week else f"on {selfknow._day(day)} {len(rows)} change{'s' if len(rows) != 1 else ''} went into the change book") + ". ")
+    lines = [f"{selfknow.MARKET_WORDS.get(r.get('market'), r.get('market'))}: {_plain(r)}" for r in rows[-6:][::-1]]
+    more = f" And {len(rows) - 6} more; ask for the whole list on the change page." if len(rows) > 6 else ""
+    return _reply(head + " ".join(lines) + more, ["What changed this week?", "What is left before live?"],
+                  ["change book (docs/knowledge/changes.jsonl)"])
 
 
 def oversight_nudge(thread: str, answer: str = "", question: str | None = None) -> str:

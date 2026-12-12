@@ -300,8 +300,8 @@ def _events(full: bool = True) -> list[tuple]:
         if r.get("filled"):
             side = "Bought" if r.get("side") == "BUY" else "Sold"
             sub = f"For the {_name(r.get('for_cut'))} cut" if r.get("for_cut") else K.clip(IS._tidy(r.get("why")), 6, 40)
-            pg = managed_trade_page(r)
-            out.append((day, 2, K.row(f"{side} {nm}", sub, right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="trade", to=K.to_page(pg)) | {"kind": "stocks"}))
+            to = _page_or(managed_trade_page, r, None) or _no_page(f"{side} {nm}")         # 12 Dec (flag 457): one odd record never empties Activity
+            out.append((day, 2, K.row(f"{side} {nm}", sub, right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="trade", to=to) | {"kind": "stocks"}))
         else:
             out.append((day, 2, K.row(f"Skipped {nm}", K.clip(IS._tidy(r.get("skipped") or "Not filled"), 7, 44), icon="pause", tag="trade")))
     for r in IS._safe(IS._sp1_outcomes) or []:              # 12 Nov (G-01): one row per trade, a late score marked
@@ -313,9 +313,9 @@ def _events(full: bool = True) -> list[tuple]:
         name = IDX.get(str(r.get("index")), str(r.get("index")))
         what, detail = _option_bought(r)                    # 12 Nov (G-23): a bought put or call, its strike, month and premium
         late = bool(r.get("scored_late"))
-        pg = option_trade_page(r)
+        to = _page_or(option_trade_page, r, None) or _no_page(f"Options · {what}")
         out.append((day, 1.5, K.row(f"Options · {what}", "Bought, closed on paper" + (", scored late" if late else ""), right=_rs(round(net)), right_tone=_tone(net),
-                                    icon="down" if net < 0 else "up", tag="trade", to=K.to_page(pg)) | {"kind": "options"}))
+                                    icon="down" if net < 0 else "up", tag="trade", to=to) | {"kind": "options"}))
     for p in _jsonl(IS.DATA / "paper" / "managed" / "plans.jsonl"):
         day = str(p.get("written_day") or "")[:10]
         if day < since:
@@ -1442,7 +1442,8 @@ def open_option_page(x: dict, entry, mv) -> dict:
 
 def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = None) -> list[dict]:
     """Every open options lot (the latest session's, marked now) and every managed-book position, each with its entry, today's mark and paper
-    result. One row each; the options lot opens the options record, a position opens its holding."""
+    result. One row each; the options lot opens its own trade page, a position its trade details (Position) since 10-11 Dec; never the options
+    line or the holdings (12 Dec, flag 457)."""
     out = []
     clk = clk if clk is not None else _clk()
     try:
@@ -1466,16 +1467,33 @@ def open_now_rows(clk: dict | None = None, fetch=None, managed: dict | None = No
         out.append(K.row(_name(sym), " · ".join(v for v in (f"In {_rs(a)}" if a else "", f"now {_rs(h.get('last'))}" if h.get("last") else "", f"{h.get('qty')} shares" if h.get("qty") else "") if v),
                          right=_pct(h.get("pnl_pct"), 1) if isinstance(h.get("pnl_pct"), (int, float)) else _rs(h.get("value_inr")),
                          right_tone=_tone(h.get("pnl_pct")), icon="up" if (h.get("pnl_pct") or 0) >= 0 else "down", tag="trade",
-                         to=_page_or(lambda hh: position_page(hh, a), h, K.place(f"stock:{sym}"))) | {"kind": "stocks"})
+                         to=_page_or(lambda hh: position_page(hh, a), h, None) or _no_page(f"{_name(sym)}, held")) | {"kind": "stocks"})
     return out
 
 
-def _page_or(build, r: dict, fallback: dict) -> dict:
-    """The trade's own page; one odd record falls back to the list it belongs to and never empties Trade history."""
+def _page_or(build, r: dict, fallback: dict | None) -> dict | None:
+    """The trade's own page; one odd record falls back (since 12 Dec, flag 457, to _no_page, never the options line or the holdings) and
+    never empties Trade history."""
     try:
         return K.to_page(build(r))
     except Exception:  # noqa: BLE001
         return fallback
+
+
+@_mini
+def _no_page_page(what: str) -> dict:
+    return K.page("Trade", [K.hero(what, "—", since="on paper"),
+                            K.line("This trade's full page could not be built from its record."),
+                            _actions([_act("Ask about this trade", "Why it was taken and how it ended", "ask",
+                                           K.ask(f"Tell me about this paper trade, {what}: why it was taken and how it ended."))]),
+                            K.trust("Paper only: no real money is involved.")],
+                  ask_q=f"Tell me about this paper trade, {what}: why it was taken and how it ended.")
+
+
+def _no_page(what: str) -> dict:
+    """12 Dec 2026 (flag 457; Madhav, 11 Dec: tapping a trade showed the options line page and the Zerodha holdings, "how can I know about
+    the trade then?"): a trade row whose own page cannot be built still opens a trade page, with Ask, never a line or holdings page."""
+    return K.to_page(_no_page_page(what))
 
 
 def _history(full: bool = True) -> list[tuple]:
@@ -1487,7 +1505,7 @@ def _history(full: bool = True) -> list[tuple]:
         if net is None:
             continue
         row = _trade_row(r)
-        row.update({"tag": "options", "kind": "options", "to": _page_or(option_trade_page, r, K.place("options"))})
+        row.update({"tag": "options", "kind": "options", "to": _page_or(option_trade_page, r, None) or _no_page(row.get("title") or "an options trade")})
         ev.append((str(r.get("date") or ""), 1, row))
     for r in _jsonl(IS.DATA / "paper" / "managed" / "ledger.jsonl"):
         if not r.get("filled"):
@@ -1495,7 +1513,8 @@ def _history(full: bool = True) -> list[tuple]:
         day = str(r.get("for_session") or "")[:10]
         side = "Bought" if r.get("side") == "BUY" else "Sold"
         ev.append((day, 0, K.row(f"{side} {_name(r.get('symbol'))}", " · ".join(v for v in (IS._dw(day), f"{r.get('qty')} at {_rs(r.get('price'))}" if r.get("qty") else "", "managed") if v),
-                                 right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="stocks", to=_page_or(managed_trade_page, r, K.place("holdings")))
+                                 right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="stocks",
+                                 to=_page_or(managed_trade_page, r, None) or _no_page(f"{side} {_name(r.get('symbol'))}"))
                                  | {"kind": "stocks"}))
     ev.sort(key=lambda e: (e[0], e[1]), reverse=True)
     return ev

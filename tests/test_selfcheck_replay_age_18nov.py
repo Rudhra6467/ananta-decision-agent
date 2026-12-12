@@ -3,7 +3,18 @@
 import datetime as dt
 import json
 
+import pytest
+
 from jarvis import selfcheck
+
+
+@pytest.fixture(autouse=True)
+def _own_factmap(tmp_path, monkeypatch):
+    # flag 433 (9 Dec): point the self-check at an empty fact-map folder of its own, so a finding in
+    # the real fact map (docs/repair_shop/factmap) never fails these replay-age tests
+    d = tmp_path / "factmap_empty"
+    d.mkdir()
+    monkeypatch.setenv("ANANTA_FACTMAP_DIR", str(d))
 
 
 def _write(tmp_path, night, failures):

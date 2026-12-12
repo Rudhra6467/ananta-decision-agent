@@ -3258,7 +3258,8 @@ def changed_flow(text: str, now: float | None = None) -> dict | None:
                       ["What changed this week?"], ["change book (docs/knowledge/changes.jsonl)"])
 
     def _plain(r):
-        p = str(r.get("plain") or r.get("words") or "").strip()
+        p = r.get("plain") or r.get("words") or ""
+        p = (" ".join(str(x) for x in p) if isinstance(p, list) else str(p)).strip()     # 'plain' is a list of one to three sentences
         first = re.split(r"(?<=[.!?])\s+", p)[0]
         return first if len(first) <= 260 else first[:260].rsplit(" ", 1)[0] + "..."
 

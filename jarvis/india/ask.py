@@ -1949,6 +1949,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             nd = waiting_nudge(thread, wait)
             if nd:
                 fixed["answer"] = _with_nudge(fixed.get("answer"), nd)
+        if isinstance(fixed.get("answer"), str):
+            fixed["answer"] = plain_errors(fixed["answer"])     # flag 232: raw errors said as a plain reason
         if not guest and not stranger and not early:
             nd = oversight_nudge(thread, str(fixed.get("answer") or ""), question=text)
             if nd:
@@ -2244,6 +2246,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         nd = waiting_nudge(thread, wait)              # 28 Oct (Madhav): said once per conversation, at the end of the answer
         if nd:
             reply["answer"] = _with_nudge(reply.get("answer"), nd)
+    if isinstance(reply.get("answer"), str):
+        reply["answer"] = plain_errors(reply["answer"])       # flag 232: raw errors said as a plain reason
     if not guest and not stranger and not batch and "about_ananta" not in f:
         nd = oversight_nudge(thread, str(reply.get("answer") or ""), question=text)   # 5 Nov (Madhav: "it can tell if something is not right"): once per conversation
         if nd:
@@ -3200,6 +3204,32 @@ TAIL_Q = re.compile(r"\b(?:wrong|broken|problems?|issues?|faults?|errors?|health
                     r"|anything (?:else|new)|what(?:'s| is) (?:up|new|left)|how (?:is|are) (?:everything|things|it all|you)|self.check|jobs?)\b", re.I)
 
 
+# flag 232 (audit 23 Nov, IA29, IA82): asked what went wrong, answers pasted the raw "HTTP Error 400: Bad Request" line. Known raw errors are
+# said as a plain reason in every answer (the cause, when it is known, stays the job's own words around it).
+RAW_ERRORS = [
+    (re.compile(r"\bHTTP Error 400:? Bad Request\b|\b400 Bad Request\b", re.I),
+     "the request was refused (for the Claude model this usually means the credit had run out)"),
+    (re.compile(r"\bHTTP Error 40[13]:? (?:Unauthori[sz]ed|Forbidden)\b|\b40[13] (?:Unauthori[sz]ed|Forbidden)\b", re.I), "the sign-in was refused"),
+    (re.compile(r"\bHTTP Error 429:? Too Many Requests\b|\b429 Too Many Requests\b", re.I), "too many requests at once, so it was asked to wait"),
+    (re.compile(r"\bHTTP Error 5\d\d:? [A-Za-z ]+?(?=[.;,)]|$)|\b50[0234] (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b", re.I),
+     "the other side had a fault"),
+    (re.compile(r"\b(?:kiteconnect\.exceptions\.)?TokenException\b(?::\s*[^.;]*)?|Incorrect `api_key` or `access_token`\.?", re.I),
+     "the Zerodha sign-in had expired"),
+    (re.compile(r"\b(?:socket\.|requests\.exceptions\.|urllib3\.exceptions\.)?(?:ReadTimeout|ConnectTimeout|TimeoutError)\b(?:\([^)]*\))?|\bRead timed out\b", re.I),
+     "it took too long and was stopped"),
+    (re.compile(r"\b(?:requests\.exceptions\.)?ConnectionError\b(?:\([^)]*\))?|\burlopen error\b[^.;]*|\bName or service not known\b|\bnodename nor servname provided\b", re.I),
+     "the connection failed"),
+    (re.compile(r"\bTraceback \(most recent call last\):?", re.I), "an internal error"),
+]
+
+
+def plain_errors(text: str) -> str:
+    out = text or ""
+    for rx, words in RAW_ERRORS:
+        out = rx.sub(words, out)
+    return out
+
+
 # flag 234 (audit 23 Nov, AI1, AI9, AI13): asked what changed, the India Ask left out the day's changes (crypto on hold, the weekly replay,
 # code answers). Now said in code from the change book itself (docs/knowledge/changes.jsonl), both markets, each change in its plain words.
 CHANGED_TODAY_Q = re.compile(r"^\W*(?:ananta\W+)?(?:so\W+|and\W+|okay\W+)?(?:what(?:'s| has| have)? (?:changed|new)|what did you change|any changes|"
@@ -3250,7 +3280,7 @@ def oversight_nudge(thread: str, answer: str = "", question: str | None = None) 
             items = (selfcheck.check("india") or {}).get("items") or []
             if not any(x.get("severity") == "high" and x.get("market") in ("india", "both", None) for x in items):
                 return ""
-        return selfcheck.nudge("india", Path(ASK_DIR) / "oversight_told.json", thread, answer=answer)
+        return plain_errors(selfcheck.nudge("india", Path(ASK_DIR) / "oversight_told.json", thread, answer=answer))
     except Exception:  # noqa: BLE001  oversight never breaks an answer
         return ""
 

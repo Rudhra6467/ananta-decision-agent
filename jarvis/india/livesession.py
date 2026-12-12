@@ -745,6 +745,9 @@ def managed_today(clk: dict, plan: dict, fetch=None) -> dict:
         return {"words": None}
     buys = [b for b in plan.get("buys") or [] if b.get("symbol")]
     cuts = [c for c in plan.get("cuts") or [] if c.get("symbol")]
+    if not buys and not cuts:                      # flag 422 (7 Dec): '0 cuts and 0 buys ... replacing a cut ()' said plainly
+        return {"buys_opening": [], "buys_skipped_by_rule": [], "pairs": "",
+                "words": f"The managed book's plan for {clk['latest_session_words']}: no cuts and no buys today, so the book is unchanged at the open."}
     q = quotes([f"NSE:{x['symbol']}" for x in buys + cuts], fetch)
     if q.get("error"):
         return {"words": "The managed book's plan for today is written; I could not reach today's opening prices just now."}
@@ -758,7 +761,7 @@ def managed_today(clk: dict, plan: dict, fetch=None) -> dict:
         (skip if g > 2.0 else ok).append(f"{b['symbol']} opened {g:+.1f}%")
     return {"buys_opening": ok, "buys_skipped_by_rule": skip,
             "pairs": pairs,
-            "words": (f"The managed book's plan for {clk['latest_session_words']}: {len(cuts)} cuts and {len(buys)} buys at the open, each buy replacing a cut ({pairs}). At today's opening prices "
+            "words": (f"The managed book's plan for {clk['latest_session_words']}: {len(cuts)} cuts and {len(buys)} buys at the open" + (f", each buy replacing a cut ({pairs})" if pairs else "") + ". At today's opening prices "
                       + (f"these buys stay in ({'; '.join(ok)})" if ok else "no buy stays in")
                       + (f" and these are skipped by the 2% rule ({'; '.join(skip)})" if skip else "")
                       + f". The fills are booked from the official NSE day file by the evening run at {_sched_at('com.ananta.india.evening')}, so the book's result arrives then.")}

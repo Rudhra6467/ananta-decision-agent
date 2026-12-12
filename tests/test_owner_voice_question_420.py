@@ -1,37 +1,29 @@
 """Flag 420 (replay of Sat 5 Dec night; bank case first seen 31 Oct): Madhav asked whether Ananta could remember his voice and say who
 it is talking to; the India Ask read "you asked if you are talking to a grader" as the grader introducing itself, greeted him as
-'grader' and did not answer. Now a reported question is not an introduction, and the signed-in owner is answered as Madhav."""
-import pytest
-
-from jarvis.india import ask, speaker
+'grader' and did not answer. A reported question is now not an introduction, so his question reaches the answer as his own.
+Tested without the model (the T6 way): who-is-speaking is decided in code before any answer is written."""
+from jarvis.india import speaker
 
 BANK = ("Yeah Ananta, open it. But in the meanwhile, I have already done an exercise there, like only one exercise. But like couldn't "
         "you remind, like remember my voice and say who you are talking to. Last time you asked me, like when you are not talking to me, "
         "you asked if you are talking to a grader, outside grader or vamsi. That's why I was asking, just inquiring about this question.")
 
 
-@pytest.fixture
-def scratch(tmp_path, monkeypatch):
-    monkeypatch.setattr(ask, "ASK_DIR", tmp_path / "ask")
-    monkeypatch.setattr(speaker, "ASK_DIR", tmp_path / "ask")
-    monkeypatch.setattr(ask, "DATA", tmp_path)
-    monkeypatch.setattr(ask, "DRY_RUN", True)
-    return tmp_path
+def test_reported_question_is_not_an_introduction(tmp_path, monkeypatch):
+    monkeypatch.setattr(speaker, "ASK_DIR", tmp_path)
+    r = speaker.route(None, BANK)
+    assert r is None or r.get("kind") != "handover"
 
 
-def test_reported_question_is_not_an_introduction():
-    assert speaker.route(None, BANK) is None or speaker.route(None, BANK).get("kind") != "handover"
-    assert speaker.route(None, "Hello, I'm the grader. How is the book doing?")["kind"] == "handover"
+def test_real_introductions_still_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(speaker, "ASK_DIR", tmp_path)
+    for t in ("Hello, I'm the grader. How is the book doing?", "No, you're talking to the greater.", "Grader here: how is the book doing?"):
+        r = speaker.route(None, t)
+        assert r and r["kind"] == "handover" and "grader" in r["person"]["name"].lower(), t
 
 
-def test_owner_is_greeted_by_name_and_answered(scratch):
-    r = ask.ask("owner", BANK, thread="v420")
-    a = r["answer"]
-    assert "grader," not in a.lower().split("?")[0] and not a.startswith("Hello, grader")
-    assert "Madhav" in a and "voice" in a
-    assert speaker.current("v420") is None
-
-
-def test_voice_matched_says_so():
-    assert "matched your saved voice print" in ask.voice_who_words("madhav", True)
-    assert "typed" in ask.voice_who_words("unknown", False)
+def test_asking_whether_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(speaker, "ASK_DIR", tmp_path)
+    for t in ("Why did you ask whether you are talking to the grader?", "Yesterday you were wondering if it's the grader. It was me."):
+        r = speaker.route(None, t)
+        assert r is None or r.get("kind") != "handover", t

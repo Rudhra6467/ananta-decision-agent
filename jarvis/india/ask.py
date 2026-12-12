@@ -747,7 +747,7 @@ def abilities_tests_now(path: Path | None = None) -> dict | None:
     for k, n in names.items():
         if k in v:
             b = ((r.get("tests") or {}).get(k) or {}).get("BANKNIFTY") or {}
-            bits.append(f"{n} {v[k].get('verdict')} ({b.get('mean_diff_bps', 0):+.2f} bp a day on Bank Nifty, better in {b.get('years_positive')} of 7 years)")
+            bits.append(f"{n} {v[k].get('verdict')} ({(b.get('mean_diff_bps') or 0) / 100:+.3f}% a day on Bank Nifty, better in {b.get('years_positive')} of 7 years)")
     if not bits:
         return None
     fails = sum(1 for k in names if (v.get(k) or {}).get("verdict") == "FAIL")
@@ -1817,9 +1817,6 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                        [], ["who is speaking: a guest; approvals, flags and changes are Madhav's only"], {"mode": "people"})
     elif sp and sp["kind"] == "ask_who":
         early = _reply("Who am I speaking with? If it's you, sir, say \"it's me\".", [], ["who is speaking: not clear"], {"mode": "people"})
-    elif (not sp and guest is None and who == "owner" and token != "audit" and speaker.VOICE_WHO.search(text)
-          and not (voice and vid == "other")):
-        early = _reply(voice_who_words(vid, voice), [], ["who is speaking: Madhav, the signed-in owner"], {"mode": "people"})
     # 27 Oct: a voice the print is sure is not Madhav's, with no handover: no "sir"; after two such turns ask once "Am I speaking with the grader?"
     stranger, ask_grader = False, ""
     if voice and not str(who).startswith("guest:"):
@@ -2491,20 +2488,6 @@ def _set_pending(thread: str, flag: dict | None) -> None:
         if r.get("thread") == thread:
             r["pending_flag"] = flag
     (ASK_DIR / "threads.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-
-
-def voice_who_words(vid: str, voice: bool) -> str:
-    """Flag 420 (5 Dec replay): asked whether Ananta knows his voice or who it is talking to, the signed-in owner is answered as
-    Madhav, from the speaker check, in plain words; never greeted as 'grader'."""
-    if voice and vid == "madhav":
-        heard = "This time my voice check matched your saved voice print, so I know it's you."
-    elif voice:
-        heard = "This time my voice check was not sure either way, so I go by your sign-in: you're signed in as the owner."
-    else:
-        heard = "This message was typed, so I go by your sign-in: you're signed in as the owner."
-    return ("Yes, sir, it's you, Madhav. " + heard + " When you speak, I compare the voice with your saved voice print. I ask \"Am I speaking "
-            "with the grader?\" only when a voice that is clearly not yours asks about your account or a decision without being handed over, "
-            "and a guest you hand over to is greeted by name. Anything that needs a yes stays with you.")
 
 
 def _reply(answer: str, follow_ups: list[str], evidence: list[str], extra: dict | None = None) -> dict:

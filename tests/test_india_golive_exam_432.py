@@ -38,7 +38,7 @@ def test_the_three_abilities_tests_are_said(tmp_path, monkeypatch):
     monkeypatch.setattr(ask, "DATA", data)
     monkeypatch.setattr(ask, "RECORDS", rec)
     a = ask.golive_flow("What did the tests find?", {"open": {"live_ready": LR}})["answer"]
-    assert "no shorts in an uptrend FAIL (+0.34 bp a day on Bank Nifty, better in 4 of 7 years)" in a
+    assert "no shorts in an uptrend FAIL (+0.003% a day on Bank Nifty, better in 4 of 7 years)" in a
     assert "the edge must beat its own error FAIL" in a and "sitting out macro days FAIL" in a
     assert "A fail changes nothing" in a
 

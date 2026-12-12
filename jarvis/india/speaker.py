@@ -53,9 +53,6 @@ SELF_INTRO = re.compile(
     r"|^\W*(?:(?:hi|hello|hey|okay|ok|so)[\s,.!]+)*(?:the )?(?P<role2>grader|greater|grater|tester|examiner) (?:here|speaking)\b", re.I)
 # flag 420 (5 Dec replay): words just before a self-introduction that make it reported speech, not an introduction
 REPORTED = re.compile(r"\b(?:if|whether|asked|ask(?:ing)? (?:me|if|whether)|wondering|wondered)\b[^.!?]*$", re.I)
-# flag 420: Madhav asking whether Ananta knows his voice or who it is talking to
-VOICE_WHO = re.compile(r"\b(?:remember|recogni[sz]e|know|tell)\b[^.?!]{0,20}\bmy voice\b|\bwho (?:you are|you're|are you) (?:talking|speaking) (?:to|with)\b"
-                       r"|\bwho am i\b|\bdo you know (?:it'?s|it is) me\b", re.I)
 AFFIRM = re.compile(r"^\W*(?:yes|yeah|yep|yup|correct|right|that'?s right|that is right|i am|yes,? i am|yes,? (?:it'?s|this is) (?:the )?(?:grader|greater))"
                     r"(?:,? (?:the )?(?:grader|greater))?[\s.!]*$", re.I)
 MOM_DAD = re.compile(r"\bmy (?P<rel>mom|mum|mother|amma|mummy|dad|father|nanna|daddy)\b", re.I)

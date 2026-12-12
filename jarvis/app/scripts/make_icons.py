@@ -72,9 +72,12 @@ if __name__ == "__main__":
                                                          ("apple-touch-icon.png", 180, 0.06), ("favicon-32.png", 32, 0.0))]
     # 8 Nov 2026 (the TestFlight build): the iPhone app's icon (1024, square, no transparency; iOS rounds the corners) and the splash mark
     (ROOT / "assets").mkdir(exist_ok=True)
-    jobs += [(ROOT / "assets" / "icon.png", 1024, 0.1), (ROOT / "assets" / "splash-icon.png", 1024, 0.0)]
+    jobs += [(ROOT / "assets" / "icon.png", 1024, 0.0), (ROOT / "assets" / "splash-icon.png", 1024, 0.0)]   # 10 Dec: the full mark fills the icon, as build 25
     for png, n, pad in jobs:
-        text = svg(pad, full=png.name == "splash-icon.png")       # 10 Nov: the splash shows the full mark, every icon the small one (Icon A)
+        # 10 Nov: the splash shows the full mark, every icon the small one (Icon A). 10 Dec 2026 (Madhav, on build 26: "The new icon is not
+        # the same as inside the app, why?"): the phone's icon is the mark the app itself shows (AnantaMark, full: the A over the trishul), as
+        # build 25's was; the website's small icons keep the small mark
+        text = svg(pad, full=png.name in ("splash-icon.png", "icon.png"))
         if platform.system() == "Darwin":
             _render_mac(text, n, png)
         else:

@@ -35,7 +35,7 @@ export function StockSearch({ s, onPick, autoFocus }: { s?: any; onPick?: (sym: 
     tap();
     setQ("");
     if (onPick) onPick(sym);
-    else go({ place: `stock:${sym}` });
+    else go({ place: `stock:${sym}`, as: "sheet", full: true });   // 10 Dec 2026 (flag 440): a stock opens at full height over Markets; swipe down closes it
   };
   const submit = () => { const h = hits[0]; if (h) open(h.s); else if (q.trim()) showToast(`No NSE stock matches "${q.trim()}".`, 2600); };
   return (

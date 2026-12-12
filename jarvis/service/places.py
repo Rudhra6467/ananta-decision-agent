@@ -273,8 +273,10 @@ def openlist_page(j, c: dict | None = None, market: str = "crypto") -> dict:
             rs.append(K.row(t, sub, right=(S._dm(it["due"]) if it.get("due") else "On evidence" if key == "dated" else "First" if it.get("first") else "Built" if it.get("built") else str(it.get("id") or "")), icon=right,
                             to=_item_sheet(j, it, right)))
         return K.rows(title, rs, count=len(items)) if rs else None
-    n = col.get("counts") or {}
-    parts = [K.hero("The open list", f"{n.get('YOU', 0)} need you", since=f"{n.get('WORK', 0)} to do · {n.get('DATE', 0)} wait for a date · {n.get('PARKED', 0)} parked"),
+    # 10 Dec 2026 (Madhav's screenshot: More's tile said "0 need you", this page "1 need you"): the counts are this market's, as the rows
+    # below and the tile (needs, per market) are; the other market's item was counted here too
+    mine = lambda key: sum(1 for x in col.get(key) or [] if x.get("market") in (market, "both", None))  # noqa: E731
+    parts = [K.hero("The open list", f"{mine('you')} need you", since=f"{mine('work')} to do · {mine('dated')} wait for a date · {mine('parked')} parked"),
              sec("Needs you", "you", "you"), sec("Work to do", "work", "tool"), sec("Waiting for a date", "dated", "clock"), sec("Parked on purpose", "parked", "pause"),
              K.trust("This is the only place that says what is open. Something not on it is done or dropped.")]
     return K.page("The open list", parts, ask_q="What is on the open list today, and what needs me first?")
@@ -981,27 +983,76 @@ def _nothing_new(c: dict) -> str:
     return f"Nothing new. {held} {'item is' if held == 1 else 'items are'} on hold from your notifications and still on the open list."
 
 
+# 10 Dec 2026 (flag 438; Madhav in chat: "Yes please add and do necessary changes", after another app's Notifications / What's new): the
+# Notices page in two tabs. "For you" is what it always was (what needs him, the latest, the open list); "What's new" is what changed in
+# Ananta, one row a change from the change book's own plain sentence (docs/knowledge/changes.jsonl, jarvis/selfknow.recent), grouped
+# "This week" and "Earlier", with how long ago on the right; a tap opens the whole of it.
+AREA_WORDS = {"voice": "Voice", "ask": "Answers", "app": "The app", "today_screen": "Home", "options": "Options", "stocks": "Stocks",
+              "managed_book": "Managed book", "research": "Research", "reconstruction": "Nightly review", "data": "Data", "jobs": "Running",
+              "signin": "Zerodha sign-in", "notes_and_flags": "Notes and flags", "approvals": "Your answers", "safety": "Safety", "people": "People",
+              "crypto_books": "Crypto books", "crypto_dial": "Crypto dial", "briefings": "Briefings", "watchdog": "Watchdog", "rules": "Rules",
+              "self_knowledge": "What Ananta knows", "other": "Ananta"}
+NEW_TABS = [{"id": "you", "label": "For you"}, {"id": "new", "label": "What's new"}]
+
+
+def _ago(d: dt.date, today: dt.date) -> str:
+    n = (today - d).days
+    return "Today" if n <= 0 else "Yesterday" if n == 1 else f"{n} days ago"
+
+
+def whats_new(market: str, today: dt.date | None = None, days: int = 30, per_group: int = 12) -> list[dict]:
+    """The What's new tab's parts: 'This week' and 'Earlier', newest first, each row one change."""
+    from jarvis import selfknow
+    today = today or dt.date.today()
+    week, earlier = [], []
+    for r in reversed(S._safe(selfknow.recent, days, market, None, 400, default=[]) or []):
+        try:
+            d = dt.date.fromisoformat(str(r.get("date") or "")[:10])
+        except ValueError:
+            continue
+        plain = [str(x) for x in (r.get("plain") or []) if str(x).strip()]
+        text = " ".join(plain) or str(r.get("words") or "").strip()
+        if not text:
+            continue
+        area = AREA_WORDS.get(str(r.get("area") or ""), "Ananta")
+        row = K.row(area, K.clip(text, 9, 60), right=_ago(d, today), icon="bell",
+                    to=K.sheet(area, text + ("\n\n" + str(r["words"]).strip() if plain and r.get("words") else ""), icon="bell", secondary="Close",
+                               label=f"What's new · {d:%a} {d.day} {d:%b}",
+                               primary={"label": "Ask Ananta about it", "to": K.ask(f"Tell me about this change of {d:%-d %b}: {text}"),
+                                        "explain": "Opens Ask with this change, so you can ask what it means for you."}))
+        (week if (today - d).days < 7 else earlier).append(row)
+    parts = [K.rows("This week", week[:per_group], count=len(week), tags=["new"]) if week else None,
+             K.rows("Earlier", earlier[:per_group], count=len(earlier), tags=["new"]) if earlier else None]
+    if not week and not earlier:
+        parts = [{**K.line("Nothing new in Ananta in the last 30 days."), "tags": ["new"]}]
+    return [p for p in parts if p]
+
+
+def _for_you(parts: list) -> list:
+    return [{**p, "tags": ["you"]} for p in parts if p]
+
+
 def notices(j, market: str = "crypto", c: dict | None = None) -> dict:
     c = c or _ctx(j)
     if market != "crypto":
         you = you_rows(c["list"], market)
         n = c["list"].get("counts") or {}
-        return K.page("Notices", [K.rows("For you", you, count=len(you), badge=True) if you else K.line(_nothing_new(c)),
-                                  K.link("Clear all from notifications", {"action": "clear_needs"}) if you else None,
-                                  K.counts("The open list", [{"n": n.get("YOU", 0), "label": "Need you", "accent": True}, {"n": n.get("WORK", 0), "label": "To do"},
-                                                             {"n": n.get("DATE", 0), "label": "Wait for a date"}, {"n": n.get("PARKED", 0), "label": "Parked"}], to=K.place("openlist"))],
-                      bar_kind="close", ask_q="What needs me today, in order?")
+        mine = _for_you([K.rows("For you", you, count=len(you), badge=True) if you else K.line(_nothing_new(c)),
+                         K.link("Clear all from notifications", {"action": "clear_needs"}) if you else None,
+                         K.counts("The open list", [{"n": n.get("YOU", 0), "label": "Need you", "accent": True}, {"n": n.get("WORK", 0), "label": "To do"},
+                                                    {"n": n.get("DATE", 0), "label": "Wait for a date"}, {"n": n.get("PARKED", 0), "label": "Parked"}], to=K.place("openlist"))])
+        return K.page("Notices", [K.chips(NEW_TABS)] + mine + whats_new(market), bar_kind="close", ask_q="What needs me today, in order?")
     you = you_rows(c["list"], market)
     new = [K.row(K.clip(n["line"].split(":")[0], 5, 30), K.clip(n["line"].split(": ", 1)[-1] if ": " in n["line"] else "", 8, 44) or None, right="Today", icon="bell", to=n.get("to")) for n in home_notices(j, c)] if market == "crypto" else []
     ev = [r for _d, _o, r in _events(j, c)[:3]]
     n = c["list"].get("counts") or {}
-    parts = [K.rows("For you", you, count=len(you), badge=True) if you else K.line(_nothing_new(c)),
-             K.link("Clear all from notifications", {"action": "clear_needs"}) if you else None,
-             K.rows("New", new) if new else None,
-             K.rows("Latest", ev, more=K.tab("activity")) if ev else None,
-             K.counts("The open list", [{"n": n.get("YOU", 0), "label": "Need you", "accent": True}, {"n": n.get("WORK", 0), "label": "To do"},
-                                        {"n": n.get("DATE", 0), "label": "Wait for a date"}, {"n": n.get("PARKED", 0), "label": "Parked"}], to=K.place("openlist"))]
-    return K.page("Notices", parts, bar_kind="close", ask_q="What needs me today, in order?")
+    parts = _for_you([K.rows("For you", you, count=len(you), badge=True) if you else K.line(_nothing_new(c)),
+                      K.link("Clear all from notifications", {"action": "clear_needs"}) if you else None,
+                      K.rows("New", new) if new else None,
+                      K.rows("Latest", ev, more=K.tab("activity")) if ev else None,
+                      K.counts("The open list", [{"n": n.get("YOU", 0), "label": "Need you", "accent": True}, {"n": n.get("WORK", 0), "label": "To do"},
+                                                 {"n": n.get("DATE", 0), "label": "Wait for a date"}, {"n": n.get("PARKED", 0), "label": "Parked"}], to=K.place("openlist"))])
+    return K.page("Notices", [K.chips(NEW_TABS)] + parts + whats_new(market), bar_kind="close", ask_q="What needs me today, in order?")
 
 
 def more(j) -> dict:

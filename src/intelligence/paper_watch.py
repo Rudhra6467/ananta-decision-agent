@@ -138,6 +138,7 @@ _RUNS = Path(os.path.expanduser(os.getenv("ANANTA_RUNS_DIR", "~/ananta_runs")))
 NOTE_SETTINGS = _RUNS / "note_settings.json"
 BADGE_FILE = _RUNS / "badge_count.json"
 APP_SCHEME = "jarvis://"
+NOTE_CATEGORY = "ananta_note"          # 10 Dec 2026 (flag 392): the app's Open / Later buttons (jarvis/app/src/push.ts NOTE_CATEGORY)
 _ITEM = re.compile(r"\bflag (\d{1,4})\b", re.I)
 
 
@@ -314,7 +315,10 @@ def apple_push(title: str, body: str, *, level: str = "EVENT") -> str:
     try:                                                   # 5 Dec 2026 (flag 391): where it opens, its stack, how loud, the badge
         sh = note_shape(title, body, level)
         hot = hot or sh["urgent"]
-        extra = {"data": {k: sh[k] for k in ("kind", "url", "item") if sh.get(k)}, "threadId": sh["kind"], "interruptionLevel": sh["level"]}
+        extra = {"data": {k: sh[k] for k in ("kind", "url", "item") if sh.get(k)}, "threadId": sh["kind"], "interruptionLevel": sh["level"],
+                 # 10 Dec 2026 (app build 26, flag 392): the note's Open and Later buttons (the app registers category "ananta_note"); an older
+                 # app without the category shows the note as before
+                 "categoryId": NOTE_CATEGORY}
         b = badge_count()
         if b is not None:
             extra["badge"] = b

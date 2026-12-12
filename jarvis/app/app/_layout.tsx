@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMe } from "../src/visitor";
 import { askHome } from "../src/look";
 import { BAR_ROOM } from "../src/once";
+import { startNoteTaps } from "../src/push";
 
 // 28 Oct (flag 49): a drawing error anywhere shows "Reload conversation" instead of a blank screen (expo-router's route error boundary)
 export const ErrorBoundary = ScreenError;
@@ -32,6 +33,7 @@ export default function Root() {
     token().then(async (t) => {
       if (!t) { router.replace("/login"); return; }
       loadNames();                                       // display names for internal codes (plan 2.3)
+      startNoteTaps();                                   // 10 Dec 2026 (build 26, flag 392): a tapped note opens its own place, also from a closed app
       const m = await loadMe();                          // a visitor who has not finished setup continues it
       const th = m?.profile?.theme;                       // a new device takes the account's theme; this device's own choice wins after that
       if (!deviceTheme() && (th === "bat" || th === "light")) setTheme(th);

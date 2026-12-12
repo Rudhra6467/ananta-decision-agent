@@ -17,6 +17,9 @@
         },
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDisplayName": "Ananta"
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "plugins": [

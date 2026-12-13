@@ -236,7 +236,7 @@ Madhav, Sat 12 Dec ~20:16 Toronto: the Rs 1 lakh of stocks in his Zerodha accoun
 | Whole-test stop | When what is left of the Rs 1,00,000 falls to **Rs 40,000**, live options go back to paper and the losses are studied before anything else | flag 461 |
 | The stocks | Sold by Madhav himself in early January, after the live-ready read, a few trading days before the live day; each holding's tax checked first (over 12 months: long-term, 12.5% above the Rs 1.25 lakh yearly exemption; 12 months or less: short-term, 20%) | flag 462 |
 | Live stocks step | With all the money in the options test, the live stocks step (277) **waits until the options test is settled**; it has no money of its own until Madhav decides | flag 277 |
-| Bigger bets on a "great setup" | **Not decided.** The rules stay 1 lot and the Rs 37,500 cap; Claude's recommendation is with Madhav | the open list |
+| Bigger bets on a "great setup" | **No bigger bets in the first live test** (1 lot, the Rs 37,500 cap). A setup earns size only through **CV1, the conviction log** (Madhav ~21:45: "Yes please and add yourself as one of the grader as well"; `india/registrations/conviction_v1.md`, registered 3a02f502 before any score): Claude scores from Tue 15 Dec, Ananta and Madhav after the scope freeze lifts; read at 30 sessions; a confirmed pass earns only a proposal through the change door | flags 463, 464 |
 
 ## 9. After the window
 

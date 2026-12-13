@@ -238,6 +238,19 @@ Madhav, Sat 12 Dec ~20:16 Toronto: the Rs 1 lakh of stocks in his Zerodha accoun
 | Live stocks step | With all the money in the options test, the live stocks step (277) **waits until the options test is settled**; it has no money of its own until Madhav decides | flag 277 |
 | Bigger bets on a "great setup" | **No bigger bets in the first live test** (1 lot, the Rs 37,500 cap). A setup earns size only through **CV1, the conviction log** (Madhav ~21:45: "Yes please and add yourself as one of the grader as well"; `india/registrations/conviction_v1.md`, registered 3a02f502 before any score): Claude scores from Tue 15 Dec, Ananta and Madhav after the scope freeze lifts; read at 30 sessions; a confirmed pass earns only a proposal through the change door | flags 463, 464 |
 
+### Decisions of 13 Dec
+
+Madhav, Sun 13 Dec ~10:25 Toronto, in chat: "Yes to all recommendations. Make sure to give me detailed steps for what I have to do from my end." Then, asked about managed-v4's two open points: "Always the index fund", "Hold through", "REDUCE and TRIM".
+
+| Item | Decision | Where |
+|---|---|---|
+| The three abilities tests | All three FAIL (365, 345, 413): nothing is adopted; the options line and the live rules stay as they are | flag 414 |
+| The cap at the limit price | Keep the Rs 37,500 cap, read at the order's limit price; choose the live day in the second half of a monthly contract (for January, from about 12 Jan) | flag 423 |
+| The options line's pin | sp1_playbook renewed to the managed book's 60-session judgement, as the other pins (`lock_door.py renew`; nothing pinned changed, the record not split) | flag 425 |
+| A stale surveillance list | After two NSE refusals, a list at most one session old is kept, marked stale and named in the morning review, and the night counts clean; older still fails | flag 427 |
+| managed-v4 | A cut's rupees buy the Nifty index fund whatever the trend, held through (no stop; the parked-cash rule sells only parked units); a TRIM needs the weakness signal like a REDUCE. The record is split at 13 Dec (the first v4 plan is for Tue 15); the 60-session clock is not restarted, as at v2 and v3 | flag 342 |
+| The 09:09 heavy-stock read | Display only: its prices come from the 09:14 read, for the phone note and the Ask; nothing traded reads it. Lands Sat 19 Dec with the screen fixes; no record split | flag 152 |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

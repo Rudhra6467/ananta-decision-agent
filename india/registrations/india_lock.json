@@ -32,7 +32,7 @@
  "pins": {
   "paper_rules": {
    "what": "The stock paper book's rules as configured (india/paper_config.json): families, exits, slots, the Rs 50,000 options book (60,000 until 2 Nov) and the survival rules (5% day, 22% pause, record-only on paper).",
-   "sha256": "1eab934e1f594be09e9309ae27213aa38f29d876e002e7cbd0ca4309092974e6",
+   "sha256": "e49a6ed60a2a84b2054c315438ffcc63bddb5762da56a5a3781f49329af1017c",
    "history": [
     {
      "date": "2026-10-23",
@@ -73,6 +73,14 @@
      "sha256": "1eab934e1f594be09e9309ae27213aa38f29d876e002e7cbd0ca4309092974e6",
      "door": "change",
      "commit": "387b157"
+    },
+    {
+     "date": "2026-12-13",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: managed-v4: each cut's rupees buy the Nifty index fund, held through with no stop; a TRIM needs the weakness signal like a REDUCE (flag 342, HS1). Madhav, 13 Dec 2026 ~10:25-11:20 Toronto, in chat (and 1 Dec: 'Yes to all recommendations'): \"Yes to all recommendations ... Always the index fund ... Hold through ... REDUCE and TRIM\"",
+     "sha256": "e49a6ed60a2a84b2054c315438ffcc63bddb5762da56a5a3781f49329af1017c",
+     "door": "change",
+     "commit": "fe147248"
     }
    ]
   },

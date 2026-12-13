@@ -143,3 +143,29 @@ def test_a_door_opens_only_on_committed_work(tmp_path):
     (tmp_path / "rule.py").write_text("x = 2\n")                       # a loose edit to anything else: commit it first
     with pytest.raises(D.Refused, match="commit the change first"):
         D.committed_at(tmp_path, tmp_path / "the_lock.json")
+
+
+def test_a_pin_past_its_end_is_renewed_on_his_own_yes_and_nothing_is_split_flag_425():
+    """13 Dec 2026 (flag 425; Madhav in chat, 13 Dec ~10:25 Toronto: 'Yes to all recommendations'): the options line's pin passed its
+    end day (25 Nov). A renewal keeps an unchanged pin for longer: its end is rewritten, its history says who renewed it, and its hash
+    does not move. A changed pin, a renewal without his words, or one without an end in words is refused."""
+    lock, now = copy.deepcopy(LIVE), dict(NOW)
+    lock.setdefault("ends", {})[PIN] = "2026-11-25, a review"
+    assert [r["lapsed"] for r in D.status(lock, now, "2026-12-13") if r["pin"] == PIN] == [True]
+    until = "the managed book's 60-session judgement (as the other pins)"
+    for yes, when in ((None, None), ("Yes", None), ("", "")):
+        with pytest.raises(D.Refused, match="Madhav's own yes"):
+            D.renew(lock, now, PIN, until, yes, when)
+    with pytest.raises(D.Refused, match="until when"):
+        D.renew(lock, now, PIN, "later", "Yes", "13 Dec 2026 10:25 Toronto")
+    changed = dict(now, **{PIN: "f" * 64})
+    with pytest.raises(D.Refused, match="has changed since it was pinned"):
+        D.renew(lock, changed, PIN, until, "Yes", "13 Dec 2026 10:25 Toronto")
+    before = len(lock["pins"][PIN]["history"])
+    e = D.renew(lock, now, PIN, until, "Yes to all recommendations", "13 Dec 2026 10:25 Toronto", commit="abc1234", today="2026-12-13")
+    assert e["door"] == "renew" and 'Madhav, 13 Dec 2026 10:25 Toronto: "Yes to all recommendations"' in e["note"]
+    assert "not split" in e["note"] and "2026-11-25" in e["note"] and e["sha256"] == LIVE["pins"][PIN]["sha256"]
+    assert len(lock["pins"][PIN]["history"]) == before + 1 and lock["pins"][PIN]["sha256"] == now[PIN]
+    assert lock["ends"][PIN].startswith(until) and "13 Dec 2026" in lock["ends"][PIN]
+    assert [r["lapsed"] for r in D.status(lock, now, "2026-12-14") if r["pin"] == PIN] == [False]   # no ISO day left to lapse on
+    _passes_the_lock_test(lock, now)

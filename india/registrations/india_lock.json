@@ -26,7 +26,7 @@
   "not_covered": "Real money, the Zerodha account (read only, no order), the sealed India years and the early looks: no repair door opens these."
  },
  "ends": {
-  "sp1_playbook": "2026-11-25, the options line's 20-session review",
+  "sp1_playbook": "the managed book's 60-session judgement, as the other pins; renewed on 13 Dec 2026 on Madhav's yes",
   "all other pins": "the managed book's 60-session judgement (about the end of January 2027, by the session count); a pin lapses then unless Madhav renews it"
  },
  "pins": {
@@ -85,6 +85,14 @@
      "approved_by": "Madhav (in chat)",
      "note": "Madhav, 2026-10-23 (in chat, to \"Lock India like crypto\"): \"Yes\". Drafted at the start of the India lock; docs/INDIA_LOCK.md lists every pinned item and what waits for lock day (about 1 Nov).",
      "sha256": "60c2a568c5594b958bd7b9c498fd1dadbc9874096fd26f9643f955188c9c13fd"
+    },
+    {
+     "date": "2026-12-13",
+     "approved_by": "Madhav (in chat)",
+     "note": "Renewed, nothing pinned changed and the record is not split: it now ends at the managed book's 60-session judgement, as the other pins (it ended 2026-11-25, the options line's 20-session review). Madhav, 13 Dec 2026 ~10:25 Toronto, in chat: \"Yes to all recommendations. Make sure to give me detailed steps for what I have to do from my end.\"",
+     "sha256": "60c2a568c5594b958bd7b9c498fd1dadbc9874096fd26f9643f955188c9c13fd",
+     "door": "renew",
+     "commit": "5e6b8c35"
     }
    ]
   },

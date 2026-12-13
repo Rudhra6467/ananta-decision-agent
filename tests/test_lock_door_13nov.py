@@ -98,8 +98,10 @@ def test_two_changes_to_one_pin_both_stand_in_its_history_in_order():
 
 
 def test_a_lock_past_its_end_day_is_said_and_stops_nothing():
-    rows = D.status(LIVE, NOW, "2099-01-01")
-    assert any(r["lapsed"] for r in rows) and not any(r["lapsed"] for r in D.status(LIVE, NOW, "2026-11-13"))   # an end that is an event has no day
+    dated = copy.deepcopy(LIVE)                                         # since 13 Dec (flag 425) no live pin has a dated end; give one a day
+    dated.setdefault("ends", {})[PIN] = "2026-11-25, a review"
+    rows = D.status(dated, NOW, "2099-01-01")
+    assert any(r["lapsed"] for r in rows) and not any(r["lapsed"] for r in D.status(dated, NOW, "2026-11-13"))   # an end that is an event has no day
     lock, now = _changed()
     D.open_door(lock, now, PIN, "repair", WHAT, today="2099-01-01")    # the door still opens; an end day is a note to Madhav, not a wall
     _passes_the_lock_test(lock, now)

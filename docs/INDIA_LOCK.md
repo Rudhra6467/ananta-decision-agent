@@ -248,7 +248,7 @@ Madhav, Sun 13 Dec ~10:25 Toronto, in chat: "Yes to all recommendations. Make su
 | The cap at the limit price | Keep the Rs 37,500 cap, read at the order's limit price; choose the live day in the second half of a monthly contract (for January, from about 12 Jan) | flag 423 |
 | The options line's pin | sp1_playbook renewed to the managed book's 60-session judgement, as the other pins (`lock_door.py renew`; nothing pinned changed, the record not split) | flag 425 |
 | A stale surveillance list | After two NSE refusals, a list at most one session old is kept, marked stale and named in the morning review, and the night counts clean; older still fails | flag 427 |
-| managed-v4 | A cut's rupees buy the Nifty index fund whatever the trend, held through (no stop; the parked-cash rule sells only parked units); a TRIM needs the weakness signal like a REDUCE. The record is split at 13 Dec (the first v4 plan is for Tue 15); the 60-session clock is not restarted, as at v2 and v3 | flag 342 |
+| managed-v4 | A cut's rupees buy the Nifty index fund whatever the trend, held through (no stop; the parked-cash rule sells only parked units); a TRIM needs the weakness signal like a REDUCE. The record is split at 13 Dec (the first v4 plan is for Tue 15); the 60-session clock is not restarted, as at v2 and v3 (Madhav's choice when asked, 13 Dec: "Keep the clock"; v4's part is read on its own at the late-January judgement) | flag 342 |
 | The 09:09 heavy-stock read | Display only: its prices come from the 09:14 read, for the phone note and the Ask; nothing traded reads it. Lands Sat 19 Dec with the screen fixes; no record split | flag 152 |
 
 ## 9. After the window

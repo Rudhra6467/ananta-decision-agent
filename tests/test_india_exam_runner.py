@@ -52,3 +52,13 @@ def test_exam_clock_saturday_night_flag_419():
     assert R.due(after, now=dt.datetime(2026, 12, 22, 4, 20, tzinfo=utc))       # a missed Saturday is caught by Monday
     assert not R.due(_ex_last(dt.datetime(2026, 12, 10, 4, 20, tzinfo=utc)), now=sat_12)  # an extra run on Wed night: Saturday waits a week
     assert R.due(types.SimpleNamespace(runs=lambda: []), now=mon_7)           # never run: due
+
+
+def test_exam_clock_counts_whole_days_flag_466():
+    """Flag 466: the run of Tue 8 Dec ended 23:23 Toronto; at 23:20 on Sat 12 it was 3 minutes short of 4 days and the exam was skipped."""
+    utc = dt.timezone.utc
+    ex = _ex_last(dt.datetime(2026, 12, 9, 4, 23, tzinfo=utc))               # Tue 8 Dec 23:23 Toronto
+    assert R.due(ex, now=dt.datetime(2026, 12, 13, 4, 20, tzinfo=utc))        # Sat 12 Dec 23:20: due
+    assert not R.due(ex, now=dt.datetime(2026, 12, 14, 4, 20, tzinfo=utc))    # Sun 13 Dec: 5 days, not a catch-up yet
+    assert R.due(ex, now=dt.datetime(2026, 12, 17, 4, 20, tzinfo=utc))        # Wed 16 Dec 23:20: 8 days, the catch-up runs
+    assert not R.due(ex, now=dt.datetime(2026, 12, 16, 4, 20, tzinfo=utc))    # Tue 15 Dec: 7 days, not yet

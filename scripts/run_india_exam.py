@@ -38,13 +38,16 @@ def due(ex, now: dt.datetime | None = None) -> bool:
     rs = [r for r in ex.runs() if not r.get("rejudged") and r.get("t")]
     if not rs:
         return True
-    last = dt.datetime.fromtimestamp(rs[-1]["t"], dt.timezone.utc)
-    now = now or dt.datetime.now(dt.timezone.utc)
-    age = now - last
     from zoneinfo import ZoneInfo
-    if now.astimezone(ZoneInfo("America/Toronto")).weekday() == 5:          # Saturday night in Toronto
-        return age >= dt.timedelta(days=SATURDAY_MIN_DAYS)
-    return age >= dt.timedelta(days=CATCHUP_DAYS)
+    tor = ZoneInfo("America/Toronto")
+    last = dt.datetime.fromtimestamp(rs[-1]["t"], dt.timezone.utc).astimezone(tor)
+    now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(tor)
+    # 13 Dec 2026 (flag 466): whole Toronto days, not hours. The run of Tue 8 Dec ended 23:23, so at 23:20 on Sat 12 it was
+    # 3 minutes short of 4 days and the Saturday exam was skipped.
+    days = (now.date() - last.date()).days
+    if now.weekday() == 5:                                                   # Saturday night in Toronto
+        return days >= SATURDAY_MIN_DAYS
+    return days >= CATCHUP_DAYS
 
 
 def run(ex=None, ask_mod=None) -> dict:

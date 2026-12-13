@@ -222,6 +222,22 @@ Madhav, in chat on 2 Dec: "Yes to all" (to the two live-path rule questions of t
 
 Madhav, 4 Dec 15:24: "completely turn off crypto - freeze it and let's get back to it after India is live and settled. Complete focus and usage can be achieved." Crypto is frozen (app `docs/knowledge/crypto_hold.json`, `"frozen": true`; app `docs/LOCK.md`): no paid crypto work, briefs or notes, its ten background jobs stopped. Nothing in India changes; India's checks, backups and the records commit run as before. Only Madhav lifts it, after India is live and settled (flag 408).
 
+### Decision of 12 Dec: the capital plan
+
+Madhav, Sat 12 Dec ~20:16 Toronto: the Rs 1 lakh of stocks in his Zerodha account becomes cash for Ananta's live options test: "It's not about earning money. It's about enhancing Ananta ... one great chance for me to use that money ... doing the real things, testing the real things." Then ~20:25, on Claude's suggestion: "Liked your suggestion, review again and lock this."
+
+| Item | Decision | Where |
+|---|---|---|
+| Purpose | The first live step is a **learning test of the plumbing with accepted-risk money, not a profit bet**: judged first on whether live matches paper (fills, stops, costs, alerts). The live-ready read still sets after how many live trades the cost rule judges it | flag 400 |
+| Budget | **Rs 1,00,000 in all, hard.** No money is added from outside it | this section |
+| Split | **Rs 75,000 sleeve** (route B unchanged: Bank Nifty, 1 lot, the Rs 37,500 cap, the 40% high-water stop, the second-entry rule) and **Rs 25,000 reserve kept in the bank, outside Zerodha**, so the live code can never trade it | flags 401, 461 |
+| Review | A written review after **every 10 live trades** (the weekly loss review writes it) | flag 461 |
+| Refill | **Once, by decision, never automatic:** only after a written review shows the losses came from ordinary ups and downs with the system working as designed, not from a bug, a bad fill or a broken stop; recorded through the change door with Madhav's written yes; route B's high-water mark starts again from the new sleeve | flag 461 |
+| Whole-test stop | When what is left of the Rs 1,00,000 falls to **Rs 40,000**, live options go back to paper and the losses are studied before anything else | flag 461 |
+| The stocks | Sold by Madhav himself in early January, after the live-ready read, a few trading days before the live day; each holding's tax checked first (over 12 months: long-term, 12.5% above the Rs 1.25 lakh yearly exemption; 12 months or less: short-term, 20%) | flag 462 |
+| Live stocks step | With all the money in the options test, the live stocks step (277) **waits until the options test is settled**; it has no money of its own until Madhav decides | flag 277 |
+| Bigger bets on a "great setup" | **Not decided.** The rules stay 1 lot and the Rs 37,500 cap; Claude's recommendation is with Madhav | the open list |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

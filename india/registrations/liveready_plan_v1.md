@@ -9,6 +9,7 @@ Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It'
 - **Live-ready means every before-live item below is done** (fixed, tested, landed and live after a restart), not accepted as a limit.
 - Then the **live-ready read** (Mon 21 Dec, flag 400) checks every line again, and Madhav decides the day. Nothing switches on before his written yes (Rule A).
 - **Decided:** options first (Bank Nifty, 1 lot, Rs 75,000, the Rs 37,500 cap, one position overnight). **Route B** (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops: no new entry once the sleeve is 40% under its high-water mark, no second entry on a day the first trade lost more than half its premium (flag 401, confirmed 4 Dec, built switched off Wed 9 Dec). Stocks keep 5% and 22%, a week after options. **Scope freeze** (Madhav's yes, 9 Dec): from Sat 19 Dec until the first live step, only fixes of findings and the dated reads land; anything new waits (flag 435).
+- **The capital plan (Madhav, Sat 12 Dec ~20:25: "lock this"; docs/INDIA_LOCK.md "Decision of 12 Dec"):** the first live step is a learning test of the plumbing with accepted-risk money, not a profit bet. Rs 1,00,000 in all, hard, from the stocks Madhav sells himself in early January (flag 462): the Rs 75,000 sleeve under route B and a Rs 25,000 reserve kept in the bank, outside Zerodha. A written review after every 10 live trades; the reserve refills the sleeve once, only by his written decision after a review shows ordinary ups and downs with the system working, never automatically; live options go back to paper when what is left of the Rs 1,00,000 falls to Rs 40,000 (flag 461, built switched off Thu 17 Dec). Live stocks wait until the options test is settled.
 - **No live date yet:** first live money is aimed at early January, after the holiday weeks. Go-live follows readiness, not the calendar.
 
 ## Before live, by day
@@ -31,7 +32,7 @@ Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It'
 | Sat 19 Dec | The scope freeze begins: until the first live step, only fixes of findings and the dated reads land. Saturday fixes before 13:30: India screens' wording slips (146), two older labels after a real Zerodha read (147), the fact map reading the loss review (458), the answer checker's two remaining misses (459) | 435, 146, 147, 458, 459 |
 | Mon 21 Dec | **The live-ready read**, to Madhav; the running rhythm; **it answers in writing whether the first live step is a plumbing test with accepted-risk money or a profit bet, and after how many live trades the cost rule judges it**; the 19 Nov service freeze watch (209) | 400, 238, 253, 405, 209 |
 | Early January, Madhav's day | Live options; the live-day sheet | 239 |
-| A week after | Live stocks | 277 |
+| After the options test is settled (12 Dec) | Live stocks: no money of their own until Madhav decides | 277 |
 | Watch until the first live week | The 18 Nov sign-in failure | 210 |
 
 ## Abilities (5 Dec)

@@ -22,7 +22,9 @@ A fault in a locked thing is fixed the same day. One question decides how: does 
 Both doors are opened with one tool, `scripts/lock_door.py` (`repair` and `change`; `status` shows every pin), so a pin's history is
 written the same way every time and nobody edits a lock file by hand. A rule Madhav changes after seeing how it did goes through
 the `change` door too: his own yes, and the record split at that day. A door opens only on committed work, and the entry names the
-commit. A lock past its end day is said by `status` and stops nothing: Madhav renews it or it is dropped.
+commit. A lock past its end day is said by `status` and stops nothing: Madhav renews it or it is dropped. Since 13 Dec 2026 (flag
+425) a renewal has its own command, `renew <pin> --until ... --yes ... --when ...`: the pin must be unchanged, its end is rewritten,
+its history names his words, and the record is not split.
 
 The tool cannot tell whether a change alters a decision. Calling a change a repair is the builder's word, and the guard on that
 word is the one outside check every repair gets: it reads each door entry against the commit it names and says whether any

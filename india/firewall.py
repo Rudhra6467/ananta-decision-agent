@@ -89,6 +89,11 @@ ALLOWED_REFS = {
                                                                  "liveready_plan_v1.json (read-only); no India data, token or sealed folder"),
     ("tests/test_india_golive_facts_t6.py", r"ananta-records"): ("a test that the Ask's go-live facts match india/registrations/pass_marks_v1.md "
                                                                  "(read-only); no India data, token or sealed folder"),
+    # 13 Dec 2026 (flag 465; Madhav's yes in the app, Sun 13 Dec 8:19 Toronto): the read-only Duet connector (flags 448, 451)
+    ("jarvis/service/connector.py", r"ananta-records"): ("the read-only Duet connector reads the records' registrations (the live-ready plan, "
+                                                         "the pre-live results, the dry-run notes); writes nothing; never docs/library or a sealed folder"),
+    ("jarvis/service/connector.py", r"ananta_data/india"): ("the read-only Duet connector reads readmodel/latest.json and paper/morningview "
+                                                            "(read-only); writes nothing; never a token, a sealed folder or docs/library"),
 }
 CANARY_FILE = paths.manifest_dir() / "firewall_canary.txt"
 

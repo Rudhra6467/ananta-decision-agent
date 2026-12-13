@@ -66,3 +66,19 @@ def test_readiness_plan_readers_are_named_for_records_only(tmp_path, monkeypatch
     assert firewall.check_static()[0]
     f.write_text('RECORDS = "~/code/ananta-records"\nD = "~/ananta_data/india"\n')
     assert firewall.check_static()[0] is False
+
+
+def test_duet_connector_is_named_and_a_sealed_folder_still_fails(tmp_path, monkeypatch):
+    """13 Dec (flag 465; Madhav's yes in the app, Sun 13 Dec 8:19 Toronto): the read-only Duet connector may name the records checkout and
+    India's data folder; the same file naming a sealed folder or the ledger still fails."""
+    for pat in (r"ananta-records", r"ananta_data/india"):
+        reason = firewall.ALLOWED_REFS[("jarvis/service/connector.py", pat)]
+        assert "read-only" in reason and "writes nothing" in reason and "sealed folder" in reason
+    b = _agent(tmp_path)
+    (b / "jarvis/service").mkdir(parents=True)
+    f = b / "jarvis/service/connector.py"
+    f.write_text('R = "~/code/ananta-records"\nD = "~/ananta_data/india"\n')
+    monkeypatch.setattr(firewall, "AGENT_DIRS", [b])
+    assert firewall.check_static()[0]
+    f.write_text('R = "~/code/ananta-records"\nD = "~/ananta_data/india"\nS = "sealed/silver"\n')
+    assert firewall.check_static()[0] is False

@@ -318,6 +318,10 @@ def proof(label: str, due: dt.datetime | None, ctx: dict) -> tuple[bool | None, 
                 if m is None or m < due - dt.timedelta(minutes=1):
                     stale.append(f"{step} said ok but {rel} is {'missing' if m is None else 'from ' + format(m, '%d %b %H:%M')}")
         words = f"window {blk.get('window')}, {blk.get('seconds')} s" + (f"; FAILED steps: {', '.join(failed)}" if failed else "")
+        # 13 Dec 2026 (flag 427): a surveillance list kept after two NSE refusals counts as clean, and is named here every time
+        surv = blk.get("surveillance")
+        if isinstance(surv, list) and surv and isinstance(surv[0], dict) and surv[0].get("stale"):
+            words += f"; STALE surveillance list: {surv[0]['stale']}"
         if stale:
             words += "; NO PROOF: " + "; ".join(stale)
         elif not failed:

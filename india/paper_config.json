@@ -80,7 +80,7 @@
    "note": "recorded at 1 minute from 21 Oct 2026; research phase SP-FX before any forex decisions (Madhav 19 Oct)"
   },
   "managed": {
-   "version": "managed-v3 (21 Nov 2026)",
+   "version": "managed-v4 (13 Dec 2026)",
    "what": "The managed paper book: starts from the account twin's holdings and acts on the evening cut list; each cut's rupees buy a replacement from the Nifty 500 chosen by the proved not-losing rules; tracked against the twin, the frozen portfolio and the Nifty 500 (india/managed.py).",
    "universe": "Nifty 500 (NSE's newest constituent list, bronze/indices)",
    "one_replacement_per_cut_same_rupees": false,
@@ -118,7 +118,11 @@
    "size_atr_mult": 2,
    "max_name_pct": 15,
    "sizing": "managed-v3: a replacement gets at most the rupees that risk size_risk_pct of the stocks-and-cash book if it falls size_atr_mult of its daily ranges (ATR 14), and at most max_name_pct of the book; never more than its cut freed; the rest stays in cash for the park rule (india/sizingstudy.py, 20 Nov 2026)",
-   "v3_approved": "Madhav, 21 Nov 2026 07:43 Toronto (in chat), after the sizing study of 20 Nov: \"Yes let's do the sizing changes and others we found\""
+   "v3_approved": "Madhav, 21 Nov 2026 07:43 Toronto (in chat), after the sizing study of 20 Nov: \"Yes let's do the sizing changes and others we found\"",
+   "replacement": "index_fund",
+   "trim_needs_weakness": true,
+   "v4": "managed-v4: each cut's rupees buy the Nifty index fund (park_symbol), whatever the trend, held through with no stop and never sold by the parked-cash rule (they leave only through the cut list); a TRIM needs the same weakness against the market as a REDUCE, and neither happens in a downtrend; TIDY stays. Why: HS1 (records india/registrations/hs1_results_v1.md, 29 Nov 2026): no stock ranker beat the index fund as the replacement for a cut, and the grade has no edge. The stock-pick filters and fixed-risk sizing above stay in the file for the record but no longer choose replacements.",
+   "v4_approved": "Madhav, 1 Dec 2026 (in chat): 'Yes to all recommendations. Make sure we are addressing all the issues here'; 13 Dec 2026 ~10:25 Toronto (in chat): 'Yes to all recommendations', then his answers to the two open points: 'Always the index fund', 'Hold through' (a cut's fund units stay whatever the trend), and 'REDUCE and TRIM' (both need the weakness signal)"
   }
  }
 }

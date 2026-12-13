@@ -47,6 +47,17 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "bars", lambda: bars)
     monkeypatch.setattr(m, "nifty500", lambda: {"CALM": "Healthcare", "WILD": "IT", "DOWN": "Metals", "STRETCH": "Realty", "WEAK": "Power", "FINE": "FMCG", "TINY": "Media"})
     monkeypatch.setattr(m, "holidays", lambda: set())
+    # 13 Dec 2026 (managed-v4, flag 342): the live rules buy the index fund for a cut. The tests on this fixture check the stock-pick
+    # path of v1-v3, which stays in the code for the record, so they run on the live config without v4's two keys; v4 has its own tests
+    # (tests/test_india_managed_v4_13dec.py).
+    live_cfg = m.cfg
+
+    def v3_cfg():
+        c = live_cfg()
+        c.pop("replacement", None)
+        c.pop("trim_needs_weakness", None)
+        return c
+    monkeypatch.setattr(m, "cfg", v3_cfg)
     return tmp_path
 
 

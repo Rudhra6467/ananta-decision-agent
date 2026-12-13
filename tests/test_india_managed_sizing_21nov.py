@@ -26,8 +26,8 @@ def test_no_daily_range_or_no_setting_means_the_cut_rupees_as_before():
 
 
 def test_the_live_config_carries_v3_and_its_yes():
-    c = m.cfg()
-    assert c["version"].startswith("managed-v3") and c["size_risk_pct"] == 0.5 and c["size_atr_mult"] == 2 and c["max_name_pct"] == 15
+    c = m.cfg()                                                             # managed-v4 (13 Dec) keeps v3's keys in the file for the record
+    assert c["version"].startswith(("managed-v3", "managed-v4")) and c["size_risk_pct"] == 0.5 and c["size_atr_mult"] == 2 and c["max_name_pct"] == 15
     assert "21 Nov 2026" in c["v3_approved"] and c["stop_pct"] == 7.0
 
 

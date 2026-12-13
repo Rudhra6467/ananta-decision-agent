@@ -42,15 +42,42 @@ def _get(url: str, tries: int = 2, sleep=None):
     raise last
 
 
-def snapshot() -> dict:
-    d = dt.date.today().isoformat()
-    out = {}
+def _kept(k: str, today: dt.date, err: Exception, holidays: set | None = None) -> tuple[dt.date, dict]:
+    """13 Dec 2026 (flag 427; Madhav in chat, 13 Dec ~10:25 Toronto: 'Yes to all recommendations', his yes of 7 Dec standing): after
+    both tries are refused, the last list on file is kept if it is at most one session old (dated on or after the NSE session before
+    today), marked stale, and the night still counts as clean. Older, or none on file: the refusal is raised as before. Nothing is
+    written for today, so the point-in-time record never shows a snapshot that was not taken."""
+    from india.movernews import previous_session
+    floor = previous_session(today, holidays)
+    files = sorted(p for p in paths.bronze("surveillance").glob(f"*_{k}.json") if p.stem.split("_")[0] < today.isoformat())
+    if not files:
+        raise err
+    day = dt.date.fromisoformat(files[-1].stem.split("_")[0])
+    if day < floor:
+        raise err
+    return day, json.loads(files[-1].read_text())
+
+
+def snapshot(today: dt.date | None = None, holidays: set | None = None) -> dict:
+    today = today or dt.date.today()
+    d = today.isoformat()
+    out, stale = {}, {}
     for k, u in (("asm", "https://www.nseindia.com/api/reportASM"), ("gsm", "https://www.nseindia.com/api/reportGSM")):
-        j = _get(u)
-        p = paths.bronze("surveillance") / f"{d}_{k}.json"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(j))
+        try:
+            j = _get(u)
+        except Exception as e:  # noqa: BLE001  flag 427: a list at most one session old is kept and marked; older raises
+            day, j = _kept(k, today, e, holidays)
+            stale[k] = f"NSE refused twice ({type(e).__name__}); kept the {k.upper()} list of {day.isoformat()}, at most one session old"
+        else:
+            p = paths.bronze("surveillance") / f"{d}_{k}.json"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(j))
         out[k] = sum(len(v.get("data", [])) for v in j.values()) if isinstance(j, dict) else len(j)
+    m = paths.manifest_dir() / "surveillance_stale.json"
+    m.parent.mkdir(parents=True, exist_ok=True)
+    m.write_text(json.dumps({"date": d, "stale": stale}, indent=1))
+    if stale:
+        out["stale"] = "; ".join(stale.values())
     return out
 
 

@@ -149,19 +149,27 @@
       ]
     },
     {
-      "date": "2026-12-14",
-      "day": "Mon 14 Dec",
-      "what": "the regime map, the centre: for each market state, which line at full size, less, or pause (390, moved from Fri 11); with it BD1, big-day odds, registered 9 Dec before it runs: can the big days be foreseen, and would passing quiet days or holding a big-day winner overnight help (436; research only, nothing changes before the first live step); and with Madhav (moved from Sat 12): the 1 Dec arrival times (357), the three tests' result (414), the cap at the limit price (423), the options line's lock (425), the stale watch list (427), managed-v4 (342) and the pre-open heavy-stock read (152)",
+      "date": "2026-12-13",
+      "day": "Sun 13 Dec",
+      "what": "done, with Madhav in chat ('Yes to all recommendations'): the three tests' result read, all three fail, nothing adopted (414); the cap kept at the limit price, the live day in the second half of a monthly contract (423); the options line's pin renewed (425); a surveillance list at most one session old keeps the night clean (427); managed-v4, a cut's money into the Nifty index fund, held through, the record split at 13 Dec (342); the pre-open heavy-stock read decided display only, landing Sat 19 (152). Also: the Sat 12 replay read (never-again 39 of 40); the exam skipped Sat 12 by 3 minutes of its clock, fixed (466), its catch-up Wed 16 night; the firewall clean again with the Duet connector allowed (465)",
       "flags": [
-        390,
-        436,
-        357,
         414,
         423,
         425,
         427,
         342,
-        152
+        465,
+        466
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "day": "Mon 14 Dec",
+      "what": "BD1, big-day odds, registered 9 Dec before it runs: can the big days be foreseen, and would passing quiet days or holding a big-day winner overnight help (436; research only, nothing changes before the first live step; the regime map itself was written 11 Dec, 390); the morning note's provisional close (429); Madhav's own step: the 1 Dec arrival times (357)",
+      "flags": [
+        436,
+        429,
+        357
       ]
     },
     {
@@ -178,7 +186,7 @@
     {
       "date": "2026-12-16",
       "day": "Wed 16 Dec",
-      "what": "the 30-day rehearsal run and read",
+      "what": "the 30-day rehearsal run and read; at night the exam's catch-up run, the first since 8 Dec (466)",
       "flags": [
         403
       ]
@@ -204,13 +212,15 @@
     {
       "date": "2026-12-19",
       "day": "Sat 19 Dec",
-      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458)",
+      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448)",
       "flags": [
         435,
         146,
         147,
         459,
-        458
+        458,
+        152,
+        448
       ]
     },
     {

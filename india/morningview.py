@@ -134,6 +134,10 @@ def overnight(plan: dict, session: str | None = None) -> dict:
             if have:
                 out["notes"].append(f"{name}: the day plan had the {have.get('date')} close; the newest is {f['date']}")
             out["india"][name] = {**f, "plan_close": have.get("close"), "plan_date": have.get("date")}
+        elif f and have and str(f.get("date")) == str(have.get("date")):
+            # flag 429 (14 Dec 2026): the plan's row for the same day never carried flag 351's mark, so the note said a same-afternoon close
+            # as final four mornings running (8, 9, 10 and 11 Dec closes). The mark now comes from the fresh read of the same day.
+            have["provisional"] = bool(f.get("provisional"))
     try:    # flag 351 (8 Dec 2026): a close Zerodha changed after it was first read is named, not silently replaced
         from india import technicals
         ch = technicals.close_changes()

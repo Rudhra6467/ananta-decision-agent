@@ -380,3 +380,7 @@ Whether and how he wants the map used: a YOU item on the open list. Until he dec
 6. **Managed book:** replay its rules on history after the first live step, so it gets its own row.
 
 Nothing here changes a rule, size, gate or trading call; the map stays reporting only.
+
+## BD1, big-day odds (flag 436, run 14 Dec)
+
+The map's big-day state comes from `bigday_results_v1.md`: part A PASS on 2017-2023 (big days foreseen in size before the open and at 09:30; direction not), B1 and B2 FAIL. It is a label only ("big-day odds high / low"), written beside the paper decisions from after the first live step (part C); it changes no trade.

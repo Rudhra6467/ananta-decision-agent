@@ -1,21 +1,21 @@
 {
  "summary": {
-  "built_at": "2026-12-12T20:50:14",
+  "built_at": "2026-12-13T20:50:14",
   "studies": 178,
   "variants": 1551,
   "gap_counts": {
-   "A planned, not done": 33,
+   "A planned, not done": 35,
    "B done, not noted": 0,
-   "C proved, not in the paper rules": 16,
+   "C proved, not in the paper rules": 15,
    "D in the paper rules, not in the voice's facts": 0,
    "E tested, but not at full scale": 37,
    "F the voice has it, but no plain-words name": 2,
    "G a result the screens do not show": 2
   },
-  "gaps_total": 90,
-  "needs_yes": 16,
-  "seconds": 3.6,
-  "words": "The map holds 178 studies and 1551 variants. 90 mismatches between layers: 33 planned, not done, 16 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 16 need Madhav's yes."
+  "gaps_total": 91,
+  "needs_yes": 15,
+  "seconds": 4.3,
+  "words": "The map holds 178 studies and 1551 variants. 91 mismatches between layers: 35 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 15 need Madhav's yes."
  },
  "rows": [
   {
@@ -6837,13 +6837,13 @@
    "results_page": true,
    "tracker_state": null,
    "hypotheses": [],
-   "in_paper": false,
+   "in_paper": true,
    "paper_role": null,
    "in_facts": false,
    "plain_name": null,
    "in_readmodel": true,
    "in_exam": false,
-   "in_lock": false,
+   "in_lock": true,
    "top_variants": [
     {
      "variant": "A|results|60",
@@ -14086,14 +14086,6 @@
   {
    "class": "C",
    "meaning": "proved, not in the paper rules",
-   "id": "HS1",
-   "what": "CONDITIONAL: HS1: which measures tell a liquid-250 holding will lag the market, and does any stock rank",
-   "lane": "DECISION",
-   "fix": "decide: a filter in the paper rules, a 20-session trial, or 'noted, not used' with the reason"
-  },
-  {
-   "class": "C",
-   "meaning": "proved, not in the paper rules",
    "id": "IB1",
    "what": "VALIDATED: Intraday breakouts: on Nifty, Bank Nifty and liquid stocks, does trading the break of the ",
    "lane": "DECISION",
@@ -14663,6 +14655,22 @@
    "class": "A",
    "meaning": "planned, not done",
    "id": "LEAGUE_GAP:others:H5:run_extension",
+   "what": "an approved draft with no study answering it",
+   "lane": "SAFE",
+   "fix": "register and run it, or record why not"
+  },
+  {
+   "class": "A",
+   "meaning": "planned, not done",
+   "id": "LEAGUE_GAP:others:H20:breakout_base",
+   "what": "an approved draft with no study answering it",
+   "lane": "SAFE",
+   "fix": "register and run it, or record why not"
+  },
+  {
+   "class": "A",
+   "meaning": "planned, not done",
+   "id": "EXIT_LESSON:BRK:GAVE_BACK",
    "what": "an approved draft with no study answering it",
    "lane": "SAFE",
    "fix": "register and run it, or record why not"

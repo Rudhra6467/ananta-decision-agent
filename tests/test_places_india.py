@@ -51,6 +51,12 @@ def india(tmp_path, monkeypatch, india_reference):
     monkeypatch.setattr(views, "morning", lambda: json.loads(json.dumps(MORNING)))
     monkeypatch.setattr(IP, "_clk", lambda: {"state": "before_open", "latest_session": "2026-11-09", "next_session": "2026-11-11", "today_india": "2026-11-11"})
     monkeypatch.setattr(IP, "_spark", lambda key: [1.0, 2.0, 3.0])
+    # 14 Dec 2026 (flag 460): the seven indices read Kite; here Kite does not answer, so the new ones show a dash and no line
+    from jarvis.india import indices as IX
+    monkeypatch.setattr(IX, "quotes", lambda fetch=None: {})
+    monkeypatch.setattr(IX, "closes", lambda slug, n=30, fetch=None, today=None: [])
+    monkeypatch.setattr(IX, "day_change", lambda slug, fetch=None: (None, None, None))
+    monkeypatch.setattr(IX, "levels", lambda slug, fetch=None, bars=None: {})
     from jarvis.service import places as CP
     monkeypatch.setattr(CP, "change_rows", lambda market, since: [])
     (tmp_path / "paper" / "managed").mkdir(parents=True)

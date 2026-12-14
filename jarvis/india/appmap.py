@@ -18,7 +18,10 @@ PLACES = {
     "sheet:options": {"name": "your options", "shows": "the options money, sessions traded, open positions, the last session (the options line is the one options book since 3 Nov)"},
     "sheet:money": {"name": "Your money", "shows": "how Ananta splits stocks, options and cash, the guardrails, the market call, every holding ranked"},
     "sheet:morning": {"name": "the morning view", "shows": "the market, Ananta's plan, the chances, what to watch, the reviewer's second opinion, yesterday's scorecard"},
-    "markets": {"name": "Markets", "shows": "the Nifty and the market's health, the stocks Ananta watches and its research book"},
+    # 14 Dec 2026 (flag 460; the app change checklist, point 11): Markets in Madhav's order of 12 Dec, from docs/knowledge/screen_map.json
+    "markets": {"name": "Markets", "shows": "search; the four index boxes (Nifty 50, Sensex, Bank Nifty, the fear gauge); the Indian indices (those "
+                "four plus Fin Nifty, Nifty IT and Nifty Midcap 100), each opening its index page; the options line live (watching, holding, passed, "
+                "next); your Zerodha holdings; your watchlists by name; top movers from Ananta's scan; coming up; the morning view under its chip"},
     "ananta": {"name": "Ask Ananta", "shows": "this conversation, voice and chat"},
     "evidence": {"name": "Evidence", "shows": "the research tracker, the repair board, what is collected and forwarded"},
     "reconstruction": {"name": "the nightly reconstruction", "shows": "last night's card: the market, what people did, what Ananta did and missed, findings"},
@@ -43,6 +46,10 @@ ALIASES = {
     "today's view": "sheet:morning", "the view": "sheet:morning", "brief": "sheet:morning", "plan for today": "sheet:morning",
     "markets": "markets", "market": "markets", "markets tab": "markets", "nifty": "markets", "watchlist": "markets", "watch list": "markets",
     "stock list": "markets", "scanner": "markets", "research book": "markets", "practice book": "markets",
+    # 14 Dec 2026 (flag 460): the new Markets sections; an index page opens from Markets (the app has no voice step to an index page yet)
+    "watchlists": "markets", "indices": "markets", "indian indices": "markets", "index list": "markets", "movers": "markets", "top movers": "markets",
+    "sensex": "markets", "fin nifty": "markets", "nifty it": "markets", "midcap": "markets", "nifty midcap": "markets", "bank nifty": "markets",
+    "coming up": "markets", "options line live": "markets", "live options": "markets",
     "ananta": "ananta", "chat": "ananta", "ask": "ananta", "ask ananta": "ananta", "conversation": "ananta", "voice": "ananta",
     "evidence": "evidence", "lab": "evidence", "research": "evidence", "tracker": "evidence", "research tracker": "evidence", "repair board": "evidence",
     "reconstruction": "reconstruction", "nightly reconstruction": "reconstruction", "last night": "reconstruction", "last nights card": "reconstruction",
@@ -159,6 +166,20 @@ def valid_points(points: list | None, n_sentences: int = 8) -> list[dict]:
     return out[:4]
 
 
+def markets_words() -> str:
+    """Markets' sections in order, from the screen map, so Ask says where a thing is the way the screen shows it (14 Dec 2026, flag 460)."""
+    try:
+        from jarvis.india import screenmap
+        m = screenmap.load()["screens"]["markets"]
+        secs = [s.get("title") or {"boxes": "the four index boxes", "trend": "the Nifty's trend line"}.get(s["id"], s["id"]) for s in m["sections"] if "all" in s.get("chips", [])]
+        return ("MARKETS, top to bottom: search (pinned); chips " + ", ".join(c["label"] for c in m["chips"]) + "; " + "; ".join(secs)
+                + ". Index pages (Nifty 50, Sensex, Bank Nifty, the fear gauge, Fin Nifty, Nifty IT, Nifty Midcap 100) open from the boxes and the "
+                "Indian indices list; a stock page opens from search, holdings, watchlists or movers, with Ask Ananta and Add to watchlist at the "
+                "bottom (never a trade button: Ananta places no order).")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def for_prompt() -> str:
     return ("PLACES you can move the app to (ui target): " + "; ".join(f"{k} = {v['name']} ({v['shows']})" for k, v in PLACES.items())
-            + ". SPOTS on Home you can light while you speak (points): " + "; ".join(f"{k} = {v}" for k, v in SPOTS.items()) + ".")
+            + ". SPOTS on Home you can light while you speak (points): " + "; ".join(f"{k} = {v}" for k, v in SPOTS.items()) + ". " + markets_words())

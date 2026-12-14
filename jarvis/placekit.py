@@ -129,9 +129,14 @@ def row(title, sub=None, right=None, tone=None, icon=None, tint=None, to=None, r
                   "right_tone": right_tone, "chip": chip, "tag": tag, "letter": letter, "grade": grade})
 
 
-def rows(title, items, count=None, more=None, foot=None, badge=False, sub=None, tags=None, plain=False) -> dict:
+def rows(title, items, count=None, more=None, foot=None, badge=False, sub=None, tags=None, plain=False, whole=None) -> dict:
+    """whole (14 Dec 2026, flag 460): a section Madhav asked to see whole on an overview, by his own words, so rule 3's three rows do not
+    apply to it; it says why, and it is never longer than WHOLE_MAX rows."""
     return _drop({"t": "rows", "title": title, "rows": [x for x in items if x], "count": count, "more": more, "foot": foot, "badge": badge or None,
-                  "sub": sub, "tags": tags, "plain": plain or None})
+                  "sub": sub, "tags": tags, "plain": plain or None, "whole": whole})
+
+
+WHOLE_MAX = 8
 
 
 def chips(items, sort=None, on=None) -> dict:
@@ -176,8 +181,9 @@ def kvrow(k, v, k_sub=None, v_sub=None, tone=None, bold=False) -> dict:
     return _drop({"k": k, "v": v, "k_sub": k_sub, "v_sub": v_sub, "tone": tone, "bold": bold or None})
 
 
-def kv(items, title=None, foot=None) -> dict:
-    return _drop({"t": "kv", "title": title, "rows": [x for x in items if x], "foot": foot})
+def kv(items, title=None, foot=None, cols=None) -> dict:
+    """cols (14 Dec 2026, flag 460; Wealthsimple's asset page): 2 draws the rows in two columns; an older app draws them as one list."""
+    return _drop({"t": "kv", "title": title, "rows": [x for x in items if x], "foot": foot, "cols": cols})
 
 
 def notice_sheet(title: str, text: str, nid: str, actions: list | None = None, status: str | None = None, cards: list | None = None,
@@ -344,7 +350,10 @@ def problems(name: str, payload: dict, _depth: int = 0) -> list[str]:
         if t == "rows":
             rs = p.get("rows") or []
             filtered = bool(p.get("tags")) and "all" not in p["tags"]      # a chip's own list is the whole list, shown only when that chip is on
-            if over and not filtered and len(rs) > MAX["rows_overview"]:
+            whole = bool(p.get("whole")) and len(rs) <= WHOLE_MAX
+            if p.get("whole") and len(rs) > WHOLE_MAX:
+                say(f"a whole section of {len(rs)} rows, over {WHOLE_MAX}", p.get("title"))
+            if over and not filtered and not whole and len(rs) > MAX["rows_overview"]:
                 say(f"{len(rs)} rows in one section on an overview (rule 3)", p.get("title"))
             if over and len(rs) >= MAX["rows_overview"] and p.get("count") and p["count"] > len(rs) and not p.get("more"):
                 say("more rows exist and no chevron opens them (rule 3)", p.get("title"))

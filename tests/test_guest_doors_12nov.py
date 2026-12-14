@@ -72,7 +72,8 @@ def test_a_guest_opens_the_three_index_pages_and_no_other_place(monkeypatch):
         monkeypatch.setitem(india_places.PLACES, name, lambda full=True, n=name: {"ready": True, "name": n, "full": full})
     for name in india_places.PLACES:
         out = india_views.ROUTES[f"place/{name}"](full=False)
-        if name in ("nifty", "banknifty", "vix"):
+        # 14 Dec 2026 (flag 460): the four new index pages are public market numbers too (Sensex, Fin Nifty, Nifty IT, Nifty Midcap 100)
+        if name in ("nifty", "banknifty", "vix", "sensex", "finnifty", "niftyit", "midcap100"):
             assert out == {"ready": True, "name": name, "full": False}
         else:
             assert out["ready"] is False and "Madhav's account" in out["words"], name

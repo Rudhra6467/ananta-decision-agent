@@ -222,10 +222,16 @@ def stock_page(sym: str, full: bool = True) -> dict:
     hero = K.hero(f"{sym} · NSE", _rs(q.get("last")), change=_pc(q.get("change_pct")), tone=_tone(q.get("change_pct")), since=when)
     f = lambda v: f"{v:,.2f}" if isinstance(v, (int, float)) else "—"            # noqa: E731
     p = lambda v: f"{100 * v:+.1f}%".replace("-", "−") if isinstance(v, (int, float)) else "—"    # noqa: E731
+    # 14 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's Solana page): the numbers in two columns: the 52-week high and low, the 50- and
+    # 200-day averages, the day's volume and the 14-day RSI. The volume is the last session's from technicals.json (read only; it has the
+    # stocks Ananta grades and picks), else the quote book's 20-day average volume, said as such. No market cap: no file Ananta reads holds it.
+    vol = (((_tech_stocks().get(sym) or {}).get("volume")) or {})
+    vrow = (K.kvrow("Volume", _vol(vol.get("last")), v_sub="last session") if isinstance(vol.get("last"), (int, float)) else
+            K.kvrow("Volume, 20-day average", _vol(qb.get("avg_volume_20d"))) if isinstance(qb.get("avg_volume_20d"), (int, float)) else None)
     kv = [K.kvrow("52-week high", f(qb.get("high_52w")), v_sub=p(qb.get("vs_high_52w")) if qb.get("vs_high_52w") is not None else None),
           K.kvrow("52-week low", f(qb.get("low_52w")), v_sub=p(qb.get("vs_low_52w")) if qb.get("vs_low_52w") is not None else None),
-          K.kvrow("20-day average", f(qb.get("sma20"))), K.kvrow("50-day average", f(qb.get("sma50"))), K.kvrow("200-day average", f(qb.get("sma200"))),
-          K.kvrow("RSI, 14 days", f"{qb['rsi14']:.0f}" if isinstance(qb.get("rsi14"), (int, float)) else "—")] if qb else []
+          K.kvrow("50-day average", f(qb.get("sma50"))), K.kvrow("200-day average", f(qb.get("sma200"))),
+          vrow, K.kvrow("RSI, 14 days", f"{qb['rsi14']:.0f}" if isinstance(qb.get("rsi14"), (int, float)) else "—")] if qb else []
     perf = [K.kvrow(lbl, p(qb.get(k))) for lbl, k in (("1 week", "chg_1w"), ("1 month", "chg_1m"), ("3 months", "chg_3m"), ("6 months", "chg_6m"), ("1 year", "chg_1y"))
             if qb.get(k) is not None]
     held = None
@@ -239,11 +245,24 @@ def stock_page(sym: str, full: bool = True) -> dict:
     parts = [hero, K.pricechart(sym, name),
              K.kv([K.kvrow("Shares", f"{held.get('qty'):,}" if held.get("qty") is not None else "—"), K.kvrow("Value", _rs(held.get("value_inr"))),
                    K.kvrow("On what you paid", f"{held['pnl_pct']:+.1f}%" if isinstance(held.get("pnl_pct"), (int, float)) else "—")], title="In your Zerodha holdings") if held else None,
-             {"t": "watchadd", "sym": sym, "in": ins} if full else None,
+             K.kv(kv, title="Numbers", cols=2) if kv else None,
              K.kv(perf, title="Performance") if perf else None,
-             K.kv(kv, title="Levels") if kv else None,
-             K.trust("Chart from Zerodha's feed, read-only; levels from the nightly closes. A description, never advice or a rule.")]
+             # 14 Dec (flag 460): Ask Ananta and Add to watchlist pinned at the bottom; "pin" tells the new app to draw this part in the bottom
+             # bar beside Ask; an older app draws it where it stands, as before. Never Trade or Transfer: Ananta places no order.
+             {"t": "watchadd", "sym": sym, "in": ins, "pin": True} if full else None,
+             K.trust("Chart from Zerodha's feed, read-only; numbers from the nightly closes. A description, never advice or a rule.")]
     return K.page(name, [x for x in parts if x], bar_kind="back", ask_q=f"Tell me about {name} ({sym}): its trend, its levels and what would change your view.")
+
+
+def _tech_stocks() -> dict:
+    return (_json(views.DATA / "manifests" / "technicals.json", {}) or {}).get("stocks") or {}
+
+
+def _vol(v) -> str:
+    """A share count in the Indian way: 12.3 lakh, 1.2 crore."""
+    if not isinstance(v, (int, float)):
+        return "—"
+    return f"{v / 1e7:.2f} crore" if v >= 1e7 else f"{v / 1e5:.1f} lakh" if v >= 1e5 else f"{v:,.0f}"
 
 
 def dynamic(name: str):

@@ -42,7 +42,8 @@ def test_account_and_markets_say_how_many_trades_are_left_out(india, monkeypatch
            {"kind": "outcome", "date": "2026-11-10", "index": "NIFTY", "note": "not defined"}]
     monkeypatch.setattr(IS, "_sp1_unscored", lambda: [dict(r) for r in two])
     acc, mk = IP.account(), IP.markets()
-    assert "2 trades left out" in str(acc) and "2 trades left out" in str(mk) and "one trade left out" not in str(acc) + str(mk)
+    # 14 Dec 2026 (flag 460): Markets no longer shows an options total (the options line live instead), so it has nothing to qualify
+    assert "2 trades left out" in str(acc) and "one trade left out" not in str(acc) + str(mk) and "left out" not in str(mk)
     assert K.problems("account", acc) == [] and K.problems("markets", mk) == []
     monkeypatch.setattr(IS, "_sp1_unscored", lambda: [dict(two[0])])
-    assert "one trade left out" in str(IP.account()) and "one trade left out" in str(IP.markets())
+    assert "one trade left out" in str(IP.account())

@@ -1,0 +1,65 @@
+{
+  "about": "The India app's screen map (the app change checklist, point 4; Madhav, 12 Dec 2026: 'We kept missing some while applying changes'). Each screen's sections in order, where each kind of row goes when tapped, and which pages can minimise. Updated before any code; read by jarvis/india/screenmap.py and checked on every screen by tests/test_whole_app_taps.py.",
+  "updated": "2026-12-14",
+  "last_change": {"flag": 460, "what": "Markets in Madhav's order of 12 Dec; four new index pages; stock and index pages like Wealthsimple's", "lands": "Sat 19 Dec before 13:30, his named exception to the scope freeze (flag 435)"},
+  "row_kinds": {
+    "trade": {"opens": "page", "titles": ["Options trade", "Trade", "Position", "Practice trade"], "never_places": ["options", "holdings"], "minimise": true,
+              "why": "flags 445 and 457: a trade row opens the trade's own page, never the options line or the holdings"},
+    "index": {"opens": "place", "as": "sheet", "names": {"Nifty 50": "nifty", "Sensex": "sensex", "Bank Nifty": "banknifty", "Fear gauge": "vix",
+              "Fin Nifty": "finnifty", "Nifty IT": "niftyit", "Nifty Midcap 100": "midcap100"}},
+    "stock": {"opens": "place", "pattern": "stock:<SYM>", "as": "sheet", "why": "build 29: Markets rows open in the sheet, at full height"},
+    "watchlist": {"opens": "place", "pattern": "watchlist:<id>", "as": "sheet"},
+    "holding": {"opens": "page", "what": "the holding's own page: its grade, the suggestion and why"},
+    "plan": {"opens": "page", "what": "a page of words from the record behind it (the morning view, the options line's plan)"},
+    "info": {"opens": null, "what": "a row to read; it has no tap and no chevron"}
+  },
+  "line_pages": {"options": "the options line's own page, reached from the header of the Options line section and from a trade page's 'All options trades'",
+                 "holdings": "Your Zerodha holdings, reached from the header of its section"},
+  "minimise": {"only": "trade pages", "titles": ["Options trade", "Trade", "Position", "Practice trade"],
+               "why": "build 29 (Madhav, 10 Dec): 'Not everything needs that action'; every other sheet closes when dragged down"},
+  "screens": {
+    "markets": {
+      "search": "pinned at the top (flag 440)",
+      "chips": [{"id": "all", "label": "Indices"}, {"id": "options", "label": "Options"}, {"id": "holdings", "label": "Holdings"},
+                {"id": "watchlist", "label": "Watchlists"}, {"id": "movers", "label": "Movers"}, {"id": "view", "label": "Morning view"}],
+      "sections": [
+        {"id": "boxes", "part": "peek", "title": null, "chips": ["all"], "rows": "index", "items": ["nifty", "sensex", "banknifty", "vix"]},
+        {"id": "trend", "part": "rows", "title": null, "chips": ["all"], "rows": "plan", "what": "The Nifty is in an uptrend (or not), opening the morning view"},
+        {"id": "indices", "part": "rows", "title": "Indian indices", "chips": ["all"], "rows": "index", "whole": true,
+         "items": ["nifty", "sensex", "banknifty", "vix", "finnifty", "niftyit", "midcap100"]},
+        {"id": "options_live", "part": "rows", "title": "Options line", "chips": ["all", "options"], "rows": ["plan", "trade"], "header": "options",
+         "what": "Watching, Holding (or a lot closed that session), Passed; Next in the small line"},
+        {"id": "holdings", "part": "rows", "title": "Your Zerodha holdings", "chips": ["all"], "rows": "holding", "header": "page", "max": 3},
+        {"id": "holdings_all", "part": "rows", "title": "Your Zerodha holdings", "chips": ["holdings"], "rows": "holding"},
+        {"id": "watchlists", "part": "rows", "title": "Watchlists", "chips": ["all"], "rows": "watchlist", "max": 3},
+        {"id": "watchlists_all", "part": "rows", "title": "Watchlists", "chips": ["watchlist"], "rows": "watchlist"},
+        {"id": "movers", "part": "rows", "title": "Top movers from Ananta's scan", "chips": ["all"], "rows": ["stock", "index"], "header": "page", "max": 3},
+        {"id": "movers_moves", "part": "rows", "title": "Biggest moves", "chips": ["movers"], "rows": "stock"},
+        {"id": "movers_picks", "part": "rows", "title": "Ananta's practice picks", "chips": ["movers"], "rows": "stock"},
+        {"id": "movers_crosses", "part": "rows", "title": "Crossing their averages", "chips": ["movers"], "rows": "stock"},
+        {"id": "movers_options", "part": "rows", "title": "Options line, by index", "chips": ["movers"], "rows": "index"},
+        {"id": "coming_up", "part": "rows", "title": "Coming up", "chips": ["all"], "rows": "info", "last_on_overview": true, "why": "flag 439; Madhav, 12 Dec: at the end, after Movers"},
+        {"id": "morning_view", "part": "rows", "title": "Morning view", "chips": ["view"], "rows": "info", "why": "Madhav, 12 Dec: the morning view only as a chip"}
+      ],
+      "not_on_page": ["the watchlist boxes beside the index boxes (moved to Watchlists)", "the morning view's cards on the overview", "market cap"]
+    },
+    "home": {
+      "sections": [{"id": "hero", "part": "hero"}, {"id": "boxes", "part": "boxes", "rows": "index", "items": ["nifty", "banknifty"], "with": ["stocks", "options", "stocks_pnl", "options_pnl"]},
+                   {"id": "plan", "part": "today"}, {"id": "needs", "part": "needs"}, {"id": "headsup", "part": "notices"}, {"id": "did", "part": "rows", "title": "What Ananta did"}]
+    },
+    "activity": {"sections": [{"id": "open_now", "rows": "trade"}, {"id": "days", "rows": "trade"}, {"id": "practice", "rows": "trade"}]},
+    "more": {"pages": [{"place": "trades", "title": "Trade history", "rows": "trade"}, {"place": "practice", "title": "Practice trades", "rows": "trade"}]},
+    "index_page": {
+      "places": ["nifty", "sensex", "banknifty", "vix", "finnifty", "niftyit", "midcap100"],
+      "parts": ["hero", "pricechart", "kv:Numbers (two columns)", "points:What it says (where on file)", "trust"],
+      "ranges": ["1D", "1W", "1M", "3M", "1Y", "5Y"], "pinned": ["Ask Ananta"], "minimise": false, "opens_in": "the sheet, full height"
+    },
+    "stock_page": {
+      "place": "stock:<SYM>",
+      "parts": ["hero", "pricechart", "kv:In your Zerodha holdings (if held)", "kv:Numbers (two columns)", "kv:Performance", "watchadd (pinned)", "trust"],
+      "ranges": ["1D", "1W", "1M", "3M", "1Y", "5Y"], "pinned": ["Ask Ananta", "Add to watchlist"], "never": ["Trade", "Transfer", "Buy", "Sell"],
+      "minimise": false, "opens_in": "the sheet, full height"
+    },
+    "watchlist_page": {"place": "watchlist:<id>", "rows": "stock"}
+  }
+}

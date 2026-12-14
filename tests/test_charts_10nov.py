@@ -145,8 +145,10 @@ def test_the_price_chart_is_a_building_block_and_breaks_no_rule():
 
 def test_every_box_opens_its_own_page():
     src = Path(IP.__file__).read_text()
-    assert 'to=K.place({"NIFTY 50": "nifty", "NIFTY BANK": "banknifty"}[key])' in src and 'to=K.place("stocks")' in src and 'to=K.place("vix")' in src
-    for n in ("nifty", "banknifty", "vix", "stocks", "options"):
+    assert 'to=K.place({"NIFTY 50": "nifty", "NIFTY BANK": "banknifty"}[key])' in src and 'to=K.place("stocks")' in src
+    # 14 Dec 2026 (flag 460): Markets' four boxes are Nifty 50, Sensex, Bank Nifty and the fear gauge, each opening its own index page
+    assert [b["to"]["place"] for b in IP.index_boxes_markets({})] == ["nifty", "sensex", "banknifty", "vix"]
+    for n in ("nifty", "banknifty", "vix", "sensex", "finnifty", "niftyit", "midcap100", "stocks", "options"):
         assert n in IP.PLACES
     csrc = Path(CP.__file__).read_text()
     assert 'to=K.place("coins")' in csrc and 'to=K.place("cash")' in csrc and 'to=K.place("coin:" + str(p.get("coin") or "BTC"))' in csrc

@@ -653,26 +653,260 @@ def coming_up_part(hs: list[dict], mv: dict) -> dict | None:
     return K.rows("Coming up", rs[:3], count=len(rs), more=K.to_page(page) if len(rs) > 3 else None, tags=["all"])
 
 
+# 12 Dec 2026 (flag 460), Madhav in chat with photos of India Markets and Wealthsimple's Solana page: "From the boxed area we start changing
+# it. Instead of zerodha holdings, we show top Indian indices here. And these indices should be added to the top boxes as well. And then next
+# comes the live options line where we show what Ananta is keeping track on in the options line. what we watch, what we hold and what we want.
+# And it keep changing. And then comes zerodha holdings. And then watchlists, only name ... upon clicking we show what it has. Next will be top
+# movers from Ananta scan: List of stocks and options in trend from our watch. We will provide morning view only on the top slider below the
+# search bar like we show now. No need to show in this markets page too." His answers, ~13:50 Toronto: the four boxes are Nifty 50, Sensex,
+# Bank Nifty, India VIX; the list of seven adds Fin Nifty, Nifty IT, Nifty Midcap 100; Coming up at the end, after Movers. The page's order,
+# and where each row goes when tapped, is written first in docs/knowledge/screen_map.json (the app change checklist, point 4).
+MARKETS_CHIPS = [{"id": "all", "label": "Indices"}, {"id": "options", "label": "Options"}, {"id": "holdings", "label": "Holdings"},
+                 {"id": "watchlist", "label": "Watchlists"}, {"id": "movers", "label": "Movers"}, {"id": "view", "label": "Morning view"}]
+GUEST_INDEX = ("sensex", "finnifty", "niftyit", "midcap100")
+
+
+def _lvl(v) -> str:
+    return f"{v:,.2f}" if isinstance(v, (int, float)) else "—"
+
+
+def _sgn(c) -> str | None:
+    return None if not isinstance(c, (int, float)) else f"{'+' if c > 0 else '−' if c < 0 else ''}{abs(c):.2f}%"
+
+
+def index_now(t: dict, clk: dict | None = None, fetch=None, q: dict | None = None) -> dict:
+    """slug -> {value, change, tone, since, spark} for the seven. Nifty 50, Bank Nifty and the fear gauge come from the same read as Home's
+    boxes (12 Nov, G-05: one read, one day, everywhere); the four new ones from Kite's quote, or, when the quote has rolled over and says 0
+    outside market hours, from the last two daily candles. An index Kite did not answer for has a dash and no change: nothing is made up."""
+    clk = clk if clk is not None else _clk()
+    q = q if q is not None else (IS._safe(IX.quotes, fetch) or {})
+    out: dict = {}
+    for slug, key, name, _sym, _tok in IX.INDICES:
+        if slug in ("nifty", "banknifty"):
+            p, chg = _index_box(t, name)
+            if p.get("label") == name:
+                out[slug] = {"value": p.get("value") or "—", "change": chg, "tone": p.get("tone"),
+                             "since": str(p.get("sub2") or "").replace(" close", " close") or None, "spark": _spark(key)}
+                continue
+        if slug == "vix":
+            vx = _vix(t)
+            if vx:
+                out[slug] = {"value": vx["value"], "change": _vix_change(vx), "tone": None, "since": vx.get("when"),
+                             "spark": [c for _d, c in (IS._safe(IX.closes, "vix", 30, fetch) or [])]}
+                continue
+        x = q.get(slug) or {}
+        last, pct, since = x.get("last"), x.get("change_pct"), "Live" if clk.get("state") == "open" else None
+        if isinstance(last, (int, float)) and clk.get("state") != "open" and not pct:
+            c, p2, day = IS._safe(IX.day_change, slug, fetch) or (None, None, None)
+            if isinstance(p2, (int, float)):
+                last, pct, since = c, p2, f"{IS._dw(day)} close" if day else None
+        sp = [c for _d, c in (IS._safe(IX.closes, slug, 30, fetch) or [])]
+        if isinstance(last, (int, float)) and sp and clk.get("state") == "open":
+            sp = sp + [last]
+        out[slug] = {"value": _lvl(last), "change": _sgn(pct) if isinstance(last, (int, float)) else None,
+                     "tone": None if slug == "vix" else _tone(pct), "since": since if isinstance(last, (int, float)) else None, "spark": K.thin(sp, 30)}
+    return out
+
+
+def index_boxes_markets(now: dict) -> list[dict]:
+    """Madhav's four boxes, in his order; each opens its index page."""
+    out = []
+    for slug in IX.BOXES:
+        x = now.get(slug) or {}
+        out.append(K.box(IX.BY[slug]["name"], x.get("value") or "—", change=x.get("change"), tone=x.get("tone"),
+                         # 13 Nov (repair 2's confirm checks, P2 and Q1): the gauge's box says "Last price" after the close, else its name
+                         caption=("Last price" if "last price" in str(x.get("since") or "") else "India VIX") if slug == "vix" and x.get("value") not in (None, "—") else None,
+                         spark=x.get("spark") or None,
+                         to=K.place(slug)))
+    return out
+
+
+def index_rows(now: dict) -> list[dict]:
+    """The seven, each with its level, the day's change and a small line (spark); a tap opens the index page."""
+    rows = []
+    for slug, _key, name, _sym, _tok in IX.INDICES:
+        x = now.get(slug) or {}
+        r = K.row(name, None, right=x.get("value") or "—", right_sub=x.get("change"), right_tone=x.get("tone"), to=K.place(slug))
+        if x.get("spark"):
+            r["spark"] = x["spark"]
+        rows.append(r)
+    return rows
+
+
+def _options_next(clk: dict, open_lots: int) -> str | None:
+    """When the options line decides or closes next, from its four decision times (askwords.POINTS) and the clock."""
+    from jarvis.india import askwords
+    from jarvis.india import livesession as L
+    pts = sorted(askwords.POINTS.values())
+    st = clk.get("state")
+    now = dt.datetime.now(L.IST).strftime("%H:%M")
+    if st in ("before_open", "pre_open") and clk.get("today_india"):
+        return f"Next: decides at {pts[0]} India time"
+    if st == "open":
+        ahead = [p for p in pts if p > now]
+        if ahead:
+            return f"Next: decides at {ahead[0]} India time"
+    if open_lots:
+        return "Next: the open lot closes at its stop or the next open"
+    ns = clk.get("next_session")
+    return f"Next: decides {IS._dw(ns)}, from {pts[0]} India time" if ns else None
+
+
+def options_live(clk: dict | None = None, mv: dict | None = None, fetch=None, ot: dict | None = None) -> dict | None:
+    """The options line, live (Madhav: "what we watch, what we hold and what we want. And it keep changing"): Watching (the indices its
+    morning plan decides on), Holding (an open lot: in, now, the paper result; a lot closed today: its result), Passed (the points where it
+    took nothing), and Next in the section's small line. Read from the line's own ledger (livesession.options_today) and the morning plan
+    record; nothing is invented. The header opens the Options page; a lot opens its own trade page."""
+    clk = clk if clk is not None else _clk()
+    mv = mv if mv is not None else (IS._safe(views.morning) or {})
+    if ot is None:
+        from jarvis.india import livesession as L
+        ot = (IS._safe(L.options_today, clk, fetch if fetch is not None else IS._safe(IS._shared_fetch, clk)) or {}) if clk.get("latest_session") else {}
+    ol = mv.get("options_line") or {}
+    plan = ol.get("plan") or {}
+    by = plan.get("by_index") or {}
+    day = str(ot.get("day") or "")[:10]
+    # the morning plan, word for word, behind Watching and Passed: what it watches and why it passes are the plan's own words
+    said = str(ol.get("words") or ot.get("words") or "")
+    why_page = K.page("The options line's plan", [K.points([str(v) for v in by.values()] or [K.clip(said, 22, 160)], title="This morning's plan"),
+                                                  K.points(list(ot.get("passed") or []), title=f"Passed on {IS._dw(day)}" if day else "Passed") if ot.get("passed") else None,
+                                                  K.trust("From the options line's own ledger and its morning plan. Paper only: one lot each.")],
+                      ask_q="What is the options line watching today, and why did it pass where it passed?") if (by or said or ot.get("passed")) else None
+    rows = []
+    if by:
+        rows.append(K.row("Watching", " and ".join(IDX.get(k, k) for k in by) + (f" · plan at {str(plan.get('made_at'))[11:16]}" if plan.get("made_at") else ""),
+                          icon="eye", to=K.to_page(why_page)))
+    elif said:
+        rows.append(K.row("Watching", K.clip(said, 9, 60), icon="eye", to=K.to_page(why_page)))
+    open_lots = 0
+    scored = {(str(r.get("date")), str(r.get("index"))): r for r in (IS._safe(IS._sp1_outcomes) or [])}
+    for x in ot.get("taken") or []:
+        nm = f"{IDX.get(x.get('index'), x.get('index'))} {x.get('option') or 'option'}"
+        entry = x.get("option_fill") or x.get("option_price_at_decision")
+        if x.get("closed") and x.get("result"):
+            res = x["result"]
+            sc = scored.get((str(ot.get("day")), str(x.get("index"))))
+            rows.append(K.row(nm, f"Closed {IS._dw(day)} · " + ("its stop" if res.get("stopped") else "by its rule"),
+                              right=_rs(res.get("net_inr"), sign=True) if isinstance(res.get("net_inr"), (int, float)) else "Closed",
+                              right_tone=_tone(res.get("net_inr")), icon="bars", tag="trade",
+                              to=(_page_or(option_trade_page, sc, None) if sc else None) or _no_page(nm)))
+            continue
+        if not IS._safe(IS._option_open, x, clk):
+            continue
+        open_lots += 1
+        mvr = x.get("paper_move_inr_per_lot")
+        rows.append(K.row(nm, " · ".join(v for v in ("Holding", f"in {_rs(entry)}" if entry else "", f"now {_rs(x.get('option_price_now'))}" if x.get("option_price_now") else "") if v),
+                          right=_rs(mvr, sign=True) if isinstance(mvr, (int, float)) else "Open", right_tone=_tone(mvr), icon="bars", tag="trade",
+                          to=K.to_page(open_option_page(x, entry, mvr))))
+    if ot.get("passed"):
+        n = len(ot["passed"])
+        rows.append(K.row("Passed", f"{IS._dw(day)} · {n} point{'s' if n != 1 else ''} with no trade" if day else f"{n} points with no trade",
+                          icon="close", to=K.to_page(why_page)))
+    if not rows:                              # no plan and no record yet: said so, never a blank section
+        rows.append(K.row("Watching", "No plan on file yet", icon="eye"))
+    nxt = _options_next(clk, open_lots)
+    return K.rows("Options line", rows[:3], count=len(rows), sub=nxt, more=K.place("options"), tags=["all", "options"])
+
+
+def watchlist_parts(wl: list[dict]) -> list[dict]:
+    """Watchlists by name with their count (Madhav: "only name ... upon clicking we show what it has"); a tap opens the list."""
+    if not wl:
+        return [{"t": "watchnew", "tags": ["all", "watchlist"], "title": "Watchlists",
+                 "words": "Make a list of stocks to keep an eye on. Search a stock and add it, or start an empty list."}]
+    rows = [K.row(K.clip(w.get("name"), 5, 30), f"{len(w.get('symbols') or [])} stock{'s' if len(w.get('symbols') or []) != 1 else ''}",
+                  icon="list", to=K.place(f"watchlist:{w['id']}")) for w in wl]
+    page = K.page("Watchlists", [K.rows(None, rows, plain=True), {"t": "watchnew", "title": None, "words": None}],
+                  ask_q="How do the stocks in my watchlists look now?")
+    return [K.rows("Watchlists", rows[:3], count=len(rows), more=K.to_page(page) if len(rows) > 3 else None, tags=["all"]),
+            K.rows("Watchlists", rows, count=len(rows), tags=["watchlist"]),
+            {"t": "watchnew", "tags": ["watchlist"], "title": None, "words": None}]
+
+
+def _qb() -> dict:
+    try:
+        return (json.loads((views.DATA / "manifests" / "quotebook.json").read_text()).get("quotes") or {})
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _tech_all() -> dict:
+    try:
+        return json.loads((views.DATA / "manifests" / "technicals.json").read_text())
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] | None = None, desk: dict | None = None, tech: dict | None = None,
+           qb: dict | None = None) -> dict:
+    """Top movers from Ananta's scan (Madhav: "List of stocks and options in trend from our watch"), in four groups, each row opening its
+    stock or index page: the desk's biggest liquid moves with their reason (desk.json movers, the last quote book), Ananta's practice picks
+    of the day (technicals.json picks, read only), the watched stocks (his holdings, watchlists and the picks) whose averages crossed in the
+    last five sessions, and the options line's direction on each index (the morning plan record). Names to look at, never advice."""
+    from jarvis.india import desk as DK
+    from jarvis.india import watch as W
+    mv = mv if mv is not None else (IS._safe(views.morning) or {})
+    desk = desk if desk is not None else (IS._safe(DK.load) or {})
+    tech = tech if tech is not None else _tech_all()
+    qb = qb if qb is not None else _qb()
+    nm = IS._safe(W.names) or {}
+    name = lambda s: K.clip(W._tidy(nm.get(s) or (qb.get(s) or {}).get("name") or s), 4, 26)          # noqa: E731
+    m = desk.get("movers") or {}
+    big = sorted([r for side in ("up", "down") for r in (m.get(side) or [])[:6] if r.get("symbol")], key=lambda r: -abs(r.get("chg_1d_pct") or 0))
+    moves = [K.row(name(r["symbol"]), K.clip(str(r.get("why") or "No reason on file"), 6, 36), right=_sgn(r.get("chg_1d_pct")) or "—",
+                   right_tone=_tone(r.get("chg_1d_pct")), to=K.place(f"stock:{r['symbol']}")) for r in big[:8]]
+    why = {str(p.get("symbol")): p for p in mv.get("picks") or [] if isinstance(p, dict)}
+    picks = []
+    for s in [str(x) for x in tech.get("picks") or []][:8]:
+        c = (qb.get(s) or {}).get("chg_1d")
+        fam = str((why.get(s) or {}).get("family") or "")
+        picks.append(K.row(name(s), "Practice pick" + (f" · {fam.lower()}" if fam else ""), right=_sgn(100 * c) if isinstance(c, (int, float)) else "—",
+                           right_tone=_tone(c), to=K.place(f"stock:{s}")))
+    watched = []
+    for s in [str(h.get("symbol")) for h in hs or []] + [s for w in wl or [] for s in w.get("symbols") or []] + [str(x) for x in tech.get("picks") or []]:
+        if s and s not in watched:
+            watched.append(s)
+    st = tech.get("stocks") or {}
+    crosses = []
+    for s in watched:
+        for k, a, b in (("cross_20_50", "20-day", "50-day"), ("cross_50_200", "50-day", "200-day")):
+            c = (st.get(s) or {}).get(k) or {}
+            n = c.get("sessions_ago")
+            if isinstance(n, int) and n <= 5 and c.get("direction") in ("up", "down"):
+                crosses.append((n, K.row(name(s), f"{a} average {'rose above' if c['direction'] == 'up' else 'fell below'} the {b}", right="Today" if n == 0 else f"{n}d ago",
+                                         right_tone="good" if c["direction"] == "up" else "bad", to=K.place(f"stock:{s}"))))
+    crosses = [r for _n, r in sorted(crosses, key=lambda x: x[0])][:8]
+    by = ((mv.get("options_line") or {}).get("plan") or {}).get("by_index") or {}
+    opts = [K.row({"NIFTY": "Nifty 50", "BANKNIFTY": "Bank Nifty"}.get(k, k), K.clip(str(v), 8, 44), to=K.place({"NIFTY": "nifty", "BANKNIFTY": "banknifty"}.get(k, "nifty")))
+            for k, v in by.items() if k in ("NIFTY", "BANKNIFTY")]
+    return {"moves": moves, "picks": picks, "crosses": crosses, "options": opts, "as_of": m.get("as_of"), "picks_day": tech.get("picks_day")}
+
+
+MOVERS_TRUST = ("From the desk's biggest moves among liquid stocks (the last quote book), Ananta's practice picks, the averages of the stocks you "
+                "watch, and the options line's plan. Names to look at, never advice.")
+
+
+def movers_parts(mo: dict) -> list[dict]:
+    groups = [("Biggest moves", mo["moves"], f"liquid stocks · {IS._dw(mo['as_of'])}" if mo.get("as_of") else "liquid stocks"),
+              ("Ananta's practice picks", mo["picks"], IS._dw(mo["picks_day"]) if mo.get("picks_day") else None),
+              ("Crossing their averages", mo["crosses"], "stocks you watch · last 5 sessions"),
+              ("Options line, by index", mo["options"], "this morning's plan")]
+    full = [K.rows(t, rs, sub=s, tags=["movers"]) for t, rs, s in groups if rs]
+    top = (mo["moves"] or mo["picks"] or mo["crosses"])[:3]
+    if not top:
+        return []
+    page = K.page("Top movers", [K.rows(t, rs, sub=s) for t, rs, s in groups if rs] + [K.trust(MOVERS_TRUST)],
+                  ask_q="Of today's movers from your scan, which matter for me, and why?")
+    n = sum(len(rs) for _t, rs, _s in groups)
+    return [K.rows("Top movers from Ananta's scan", top, count=n, more=K.to_page(page), tags=["all"])] + full + [{**K.trust(MOVERS_TRUST), "tags": ["movers"]}]
+
+
 def markets(full: bool = True) -> dict:
     t, m = IS.today(full), IS.money(full)
     mv = views.morning()
+    clk = _clk()
+    now = index_now(t, clk)
     pages = (t.get("tiles") or [{}])[0].get("pages") or []
-    cards = []
-    for p in pages:
-        mm = re.search(r"\(([+−-]?[\d.]+%)\)", str(p.get("sub") or ""))
-        cards.append(K.box(p.get("label"), p.get("value"), change=mm.group(1).replace("-", "−") if mm else None, tone=p.get("tone"),
-                           to=K.place({"Nifty 50": "nifty", "Bank Nifty": "banknifty"}.get(p.get("label"), "nifty"))))
     when = (pages[0].get("sub2") if pages else None) or ""
-    vx = _vix(t)                              # 12 Nov (G-05): the same read and the same day as the Nifty boxes, never a number cut from a sentence
-    if vx:
-        # 13 Nov (repair 2's confirm checks, P2 and Q1): after the close the gauge's Zerodha number is its last price, while the peek's
-        # note above says the Nifty's "<day> close"; the box then says so in words short enough for its one line on the phone (the box
-        # holds about 118 pt of 13 pt text: "India VIX · Thu 12 Nov · last price" was cut to "India VIX · Thu 12 N…")
-        cards.append(K.box("Fear gauge", vx["value"], change=_vix_change(vx),
-                           # 13 Nov, at the go-live: the screens' plain-words pass (jarvis/india/plain.py) turns "VIX" into "the fear
-                           # gauge", so "VIX · last price" reached the phone as "the fear gauge · last price", too long again; the box
-                           # is already labelled "Fear gauge", so the caption is just "Last price"
-                           caption="Last price" if "last price" in str(vx.get("when") or "") else "India VIX", to=K.place("vix")))
     view = mv.get("view") or []
     trend = next((x for x in view if "uptrend" in x or "downtrend" in x), "")
     up = "uptrend" in trend
@@ -680,29 +914,26 @@ def markets(full: bool = True) -> dict:
     vpts = IS._view_points(view) if view else []
     pick = [x for x in vpts if re.search(r"institutions|US:|VIX|fear", x)][:3] or vpts[:3]
     hs = sorted(m.get("holdings") or [], key=lambda h: -(h.get("value_inr") or 0))
-    ob = m.get("options_book") or {}
     hp = holdings_page(hs) if hs else None
     from jarvis.india import watch as W
-    wl = W.lists()
-    # 19 Nov 2026 (Madhav): after the boxes and the trend line come his Zerodha holdings, then options, then the morning view (in the Apple
-    # Developer app's cards), then his watchlists; a fifth chip, Watchlist, and a box per watchlist beside the Nifty boxes
-    parts = [K.chips([{"id": "all", "label": "Indices"}, {"id": "holdings", "label": "Holdings", "count": len(hs) or None}, {"id": "options", "label": "Options"},
-                      {"id": "view", "label": "Morning view"}, {"id": "watchlist", "label": "Watchlist", "count": len(wl) or None}]),
-             K.peek(cards + (IS._safe(W.boxes) or []), note=when, tags=["all"]),
+    wl = W.lists() if full else []
+    chips = [dict(c, count=len(hs) or None) if c["id"] == "holdings" else dict(c, count=len(wl) or None) if c["id"] == "watchlist" else c for c in MARKETS_CHIPS]
+    ix_rows = index_rows(now)
+    parts = [K.chips(chips),
+             K.peek(index_boxes_markets(now), note=when, tags=["all"]),
              {**K.rows(None, [K.row("The Nifty is in an uptrend" if up else "The Nifty is not in an uptrend",
                                     (f"{round(int(breadth.group(1)) / 10)} in 10 big stocks above long-term average" if breadth else None), to=K.to_page(morning_page(mv)))], plain=True), "tags": ["all"]} if trend else None,
-             # 12 Nov (the outside check of repair 4, item 3): "Your Zerodha holdings", as Account and Your stocks name them since G-06
+             # Madhav: the seven in place of the holdings, whole (his list; flag 460)
+             K.rows("Indian indices", ix_rows, tags=["all"], whole=True),
+             IS._safe(options_live, clk, mv) if full else None,
              K.rows("Your Zerodha holdings", [holding_row(h) for h in hs[:3]], count=len(hs), more=K.to_page(hp), tags=["all"]) if hs else None,
-             K.rows("Your Zerodha holdings", [holding_row(h) for h in hs], count=len(hs), tags=["holdings"]) if hs else None,
-             K.rows("Options", [K.row(ob.get("open_words") and ("No open trade" if not ob.get("open") else f"{len(ob['open'])} open on paper") or "Options",
-                                      ((f"{ob.get('sessions')} of 20 sessions; {_left_n()}" if _left_n() else f"{ob.get('sessions')} of 20 sessions on record")
-                                       if ob.get("sessions") is not None else None),
-                                      right=_rs(ob.get("pnl_inr"), sign=True),
-                                      right_tone=_tone(ob.get("pnl_inr")), to=K.place("options"))], tags=["all", "options"]) if ob else None,
-             {**K.rows("Morning view", [{**_split_row(x), "icon": _view_icon(x)} for x in pick], sub=f"before the {mv.get('session_words') or 'last'} open",
-                       more=K.to_page(morning_page(mv)), tags=["all", "view"]), "style": "cards"} if pick else None]
-    parts.insert(3, IS._safe(coming_up_part, hs, mv))          # 10 Dec 2026 (flag 439): after the boxes and the trend line
-    parts += IS._safe(W.sections) or []
+             K.rows("Your Zerodha holdings", [holding_row(h) for h in hs], count=len(hs), tags=["holdings"]) if hs else None]
+    parts += (watchlist_parts(wl) if full else [])
+    parts += IS._safe(lambda: movers_parts(movers(mv, wl, hs))) or []
+    parts.append(IS._safe(coming_up_part, hs, mv))                 # 10 Dec (flag 439); 12 Dec (Madhav): at the end, after Movers
+    # Madhav: "We will provide morning view only on the top slider ... No need to show in this markets page too": its cards only under its chip
+    parts.append({**K.rows("Morning view", [{**_split_row(x), "icon": _view_icon(x)} for x in pick], sub=f"before the {mv.get('session_words') or 'last'} open",
+                           more=K.to_page(morning_page(mv)), tags=["view"]), "style": "cards"} if pick else None)
     return K.surface("markets", "india", parts, title="Markets", search={"hint": "Search a stock or company", "list": "stocklist", "place": "stock:"})
 
 
@@ -893,7 +1124,18 @@ IDX_PAGES = {"nifty": ("NIFTY 50", "Nifty 50"), "banknifty": ("NIFTY BANK", "Ban
 CHART_KEYS = {"NIFTY": "NIFTY 50", "NIFTY50": "NIFTY 50", "BANKNIFTY": "NIFTY BANK", "NIFTYBANK": "NIFTY BANK", "BANK": "NIFTY BANK", "VIX": "INDIA VIX", "INDIAVIX": "INDIA VIX"}
 KEY_NAME = {k: n for k, n in IDX_PAGES.values()}
 KITE_TF = {"5M": "5minute", "15M": "15minute", "30M": "30minute", "1H": "60minute", "4H": "60minute", "1D": "day"}
-BACK_DAYS = {"1D": 7, "5D": 12, "1M": 31, "3M": 92, "6M": 183}
+BACK_DAYS = {"1D": 7, "5D": 12, "1W": 12, "1M": 31, "3M": 92, "6M": 183, "1Y": 372, "5Y": 1830}     # 1Y and 5Y: flag 460, 14 Dec 2026
+KITE_TF["1W"] = "day"                 # weekly candles are built here from Kite's daily ones (Kite has no weekly interval)
+# 14 Dec 2026 (flag 460; Madhav: the four boxes Nifty 50, Sensex, Bank Nifty, India VIX, and a list of seven): the four new index pages
+from jarvis.india import indices as IX  # noqa: E402
+
+for _s in IX.NEW:
+    IDX_PAGES[_s] = (IX.BY[_s]["key"], IX.BY[_s]["name"])
+    KEY_NAME[IX.BY[_s]["key"]] = IX.BY[_s]["name"]
+CHART_KEYS.update({"SENSEX": "SENSEX", "FINNIFTY": "NIFTY FIN SERVICE", "NIFTYFINSERVICE": "NIFTY FIN SERVICE", "NIFTYIT": "NIFTY IT",
+                   "MIDCAP100": "NIFTY MIDCAP 100", "NIFTYMIDCAP100": "NIFTY MIDCAP 100"})
+CHART_SYM = {"NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "INDIA VIX": "VIX", "SENSEX": "SENSEX", "NIFTY FIN SERVICE": "FINNIFTY",
+             "NIFTY IT": "NIFTYIT", "NIFTY MIDCAP 100": "MIDCAP100"}
 FEED_NOTE = "From Zerodha's feed, read-only, in India time. A description, never a rule."
 
 
@@ -913,11 +1155,20 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
     r, t, ok = CK.pick("india", rng, tf)
     end = dt.datetime.now(L.IST).date()
     name = KEY_NAME[key]
+    IX.register()
     day = lambda b: dt.datetime.fromtimestamp(b[0], L.IST).date()                                 # noqa: E731
     try:
         allb = L.index_bars(key, KITE_TF[t], end - dt.timedelta(days=BACK_DAYS[r]), end, fetch=fetch)
         if t == "4H":
             allb = CK.agg(allb, key=lambda b: (day(b), dt.datetime.fromtimestamp(b[0], L.IST).strftime("%H%M") >= "1315"))
+        if t == "1W":                                 # 14 Dec (flag 460): a week's candle from its daily ones, counted from the range's first day
+            days = allb[-CK.SESSIONS[r]:]
+            bars = CK.agg(days, key=lambda b: day(b).isocalendar()[:2])
+            base = CK.before(allb, days)
+            if not bars:
+                raise ValueError("no candles came back")
+            return CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(days[-1]) == end, note=FEED_NOTE, base=base) | (
+                {"neutral": True} if key == "INDIA VIX" else {})
         if t == "1D":
             bars = allb[-CK.SESSIONS[r]:]
         else:
@@ -937,7 +1188,7 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
         bars = [[CK.day_t(d, 15, 330), c, c, c, c] for d, c in closes[-n:] if isinstance(c, (int, float))]
         words = ("Zerodha's feed is signed out until the morning sign-in (06:40 India time)" if ("403" in why or "Login" in why or "token" in why.lower())
                  else "Zerodha's feed did not answer just now")
-        out = CK.shape(name, "india", r, "1D", ok, bars, kind="line", tz_min=330, ranges=CK.RANGES, note="The daily closes on file, from Zerodha's daily candles.",
+        out = CK.shape(name, "india", r, "1D", ok, bars, kind="line", tz_min=330, note="The daily closes on file, from Zerodha's daily candles.",
                        fell_back=words + (", so these are the daily closes on file." if bars else "; no closes on file for this one yet."))
         if len(bars) > 1:
             out["over"] = f"over the last {len(bars) - 1} sessions"
@@ -1191,11 +1442,15 @@ def _vix_change(v: dict) -> str | None:
 
 
 def index_page(slug: str, full: bool = True) -> dict:
-    """Nifty 50, Bank Nifty or the fear gauge: the number, its chart with ranges and timeframes, its levels and what it says."""
+    """An index's page (flag 460, 14 Dec 2026: like Wealthsimple's asset page): the level and the day's change, the chart (1D 1W 1M 3M 1Y
+    5Y; the app writes the chosen range's change in words under the price), the numbers in two columns, what it says, and Ask Ananta pinned.
+    Nifty 50 and Bank Nifty read their numbers from the daily closes on file (technicals.json, as before); the four new indices work theirs
+    out from Kite's daily candles (jarvis/india/indices.py), read-only. No Trade button: Ananta places no order."""
     key, name = IDX_PAGES[slug]
     t = IS.today(full)
     tech = _tech().get(key) or {}
-    sym = {"NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "INDIA VIX": "VIX"}[key]
+    sym = CHART_SYM[key]
+    pts: list = []
     if slug == "vix":
         vx = _vix(t)
         if vx:                                    # 12 Nov (G-05): the same value and day as Markets and the Nifty boxes
@@ -1210,23 +1465,38 @@ def index_page(slug: str, full: bool = True) -> dict:
         pts = ["The fear gauge measures how much traders expect the Nifty to swing over the next 30 days, as a yearly percentage",
                "Higher means traders expect bigger swings; lower means calm",
                {"text": "Ananta reads it before the open: a high reading makes the options line more careful", "icon": "info"}]
-        kv = []
-    else:
+        lv = IS._safe(IX.levels, slug) or {}
+        kv = [K.kvrow("52-week high", _num(lv.get("high_52w"))), K.kvrow("52-week low", _num(lv.get("low_52w"))),
+              K.kvrow("Last close", _num(lv.get("close")), v_sub=IS._dw(lv["as_of"]) if lv.get("as_of") else None),
+              K.kvrow("RSI, 14 days", f"{lv['rsi14']:.0f}" if isinstance(lv.get("rsi14"), (int, float)) else "—")] if lv else []
+        src = "Candles and numbers from Zerodha's feed, read-only. A description, never a rule."
+    elif slug in ("nifty", "banknifty"):
         p, chg = _index_box(t, name)
         hero = K.hero(name, p.get("value") or "—", change=chg, tone=p.get("tone"), since=str(p.get("sub2") or "") or None)
         sma = tech.get("sma") or {}
         sup, res = tech.get("support") or {}, tech.get("resistance") or {}
-        kv = [K.kvrow("Last close", _num(tech.get("close")), v_sub=IS._dw(tech.get("as_of")) if tech.get("as_of") else None),
+        kv = [K.kvrow("52-week high", _num(tech.get("high_52w"))), K.kvrow("52-week low", _num(tech.get("low_52w"))),
               K.kvrow("50-day average", _num(sma.get("50"))), K.kvrow("200-day average", _num(sma.get("200"))),
-              K.kvrow("52-week high", _num(tech.get("high_52w"))), K.kvrow("52-week low", _num(tech.get("low_52w"))),
               K.kvrow("Support", _num(sup.get("swing_low") or sup.get("round"))), K.kvrow("Resistance", _num(res.get("swing_high") or res.get("round"))),
+              K.kvrow("Last close", _num(tech.get("close")), v_sub=IS._dw(tech.get("as_of")) if tech.get("as_of") else None),
               K.kvrow("RSI, 14 days", f"{tech['rsi14']:.0f}" if isinstance(tech.get("rsi14"), (int, float)) else "—", v_sub=tech.get("rsi_zone"))] if tech else []
         words = re.sub(r"^NIFTY (50|BANK) ", "", str(tech.get("words") or ""))
         pts = [K.clip(x[:1].upper() + x[1:], 22, 160) for x in re.split(r";\s+|:\s+(?=above|below)", words.rstrip(".")) if x.strip()][:4]
+        src = "Candles from Zerodha's feed, read-only. Numbers from the daily closes on file. A description, never a rule."
+    else:
+        x = index_now(t, None, None).get(slug) or {}
+        hero = K.hero(name, x.get("value") or "—", change=x.get("change"), tone=x.get("tone"), since=x.get("since"))
+        lv = IS._safe(IX.levels, slug) or {}
+        kv = [K.kvrow("52-week high", _num(lv.get("high_52w"))), K.kvrow("52-week low", _num(lv.get("low_52w"))),
+              K.kvrow("50-day average", _num(lv.get("sma50"))), K.kvrow("200-day average", _num(lv.get("sma200"))),
+              K.kvrow("Last close", _num(lv.get("close")), v_sub=IS._dw(lv["as_of"]) if lv.get("as_of") else None),
+              K.kvrow("RSI, 14 days", f"{lv['rsi14']:.0f}" if isinstance(lv.get("rsi14"), (int, float)) else "—")] if lv else []
+        src = ("Candles and numbers from Zerodha's daily candles, read-only. A description, never a rule." if lv else
+               "Zerodha's feed did not answer just now, so the numbers are not shown. A description, never a rule.")
     parts = [hero, K.pricechart(sym, name),
-             K.kv(kv, title="Levels") if kv else None,
+             K.kv(kv, title="Numbers", cols=2) if kv else None,
              K.points(pts, title="What it says") if pts else None,
-             K.trust("Candles from Zerodha's feed, read-only. Levels from the daily closes on file. A description, never a rule.")]
+             K.trust(src)]
     return K.page(name, parts, bar_kind="close", ask_q=f"Tell me about the {name} now: its trend, its levels and what would change your view.")
 
 
@@ -1606,11 +1876,14 @@ PLACES = {"home": home, "markets": markets, "activity": activity, "more": more, 
           "nifty": lambda full=True: index_page("nifty", full), "banknifty": lambda full=True: index_page("banknifty", full),
           "vix": lambda full=True: index_page("vix", full),
           "trades": trades_page, "practice": practice_page}        # 5 Dec 2026 (flag 385): Trade history and Practice trades
+# 14 Dec 2026 (flag 460): the four new index pages (Sensex, Fin Nifty, Nifty IT, Nifty Midcap 100)
+for _s in GUEST_INDEX:
+    PLACES[_s] = (lambda slug: (lambda full=True: index_page(slug, full)))(_s)
 
 
 # 12 Nov 2026 (the keen audit, G-51): a guest was refused seven pages by name and got the rest (the options record, Proof, More, the people
 # list, the morning view). The list now says what a guest MAY open, the three index pages, so a new page is closed to guests by default.
-GUEST_PLACES = ("nifty", "banknifty", "vix")
+GUEST_PLACES = ("nifty", "banknifty", "vix") + GUEST_INDEX          # 14 Dec (flag 460): the new index pages are public numbers too
 
 
 def _guest(name):

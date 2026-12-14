@@ -18,29 +18,49 @@ from typing import Callable, Iterable
 
 RANGES = ("1D", "5D", "1M", "3M", "6M")
 TFS = ("5M", "15M", "30M", "1H", "4H", "1D")
+# 14 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's asset page): India's price charts offer 1D 1W 1M 3M 1Y 5Y. 5Y draws weekly candles
+# (Kite has no weekly interval; they are built from its daily ones). An older app that asks for 5D gets 1W, and 6M is still drawn. Crypto,
+# frozen since 5 Dec, keeps its ranges and timeframes exactly.
+INDIA_RANGES = ("1D", "1W", "1M", "3M", "1Y", "5Y")
+INDIA_TFS = TFS + ("1W",)
+RANGE_ALIAS = {"india": {"5D": "1W"}}
 DAYS = {"1D": 1, "5D": 5, "1M": 30, "3M": 91, "6M": 182}             # calendar days back (crypto trades every day)
-SESSIONS = {"1D": 1, "5D": 5, "1M": 21, "3M": 63, "6M": 125}         # trading sessions back (India)
-PER_DAY = {"india": {"5M": 75, "15M": 25, "30M": 13, "1H": 7, "4H": 2, "1D": 1},          # 09:15 to 15:30, 375 minutes
+SESSIONS = {"1D": 1, "5D": 5, "1W": 5, "1M": 21, "3M": 63, "6M": 125, "1Y": 250, "5Y": 1250}         # trading sessions back (India)
+PER_DAY = {"india": {"5M": 75, "15M": 25, "30M": 13, "1H": 7, "4H": 2, "1D": 1, "1W": 0.2},          # 09:15 to 15:30, 375 minutes
            "crypto": {"5M": 288, "15M": 96, "30M": 48, "1H": 24, "4H": 6, "1D": 1}}
 LO, HI, AIM = 4, 300, 80
-TF_MIN = {"5M": 5, "15M": 15, "30M": 30, "1H": 60, "4H": 240, "1D": 1440}
-TF_WORDS = {"5M": "5-minute", "15M": "15-minute", "30M": "30-minute", "1H": "hourly", "4H": "4-hour", "1D": "daily"}
-RANGE_WORDS = {"1D": "over the day", "5D": "over 5 days", "1M": "over a month", "3M": "over 3 months", "6M": "over 6 months", "ALL": "since the start"}
+TF_MIN = {"5M": 5, "15M": 15, "30M": 30, "1H": 60, "4H": 240, "1D": 1440, "1W": 7200}
+TF_WORDS = {"5M": "5-minute", "15M": "15-minute", "30M": "30-minute", "1H": "hourly", "4H": "4-hour", "1D": "daily", "1W": "weekly"}
+RANGE_WORDS = {"1D": "over the day", "5D": "over 5 days", "1W": "over the past week", "1M": "over a month", "3M": "over 3 months", "6M": "over 6 months",
+               "1Y": "over the past year", "5Y": "over 5 years", "ALL": "since the start"}
+# the words under the price on a stock or index page, as Wealthsimple writes them ("past year")
+SINCE_WORDS = {"1D": "today", "5D": "past 5 days", "1W": "past week", "1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "1Y": "past year",
+               "5Y": "past 5 years", "ALL": "since the start"}
+
+
+def ranges_for(market: str) -> tuple:
+    return INDIA_RANGES if market == "india" else RANGES
+
+
+def tfs_for(market: str) -> tuple:
+    return INDIA_TFS if market == "india" else TFS
 
 
 def count(market: str, rng: str, tf: str) -> int:
     back = SESSIONS if market == "india" else DAYS
-    return PER_DAY["india" if market == "india" else "crypto"][tf] * back[rng]
+    return int(PER_DAY["india" if market == "india" else "crypto"][tf] * back[rng])
 
 
 def offered(market: str, rng: str) -> list[str]:
-    return [tf for tf in TFS if LO <= count(market, rng, tf) <= HI]
+    # weekly candles only for the long ranges (1Y and 5Y); the ranges India had before keep their timeframes exactly
+    return [tf for tf in tfs_for(market) if LO <= count(market, rng, tf) <= HI and (tf != "1W" or rng in ("1Y", "5Y"))]
 
 
 def pick(market: str, rng: str | None, tf: str | None) -> tuple[str, str, list[str]]:
     """The range and timeframe to draw: an unknown range is 1D; a timeframe not offered for the range is the one nearest 80 candles."""
     r = str(rng or "1D").upper()
-    r = r if r in RANGES else "1D"
+    r = RANGE_ALIAS.get(market, {}).get(r, r)
+    r = r if r in ranges_for(market) or (market == "india" and r == "6M") else "1D"
     ok = offered(market, r)
     t = str(tf or "").upper()
     if t not in ok:
@@ -68,11 +88,13 @@ def _r(x: float) -> float:
 
 
 def shape(name: str, market: str, rng: str, tf: str, ok: list[str], bars: Iterable[list], *, kind: str = "candles", ccy: str = "", tz_min: int = 0,
-          ranges: Iterable[str] = RANGES, live: bool = False, note: str = "", words: str = "", fell_back: str = "", base: float | None = None) -> dict:
+          ranges: Iterable[str] | None = None, live: bool = False, note: str = "", words: str = "", fell_back: str = "", base: float | None = None) -> dict:
     bs = [[int(b[0]), _r(b[1]), _r(b[2]), _r(b[3]), _r(b[4])] for b in bars if b and b[4] is not None]
-    out = {"name": name, "market": market, "kind": kind, "ccy": ccy, "range": rng, "tf": tf, "ranges": list(ranges),
-           "tfs": [{"id": t, "ok": t in ok} for t in TFS] if kind == "candles" else [], "tz_min": tz_min, "intraday": tf != "1D", "bars": bs,
-           "live": live, "note": note, "words": words}
+    out = {"name": name, "market": market, "kind": kind, "ccy": ccy, "range": rng, "tf": tf, "ranges": list(ranges if ranges is not None else ranges_for(market)),
+           "tfs": [{"id": t, "ok": t in ok} for t in tfs_for(market)] if kind == "candles" else [], "tz_min": tz_min, "intraday": tf not in ("1D", "1W"),
+           "bars": bs, "live": live, "note": note, "words": words}
+    if market == "india" and rng in SINCE_WORDS:
+        out["since_words"] = SINCE_WORDS[rng]               # 14 Dec (flag 460): "past year", under the price on the new stock and index pages
     if fell_back:
         out["fell_back"] = fell_back
     if bs:

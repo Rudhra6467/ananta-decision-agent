@@ -68,8 +68,10 @@ def test_with_no_reading_the_gauge_says_so_rather_than_borrow_a_sentences_number
     monkeypatch.setattr(IS, "today", lambda full=True: json.loads(json.dumps(t)))
     monkeypatch.setattr(IP, "index_candles", lambda *a, **k: {})
     m = IP.markets()
-    assert not any(isinstance(c, dict) and c.get("label") == "Fear gauge"
-                   for p in m["parts"] for c in (p.get("items") or p.get("cards") or []))
+    # 14 Dec 2026 (flag 460; Madhav: the four boxes are Nifty 50, Sensex, Bank Nifty, India VIX): the gauge's box stays, with a dash and no
+    # change, never the sentence's number (before 14 Dec the box was left out)
+    gauge = [c for p in m["parts"] for c in (p.get("items") or p.get("cards") or []) if isinstance(c, dict) and c.get("label") == "Fear gauge"]
+    assert gauge and all(c["value"] == "—" and not c.get("change") for c in gauge) and "15.1" not in str(m)
     hero = next(p for p in IP.index_page("vix")["parts"] if p.get("t") == "hero")
     assert hero["value"] == "—"
 

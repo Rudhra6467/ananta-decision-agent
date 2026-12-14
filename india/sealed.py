@@ -30,6 +30,9 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   yardstick_gap   live paper days only (Madhav, 25 Nov 2026 for the purpose, 30 Nov 2026 for its leak-check row; pre-live test T10): the Nifty
                   50's and Nifty Bank's day open and close on or after PAPER_REVIEW_START (read_yardstick), for the plain yardsticks 'follow the
                   opening gap', 'fade it' and 'open to close'; india/yardstick.py is the only caller india/leakcheck.py allows; no rule is scored
+  ohl1_paper      live paper days only (Madhav, 10 Dec 2026: "I agree with All, let's get this done", flag 443): the NAMES of the stock
+                  futures in the latest F&O day file dated before a live session (read_fo_names), the day's list for the OHL1 paper line
+                  (registrations/ohl1_paper_v1.md); names only, no price, volume or open interest; india/ohl1paper.py is the only caller
 Apart from a registered holdout run, none of them computes rule performance. A lookback or context request for more than LOOKBACK_DAYS calendar days is refused.
 
   from india import sealed
@@ -314,6 +317,41 @@ def read_marks(purpose: str, day: str, symbols: list[str]) -> pd.DataFrame:
     con.close()
     _log(purpose, f"cm_bhavcopy EQ closes of {len(syms)} held stocks", str(d), len(df))
     return df.drop_duplicates("symbol", keep="last")
+
+
+ALLOWED_FO_NAMES = {"ohl1_paper"}
+FO_NAMES_LOOK_DAYS = 10
+
+
+def read_fo_names(purpose: str, day: str) -> dict:
+    """The day's F&O stock list for the OHL1 paper line (purpose ohl1_paper; Madhav 10 Dec 2026, flag 443; registrations/ohl1_paper_v1.md:
+    "stock futures in the latest F&O bhavcopy on file before the session"). Returns the NAMES only (instrument FUTSTK or STF) of the latest
+    F&O file dated before `day` and at most FO_NAMES_LOOK_DAYS before it, with that file's date: no price, volume or open interest, so nothing
+    on history can be computed from it. `day` must be a live paper day (on or after PAPER_REVIEW_START, at most one day past the Mac's date,
+    since 10:15 IST is the night before in Toronto); an earlier day is refused, never clipped. india/ohl1paper.py is the only caller. Logged."""
+    if purpose not in ALLOWED_FO_NAMES:
+        raise PermissionError(f"sealed F&O names read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_FO_NAMES)}")
+    d = pd.Timestamp(day).date()
+    if d < PAPER_REVIEW_START or d > dt.date.today() + dt.timedelta(days=1):
+        raise PermissionError(f"sealed F&O names read refused: {d} is not a live paper day")
+    lo = max(d - dt.timedelta(days=FO_NAMES_LOOK_DAYS), PAPER_REVIEW_START)
+    root = paths.data_dir()
+    files = [str(p) for y in sorted({lo.year, d.year}) for p in (root / f"silver/fo_bhavcopy/year={y}/part.parquet", root / f"sealed/silver/fo_bhavcopy/year={y}/part.parquet")
+             if p.exists()]
+    if not files:
+        _log(purpose, "fo_bhavcopy stock-futures names (no files)", str(d), 0)
+        return {"file_date": None, "symbols": []}
+    con = duckdb.connect()
+    df = con.execute("select distinct cast(date as date) as date, symbol from read_parquet(" + repr(files) + ", union_by_name=true) "
+                     "where instrument in ('FUTSTK', 'STF') and cast(date as date) < ? and cast(date as date) >= ?", [d, lo]).df()
+    con.close()
+    if df.empty:
+        _log(purpose, "fo_bhavcopy stock-futures names (no file in the window)", str(d), 0)
+        return {"file_date": None, "symbols": []}
+    last = pd.Timestamp(df["date"].max()).date()
+    syms = sorted({str(s) for s in df.loc[pd.to_datetime(df["date"]).dt.date == last, "symbol"]})
+    _log(purpose, "fo_bhavcopy stock-futures names only, latest file before the session", f"{last} for {d}", len(syms))
+    return {"file_date": last.isoformat(), "symbols": syms}
 
 
 ALLOWED_CHAIN = {"chain_brief"}

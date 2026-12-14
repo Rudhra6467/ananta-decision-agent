@@ -117,14 +117,19 @@ def catalog_snapshot(c, have: dict, src: Path | None = None) -> str:
         return f"uploaded ({snap.stat().st_size} bytes)"
 
 
+NEW_GRACE_S = 30 * 60
+
+
 def verify() -> dict:
     """25 Oct audit: every local file that should be backed up is checked against the bucket by size (no download). Missing or different-size
     objects are listed; a local file newer than its upload counts as 'pending' (the next sync uploads it), not as a failure."""
     c = client()
     have = _existing(c, with_time=True)
     root = paths.data_dir()
-    ok = pending = 0
+    ok = pending = new = 0
     missing, wrong = [], []
+    import time as _time
+    now = _time.time()
     jobs = [(root, root / part, "") for part in PARTS] + [(REPO, REPO / part, "repo/") for part in REPO_PARTS]
     for top, base, prefix in jobs:
         if not base.exists():
@@ -136,7 +141,13 @@ def verify() -> dict:
             old = have.get(key)
             st = p.stat()
             if old is None:
-                missing.append(key)
+                # 14 Dec 2026 (morning review): on session days the check runs at about 13:17 IST while the recorder is still writing; the
+                # 3 depth files of the last minutes (written after the sync) were reported as 'missing in R2' every session day since 7 Dec.
+                # A file first written in the last NEW_GRACE_S is 'new since the sync' (the next sync uploads it); older still counts missing.
+                if now - st.st_mtime < NEW_GRACE_S:
+                    new += 1
+                else:
+                    missing.append(key)
             elif st.st_mtime > old[1]:
                 # 29 Nov 2026 (pre-live T11, flag 330): changed since its upload, whatever its size. A same-size file rewritten after its
                 # upload was counted as backed up (13 such on 29 Nov while the review said '619 of 619'); the next sync uploads it.
@@ -145,7 +156,8 @@ def verify() -> dict:
                 ok += 1
             else:
                 wrong.append(key)
-    return {"local_files": ok + pending + len(missing) + len(wrong), "backed_up_same_size": ok, "changed_since_upload": pending,
+    return {"local_files": ok + pending + new + len(missing) + len(wrong), "backed_up_same_size": ok, "changed_since_upload": pending,
+            "new_since_sync": new,
             "missing_in_bucket": len(missing), "size_mismatch": len(wrong), "missing_examples": missing[:10], "mismatch_examples": wrong[:10],
             "objects_in_bucket": len(have)}
 

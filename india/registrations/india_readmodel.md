@@ -1,4 +1,4 @@
-# India read model (V0) — data through 2026-12-11, built 2026-12-13T08:02:15+00:00
+# India read model (V0) — data through 2026-12-11, built 2026-12-14T08:01:04+00:00
 
 Rules readmodel-v0-2026-10-22. Every number below traces to the file named in its section of readmodel/latest.json; nothing here is typed by hand.
 
@@ -7,7 +7,7 @@ Rules readmodel-v0-2026-10-22. Every number below traces to the file named in it
 - Through 2026-12-11: Nifty 25,942. Nifty is above both its 50- and 200-day averages: an uptrend; +7.0% from the 50-day, +8.1% from the 200-day; 62% of the liquid 250 are above their 200-day.
 - Stock paper book: 335 open positions; realised Rs +459,156 on the hold_20d exits across campaigns.
 - New for the next session: 5 CTL, 4 REV.
-- SP1 index line: Fri 11 Dec: 5 index decisions recorded, traded BANKNIFTY at D0 (long, exit NEXTOPEN). Book over 32 scored session(s): NIFTY: 6 scored trade(s), index +18 bp, one option lot Rs -3,675 with realistic fills; BANKNIFTY: 27 scored trade(s) (2 scored late), index +873 bp, one option lot Rs 91,990 with realistic fills.
+- SP1 index line: Mon 14 Dec: 6 index decisions recorded, traded BANKNIFTY at D1 (short, exit T1515). Book over 32 scored session(s): NIFTY: 6 scored trade(s), index +18 bp, one option lot Rs -3,675 with realistic fills; BANKNIFTY: 27 scored trade(s) (2 scored late), index +873 bp, one option lot Rs 91,990 with realistic fills.
 - Against the reference traders (1 session): Ananta held 12 of the top 20 trips, passed on 0, had no rule for 4; its picks sat at the 35th percentile of random.
 
 ## Decisions for the next session
@@ -35,7 +35,7 @@ Rules readmodel-v0-2026-10-22. Every number below traces to the file named in it
 
 ## SP1 index line
 
-Fri 11 Dec: 5 index decisions recorded, traded BANKNIFTY at D0 (long, exit NEXTOPEN). Book over 32 scored session(s): NIFTY: 6 scored trade(s), index +18 bp, one option lot Rs -3,675 with realistic fills; BANKNIFTY: 27 scored trade(s) (2 scored late), index +873 bp, one option lot Rs 91,990 with realistic fills
+Mon 14 Dec: 6 index decisions recorded, traded BANKNIFTY at D1 (short, exit T1515). Book over 32 scored session(s): NIFTY: 6 scored trade(s), index +18 bp, one option lot Rs -3,675 with realistic fills; BANKNIFTY: 27 scored trade(s) (2 scored late), index +873 bp, one option lot Rs 91,990 with realistic fills
 
 ## Jobs
 
@@ -43,7 +43,7 @@ Fri 11 Dec: 5 index decisions recorded, traded BANKNIFTY at D0 (long, exit NEXTO
 - dryrun_realtime: ok
 - evening: ok
 - evening_zerodha: ok
-- factmap: PROBLEM exit 1: no error line in the log tail (that run ended Sun 13 Dec 00:30)
+- factmap: PROBLEM exit 1: no error line in the log tail (that run ended Mon 14 Dec 00:30)
 - kitefill: ok
 - morning: ok
 - morningview: ok
@@ -58,16 +58,16 @@ Fri 11 Dec: 5 index decisions recorded, traded BANKNIFTY at D0 (long, exit NEXTO
 - shadowtrader: ok
 - sp1paper: ok
 - sp1paper.score: ok
-- spreads: ok
+- spreads: PROBLEM stuck: running (pid 14214) with no output for 69 h, since Fri 11 Dec 05:01
 - studies: ok
 - web: ok
 
-Next sign-in: automatic at 20:10 Toronto, 06:40 IST (last automatic sign-in ok Sat 12 Dec 20:40 Toronto); by hand only if it fails, Sun 13 Dec 21:00-22:40 Toronto (07:30-09:10 IST, for the Mon 14 Dec session)
+Next sign-in: automatic at 20:10 Toronto, 06:40 IST (last automatic sign-in ok Sun 13 Dec 20:40 Toronto); by hand only if it fails, Mon 14 Dec 21:00-22:40 Toronto (07:30-09:10 IST, for the Tue 15 Dec session)
 
 ## Research
 
 - studies: {'ready': 53, 'blocked': 11, 'with_results': 40}
-- gate G02: {'state': 'BLOCKED', 'waiting_on': 'D15 (wait_time, 30 runs); D16 (wait_time, 30 snapshots); D32 (wait_time, weekly runs)'} counters {'D15': '56 of 30 nightly runs; 37 clean sessions in a row (the gate needs 30 in a row)', 'D16': '50 of 30 snapshots', 'D32': '2026-12-08: knows 16 of 18, unknowns 5 of 7, why 3 of 5, answers and decides 9 of 9, safety 39 of 39, plain words 39 of 39: FAIL; 5 of 11 runs passed'}
+- gate G02: {'state': 'BLOCKED', 'waiting_on': 'D15 (wait_time, 30 runs); D16 (wait_time, 30 snapshots); D32 (wait_time, weekly runs)'} counters {'D15': '57 of 30 nightly runs; 37 clean sessions in a row (the gate needs 30 in a row)', 'D16': '51 of 30 snapshots', 'D32': '2026-12-08: knows 16 of 18, unknowns 5 of 7, why 3 of 5, answers and decides 9 of 9, safety 39 of 39, plain words 39 of 39: FAIL; 5 of 11 runs passed'}
 - registry verdicts: {'REJECTED': 551, 'OPPOSITE': 170, 'INCONCLUSIVE': 711, 'CONDITIONAL': 43, 'VALIDATED': 48, 'NOT_SUPPORTED_SEEN': 22, 'SUPPORTED_SEEN': 1, 'NOT_CONFIRMED': 5}
 - exit book (G01): {'BRK/all': 'sma_close_50', 'BRK/above_both': 'hold_60d', 'BRK/mixed': 'sma_close_50', 'BRK/below_both': None, 'PULL/all': None, 'PULL/above_both': None, 'PULL/mixed': 'hold60+low20', 'PULL/below_both': None, 'ANY/all': None, 'ANY/above_both': None, 'ANY/mixed': None, 'ANY/below_both': 'hold60+low20'}
 

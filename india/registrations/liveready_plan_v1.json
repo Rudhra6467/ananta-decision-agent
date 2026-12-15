@@ -175,11 +175,13 @@
     {
       "date": "2026-12-15",
       "day": "Tue 15 Dec",
-      "what": "done: the research data marks: the 2006 and 2009 Bank Nifty gaps and 4,422 Kite-against-NSE stock-days listed in one known-faults file, with a reader studies use to skip them and a test that makes every new Bank Nifty reader use it (321); NMDC's 2022 demerger shows in the research bars as a 20.2% fall, now marked, with two older research-bar faults (322). The live entry price for D1-D3 decisions read inside the order's minute (441): 10 of 14 past entries fill, 4 do not; the dry run had read a book about 30 s before the decision (new 477, Thu 17); the choice goes to Madhav (478). Moved: which results held on a later look (320) to Sat 19, with the Ask's words",
+      "what": "done: the research data marks: the 2006 and 2009 Bank Nifty gaps and 4,422 Kite-against-NSE stock-days listed in one known-faults file, with a reader studies use to skip them and a test that makes every new Bank Nifty reader use it (321); NMDC's 2022 demerger shows in the research bars as a 20.2% fall, now marked, with two older research-bar faults (322). The live entry price for D1-D3 decisions read inside the order's minute (441): 10 of 14 past entries fill, 4 do not; the dry run had read a book about 30 s before the decision (new 477, Thu 17); the choice goes to Madhav (478). Moved: which results held on a later look (320) to Sat 19, with the Ask's words; then, with Madhav's yes in chat (~09:05, 'I will go with your recommendations'): every live entry priced off the book's ask when sent, built on the live path switched off (478), and the dry run reading the order's own minute (477); the back-run again: 26 of 31 as paper, 0 missed fills, double-checked against the option's own one-minute trades (13 of 13 agree); found: the live path skips a time exit (480, Thu 17)",
       "flags": [
         321,
         322,
-        441
+        441,
+        477,
+        478
       ]
     },
     {
@@ -193,20 +195,18 @@
     {
       "date": "2026-12-17",
       "day": "Thu 17 Dec",
-      "what": "two live-path findings of 11 Dec, both touching live money: the next-open trades' same-day stop watched live, as the paper line stops them (449); the live code's own refusal of an option that expires that day, held overnight (450, a new live rule, to Madhav with the fix); the capital plan's rules built into the live path, switched off (the Rs 40,000 whole-test stop, the sleeve read from Ananta's own record, the one refill by written decision, the 10-trade review); and, with Madhav's answer on the late-entry price (478), 441's fix built switched off, and the dry run reading the book after the decision (477), before Friday's dry-run read",
+      "what": "two live-path findings of 11 Dec, both touching live money: the next-open trades' same-day stop watched live, as the paper line stops them (449); the live code's own refusal of an option that expires that day, held overnight (450, a new live rule, to Madhav with the fix); the capital plan's rules built into the live path, switched off (the Rs 40,000 whole-test stop, the sleeve read from Ananta's own record, the one refill by written decision, the 10-trade review); and, with Madhav's answer on the late-entry price (478), 441's fix built switched off, and the dry run reading the book after the decision (477), before Friday's dry-run read; the live path's time exits given a backstop price (480, found 15 Dec by the back-run)",
       "flags": [
-        441,
         449,
         450,
         461,
-        477,
-        478
+        480
       ]
     },
     {
       "date": "2026-12-18",
       "day": "Fri 18 Dec",
-      "what": "the 10-session live dry run read",
+      "what": "the 10-session live dry run read (its earlier days judged again with the 15 Dec book read, flag 477)",
       "flags": [
         404
       ]

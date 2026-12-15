@@ -1,0 +1,338 @@
+{
+ "made_at": "2026-12-15T14:15:40+00:00",
+ "rows": [
+  {
+   "date": "2026-10-26",
+   "point": "D2",
+   "symbol": "BANKNIFTY26OCT54000CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-10-27",
+   "point": "D3",
+   "symbol": "BANKNIFTY26NOV54600CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-10-28",
+   "point": "D1",
+   "symbol": "BANKNIFTY26NOV53700PE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-10-29",
+   "point": "D3",
+   "symbol": "BANKNIFTY26NOV54500CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-10-30",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV54900CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-02",
+   "point": "D1",
+   "symbol": "BANKNIFTY26NOV55000CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-03",
+   "point": "D1",
+   "symbol": "BANKNIFTY26NOV55400CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-04",
+   "point": "D3",
+   "symbol": "BANKNIFTY26NOV55800CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-05",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV57100PE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-06",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV57500CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-09",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV59100PE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-11",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV60500CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-12",
+   "point": "D3",
+   "symbol": "BANKNIFTY26NOV61300CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-13",
+   "point": "D3",
+   "symbol": "BANKNIFTY26NOV61000CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-16",
+   "point": "D2",
+   "symbol": "BANKNIFTY26NOV61400CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-17",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV61600CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-18",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV62200CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-20",
+   "point": "D0",
+   "symbol": "BANKNIFTY26NOV62700CE",
+   "read": "expired: not readable"
+  },
+  {
+   "date": "2026-11-25",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC63400CE",
+   "read": "minute candles",
+   "limit": 1488.85,
+   "limit_at_quote": 1501.15,
+   "minute": "09:15",
+   "low": 1208.85,
+   "high": 1622.1,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-11-26",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC63900CE",
+   "read": "minute candles",
+   "limit": 1567.45,
+   "limit_at_quote": 1542.8,
+   "minute": "10:42",
+   "low": 1541.0,
+   "high": 1560.0,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": false,
+   "agree_at_limit": true,
+   "agree_at_quote": false
+  },
+  {
+   "date": "2026-11-27",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC63300CE",
+   "read": "minute candles",
+   "limit": 1484.7,
+   "limit_at_quote": 1496.85,
+   "minute": "09:15",
+   "low": 1455.0,
+   "high": 1589.05,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-11-30",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC63600PE",
+   "read": "minute candles",
+   "limit": 1184.65,
+   "limit_at_quote": 1197.05,
+   "minute": "09:15",
+   "low": 1150.7,
+   "high": 1261.35,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-01",
+   "point": "D2",
+   "symbol": "BANKNIFTY26DEC64300PE",
+   "read": "minute candles",
+   "limit": 1103.85,
+   "limit_at_quote": 1111.9,
+   "minute": "09:46",
+   "low": 1088.0,
+   "high": 1110.95,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-02",
+   "point": "D1",
+   "symbol": "BANKNIFTY26DEC63600PE",
+   "read": "minute candles",
+   "limit": 1084.0,
+   "limit_at_quote": 1092.9,
+   "minute": "09:31",
+   "low": 1057.1,
+   "high": 1082.9,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-07",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC64200CE",
+   "read": "minute candles",
+   "limit": 1269.55,
+   "limit_at_quote": 1265.2,
+   "minute": "09:15",
+   "low": 1176.05,
+   "high": 1311.15,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-08",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC64300CE",
+   "read": "minute candles",
+   "limit": 1233.55,
+   "limit_at_quote": 1224.8,
+   "minute": "09:15",
+   "low": 1185.95,
+   "high": 1248.6,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": false,
+   "agree_at_limit": true,
+   "agree_at_quote": false
+  },
+  {
+   "date": "2026-12-09",
+   "point": "D3",
+   "symbol": "BANKNIFTY26DEC64300PE",
+   "read": "minute candles",
+   "limit": 869.45,
+   "limit_at_quote": 874.05,
+   "minute": "10:16",
+   "low": 851.05,
+   "high": 868.35,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-10",
+   "point": "D1",
+   "symbol": "BANKNIFTY26DEC64400PE",
+   "read": "minute candles",
+   "limit": 824.95,
+   "limit_at_quote": 826.3,
+   "minute": "09:31",
+   "low": 811.15,
+   "high": 831.55,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  },
+  {
+   "date": "2026-12-11",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC63500CE",
+   "read": "minute candles",
+   "limit": 1165.6,
+   "limit_at_quote": 1153.7,
+   "minute": "09:15",
+   "low": 1113.95,
+   "high": 1222.65,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": false,
+   "agree_at_limit": true,
+   "agree_at_quote": false
+  },
+  {
+   "date": "2026-12-14",
+   "point": "D1",
+   "symbol": "BANKNIFTY26DEC64400PE",
+   "read": "minute candles",
+   "limit": 849.35,
+   "limit_at_quote": 844.8,
+   "minute": "09:31",
+   "low": 830.0,
+   "high": 856.1,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": false,
+   "agree_at_limit": true,
+   "agree_at_quote": false
+  },
+  {
+   "date": "2026-12-15",
+   "point": "D0",
+   "symbol": "BANKNIFTY26DEC64500CE",
+   "read": "minute candles",
+   "limit": 927.55,
+   "limit_at_quote": 936.2,
+   "minute": "09:15",
+   "low": 878.2,
+   "high": 976.0,
+   "fills_at_limit": true,
+   "fills_at_quote": true,
+   "book_fills_at_limit": true,
+   "book_fills_at_quote": true,
+   "agree_at_limit": true,
+   "agree_at_quote": true
+  }
+ ],
+ "read": 13,
+ "agree_at_limit": 13,
+ "agree_at_quote": 9,
+ "nothing_sent": true
+}

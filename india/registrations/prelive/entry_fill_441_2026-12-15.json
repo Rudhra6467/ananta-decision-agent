@@ -1,0 +1,739 @@
+{
+ "made_at": "2026-12-15T13:40:02+00:00",
+ "backrun": "backrun_2026-12-11.json",
+ "decisions": 14,
+ "dry_run_missed": 7,
+ "in_life_missed": 4,
+ "in_life_unknown": 0,
+ "rows": [
+  {
+   "date": "2026-10-26",
+   "point": "D2",
+   "decided_at": "09:45:43",
+   "symbol": "BANKNIFTY26OCT54000CE",
+   "quote": 417.05,
+   "limit": 419.25,
+   "dry_run_said": true,
+   "in_life_fills": false,
+   "first_fill": "09:47:16",
+   "ask_limit": 422.6,
+   "ask_limit_extra_rs": 100.5,
+   "paper_fill": 438.0,
+   "snaps": [
+    {
+     "snap": "09:45:16",
+     "when": "before",
+     "best_ask": 415.4,
+     "fills": true
+    },
+    {
+     "snap": "09:46:16",
+     "when": "in_life",
+     "best_ask": 420.35,
+     "fills": false
+    },
+    {
+     "snap": "09:47:16",
+     "when": "after",
+     "best_ask": 404.75,
+     "fills": true
+    },
+    {
+     "snap": "09:48:16",
+     "when": "after",
+     "best_ask": 384.6,
+     "fills": true
+    },
+    {
+     "snap": "09:49:16",
+     "when": "after",
+     "best_ask": 354.85,
+     "fills": true
+    },
+    {
+     "snap": "09:50:16",
+     "when": "after",
+     "best_ask": 361.85,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-10-27",
+   "point": "D3",
+   "decided_at": "10:15:43",
+   "symbol": "BANKNIFTY26NOV54600CE",
+   "quote": 1150.0,
+   "limit": 1155.85,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "10:16:12",
+   "ask_limit": 1161.35,
+   "ask_limit_extra_rs": 165.0,
+   "paper_fill": 1155.45,
+   "snaps": [
+    {
+     "snap": "10:15:12",
+     "when": "before",
+     "best_ask": 1166.6,
+     "fills": false
+    },
+    {
+     "snap": "10:16:12",
+     "when": "in_life",
+     "best_ask": 1155.45,
+     "fills": true
+    },
+    {
+     "snap": "10:17:12",
+     "when": "after",
+     "best_ask": 1143.75,
+     "fills": true
+    },
+    {
+     "snap": "10:18:12",
+     "when": "after",
+     "best_ask": 1151.9,
+     "fills": true
+    },
+    {
+     "snap": "10:19:12",
+     "when": "after",
+     "best_ask": 1132.5,
+     "fills": true
+    },
+    {
+     "snap": "10:20:12",
+     "when": "after",
+     "best_ask": 1137.85,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-10-28",
+   "point": "D1",
+   "decided_at": "09:30:44",
+   "symbol": "BANKNIFTY26NOV53700PE",
+   "quote": 839.6,
+   "limit": 843.9,
+   "dry_run_said": false,
+   "in_life_fills": false,
+   "first_fill": "09:32:10",
+   "ask_limit": 860.85,
+   "ask_limit_extra_rs": 508.5,
+   "paper_fill": 858.25,
+   "snaps": [
+    {
+     "snap": "09:30:09",
+     "when": "before",
+     "best_ask": 850.0,
+     "fills": false
+    },
+    {
+     "snap": "09:31:10",
+     "when": "in_life",
+     "best_ask": 856.45,
+     "fills": false
+    },
+    {
+     "snap": "09:32:10",
+     "when": "after",
+     "best_ask": 834.6,
+     "fills": true
+    },
+    {
+     "snap": "09:33:10",
+     "when": "after",
+     "best_ask": 836.75,
+     "fills": true
+    },
+    {
+     "snap": "09:34:10",
+     "when": "after",
+     "best_ask": 838.5,
+     "fills": true
+    },
+    {
+     "snap": "09:35:10",
+     "when": "after",
+     "best_ask": 783.6,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-10-29",
+   "point": "D3",
+   "decided_at": "10:15:43",
+   "symbol": "BANKNIFTY26NOV54500CE",
+   "quote": 1030.0,
+   "limit": 1035.25,
+   "dry_run_said": true,
+   "in_life_fills": true,
+   "first_fill": "10:16:17",
+   "ask_limit": 1032.95,
+   "ask_limit_extra_rs": -69.0,
+   "paper_fill": 1031.7,
+   "snaps": [
+    {
+     "snap": "10:15:17",
+     "when": "before",
+     "best_ask": 1029.95,
+     "fills": true
+    },
+    {
+     "snap": "10:16:17",
+     "when": "in_life",
+     "best_ask": 1027.7,
+     "fills": true
+    },
+    {
+     "snap": "10:17:17",
+     "when": "after",
+     "best_ask": 1018.55,
+     "fills": true
+    },
+    {
+     "snap": "10:18:17",
+     "when": "after",
+     "best_ask": 1035.85,
+     "fills": false
+    },
+    {
+     "snap": "10:19:17",
+     "when": "after",
+     "best_ask": 1036.15,
+     "fills": false
+    },
+    {
+     "snap": "10:20:17",
+     "when": "after",
+     "best_ask": 1026.3,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-02",
+   "point": "D1",
+   "decided_at": "09:30:43",
+   "symbol": "BANKNIFTY26NOV55000CE",
+   "quote": 882.85,
+   "limit": 887.4,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "09:31:12",
+   "ask_limit": 889.9,
+   "ask_limit_extra_rs": 75.0,
+   "paper_fill": 891.95,
+   "snaps": [
+    {
+     "snap": "09:30:12",
+     "when": "before",
+     "best_ask": 890.0,
+     "fills": false
+    },
+    {
+     "snap": "09:31:12",
+     "when": "in_life",
+     "best_ask": 885.35,
+     "fills": true
+    },
+    {
+     "snap": "09:32:12",
+     "when": "after",
+     "best_ask": 867.4,
+     "fills": true
+    },
+    {
+     "snap": "09:33:12",
+     "when": "after",
+     "best_ask": 863.65,
+     "fills": true
+    },
+    {
+     "snap": "09:34:12",
+     "when": "after",
+     "best_ask": 865.15,
+     "fills": true
+    },
+    {
+     "snap": "09:35:12",
+     "when": "after",
+     "best_ask": 872.8,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-03",
+   "point": "D1",
+   "decided_at": "09:30:40",
+   "symbol": "BANKNIFTY26NOV55400CE",
+   "quote": 823.3,
+   "limit": 827.55,
+   "dry_run_said": true,
+   "in_life_fills": true,
+   "first_fill": "09:31:13",
+   "ask_limit": 826.5,
+   "ask_limit_extra_rs": -31.5,
+   "paper_fill": 815.7,
+   "snaps": [
+    {
+     "snap": "09:30:13",
+     "when": "before",
+     "best_ask": 814.0,
+     "fills": true
+    },
+    {
+     "snap": "09:31:13",
+     "when": "in_life",
+     "best_ask": 822.25,
+     "fills": true
+    },
+    {
+     "snap": "09:32:13",
+     "when": "after",
+     "best_ask": 822.25,
+     "fills": true
+    },
+    {
+     "snap": "09:33:14",
+     "when": "after",
+     "best_ask": 812.35,
+     "fills": true
+    },
+    {
+     "snap": "09:34:14",
+     "when": "after",
+     "best_ask": 811.95,
+     "fills": true
+    },
+    {
+     "snap": "09:35:14",
+     "when": "after",
+     "best_ask": 823.95,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "point": "D3",
+   "decided_at": "10:15:43",
+   "symbol": "BANKNIFTY26NOV55800CE",
+   "quote": 785.0,
+   "limit": 789.05,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "10:16:19",
+   "ask_limit": 782.45,
+   "ask_limit_extra_rs": -198.0,
+   "paper_fill": 783.0,
+   "snaps": [
+    {
+     "snap": "10:15:19",
+     "when": "before",
+     "best_ask": 792.35,
+     "fills": false
+    },
+    {
+     "snap": "10:16:19",
+     "when": "in_life",
+     "best_ask": 778.45,
+     "fills": true
+    },
+    {
+     "snap": "10:17:19",
+     "when": "after",
+     "best_ask": 768.85,
+     "fills": true
+    },
+    {
+     "snap": "10:18:20",
+     "when": "after",
+     "best_ask": 752.4,
+     "fills": true
+    },
+    {
+     "snap": "10:19:20",
+     "when": "after",
+     "best_ask": 756.35,
+     "fills": true
+    },
+    {
+     "snap": "10:20:20",
+     "when": "after",
+     "best_ask": 718.0,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "point": "D3",
+   "decided_at": "10:15:43",
+   "symbol": "BANKNIFTY26NOV61300CE",
+   "quote": 758.25,
+   "limit": 762.15,
+   "dry_run_said": true,
+   "in_life_fills": false,
+   "first_fill": "10:17:22",
+   "ask_limit": 768.25,
+   "ask_limit_extra_rs": 183.0,
+   "paper_fill": 766.15,
+   "snaps": [
+    {
+     "snap": "10:15:22",
+     "when": "before",
+     "best_ask": 753.95,
+     "fills": true
+    },
+    {
+     "snap": "10:16:22",
+     "when": "in_life",
+     "best_ask": 764.3,
+     "fills": false
+    },
+    {
+     "snap": "10:17:22",
+     "when": "after",
+     "best_ask": 745.45,
+     "fills": true
+    },
+    {
+     "snap": "10:18:22",
+     "when": "after",
+     "best_ask": 739.8,
+     "fills": true
+    },
+    {
+     "snap": "10:19:22",
+     "when": "after",
+     "best_ask": 751.05,
+     "fills": true
+    },
+    {
+     "snap": "10:20:22",
+     "when": "after",
+     "best_ask": 752.55,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "point": "D3",
+   "decided_at": "10:15:44",
+   "symbol": "BANKNIFTY26NOV61000CE",
+   "quote": 664.75,
+   "limit": 668.2,
+   "dry_run_said": true,
+   "in_life_fills": true,
+   "first_fill": "10:16:21",
+   "ask_limit": 669.45,
+   "ask_limit_extra_rs": 37.5,
+   "paper_fill": 664.4,
+   "snaps": [
+    {
+     "snap": "10:15:21",
+     "when": "before",
+     "best_ask": 665.0,
+     "fills": true
+    },
+    {
+     "snap": "10:16:21",
+     "when": "in_life",
+     "best_ask": 666.0,
+     "fills": true
+    },
+    {
+     "snap": "10:17:22",
+     "when": "after",
+     "best_ask": 640.2,
+     "fills": true
+    },
+    {
+     "snap": "10:18:22",
+     "when": "after",
+     "best_ask": 649.65,
+     "fills": true
+    },
+    {
+     "snap": "10:19:22",
+     "when": "after",
+     "best_ask": 634.3,
+     "fills": true
+    },
+    {
+     "snap": "10:20:22",
+     "when": "after",
+     "best_ask": 635.5,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "point": "D2",
+   "decided_at": "09:45:43",
+   "symbol": "BANKNIFTY26NOV61400CE",
+   "quote": 510.0,
+   "limit": 512.65,
+   "dry_run_said": true,
+   "in_life_fills": false,
+   "first_fill": null,
+   "ask_limit": 528.15,
+   "ask_limit_extra_rs": 465.0,
+   "paper_fill": 516.85,
+   "snaps": [
+    {
+     "snap": "09:45:13",
+     "when": "before",
+     "best_ask": 504.95,
+     "fills": true
+    },
+    {
+     "snap": "09:46:14",
+     "when": "in_life",
+     "best_ask": 525.4,
+     "fills": false
+    },
+    {
+     "snap": "09:47:14",
+     "when": "after",
+     "best_ask": 542.85,
+     "fills": false
+    },
+    {
+     "snap": "09:48:14",
+     "when": "after",
+     "best_ask": 530.0,
+     "fills": false
+    },
+    {
+     "snap": "09:49:14",
+     "when": "after",
+     "best_ask": 542.55,
+     "fills": false
+    },
+    {
+     "snap": "09:50:14",
+     "when": "after",
+     "best_ask": 595.95,
+     "fills": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "point": "D2",
+   "decided_at": "09:45:42",
+   "symbol": "BANKNIFTY26DEC64300PE",
+   "quote": 1106.25,
+   "limit": 1111.9,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "09:46:16",
+   "ask_limit": 1103.85,
+   "ask_limit_extra_rs": -241.5,
+   "paper_fill": null,
+   "snaps": [
+    {
+     "snap": "09:45:16",
+     "when": "before",
+     "best_ask": 1125.05,
+     "fills": false
+    },
+    {
+     "snap": "09:46:16",
+     "when": "in_life",
+     "best_ask": 1098.25,
+     "fills": true
+    },
+    {
+     "snap": "09:47:16",
+     "when": "after",
+     "best_ask": 1111.0,
+     "fills": true
+    },
+    {
+     "snap": "09:48:16",
+     "when": "after",
+     "best_ask": 1137.25,
+     "fills": false
+    },
+    {
+     "snap": "09:49:16",
+     "when": "after",
+     "best_ask": 1144.85,
+     "fills": false
+    },
+    {
+     "snap": "09:50:17",
+     "when": "after",
+     "best_ask": 1150.15,
+     "fills": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "point": "D1",
+   "decided_at": "09:30:42",
+   "symbol": "BANKNIFTY26DEC63600PE",
+   "quote": 1087.35,
+   "limit": 1092.9,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "09:31:14",
+   "ask_limit": 1084.0,
+   "ask_limit_extra_rs": -267.0,
+   "paper_fill": 1073.2,
+   "snaps": [
+    {
+     "snap": "09:30:14",
+     "when": "before",
+     "best_ask": 1094.25,
+     "fills": false
+    },
+    {
+     "snap": "09:31:14",
+     "when": "in_life",
+     "best_ask": 1078.5,
+     "fills": true
+    },
+    {
+     "snap": "09:32:14",
+     "when": "after",
+     "best_ask": 1075.0,
+     "fills": true
+    },
+    {
+     "snap": "09:33:14",
+     "when": "after",
+     "best_ask": 1063.5,
+     "fills": true
+    },
+    {
+     "snap": "09:34:14",
+     "when": "after",
+     "best_ask": 1046.35,
+     "fills": true
+    },
+    {
+     "snap": "09:35:14",
+     "when": "after",
+     "best_ask": 1051.85,
+     "fills": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "point": "D3",
+   "decided_at": "10:15:41",
+   "symbol": "BANKNIFTY26DEC64300PE",
+   "quote": 869.6,
+   "limit": 874.05,
+   "dry_run_said": true,
+   "in_life_fills": true,
+   "first_fill": "10:16:20",
+   "ask_limit": 869.45,
+   "ask_limit_extra_rs": -138.0,
+   "paper_fill": 864.95,
+   "snaps": [
+    {
+     "snap": "10:15:20",
+     "when": "before",
+     "best_ask": 865.55,
+     "fills": true
+    },
+    {
+     "snap": "10:16:20",
+     "when": "in_life",
+     "best_ask": 865.0,
+     "fills": true
+    },
+    {
+     "snap": "10:17:20",
+     "when": "after",
+     "best_ask": 871.65,
+     "fills": true
+    },
+    {
+     "snap": "10:18:20",
+     "when": "after",
+     "best_ask": 876.15,
+     "fills": false
+    },
+    {
+     "snap": "10:19:20",
+     "when": "after",
+     "best_ask": 873.75,
+     "fills": true
+    },
+    {
+     "snap": "10:20:20",
+     "when": "after",
+     "best_ask": 875.9,
+     "fills": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "point": "D1",
+   "decided_at": "09:30:43",
+   "symbol": "BANKNIFTY26DEC64400PE",
+   "quote": 822.05,
+   "limit": 826.3,
+   "dry_run_said": false,
+   "in_life_fills": true,
+   "first_fill": "09:31:14",
+   "ask_limit": 824.95,
+   "ask_limit_extra_rs": -40.5,
+   "paper_fill": 828.9,
+   "snaps": [
+    {
+     "snap": "09:30:13",
+     "when": "before",
+     "best_ask": 830.95,
+     "fills": false
+    },
+    {
+     "snap": "09:31:14",
+     "when": "in_life",
+     "best_ask": 820.7,
+     "fills": true
+    },
+    {
+     "snap": "09:32:14",
+     "when": "after",
+     "best_ask": 841.8,
+     "fills": false
+    },
+    {
+     "snap": "09:33:14",
+     "when": "after",
+     "best_ask": 847.05,
+     "fills": false
+    },
+    {
+     "snap": "09:34:14",
+     "when": "after",
+     "best_ask": 849.9,
+     "fills": false
+    },
+    {
+     "snap": "09:35:14",
+     "when": "after",
+     "best_ask": 868.35,
+     "fills": false
+    }
+   ]
+  }
+ ],
+ "nothing_sent": true
+}

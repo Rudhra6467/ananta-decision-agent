@@ -19,7 +19,7 @@
   "live_date_words": "There is no live date yet. First live money is aimed at early January, after the holiday weeks, and only after the live-ready read; Madhav alone decides the day. Go-live follows readiness, not the calendar.",
   "next_read": {
     "date": "2026-12-21",
-    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary, the regime map with BD1's big-day odds; then it goes to Madhav. It also answers in writing: is the first live step a test of the plumbing with accepted-risk money (route B) or a bet on profit, and after how many live trades the cost rule judges it (Madhav's yes, 9 Dec)."
+    "words": "Mon 21 Dec: the live-ready read (the second go-live read, flag 400): every checklist line again, the 30-day rehearsal and the 10-session live dry run, the side-by-side summary, the regime map with BD1's big-day odds, the capital plan's rules (461); then it goes to Madhav. It answers in writing after how many live trades the cost rule judges the line; that the first live step is a learning test of the plumbing with accepted-risk money, not a profit bet, Madhav settled on 12 Dec."
   },
   "days": [
     {
@@ -229,7 +229,7 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "the live-ready read, to Madhav; the running rhythm written; it answers in writing whether the first live step is a plumbing test or a profit bet, and when the cost rule judges it",
+      "what": "the live-ready read, to Madhav; the running rhythm written; it answers in writing after how many live trades the cost rule judges the line (the purpose, a learning test of the plumbing, was settled 12 Dec); the capital plan rules (461) checked like every other line",
       "flags": [
         400,
         238,

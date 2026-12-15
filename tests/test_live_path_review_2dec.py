@@ -100,14 +100,15 @@ def test_h2_two_amo_sells_for_one_decision_are_refused(switched_on):
 def test_h2_unsettled_send_turns_the_kill_switch_on_and_gives_the_step(switched_on):
     k = FakeKite(lose_answers=1)
     k.reads_fail = True                                     # Zerodha cannot be read to settle it
-    out = orders.enter(k, BN, [])
+    bn = Plan(**{**BN.__dict__, "extra": {"ask_now": 1000.0}})   # 15 Dec (478): the ask read before the reads fail
+    out = orders.enter(k, bn, [])
     assert not out["done"] and "unknown" in out["why"] and "Open Kite, Orders" in out["alert"]
     assert switches.kill_on()
     led = orders.read_ledger()
     assert any(r.get("unknown") for r in led if r["step"] == "after")
     k.reads_fail = False
     switches.turn_off(by="Madhav")
-    assert "never twice" in orders.enter(k, BN, [])["why"] and len(k.sent) == 1
+    assert "never twice" in orders.enter(k, bn, [])["why"] and len(k.sent) == 1
 
 
 def test_h2_a_definite_failure_may_be_tried_again(switched_on):
@@ -234,6 +235,8 @@ def test_381_1_master_switch_off_still_refuses_a_reducing_sell():
 def test_381_2_the_cap_is_read_at_the_limit_price(switched_on):
     k = FakeKite()
     at_cap = Plan(**{**BN.__dict__, "price": 1250.0})                     # 1250 x 30 = 37,500 at the quote; the limit 1256.35 is 37,690.50
+    k.ask = 1250.0                                                        # 15 Dec (478): the book's ask is the reference
     assert orders.enter(k, at_cap, [])["why"] == rules.SKIP_CAP and k.sent == [] and k.calc == []
     under = Plan(**{**BN.__dict__, "price": 1240.0})                      # limit 1246.30 x 30 = 37,389: under the cap
+    k.ask = 1240.0
     assert orders.enter(k, under, [])["done"]

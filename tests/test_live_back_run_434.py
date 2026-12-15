@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+from india import orders
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -33,7 +35,7 @@ def _data(tmp_path):
                                 ("2026-12-09", "1015", "BANKNIFTY26DEC64300PE", 812.0)):
         d = tmp_path / "bronze" / "kite_depth" / f"date={day}"
         d.mkdir(parents=True, exist_ok=True)
-        q = {"key": f"NFO:{sym}", "q": {"lower_circuit_limit": 1.0, "depth": {"sell": [{"price": ask, "quantity": 60}], "buy": [{"price": ask - 4, "quantity": 30}]}}}
+        q = {"key": f"NFO:{sym}", "snap": f"{day}T{hhmm[:2]}:{hhmm[2:]}:13+05:30", "q": {"lower_circuit_limit": 1.0, "depth": {"sell": [{"price": ask, "quantity": 60}], "buy": [{"price": ask - 4, "quantity": 30}]}}}
         with gzip.open(d / f"{hhmm}.jsonl.gz", "wt") as f:
             f.write(json.dumps(q) + "\n")
     return tmp_path
@@ -47,12 +49,15 @@ def test_every_past_decision_is_run_and_each_difference_named(tmp_path):
     by_day = {r["decided_at"][:10]: r for r in res["rows"]}
     assert by_day["2026-12-07"]["differs"] == ["skip: over the Rs 37,500 cap at the limit price"]   # said once, not twice
     assert "skip: the exit cannot be placed" in by_day["2026-12-09"]["differs"]
-    assert "would not fill at once" in by_day["2026-12-09"]["differs"]
+    # 15 Dec (flags 441, 478): priced off the book's ask, the 9 Dec entry takes its lot (at the quote it would have lapsed)
+    assert not any("would not fill" in x for x in by_day["2026-12-09"]["differs"])
+    assert by_day["2026-12-09"]["limit"] == orders.limit_price("BUY", 812.0) and by_day["2026-12-09"]["fills_at_quote"] is False
     assert by_day["2026-12-08"]["differs"] == []
     assert res["by_kind"]["skip: the exit cannot be placed"] == 1
 
 
 def test_a_book_with_no_asks_is_named_as_such():
     m = _m()
-    r = {"what": "checked", "within_cap": True, "fills_at_once": False, "best_ask": None, "verdict": "trade", "exit_ok": True}
-    assert m.kinds_of(r) == ["no asks in the book at the minute"]
+    r = {"what": "checked", "within_cap": None, "fills_at_once": False, "best_ask": None, "no_ask_in_minute": True, "verdict": "skip",
+         "verdict_why": orders.SKIP_NO_ASK, "exit_ok": True}
+    assert m.kinds_of(r) == ["skip: no asks in the book within a minute"]      # 15 Dec (478): live reads a minute, then skips

@@ -104,13 +104,56 @@ def amo_sell_price(ref: float) -> float:
 def entry_reference(plan: Plan) -> Plan:
     """29 Nov 2026 (flag 305's measure, flags 340; Madhav's yes in chat): a 09:15 (D0) decision logs a quote from before the open, and the
     first asks sat 3-10% above it, so its live limit is priced off the 09:15 book's ask (plan.extra['ask_0915']) when it is there. The
-    premium cap and the margin check then see that price too. D1-D3 keep the decision's own quote, which filled 13 of 14."""
+    premium cap and the margin check then see that price too.
+    15 Dec 2026 (flags 441 and 478; Madhav in chat: "I will go with your recommendations", choice B): every entry, D0 to D3, is priced off
+    the book's best ask read when the order is about to be sent (plan.extra['ask_now'], read by _prepare through book_ask). Read inside the
+    order's minute, the decision's own quote took its lot on only 10 of 14 past D1-D3 entries; the ask takes all 14, for Rs 549 more in all
+    (records india/registrations/prelive/entry_fill_441_2026-12-15.md)."""
     import dataclasses
 
-    ask = plan.extra.get("ask_0915")
-    if plan.point == "D0" and ask and float(ask) > 0:
+    ask = plan.extra.get("ask_now") or (plan.extra.get("ask_0915") if plan.point == "D0" else None)
+    if ask and float(ask) > 0:
         return dataclasses.replace(plan, price=float(ask), extra={**plan.extra, "decision_quote": plan.price})
     return plan
+
+
+# 15 Dec 2026 (flags 441, 478): the book's ask is read by GET /quote just before an entry. When the book shows no ask (5 Nov's 09:15 book had
+# none), it is read again every ASK_POLL_S seconds for up to ASK_WAIT_S; if none comes, or the book cannot be read, the entry is skipped
+# and says so: it is never priced blind off the decision's quote.
+ASK_WAIT_S = 60
+ASK_POLL_S = 5
+SKIP_NO_ASK = "skip: no asks in Zerodha's book within a minute of the decision"
+SKIP_BOOK_UNREAD = "skip: Zerodha's book could not be read, so the entry is not priced blind"
+
+
+def best_ask(depth: dict | None) -> float | None:
+    """The lowest ask with a price in a Kite depth ({'sell': [{'price', 'quantity'}...]})."""
+    prices = [float(a.get("price") or 0) for a in ((depth or {}).get("sell") or [])]
+    prices = [p for p in prices if p > 0]
+    return min(prices) if prices else None
+
+
+def book_ask(kite, plan: Plan, wait_s: float | None = None, poll_s: float | None = None, sleep=time.sleep) -> tuple[float | None, str | None]:
+    """(the book's best ask, None), or (None, why not). GET only, through the given Kite."""
+    wait_s = ASK_WAIT_S if wait_s is None else wait_s
+    poll_s = ASK_POLL_S if poll_s is None else poll_s
+    key = f"{instrument(plan)[0]}:{plan.tradingsymbol}"
+    waited = 0.0
+    while True:
+        try:
+            q = kite.get("/quote", {"i": key})
+            q = q.get(key) if isinstance(q, dict) else None
+        except Exception:  # noqa: BLE001  a read that fails is a no
+            return None, SKIP_BOOK_UNREAD
+        if not isinstance(q, dict):
+            return None, SKIP_BOOK_UNREAD
+        a = best_ask(q.get("depth"))
+        if a:
+            return a, None
+        if waited >= wait_s:
+            return None, SKIP_NO_ASK
+        sleep(poll_s)
+        waited += poll_s
 
 
 def exit_request(plan: Plan, ref_price: float, next_open: bool = False) -> dict:
@@ -540,6 +583,13 @@ def _trades_today(kite, plan: Plan, net: list[dict] | None) -> list[dict] | None
 def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, float | None, str | None]:
     """Every check before an entry, shared by enter() and dry_run(): (plan, exit route, margin, None), or (plan, None, None, why not)."""
     import dataclasses
+    # 15 Dec 2026 (flags 441, 478): the entry is priced off the book's ask when it is about to be sent; a caller that has just read the
+    # book (the dry run from the recorder, the 09:15 path) passes it as extra['ask_now'] (or a D0's 'ask_0915') and the book is not read again
+    if not (plan.extra.get("ask_now") or (plan.point == "D0" and plan.extra.get("ask_0915"))):
+        ask, why = book_ask(kite, plan)
+        if ask is None:
+            return plan, None, None, why
+        plan = dataclasses.replace(plan, extra={**plan.extra, "ask_now": ask})
     plan = entry_reference(plan)
     # 2 Dec 2026 (Madhav in chat: 'Yes to all', flag 381 (2); review M6, flag 376): the Rs 37,500 cap, the Rs 75,000 money and the margin
     # calculator all read the 1-lot premium at the limit price actually sent (the reference plus its band), the most the lot can cost.

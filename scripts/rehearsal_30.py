@@ -143,6 +143,7 @@ class StandIn:
         self.bars, self.day, self.fault, self.margin = bars, day, fault, margin
         self.trades_rows: list = []
         self.net: list = []
+        self.ask: float | None = None                    # the book's best ask (set to the decision's quote by the day's run)
 
     def historical(self, token, interval, a, b):
         if self.fault == "index bars missing":
@@ -164,6 +165,11 @@ class StandIn:
         return self.trades_rows
 
     def get(self, path, params=None, raw=False):
+        # 15 Dec 2026 (flags 441, 478): the live entry reads the book's ask first; the stand-in's book asks the decision's own quote, deep
+        # enough for a lot, so each day tests what it was written to test (the rules, the cap, the faults), not the book
+        if path == "/quote":
+            key = (params or {}).get("i")
+            return {key: {"depth": {"sell": [{"price": self.ask, "quantity": 300}] if self.ask else [], "buy": []}}}
         if self.fault == "reconciliation unreadable":
             raise ConnectionError("no answer")
         return []
@@ -205,6 +211,7 @@ def run_day(no: int, kind: str, dec, fault, expect: str, rng: np.random.Generato
     bars = path(kind, rng)
     d = decision(no, kind, point, exit_, dirc, bars)
     k = StandIn(bars, d["date"], fault)
+    k.ask = float(d["quotes_at_decision"][f"NFO:{d['contracts']['option']['tradingsymbol']}"])
     ir = orders.index_reading(k, d)
     plan = rules.plan_from_decision(d, or_range=ir["or_range"], entry_open=ir["entry_open"])
     out.update({"date": d["date"], "point": point, "exit": exit_, "dir": dirc, "premium_1lot": round(plan.premium, 0),

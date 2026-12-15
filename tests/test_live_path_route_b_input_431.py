@@ -57,7 +57,8 @@ class _K:
 
 
 def _plan():
-    return rules.Plan(date="2026-12-14", index="BANKNIFTY", point="D3", exit="NEXTOPEN", tradingsymbol="BANKNIFTY26DEC64000PE", lot=30, price=900.0)
+    return rules.Plan(date="2026-12-14", index="BANKNIFTY", point="D3", exit="NEXTOPEN", tradingsymbol="BANKNIFTY26DEC64000PE", lot=30, price=900.0,
+                      extra={"ask_now": 900.0})
 
 
 def _ledger(tmp_path):

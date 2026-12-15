@@ -46,6 +46,7 @@ class FakeKite:
         self._trades, self._positions, self._gtts, self._orders = [], {"net": []}, [], []
         self._history = {}                                 # order id -> its history; a cancelled AMO unless a test says otherwise
         self.reads_fail = False
+        self.ask = 1000.0                                  # the book's best ask (the tests' plans are priced at 1000); None: an empty book
 
     def basket_margin(self, orders):
         self.calc.append(orders)
@@ -59,6 +60,9 @@ class FakeKite:
             return self._gtts
         if path.startswith("/orders/"):
             return self._history.get(path.rsplit("/", 1)[-1], [{"status": "CANCELLED", "filled_quantity": 0}])
+        if path == "/quote":                               # 15 Dec (flags 441, 478): the book's ask read before an entry
+            key = (params or {}).get("i")
+            return {key: {"depth": {"sell": [{"price": self.ask, "quantity": 300}] if self.ask else [], "buy": []}}}
         return []
 
     def trades(self):

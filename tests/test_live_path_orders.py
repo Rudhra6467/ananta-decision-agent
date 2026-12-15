@@ -74,6 +74,7 @@ def test_switched_off_nothing_is_sent_and_the_ledger_says_so():
 def test_rules_refuse_before_anything_is_built():
     k = FakeKite()
     big = Plan(**{**BN.__dict__, "price": 1300.0})
+    k.ask = 1300.0                                          # 15 Dec (478): priced off the book's ask
     assert orders.enter(k, big, [])["why"] == rules.SKIP_CAP
     assert k.calc == [] and k.sent == []
     assert orders.read_ledger()[-1]["what"] == "skip"

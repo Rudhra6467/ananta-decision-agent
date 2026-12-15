@@ -41,13 +41,16 @@ def kinds_of(r: dict) -> list[str]:
     if r.get("exit_ok") is False:
         k.append("skip: the exit cannot be placed")
     cap_said = r.get("what") == "checked" and r.get("within_cap") is False
-    if r.get("verdict") not in (None, "trade") and not (cap_said and "37,500" in str(r.get("verdict_why"))):
+    if r.get("verdict") not in (None, "trade") and not (cap_said and "37,500" in str(r.get("verdict_why"))) \
+            and r.get("verdict_why") != orders.SKIP_NO_ASK:
         k.append("skip by the rules: " + str(r.get("verdict_why"))[:80])
     if r.get("what") == "checked":
+        if r.get("no_ask_in_minute"):                                         # 15 Dec (flag 478): live reads for a minute, then skips
+            k.append("skip: no asks in the book within a minute")
         if r.get("within_cap") is False:
             k.append("skip: over the Rs 37,500 cap at the limit price")
-        if r.get("fills_at_once") is False:
-            k.append("would not fill at once" if r.get("best_ask") else "no asks in the book at the minute")
+        if r.get("fills_at_once") is False and not r.get("no_ask_in_minute"):
+            k.append("would not fill at once (too few asks at the limit)")
         if r.get("amo_inside_band") is False:
             k.append("the AMO's limit is outside the lower band")
     return k
@@ -63,11 +66,11 @@ def one(d: dict, outcomes: list[dict], data: Path = DATA, or_range=None) -> dict
         r["index_stop"], r["index_entry"], r["delta"] = plan.extra["index_stop"], plan.extra["index_entry"], plan.extra.get("delta")
     if plan is None:
         return r
-    if r.get("best_ask") and plan.point == "D0":
-        plan = dataclasses.replace(plan, extra={**plan.extra, "ask_0915": r["best_ask"]})
+    if r.get("best_ask"):                                                     # 15 Dec (flags 441, 478): every entry off the book's ask
+        plan = dataclasses.replace(plan, extra={**plan.extra, "ask_now": r["best_ask"]})
     plan = orders.entry_reference(plan)
     priced = dataclasses.replace(plan, price=orders.limit_price("BUY", plan.price)) if plan.price else plan
-    v, why = rules.verdict(priced, [])
+    v, why = rules.verdict(priced, []) if r.get("best_ask") or r.get("what") != "checked" else ("skip", orders.SKIP_NO_ASK)
     ok, route = orders.exit_route(plan)
     r.update({"verdict": v, "verdict_why": why, "exit_ok": ok, "exit_route": route})
     paper = next((o for o in outcomes if o.get("kind") == "outcome" and o.get("date") == plan.date and o.get("index") == plan.index

@@ -3,6 +3,7 @@ Zerodha, sends nothing, and reports by type of day. Built Fri 11 Dec; its run an
 import importlib.util
 from pathlib import Path
 
+from india import orders
 from india.live import switches
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,5 +31,9 @@ def test_thirty_days_every_type_nothing_sent(monkeypatch, tmp_path):
     assert any(c["check"].startswith("reconciliation") and c["result"] == "PASS" for c in by[30]["checks"])
     assert all(c["result"] == "PASS" for c in by[18]["checks"] + by[19]["checks"])     # a crash's premium: the cap skips it
     assert by[25]["checks"][0]["result"] == "PASS" and "date" not in by[25]          # a holiday: the live path is not called
+    # 15 Dec 2026 (flags 441, 478): the entry now reads the book's ask first; no day may be stopped by the stand-in's book, so a day's
+    # result says what that day was written to test (a silent skip here would hide a real fail: a false negative)
+    assert not any("book" in c["detail"] for d in res["days"] for c in d["checks"] if c["result"] != "PASS")
+    assert all(d.get("dry_run", {}).get("why") not in (orders.SKIP_NO_ASK, orders.SKIP_BOOK_UNREAD) for d in res["days"])
     md = m.markdown(res)
     assert md.startswith("| Type of day | Days | PASS | FAIL | WATCH |")

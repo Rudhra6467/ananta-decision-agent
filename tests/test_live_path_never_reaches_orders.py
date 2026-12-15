@@ -86,6 +86,9 @@ SAMPLES = {
     # 29 Nov 2026 (T13 and flag 305's answers, Madhav's yes in chat)
     "orders.amo_sell_price": lambda k, p: orders.amo_sell_price(1000.0),
     "orders.entry_reference": lambda k, p: orders.entry_reference(BN),
+    # 15 Dec 2026 (flags 441, 478): the book's ask, read by GET /quote only
+    "orders.best_ask": lambda k, p: orders.best_ask({"sell": [{"price": 1000.0, "quantity": 30}]}),
+    "orders.book_ask": lambda k, p: orders.book_ask(k, BN, wait_s=0),
     "orders.delete_backstop": lambda k, p: orders.delete_backstop(k, ST, 901),
     "orders.amo_deadline": lambda k, p: orders.amo_deadline(BN, False, dt.time(19, 0)),
     # 2 Dec 2026 (the outside review, H2 and H3): reads by GET only
@@ -157,7 +160,7 @@ def test_every_public_function_called_with_the_switch_off_sends_nothing(tmp_path
     for key in sorted(SAMPLES):
         SAMPLES[key](k, series)
     assert k.sent == [], f"reached an order or GTT endpoint with the switch off: {k.sent}"
-    assert all(p in ("/trades", "/portfolio/positions", "/gtt/triggers", "/orders") or p.startswith("/orders/") for p in k.gets)
+    assert all(p in ("/trades", "/portfolio/positions", "/gtt/triggers", "/orders", "/quote") or p.startswith("/orders/") for p in k.gets)
 
 
 def test_nothing_running_imports_the_live_path():
@@ -177,7 +180,7 @@ def test_nothing_running_imports_the_live_path():
     # Zerodha in memory, through the dry run only; it reads the stop inputs (flag 430) and route B's input (flag 431), and writes only to a
     # fresh temporary live folder. Flag 430 adds the index's reading (GET, minute bars) to the dry run and the back-run.
     assert sorted(bad) == ["scripts/live_back_run.py", "scripts/live_dry_run.py", "scripts/rehearsal_30.py"]
-    for name, allowed in (("live_dry_run.py", {"dry_run", "limit_price", "amo_sell_price", "index_reading", "index_token"}),
+    for name, allowed in (("live_dry_run.py", {"best_ask", "dry_run", "limit_price", "amo_sell_price", "index_reading", "index_token"}),
                           ("live_back_run.py", {"entry_reference", "limit_price", "exit_route", "index_reading", "index_token"}),
                           ("rehearsal_30.py", {"index_reading", "dry_run", "backstop_trigger", "index_stop_hit", "limit_price",
                                                "_ledger", "read_ledger"})):

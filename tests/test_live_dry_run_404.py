@@ -26,7 +26,7 @@ def _data(tmp_path, ask=1263.1, ask_qty=60, lower=174.7):
     (sp1 / "decisions.jsonl").write_text(json.dumps(dec) + "\n")
     d = tmp_path / "bronze" / "kite_depth" / "date=2026-12-07"
     d.mkdir(parents=True)
-    q = {"key": "NFO:BANKNIFTY26DEC64200CE", "q": {"lower_circuit_limit": lower, "depth": {"sell": [{"price": ask, "quantity": ask_qty}], "buy": [{"price": 1255.0, "quantity": 30}]}}}
+    q = {"key": "NFO:BANKNIFTY26DEC64200CE", "snap": "2026-12-07T09:15:13+05:30", "q": {"lower_circuit_limit": lower, "depth": {"sell": [{"price": ask, "quantity": ask_qty}], "buy": [{"price": 1255.0, "quantity": 30}]}}}
     with gzip.open(d / "0915.jsonl.gz", "wt") as f:
         f.write(json.dumps(q) + "\n")
     return tmp_path

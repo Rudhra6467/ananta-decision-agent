@@ -50,11 +50,20 @@ def _jsonl(p: Path) -> list[dict]:
         return []
 
 
-def book_at(day: str, decided_at: str, key: str, data: Path = DATA) -> dict | None:
-    """The recorder's quote of `key` at the decision minute (the first snapshot at or after it, within 2 minutes)."""
-    t = dt.datetime.fromisoformat(decided_at)
+BOOK_EARLY_S = 5
+
+
+def books_after(day: str, decided_at: str, key: str, data: Path = DATA, minutes: int = 3) -> list[tuple[dt.datetime, dict]]:
+    """15 Dec 2026 (flag 477): the recorder's snapshots of `key` taken at the decision or after it, within `minutes`, oldest first. The
+    recorder snapshots once a minute, about 6-22 s past it, so the decision minute's own file can be up to a minute before the decision (a
+    D1-D3 decision at 09:30:43 and its file at 09:30:13): such a snapshot is not the order's book and is never used. A snapshot at most
+    BOOK_EARLY_S seconds before the decision is the same moment (a 09:15:10 decision and its 09:15:06-09:15:09 book) and is used: skipping
+    it would judge a 09:15 entry on the book a minute later, a false result the other way."""
+    t0 = dt.datetime.fromisoformat(decided_at)
+    t = t0 - dt.timedelta(seconds=BOOK_EARLY_S)
     folder = data / "bronze" / "kite_depth" / f"date={day}"
-    for m in range(3):
+    out = []
+    for m in range(minutes + 1):
         f = folder / f"{(t + dt.timedelta(minutes=m)):%H%M}.jsonl.gz"
         if not f.exists():
             continue
@@ -62,8 +71,30 @@ def book_at(day: str, decided_at: str, key: str, data: Path = DATA) -> dict | No
             for line in fh:
                 r = json.loads(line)
                 if r.get("key") == key:
-                    return r.get("q") or None
-    return None
+                    st = dt.datetime.fromisoformat(r["snap"]) if r.get("snap") else None
+                    if r.get("q") and st is not None and st >= t:
+                        out.append((st, r["q"]))
+                    break
+    return out
+
+
+def book_at(day: str, decided_at: str, key: str, data: Path = DATA) -> dict | None:
+    """The recorder's quote of `key` at the decision: the first snapshot taken at or after it, within 2 minutes (flag 477)."""
+    b = books_after(day, decided_at, key, data, minutes=2)
+    return b[0][1] if b else None
+
+
+def ask_in_life(day: str, decided_at: str, key: str, data: Path = DATA) -> tuple[float | None, dict | None]:
+    """15 Dec 2026 (flags 441, 478): the ask the live path would price off, as orders.book_ask reads it: the first snapshot with an ask
+    taken within orders.ASK_WAIT_S of the decision, and that snapshot's quote; (None, None) when the book shows no ask in that minute."""
+    t = dt.datetime.fromisoformat(decided_at)
+    for st, q in books_after(day, decided_at, key, data, minutes=2):
+        if (st - t).total_seconds() > orders.ASK_WAIT_S:
+            break
+        a = orders.best_ask(q.get("depth"))
+        if a:
+            return a, q
+    return None, None
 
 
 def fill_now(limit: float, asks: list[dict], units: int) -> bool:
@@ -83,15 +114,21 @@ def check(d: dict, outcomes: list[dict], data: Path = DATA) -> dict:
     out.update({"tradingsymbol": plan.tradingsymbol, "exit": plan.exit, "decision_quote": plan.price})
     if not q:
         return {**out, "what": "no book", "why": "the recorder kept no quote of this contract at the decision minute"}
-    asks = (q.get("depth") or {}).get("sell") or []
-    best_ask = next((float(a["price"]) for a in asks if float(a.get("price") or 0) > 0), None)
-    ref = best_ask if (plan.point == "D0" and best_ask) else plan.price          # orders.entry_reference: a 09:15 entry off the book's ask
-    limit = orders.limit_price("BUY", ref) if ref else None
+    # 15 Dec 2026 (flags 441, 477, 478): the live entry is priced off the book's ask read when it is sent (an empty book read again for up
+    # to a minute), so the check reads the first snapshot after the decision with an ask, prices off it, and judges the fill in that book
     units = int(plan.lot) * rules.LOTS
+    best_ask, aq = ask_in_life(plan.date, d["decided_at"], key, data)
+    asks = ((aq or q).get("depth") or {}).get("sell") or []
+    ref = best_ask
+    limit = orders.limit_price("BUY", ref) if ref else None
+    at_quote = orders.limit_price("BUY", plan.price) if plan.price else None
+    first_asks = (q.get("depth") or {}).get("sell") or []
     out.update({"best_ask": best_ask, "best_bid": next((float(b["price"]) for b in ((q.get("depth") or {}).get("buy") or []) if float(b.get("price") or 0) > 0), None),
                 "limit": limit, "units": units, "fills_at_once": bool(limit and fill_now(limit, asks, units)),
+                "no_ask_in_minute": best_ask is None,
+                "limit_at_quote": at_quote, "fills_at_quote": bool(at_quote and fill_now(at_quote, first_asks, units)),
                 "premium_at_limit": round(limit * units, 2) if limit else None,
-                "within_cap": bool(limit and limit * units <= rules.PREMIUM_CAP),
+                "within_cap": (limit * units <= rules.PREMIUM_CAP) if limit else None,      # no ask: no price, so no cap verdict
                 "ask_over_quote_pct": round(100 * (best_ask / plan.price - 1), 2) if (best_ask and plan.price) else None})
     if plan.overnight and ref:
         amo = orders.amo_sell_price(ref)
@@ -122,9 +159,11 @@ def run(day: str | None = None, out_dir: Path | None = None, use_kite: bool = Tr
         # 11 Dec 2026 (flag 430): the stop reads the index's own bars (GET, Kite's minute bars): the 09:15-09:29 range and the entry bar's open
         ir = orders.index_reading(k, d, orders.index_token(d["date"], data=data)) if k is not None else {}
         plan = rules.plan_from_decision(d, or_range=ir.get("or_range"), entry_open=ir.get("entry_open"))
-        if k is not None and plan is not None and r.get("what") == "checked":
-            if plan.point == "D0" and r.get("best_ask"):
-                plan = rules.Plan(**{**plan.__dict__, "extra": {**plan.extra, "ask_0915": r["best_ask"]}})
+        if k is not None and plan is not None and r.get("what") == "checked" and r.get("no_ask_in_minute"):
+            # 15 Dec 2026 (flag 478): live would read the book for a minute and skip; the dry run never reads today's book for a past minute
+            r["dry_run"] = {"done": False, "why": orders.SKIP_NO_ASK + " (the recorder's book)"}
+        elif k is not None and plan is not None and r.get("what") == "checked":
+            plan = rules.Plan(**{**plan.__dict__, "extra": {**plan.extra, "ask_now": r["best_ask"]}})   # the recorder's ask (flag 478)
             try:
                 dr = orders.dry_run(k, plan, [])
                 r["dry_run"] = {"done": dr.get("done"), "why": dr.get("why"), "margin_1lot": dr.get("margin"), "exit_route": dr.get("exit_route"),
@@ -145,6 +184,8 @@ def run(day: str | None = None, out_dir: Path | None = None, use_kite: bool = Tr
 def line(r: dict) -> str:
     if r.get("what") != "checked":
         return f"{r.get('index')} {r.get('point')}: {r.get('what')}" + (f" ({r['why']})" if r.get("why") else "")
+    if r.get("no_ask_in_minute"):
+        return f"{r['index']} {r['point']} {r['tradingsymbol']}: quote {r['decision_quote']}, NO ASK in the book within a minute: live skips it"
     s = (f"{r['index']} {r['point']} {r['tradingsymbol']}: quote {r['decision_quote']}, best ask {r['best_ask']}, limit {r['limit']}, "
          f"{'fills at once' if r['fills_at_once'] else 'WOULD NOT FILL at once'}, premium at the limit Rs {r['premium_at_limit']:,.0f} "
          f"({'within' if r['within_cap'] else 'OVER'} the cap)")

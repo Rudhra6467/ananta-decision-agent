@@ -251,6 +251,15 @@ Madhav, Sun 13 Dec ~10:25 Toronto, in chat: "Yes to all recommendations. Make su
 | managed-v4 | A cut's rupees buy the Nifty index fund whatever the trend, held through (no stop; the parked-cash rule sells only parked units); a TRIM needs the weakness signal like a REDUCE. The record is split at 13 Dec (the first v4 plan is for Tue 15); the 60-session clock is not restarted, as at v2 and v3 (Madhav's choice when asked, 13 Dec: "Keep the clock"; v4's part is read on its own at the late-January judgement) | flag 342 |
 | The 09:09 heavy-stock read | Display only: its prices come from the 09:14 read, for the phone note and the Ask; nothing traded reads it. Lands Sat 19 Dec with the screen fixes; no record split | flag 152 |
 
+### Decision of 15 Dec: an option expiring that day is never held overnight
+
+Madhav, Tue 15 Dec ~17:34 Toronto, in chat: "Yes to all your recommendations" (to the two ways to lighten Thursday, found by the quick review of 15 Dec).
+
+| Item | Decision | Where |
+|---|---|---|
+| An option that expires that day, held overnight (flag 450) | **yes**: the live code itself refuses it, as a rule of its own, not only through the paper line's contract choice; built switched off on Thu 17 with its own test, then the back-run and the rehearsal again | records live-path |
+| The capital plan's rules in the live code (flag 461) | built **Wed 16** instead of Thu 17, to lighten Thursday; nothing else changes | the open list |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

@@ -37,6 +37,8 @@ Your holdings
 The view
   3-4 sentences: overnight (the US close, flows, and GIFT Nifty's indicated open when lines.view has it: say it is an indication), where Nifty
   stands (trend, averages, breadth), the fear gauge. Do not give odds for the day: Ananta has no tested read of today's direction.
+  Then the kind-of-market sentence (the line of lines.view that starts "Today's market:", from kind_of_market.words), word for word, as its own
+  sentence: it is 2017-2023 history and background only. Add nothing to it, and never draw a trade, a size, a pause or a call from it anywhere.
 What Ananta is doing today
   3-4 sentences: the research book's practice buys (name a few, say what kind and that they are practice trades, not his money); the options line's
   plan for the open exactly as plan.options_line.words gives it (what it does if the market opens down, flat or up, that it looks again until 10:15,
@@ -60,8 +62,10 @@ FACTS:
 {facts}"""
 
 REVIEWER = """You are an independent reviewer checking a morning market note written by a trading assistant against the FACTS it was written from.
-Your job: (1) list every number or claim in the NOTE that is not supported by the FACTS or contradicts them (quote the words, say what the facts say); (2) say what the note
-leaves out that a careful trader would want from these facts; (3) give YOUR OWN odds for today's Nifty session as probabilities for "bull" (closes more than 0.3% up),
+Your job: (1) list every number or claim in the NOTE that is not supported by the FACTS or contradicts them (quote the words, say what the facts say); check the
+"Today's market:" sentence like every other line, against kind_of_market in the FACTS (its state, its history's days and figures, and that it is background
+only): any change to it, any claim added to it, or any trade, size, pause or call drawn from it is a correction; (2) say what the note leaves out that a
+careful trader would want from these facts; (3) give YOUR OWN odds for today's Nifty session as probabilities for "bull" (closes more than 0.3% up),
 "bear" (more than 0.3% down) and "neutral" that sum to 1, with a one-line basis drawn only from the facts (the base rates are in the facts; shift them only for a reason
 the facts support, and say by how much and why). Be brief and concrete: at most four corrections and three missing items, one short sentence each.
 Reply with JSON only, the keys in this order:
@@ -138,8 +142,27 @@ def note_fit(note: str, verdict: str, stop: str | None = None) -> tuple[bool, st
 def _facts_for_prompt(f: dict) -> str:
     # 9 Nov 2026: with the holdings' lines and the options line's plan the facts passed 14,000 characters and the cut fell inside "lines"
     # (the last key), so the writer lost the watch list. The plain lines go first now and the room is 24,000.
-    keep = {k: f.get(k) for k in ("session", "data_through", "lines", "overnight", "setup", "plan", "scorecard", "yesterday")}
+    # 15 Dec 2026 (flag 453): the kind-of-market block goes right after the plain lines, so the writer and the reviewer both see it whole
+    keep = {k: f.get(k) for k in ("session", "data_through", "lines", "kind_of_market", "overnight", "setup", "plan", "scorecard", "yesterday")}
     return json.dumps(keep, default=str)[:24000]
+
+
+def _flat(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "").replace("’", "'").replace("‘", "'")).strip()
+
+
+def kind_of_market_check(note: str, facts: dict) -> str:
+    """15 Dec 2026 (flag 453; Madhav's "Yes to all", 11 Dec): the note carries the facts' kind-of-market sentence word for word (background only,
+    no new claim). By code, beside the reviewer: '' when it does, or when the facts have no such sentence; otherwise what is wrong, in one line."""
+    want = _flat(((facts or {}).get("kind_of_market") or {}).get("words") or "")
+    if not want:
+        return ""
+    got = _flat(note)
+    if want in got:
+        return ""
+    if "Today's market" in got:
+        return "the note's kind-of-market sentence is not the facts' sentence word for word"
+    return "the note leaves out the kind-of-market sentence"
 
 
 def _numbers(s: str) -> set[str]:
@@ -233,6 +256,9 @@ def morning() -> int:
     stray = stray_numbers(note, f)
     if stray:
         print(f"morning view: numbers not in the facts: {stray[:8]}")
+    km_wrong = kind_of_market_check(note, f)               # 15 Dec 2026 (flag 453): the kind-of-market sentence, checked by code too
+    if km_wrong:
+        print(f"morning view: kind of market: {km_wrong}")
     review = {"corrections": [], "missing": [], "verdict": "", "scenarios": None, "basis": ""}
     try:
         raw = claude(REVIEWER.format(facts=_facts_for_prompt(f), note=note), REVIEW_MODEL, 4000)
@@ -260,7 +286,8 @@ def morning() -> int:
                    + (" Missing: " + "; ".join(review["missing"][:3]) if review.get("missing") else "")
                    + (f" The reviewer's own odds: up {100 * sc['bull']:.0f}%, down {100 * sc['bear']:.0f}%, flat {100 * sc['neutral']:.0f}% ({review.get('basis', '')})." if sc else "")
                    # 15 Nov 2026 (G-68): a figure the facts do not hold is said where the note is read, not only in a log nobody reads
-                   + (" Figures in the note that the facts do not hold: " + ", ".join(stray[:5]) + "." if stray else "")).strip()
+                   + (" Figures in the note that the facts do not hold: " + ", ".join(stray[:5]) + "." if stray else "")
+                   + (f" Kind of market, checked by code: {km_wrong} (the facts say: {(f.get('kind_of_market') or {}).get('words')})" if km_wrong else "")).strip()
     fit, why = note_fit(note, review.get("verdict") or "", note_stop)
     if not fit:                                            # 29 Nov 2026 (flag 151): said where the note is read, and on the phone
         review_text = (f"Held back from the phone (only the headline went): {why}. " + review_text).strip()

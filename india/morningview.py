@@ -493,6 +493,153 @@ def lessons_for_writer(sc: dict, y: dict) -> list[str]:
     return out
 
 
+# ------------------------------------------------------------------------------------------------------------------------------ kind of market
+
+# 15 Dec 2026 (flag 453; Madhav's "Yes to all" of Fri 11 Dec, flag 452): the morning view says today's kind of market, read exactly as the regime
+# map's method (india/registrations/regime_map_v1.md) at the last close before the session, and the options line's 2017-2023 history in that kind
+# of market from the map's results (regime_map_results_v1.json). BACKGROUND ONLY: nothing reads this block to set a size, a pause, a gate or a call.
+KM_MAP = REG / "regime_map_results_v1.json"
+KM_VIX, KM_BREADTH, KM_MIN_DAYS = (15.5, 20.0), (0.49, 0.76), 40          # the method's cut points and its "too few to say" bar
+KM_LINES = (("SP1 options line: Nifty", "Nifty"), ("SP1 options line: Bank Nifty", "Bank Nifty"))
+KM_NOTE = "2017-2023 history, background only, changes no size, pause or call"
+KM_RULE = ("regime_map_v1.md: trend = the Nifty 50's last close against its own 50- and 200-session averages (up above both, down below both, else mixed); "
+           "India VIX band low under 15.5, mid 15.5 to 20.0, high over 20.0; breadth = the share of the liquid 250 above their own 200-day average "
+           "(weak under 49%, middle 49% to 76%, strong over 76%)")
+KM_WORDS = {"trend": {"up": "uptrend", "mixed": "no clear trend", "down": "downtrend"},
+            "vix": {"low": "calm", "mid": "middling fear", "high": "nervous"},
+            "breadth": {"strong": "broad", "middle": "middling breadth", "weak": "weak breadth"}}
+KM_BREADTH_HOW = ("the paper engine's share of its liquid 250 above their 200-day average (the decision's context, breadth200_liq); a stock with "
+                  "126 to 199 sessions is measured on the sessions it has, where the map left such a stock out")
+
+
+def km_trend(vs50, vs200) -> str | None:
+    """Up: above both averages; down: below both; mixed: anything else (equal counts as mixed, as in the map). None when either is missing."""
+    if vs50 is None or vs200 is None:
+        return None
+    if vs50 > 0 and vs200 > 0:
+        return "up"
+    if vs50 < 0 and vs200 < 0:
+        return "down"
+    return "mixed"
+
+
+def km_vix(close) -> str | None:
+    if close is None:
+        return None
+    return "low" if close < KM_VIX[0] else ("mid" if close <= KM_VIX[1] else "high")
+
+
+def km_breadth(share) -> str | None:
+    if share is None:
+        return None
+    return "weak" if share < KM_BREADTH[0] else ("middle" if share <= KM_BREADTH[1] else "strong")
+
+
+def km_history(state: str | None, rmap: dict | None) -> list[dict]:
+    """The options line's cell for this state in the regime map, per index: days, the line, random, against random (bp a trade), the map's band."""
+    if not state or not rmap:
+        return []
+    out = []
+    for key, name in KM_LINES:
+        ln = (rmap.get("lines") or {}).get(key) or {}
+        c = (ln.get("cells") or {}).get(state) or {}
+        days = int(c.get("days") or 0)
+        row = {"index": name, "days": days, "line_bp": c.get("line"), "random_bp": c.get("random"), "vs_random_bp": c.get("vs_random"),
+               "band": c.get("band"), "p_worse": c.get("p_worse"), "unit": ln.get("unit"), "years": ln.get("years")}
+        if days < KM_MIN_DAYS or c.get("vs_random") is None:
+            row["read"] = "too few days to say"
+        elif (c.get("p_worse") or 0) < 0.05:
+            row["read"] = "behind random"          # the map's own one-sided test: clearly worse than random
+        elif (c.get("p_worse") or 0) > 0.95:
+            row["read"] = "ahead of random"        # the same test the other way: clearly not worse
+        else:
+            row["read"] = "about level with random"
+        out.append(row)
+    return out
+
+
+def _km_history_words(hist: list[dict], state: str | None = None) -> str:
+    if not hist:
+        return "The regime map's history could not be read." if state else "No history is looked up without a kind of market."
+    def bp(r):
+        return f"{r['vs_random_bp']:+.1f} bp a trade against random over {r['days']} days" if r["read"] != "too few days to say" else f"{r['days']} days"
+    reads = {r["read"] for r in hist}
+    if len(reads) == 1 and "too few days to say" not in reads:
+        return (f"On 2017-2023 history the options line was {hist[0]['read']} in this kind of market ("
+                + "; ".join(f"{r['index']} {bp(r)}" for r in hist) + ").")
+    return ("On 2017-2023 history, in this kind of market the options line was "
+            + " and ".join(f"{r['read']} on {'the ' if r['index'] == 'Nifty' else ''}{r['index']} ({bp(r)})" for r in hist) + ".")
+
+
+def kind_of_market(overnight: dict, setup: dict, data_through: str | None, session: str | None, rmap: dict | None = None) -> dict:
+    """Today's kind of market (trend x India VIX band x breadth) at the last close before the session, each input with its value, date and source;
+    a missing input says missing and is never filled in; then the options line's history in that state. Background only."""
+    ind = (overnight or {}).get("india") or {}
+    n, v = ind.get("Nifty") or {}, ind.get("fear gauge") or {}
+    try:                                   # the file technicals.latest_index reads (named only: this block reads no index itself)
+        from india import technicals
+        src_index = str(technicals._day_file()) + " (newest close, sealed purpose paper_context)"
+    except Exception:  # noqa: BLE001
+        src_index = "the daily index file (newest close, sealed purpose paper_context)"
+    src_plan = str(_paper() / "dayplans" / f"{session}.json") + " (the day plan's overnight row)"
+    ref = str(n.get("date"))[:10] if n.get("date") else None
+    missing: list[str] = []
+
+    def when_ok(name: str, d) -> bool:
+        d = str(d)[:10] if d else None
+        if d is None:
+            missing.append(f"{name}: no date on file")
+            return False
+        if session and d >= str(session):
+            missing.append(f"{name}: the close on file ({d}) is not before the session")
+            return False
+        if ref and d != ref:
+            missing.append(f"{name}: on file for the {d} close, not the {ref} close")
+            return False
+        return True
+
+    t_val = km_trend(n.get("vs_sma50"), n.get("vs_sma200")) if n else None
+    if not n:
+        missing.append("trend: no Nifty close on file")
+    elif t_val is None:
+        missing.append("trend: the Nifty's 50- or 200-session average is missing")
+    elif not when_ok("trend", n.get("date")):
+        t_val = None
+    trend = {"value": t_val, "nifty_close": n.get("close"), "vs_sma50": n.get("vs_sma50"), "vs_sma200": n.get("vs_sma200"), "date": n.get("date"),
+             "provisional": bool(n.get("provisional")), "source": (src_index if "plan_close" in n else src_plan) if n else None}
+    vx_val = km_vix(v.get("close")) if v else None
+    if vx_val is None:
+        missing.append("India VIX: no close on file")
+    elif not when_ok("India VIX", v.get("date")):
+        vx_val = None
+    vix = {"value": vx_val, "close": v.get("close"), "date": v.get("date"), "provisional": bool(v.get("provisional")),
+           "source": (src_index if "plan_close" in v else src_plan) if v else None}
+    sh = (setup or {}).get("breadth_200d")
+    b_val = km_breadth(sh)
+    if b_val is None:
+        missing.append("breadth: no share on file")
+    elif not when_ok("breadth", data_through):
+        b_val = None
+    breadth = {"value": b_val, "share": sh, "date": data_through, "how": KM_BREADTH_HOW,
+               "source": str(_paper() / "decisions" / f"{data_through}.json") + " (context breadth200_liq, via readmodel/latest.json)" if data_through else None}
+    state = f"{t_val} | {vx_val} | {b_val}" if t_val and vx_val and b_val else None
+    if rmap is None:
+        rmap = _load(KM_MAP, {}) or {}
+    hist = km_history(state, rmap)
+    if state and not rmap:
+        missing.append("the regime map's results could not be read")
+    parts = [KM_WORDS["trend"].get(t_val) or "trend missing", KM_WORDS["vix"].get(vx_val) or "fear gauge missing",
+             KM_WORDS["breadth"].get(b_val) or "breadth missing"]
+    when = f" (at the {_dw(ref)} close)" if ref and state else (f" ({missing[0].split(': ', 1)[-1]})" if missing and not state else "")
+    words = f"Today's market: {', '.join(parts)}{when}. " + _km_history_words(hist, state) + " Background only: it changes no size, pause or call."
+    return {"status": "ok" if state and hist else "missing", "session": session, "as_of": ref if state else None, "state": state,
+            "trend": trend, "vix": vix, "breadth": breadth, "missing": missing, "rule": KM_RULE,
+            "history": {"note": KM_NOTE, "source": f"india/registrations/regime_map_results_v1.json ({rmap.get('map')}, made {rmap.get('made_at')})" if rmap else None,
+                        "min_days": KM_MIN_DAYS, "read_rule": "behind random when the map's p worse is under 0.05, ahead when over 0.95, else about level; under 40 days too few to say",
+                        "lines": hist},
+            "words": words}
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ plain lines
 
 def premarket_inputs() -> dict:
@@ -544,6 +691,9 @@ def lines(f: dict) -> dict:
     v = ind.get("fear gauge") or {}
     if v:
         view.append(f"The fear gauge is at {v['close']}, {_pct(v.get('vs_sma50'), 0)} against its ten-week average" + (" — options are pricing more movement than usual." if (v.get("vs_sma50") or 0) > 0.15 else "."))
+    km = (f.get("kind_of_market") or {}).get("words")     # 15 Dec 2026 (flag 453): background only, said as the fact block gives it
+    if km:
+        view.append(km)
     fl = ov.get("flows") or {}
     if fl:
         view.append("Yesterday " + " and ".join(f"{k} {'bought' if (x.get('net_crore') or 0) >= 0 else 'sold'} ₹{abs(x.get('net_crore') or 0):,.0f} crore" for k, x in fl.items()) + ".")
@@ -678,9 +828,13 @@ def build(session: str | None = None) -> dict:
     fg = ((f["overnight"].get("india") or {}).get("fear gauge")) or {}
     if fg.get("close") is not None and fg.get("date") and str(fg["date"]) > str(f.get("data_through") or ""):      # the setup's VIX is never older than the view's
         f["setup"]["vix"], f["setup"]["vix_vs_sma50"] = fg["close"], fg.get("vs_sma50")
+    try:                                  # 15 Dec 2026 (flag 453): today's kind of market and the options line's history in it, background only
+        f["kind_of_market"] = kind_of_market(f["overnight"], f["setup"], f.get("data_through"), session)
+    except Exception as e:  # noqa: BLE001  said, never filled in
+        f["kind_of_market"] = {"status": "missing", "missing": [f"the block could not be built: {e.__class__.__name__}"], "words": None, "history": {"note": KM_NOTE}}
     f["lines"] = lines(f)
     f["sources"] = {"dayplan": str(_paper() / "dayplans" / f"{session}.json"), "us_close": str(_data() / "silver" / "us" / "us_close.parquet"), "readmodel": str(_data() / "readmodel" / "latest.json"),
-                    "forecasts": str(_paper() / "forecasts.jsonl"), "decisions": str(_paper() / "decisions" / f"{rm.get('data_through')}.json")}
+                    "forecasts": str(_paper() / "forecasts.jsonl"), "regime_map": str(KM_MAP), "decisions": str(_paper() / "decisions" / f"{rm.get('data_through')}.json")}
     prev = _load(_dir() / f"{session}.json", {}) or {}
     for k in ("words", "review", "reviewer_scenarios", "words_at", "opening"):     # the model's words and the opening update survive a rebuild
         if prev.get(k) is not None:

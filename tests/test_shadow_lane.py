@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import time
 import types
 from pathlib import Path
 
@@ -228,8 +229,9 @@ def test_no_result_before_checkpoint_60(tmp_path):
     for now in (NOW, calendar.timegm((2026, 12, 14, 23, 59, 59)), shadow.SEALED_UNTIL - 1):
         with pytest.raises(shadow.Sealed, match="blind until 2026-12-15"):
             shadow.results(root, now=now)
-    with pytest.raises(shadow.Sealed):
-        shadow.results(root)                                                 # today's clock (Oct 2026) is sealed too
+    if time.time() < shadow.SEALED_UNTIL:                                    # 15 Dec 2026: the real clock passed the seal date, so
+        with pytest.raises(shadow.Sealed):                                   # this check holds only before it (the readiness run)
+            shadow.results(root)
     got = shadow.results(root, now=shadow.SEALED_UNTIL)
     assert got["verify"]["ok"] and len(got["by_review"]["R32"]) == 1
 

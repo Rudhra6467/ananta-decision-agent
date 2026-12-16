@@ -21,7 +21,7 @@ import { useData } from "./useData";
 import { soft, tap } from "./haptics";
 import { api } from "./api";
 import { showToast } from "./visitor";
-import { StockSearch, WatchAdd, WatchManage, WatchNew } from "./watch";
+import { StockSearch, WatchAdd, WatchAddButton, WatchManage, WatchNew } from "./watch";
 
 // ---------------------------------------------------------------------------------------------------- where a tap goes
 export type To = { tab?: string; place?: string; page?: any; sheet?: any; ask?: string; route?: string; action?: string; as?: string; peek?: any; full?: boolean } | null | undefined;
@@ -233,10 +233,34 @@ export function MarketChip() {
 }
 
 // ---------------------------------------------------------------------------------------------------- 1 · hero number
-function Hero({ p, needs }: { p: any; needs?: number }) {
+// 16 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's Solana page): on a stock or index page the line under the price says the change over
+// the range picked on the chart, in words ("+1,234.50 (+12.3%) past year"). The chart tells the price above it through this small store,
+// keyed by the chart's symbol, only when the service sends since_words (from 19 Dec); with an older service the day's change stays as before.
+const RANGE_CHG = new Map<string, { change: number; pct: number | null; words: string; ccy: string }>();
+const RANGE_SUBS = new Set<() => void>();
+function setRangeChange(sym: string, v: { change: number; pct: number | null; words: string; ccy: string } | null) {
+  if (v) RANGE_CHG.set(sym, v); else RANGE_CHG.delete(sym);
+  RANGE_SUBS.forEach((f) => f());
+}
+function useRangeChange(sym?: string) {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (!sym) return;
+    const f = () => bump((x) => x + 1);
+    RANGE_SUBS.add(f);
+    return () => { RANGE_SUBS.delete(f); };
+  }, [sym]);
+  return sym ? RANGE_CHG.get(sym) : undefined;
+}
+function Hero({ p, needs, sym }: { p: any; needs?: number; sym?: string }) {
   const m = useMask();
+  const [hidden] = useHidden();
+  const rc = useRangeChange(sym);
   // 19 Nov 2026 (Madhav): Home's first line is "Paper · Mon, 16 Nov · Close" with "Needs you" on its right while something waits for him
   const wants = !!p.needs_to && !!needs;
+  const rcTone = rc ? (rc.change > 0 ? "good" : rc.change < 0 ? "bad" : undefined) : undefined;
+  const rcText = rc ? (hidden && (rc.ccy === "₹" || rc.ccy === "C$") ? `${rc.ccy}••••` : fmtAmount(rc.change, rc.ccy || "", true))
+                      + (rc.pct != null ? ` (${fmtAmount(rc.pct, "%", true)})` : "") : "";
   return (
     <View style={{ gap: 6, marginTop: 4 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -255,7 +279,9 @@ function Hero({ p, needs }: { p: any; needs?: number }) {
         ) : null}
       </View>
       <Text style={[T.hero, { color: C.text }, String(p.value).length > 11 ? { fontSize: 32, lineHeight: 40 } : null]} numberOfLines={1} adjustsFontSizeToFit>{m(p.value)}</Text>
-      {p.change || p.since ? (
+      {rc ? (
+        <Text style={[T.row, { color: toneColor(rcTone) ?? C.text, ...NUM }]} accessibilityLabel={`${rcText} ${rc.words}`}>{rcText} <Text style={{ color: C.dim, fontWeight: "500" }}>{rc.words}</Text></Text>
+      ) : p.change || p.since ? (
         <Text style={[T.row, { color: toneColor(p.tone) ?? C.text }]}>{p.change ? m(p.change) + " " : ""}<Text style={{ color: C.dim, fontWeight: "500" }}>{p.since}</Text></Text>
       ) : null}
     </View>
@@ -389,8 +415,10 @@ export function Row({ r, last }: { r: any; last?: boolean }) {
         {r.sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{m(r.sub)}</Text> : null}
       </View>
       {r.chip ? <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: C.line }}><Text style={[T.small, { color: C.dim, fontWeight: "600" }]}>{r.chip}</Text></View> : null}
+      {/* 16 Dec 2026 (flag 460; Madhav, 12 Dec): Markets' Indian indices, each row with its level, the day's change and a small line */}
+      {Array.isArray(r.spark) && r.spark.length > 1 ? <Spark values={r.spark} tone={r.right_tone} w={64} h={30} /> : null}
       {r.right ? (
-        <View style={{ alignItems: "flex-end" }}>
+        <View style={{ alignItems: "flex-end", minWidth: r.spark ? 92 : undefined }}>
           <Text style={[r.right_tone || /[₹$\d]/.test(r.right) ? T.row : T.meta, { color: (r.right_sub ? undefined : toneColor(r.right_tone)) ?? (/[₹$\d]/.test(r.right) ? C.text : C.dim), ...NUM }]} numberOfLines={1}>{m(r.right)}</Text>
           {r.right_sub ? <Text style={[T.meta, { color: toneColor(r.right_tone) ?? C.dim }]}>{m(r.right_sub)}</Text> : null}
         </View>
@@ -538,8 +566,38 @@ function Points({ p }: { p: any }) {
     </View>
   );
 }
+// 16 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's Solana page): "cols": 2 draws the numbers in two columns, each a small grey name over
+// its value, two to a line. An older service sends no cols and gets the one list, as before.
+function KV2({ p }: { p: any }) {
+  const m = useMask();
+  const rs: any[] = p.rows || [];
+  const pairs: any[][] = [];
+  for (let i = 0; i < rs.length; i += 2) pairs.push(rs.slice(i, i + 2));
+  const cell = (r: any) => (
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }} accessibilityLabel={`${r.k}: ${r.v}${r.v_sub ? ", " + r.v_sub : ""}`}>
+      <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{cap(r.k)}</Text>
+      <Text style={{ fontSize: 16, fontWeight: "600", color: toneColor(r.tone) ?? C.text, ...NUM }} numberOfLines={1} adjustsFontSizeToFit>{m(r.v)}</Text>
+      {r.v_sub ? <Text style={[T.small, { color: C.dim }]} numberOfLines={1}>{m(r.v_sub)}</Text> : null}
+    </View>
+  );
+  return (
+    <View style={{ gap: 4 }}>
+      {p.title ? <Text style={[T.section, { color: C.text, minHeight: 32 }]}>{p.title}</Text> : null}
+      <View style={[card(), { paddingHorizontal: 16 }]}>
+        {pairs.map((two, i) => (
+          <View key={i} style={{ flexDirection: "row", gap: 16, paddingVertical: 14, borderBottomWidth: i === pairs.length - 1 ? 0 : 1, borderBottomColor: C.line2 }}>
+            {cell(two[0])}
+            {two[1] ? cell(two[1]) : <View style={{ flex: 1 }} />}
+          </View>
+        ))}
+      </View>
+      {p.foot ? <Text style={[T.meta, { color: C.dim, fontWeight: "500", paddingHorizontal: 4, paddingTop: 6 }]}>{p.foot}</Text> : null}
+    </View>
+  );
+}
 function KV({ p }: { p: any }) {
   const m = useMask();
+  if (p.cols === 2) return <KV2 p={p} />;
   return (
     <View style={{ gap: 4 }}>
       {p.title ? <Text style={[T.section, { color: C.text, minHeight: 32 }]}>{p.title}</Text> : null}
@@ -708,6 +766,7 @@ function tLabel(t: number, tz: number, intraday: boolean, withDay: boolean) {
   const hm = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   return withDay ? `${day}, ${hm}` : hm;
 }
+const yearOf = (t: number, tz: number, intraday: boolean) => new Date((t + (!intraday && t % 86400 === 0 ? 0 : tz * 60)) * 1000).getUTCFullYear();
 function ChipRow({ items, on, set, label }: { items: { id: string; ok?: boolean; text?: string }[]; on?: string; set: (id: string) => void; label: string }) {
   return (
     <View accessibilityLabel={label} style={{ flexDirection: "row", gap: 6 }}>
@@ -725,7 +784,7 @@ function ChipRow({ items, on, set, label }: { items: { id: string; ok?: boolean;
     </View>
   );
 }
-function PriceChart({ p }: { p: any }) {
+function PriceChart({ p, toHero }: { p: any; toHero?: boolean }) {
   const [rng, setRng] = useState<string>(p.range ?? "");
   const [tf, setTf] = useState<string>(p.tf ?? "");
   const [mode, setMode] = useState<"candles" | "line">("candles");
@@ -740,8 +799,16 @@ function PriceChart({ p }: { p: any }) {
   const fmt = (v: number, signed = false) => (veil ? `${ccy}••••` : fmtAmount(v, ccy, signed));
   const isLine = d?.kind === "line" || mode === "line";
   const n = bars.length;
-  const lo = n ? Math.min(...bars.map((b) => (isLine ? b[4] : b[3]))) : 0;
-  const hi = n ? Math.max(...bars.map((b) => (isLine ? b[4] : b[2]))) : 1;
+  // 16 Dec 2026 (flag 460; Wealthsimple's asset page): a dashed line at the range's starting price; sent from 19 Dec as "first" with since_words
+  const base: number | null = d?.since_words && typeof d?.first === "number" && n ? d.first : null;
+  const shown = !!(toHero && d?.since_words);            // the price above says the range's change, so the chart's own line does not repeat it
+  useEffect(() => {
+    if (!toHero || !p.sym) return;
+    if (d?.since_words && typeof d?.change === "number") setRangeChange(p.sym, { change: d.change, pct: typeof d.change_pct === "number" ? d.change_pct : null, words: d.since_words, ccy: d.ccy ?? "" });
+  }, [d, toHero, p.sym]);
+  useEffect(() => () => { if (toHero && p.sym) setRangeChange(p.sym, null); }, []);   // closed: the next opening starts from the day's change
+  const lo = n ? Math.min(...bars.map((b) => (isLine ? b[4] : b[3])), ...(base != null ? [base] : [])) : 0;
+  const hi = n ? Math.max(...bars.map((b) => (isLine ? b[4] : b[2])), ...(base != null ? [base] : [])) : 1;
   const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.01 || 1;
   const y0 = lo - pad, y1 = hi + pad;
   const Y = (v: number) => 4 + (H - 8) * (1 - (v - y0) / (y1 - y0));
@@ -765,7 +832,7 @@ function PriceChart({ p }: { p: any }) {
             <Text style={[T.row, { color: C.text, ...NUM }]} numberOfLines={1} adjustsFontSizeToFit>
               {isLine ? fmt(cur[4]) : `O ${fmt(cur[1])}  H ${fmt(cur[2])}  L ${fmt(cur[3])}  C ${fmt(cur[4])}`}
             </Text>
-          ) : d && chg != null ? (
+          ) : d && chg != null && !shown ? (
             <Text style={[T.row, { color: toneColor(tone) ?? C.text, ...NUM }]} numberOfLines={1}>
               {ccy === "%" ? fmtAmount(chg, "%", true) : fmt(chg, true)}{pct != null && ccy !== "%" ? ` (${fmtAmount(pct, "%", true)})` : ""}{" "}
               <Text style={{ color: C.dim, fontWeight: "500" }}>{d.over}</Text>
@@ -786,7 +853,8 @@ function PriceChart({ p }: { p: any }) {
         accessibilityLabel={d && n ? `${head}: from ${fmt(bars[0][isLine ? 4 : 1])} to ${fmt(bars[n - 1][4])}, high ${fmt(hi)}, low ${fmt(lo)}` : "Chart"}>
         {w > 20 && n ? (
           <Svg width={w} height={H} pointerEvents="none">
-            {d.kind === "line" ? <Path d={`M0 ${Y(bars[0][4]).toFixed(1)}H${w}`} stroke={C.line} strokeDasharray="2 4" /> : null}
+            {base != null ? <Path d={`M0 ${Y(base).toFixed(1)}H${w}`} stroke={C.dim} strokeWidth={1} strokeDasharray="3 4" />
+              : d.kind === "line" ? <Path d={`M0 ${Y(bars[0][4]).toFixed(1)}H${w}`} stroke={C.line} strokeDasharray="2 4" /> : null}
             {isLine ? (
               <Path d={bars.map((b, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(b[4]).toFixed(1)}`).join("")} stroke={C.gold} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
             ) : bars.map((b, i) => {
@@ -813,8 +881,9 @@ function PriceChart({ p }: { p: any }) {
       </View>
       {n ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Text style={[T.small, { color: C.dim }]}>{tLabel(bars[0][0], tz, intra, d.range !== "1D")}</Text>
-          <Text style={[T.small, { color: C.dim }]}>{tLabel(bars[n - 1][0], tz, intra, d.range !== "1D")}</Text>
+          {/* 16 Dec 2026 (flag 460): over a year or five the two ends say their year, or "Fri 12 Dec" to "Mon 14 Dec" reads as two days */}
+          <Text style={[T.small, { color: C.dim }]}>{tLabel(bars[0][0], tz, intra, d.range !== "1D")}{d.range === "1Y" || d.range === "5Y" ? ` ${yearOf(bars[0][0], tz, intra)}` : ""}</Text>
+          <Text style={[T.small, { color: C.dim }]}>{tLabel(bars[n - 1][0], tz, intra, d.range !== "1D")}{d.range === "1Y" || d.range === "5Y" ? ` ${yearOf(bars[n - 1][0], tz, intra)}` : ""}</Text>
         </View>
       ) : null}
       {ranges.length > 1 ? <ChipRow label="Range" items={ranges.map((r) => ({ id: r, text: r === "ALL" ? "All" : r }))} on={d?.range ?? rng} set={(r) => { setAt(null); setRng(r); }} /> : null}
@@ -1114,7 +1183,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
               if (at.current <= 0 && BIG > 0.01) settle(BIG); else if (canMini) settle(1); else dismiss(0);   // a pull down past the top steps it down, then closes
             }}>
             {data && data.ready !== false ? (
-              <Animated.View style={{ gap: 16, opacity: page ? 1 : shown }}><Parts data={data} needs={needs.data} /></Animated.View>
+              <Animated.View style={{ gap: 16, opacity: page ? 1 : shown }}><Parts data={data} needs={needs.data} pinAdd /></Animated.View>
             ) : data && data.ready === false ? (
               <Text style={{ color: C.text, fontSize: 15, lineHeight: 22 }}>{data.words}</Text>
             ) : (
@@ -1124,7 +1193,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
               </View>
             )}
           </ScrollView>
-          <Animated.View style={{ paddingBottom: Math.max(ins.bottom, 8), transform: [{ translateY: pinY }] }}><Fade /><Pinned p={data?.pinned} /></Animated.View>
+          <Animated.View style={{ paddingBottom: Math.max(ins.bottom, 8), transform: [{ translateY: pinY }] }}><Fade /><Pinned p={data?.pinned} add={data && data.ready !== false ? pinnedAdd(data) : null} /></Animated.View>
         </View>
         <View {...edge.panHandlers} style={{ position: "absolute", left: 0, top: 58, bottom: LIFT, width: 16 }} />
       </Animated.View>
@@ -1414,8 +1483,26 @@ export function MainButton({ label, onPress }: { label: string; onPress: () => v
     </Pressable>
   );
 }
-export function Pinned({ p }: { p: any }) {
-  if (!p) return null;
+// 16 Dec 2026 (flag 460): the page's Add to watchlist, when the service marks it to be pinned ("pin": true, from 19 Dec)
+export const pinnedAdd = (data: any) => (data?.parts || []).find((x: any) => x && x.t === "watchadd" && x.pin && x.sym) || null;
+export function Pinned({ p, add }: { p: any; add?: any }) {
+  if (!p && !add) return null;
+  if (add) {
+    // Wealthsimple's asset page has Trade and Transfer side by side at the bottom; Ananta's are Ask Ananta and Add to watchlist (it places no order)
+    return (
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 4, backgroundColor: C.bg }}>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {p?.ask ? (
+            <Pressable onPress={() => go({ ask: p.ask })} accessibilityRole="button" accessibilityLabel="Ask Ananta about this"
+              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 16, backgroundColor: C.gold, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.9 : 1 })}>
+              <Text style={{ color: C.onGold, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>Ask Ananta</Text>
+            </Pressable>
+          ) : null}
+          <WatchAddButton p={add} />
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 4, backgroundColor: C.bg }}>
       {p.ask ? <MainButton label="Ask Ananta about this" onPress={() => go({ ask: p.ask })} /> : null}
@@ -1475,7 +1562,9 @@ export function SearchBox({ s }: { s: any }) {
   return s.list ? <StockSearch s={s} /> : <Search s={s} />;
 }
 
-export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSearch?: boolean }) {
+// a price chart that tells the price above it the range's change: a stock's or an index's own chart, never a private line of his book
+const rangeChart = (x: any) => !!x && x.t === "pricechart" && x.kind !== "line" && !x.private && !!x.sym;
+export function Parts({ data, needs, noSearch, pinAdd }: { data: any; needs?: any; noSearch?: boolean; pinAdd?: boolean }) {
   const raw: any[] = data?.parts || [];
   const chipPart = raw.find((p) => p.t === "chips");
   const [order, setOrder] = useState<string>(chipPart?.sort?.[0]?.id || "recent");
@@ -1499,7 +1588,7 @@ export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSea
     if (!shown(p)) return;
     const k = `${p.t}${i}`;
     switch (p.t) {
-      case "hero": out.push(<Hero key={k} p={p} needs={needs?.count} />); break;
+      case "hero": out.push(<Hero key={k} p={p} needs={needs?.count} sym={rangeChart(parts[i + 1]) ? parts[i + 1].sym : undefined} />); break;
       case "today": out.push(<TodayCard key={k} p={p} />); break;
       case "boxes": {
         const overHome = SHEET_PLACES.includes(data?.name);   // Madhav, 10 Nov 22:12: Home's two boxes open each number in a tall sheet over Home
@@ -1531,11 +1620,15 @@ export function Parts({ data, needs, noSearch }: { data: any; needs?: any; noSea
       case "split": out.push(<Split key={k} p={p} />); break;
       case "ba": out.push(<BeforeAfter key={k} p={p} />); break;
       case "chart": out.push(<Chart key={k} p={p} />); break;
-      case "pricechart": out.push(<PriceChart key={`${k}${p.sym}`} p={p} />); break;
+      case "pricechart": out.push(<PriceChart key={`${k}${p.sym}`} p={p} toHero={rangeChart(p) && i > 0 && parts[i - 1]?.t === "hero"} />); break;
       case "counts": out.push(<Counts key={k} p={p} />); break;
       case "watchnew": out.push(<WatchNew key={k} p={p} />); break;
       case "watchmanage": out.push(<WatchManage key={`${k}${(p.symbols || []).join()}`} p={p} />); break;
-      case "watchadd": out.push(<WatchAdd key={k} p={p} />); break;
+      case "watchadd":
+        // 16 Dec 2026 (flag 460): pinned at the bottom beside Ask where the host draws the pinned bar; the lists it is in stay here as a line
+        if (p.pin && pinAdd) { if ((p.in || []).length) out.push(<Text key={k} style={[T.meta, { color: C.dim, fontWeight: "500" }]}>In {(p.in || []).join(", ")}</Text>); }
+        else out.push(<WatchAdd key={k} p={p} />);
+        break;
       case "link": out.push(<Pressable key={k} onPress={() => go(p.to)} accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}><Text style={[T.row, { color: C.gold }]}>{p.label}</Text></Pressable>); break;
       case "identity": out.push(
         <View key={k} style={[card(), { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16 }]}>

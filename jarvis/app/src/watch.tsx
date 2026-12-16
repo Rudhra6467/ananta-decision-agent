@@ -10,6 +10,7 @@ import { useData } from "./useData";
 import { showToast } from "./visitor";
 import { tap } from "./haptics";
 import { Icon, T, card, go, refreshPlaces } from "./place";
+import { ChoiceSheet } from "./choicesheet";
 
 type Stock = { s: string; n: string };
 
@@ -146,15 +147,52 @@ export function WatchManage({ p }: { p: any }) {
   );
 }
 
+// the watchlists, read from India's Markets: before 19 Dec each list was its own section (its chevron opens watchlist:<id>); from 19 Dec
+// (flag 460, Madhav 12 Dec: "watchlists, only name") they are rows of one Watchlists section, each opening watchlist:<id>. Both are read.
+export function watchlistsIn(parts: any[]): { id: string; label: string }[] {
+  const all: { id: string; label: string }[] = [];
+  const add = (place: any, label: any) => {
+    if (typeof place !== "string" || !place.startsWith("watchlist:")) return;
+    const id = place.split(":")[1];
+    if (id && !all.some((w) => w.id === id)) all.push({ id, label: String(label || id) });
+  };
+  for (const part of parts || []) {
+    if (part.t !== "rows") continue;
+    if ((part.tags || []).includes("watchlist")) add(part.more?.place, part.title);
+    for (const r of part.rows || []) add(r?.to?.place, r?.title);
+  }
+  return all;
+}
+
+// 16 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's Solana page): Add to watchlist pinned at the bottom beside Ask Ananta, where
+// Wealthsimple has Trade and Transfer. Ananta places no order, so these two are the only buttons. A tap opens the lists in a bottom sheet.
+export function WatchAddButton({ p }: { p: any }) {
+  const lists = useData<any>("/v3/place/markets?m=india", 0);
+  const [open, setOpen] = useState(false);
+  const all = watchlistsIn(lists.data?.parts || []);
+  const inList: string[] = p.in || [];
+  const NEW = "__new__";
+  const choices = [...all.map((w) => ({ id: w.id, label: w.label, sub: inList.includes(w.label) ? `${p.sym} is in it` : undefined })),
+                   { id: NEW, label: `New watchlist with ${p.sym}` }];
+  const onPress = () => (all.length ? setOpen(true) : watch({ action: "create", sym: p.sym }));
+  return (
+    <>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add ${p.sym} to a watchlist`}
+        style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1,
+          backgroundColor: C.card2, borderWidth: 1, borderColor: C.line })}>
+        <Text style={{ color: C.text, fontSize: 16, fontWeight: "600" }} numberOfLines={1}>Add to watchlist</Text>
+      </Pressable>
+      <ChoiceSheet open={open} title={`Add ${p.sym} to`} choices={choices} on={null} close={() => setOpen(false)}
+        pick={(id) => { if (id === NEW) watch({ action: "create", sym: p.sym }); else watch({ action: "add", id, sym: p.sym }); }} />
+    </>
+  );
+}
+
 // a stock's page: add it to a watchlist (or make the first one)
 export function WatchAdd({ p }: { p: any }) {
   const lists = useData<any>("/v3/place/markets?m=india", 0);
   const [open, setOpen] = useState(false);
-  const all: { id: string; label: string }[] = [];
-  for (const part of lists.data?.parts || []) {
-    if (part.t === "rows" && (part.tags || []).includes("watchlist") && part.more?.place?.startsWith("watchlist:"))
-      all.push({ id: part.more.place.split(":")[1], label: part.title });
-  }
+  const all = watchlistsIn(lists.data?.parts || []);
   const inList: string[] = p.in || [];
   return (
     <View style={{ gap: 8 }}>

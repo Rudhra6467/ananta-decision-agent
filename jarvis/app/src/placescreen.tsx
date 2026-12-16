@@ -5,7 +5,7 @@ import { Platform, Pressable, RefreshControl, ScrollView, Text, View } from "rea
 import { router, useScrollToTop } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, useThemeVersion } from "./theme";
-import { Bell, HideButton, Icon, MarketChip, Parts, Pinned, SearchBox, useNeeds, usePlace } from "./place";
+import { Bell, HideButton, Icon, MarketChip, Parts, Pinned, SearchBox, pinnedAdd, useNeeds, usePlace } from "./place";
 import { ThemeToggle } from "./themetoggle";
 import { GlassBackdrop, GlassToggle } from "./glass";
 import { showToast } from "./blocks";
@@ -82,10 +82,10 @@ export function PageScreen({ page, place, onClose }: { page?: any; place?: strin
         </View>
         {got.err && !data ? <Problem err={got.err} /> : null}
         {data && data.ready === false ? <Problem words={data.words} /> : null}
-        {data && data.ready !== false ? <Parts data={data} needs={needs.data} /> : null}
+        {data && data.ready !== false ? <Parts data={data} needs={needs.data} pinAdd /> : null}
         {!data && !got.err ? <Text style={{ color: C.dim, fontSize: 15 }}>Loading…</Text> : null}
       </ScrollView>
-      <View style={{ paddingBottom: Math.max(ins.bottom, 8), width: "100%", maxWidth: 720, alignSelf: "center" }}><Pinned p={data?.pinned} /></View>
+      <View style={{ paddingBottom: Math.max(ins.bottom, 8), width: "100%", maxWidth: 720, alignSelf: "center" }}><Pinned p={data?.pinned} add={data && data.ready !== false ? pinnedAdd(data) : null} /></View>
     </View>
   );
 }

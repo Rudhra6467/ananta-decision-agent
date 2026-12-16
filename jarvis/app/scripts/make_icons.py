@@ -15,6 +15,42 @@ def mark2() -> dict:
 D = mark2()["icon_bg"]                  # the page behind the mark in every icon: the emblem's own near-black
 
 
+def mark3() -> dict:
+    """16 Dec 2026 (flag 485): Madhav's own logo (the infinity with rising bars), read from src/logo.tsx (MARK3, the one place it lives)."""
+    import json
+    src = (ROOT / "src" / "logo.tsx").read_text()
+    block = src[src.index("MARK3-START"):src.index("MARK3-END")]
+    return json.loads(block[block.index("{"):block.rindex("}") + 1])
+
+
+def _grad(gid: str, frm: list, to: list, stops: list) -> str:
+    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+    return f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{frm[0]}" y1="{frm[1]}" x2="{to[0]}" y2="{to[1]}">{st}</linearGradient>'
+
+
+def symbol3_svg() -> str:
+    """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol3)."""
+    m = mark3()
+    b = m["bars"]
+    defs = ("".join(_grad(f"s{i}", s["from"], s["to"], s["stops"]) for i, s in enumerate(m["strands"])) + _grad("o", m["over"]["from"], m["over"]["to"], m["over"]["stops"])
+            + _grad("b", b["from"], b["to"], b["stops"]) + f'<clipPath id="c"><circle cx="{b["clip"][0]}" cy="{b["clip"][1]}" r="{b["clip"][2]}"/></clipPath>')
+    strands = "".join(f'<path d="{s["d"]}" stroke="url(#s{i})"/>' for i, s in enumerate(m["strands"]))
+    sh = m["shadow"]
+    bars = "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}" rx="{b["rx"]}"/>' for r in b["rects"])
+    return (f'<defs>{defs}</defs><g fill="none" stroke-width="{m["width"]}" stroke-linecap="butt">'
+            f'<path d="{m["base"]["d"]}" stroke="{m["base"]["color"]}" stroke-linejoin="round"/>{strands}'
+            f'<path d="{sh["d"]}" stroke="{sh["color"]}" stroke-opacity="{sh["opacity"]}" stroke-width="{sh["width"]}" stroke-linecap="butt"/>'
+            f'<path d="{m["over"]["d"]}" stroke="url(#o)"/></g><g clip-path="url(#c)" fill="url(#b)">{bars}</g>')
+
+
+def svg3(bg: str) -> str:
+    """The phone's icon and the splash (16 Dec 2026, flag 485): his symbol, without the word, on its own dark square, with space around it as
+    on his app-icon file (iOS rounds the corners)."""
+    k = mark3()["icon_scale"]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><rect width="100" height="100" fill="{bg}"/>'
+            f'<g transform="translate(50 50) scale({k:.4f}) translate(-50 -50)">{symbol3_svg()}</g></svg>')
+
+
 def mark_svg(full: bool) -> str:
     """The mark's inner drawing in a 100 x 100 box (the same as AnantaMark in src/logo.tsx)."""
     m = mark2()
@@ -73,11 +109,20 @@ if __name__ == "__main__":
     # 8 Nov 2026 (the TestFlight build): the iPhone app's icon (1024, square, no transparency; iOS rounds the corners) and the splash mark
     (ROOT / "assets").mkdir(exist_ok=True)
     jobs += [(ROOT / "assets" / "icon.png", 1024, 0.0), (ROOT / "assets" / "splash-icon.png", 1024, 0.0)]   # 10 Dec: the full mark fills the icon, as build 25
+    import sys
+    if "--phone" in sys.argv:          # 16 Dec 2026 (flag 485, logo only): the phone's icon and splash, the website's icons untouched
+        jobs = [j for j in jobs if j[0].parent.name == "assets"]
     for png, n, pad in jobs:
         # 10 Nov: the splash shows the full mark, every icon the small one (Icon A). 10 Dec 2026 (Madhav, on build 26: "The new icon is not
         # the same as inside the app, why?"): the phone's icon is the mark the app itself shows (AnantaMark, full: the A over the trishul), as
         # build 25's was; the website's small icons keep the small mark
         text = svg(pad, full=png.name in ("splash-icon.png", "icon.png"))
+        # 16 Dec 2026 (flag 485; Madhav: "we should also go with logo changes along with this. In the same build", logo only): the phone's
+        # icon and the splash are his symbol (MARK3), the same symbol AnantaMark draws in the app; the website's icons above keep MARK2
+        if png.name == "icon.png":
+            text = svg3(mark3()["icon_bg"])
+        elif png.name == "splash-icon.png":
+            text = svg3(mark3()["splash_bg"])
         if platform.system() == "Darwin":
             _render_mac(text, n, png)
         else:

@@ -435,6 +435,16 @@ def index_stop_hit(option_type: str, index_level: float, index_stop: float) -> b
     return index_level <= index_stop if option_type == "CE" else index_level >= index_stop
 
 
+def index_stop_touched(option_type: str, bar, index_stop: float) -> bool:
+    """16 Dec 2026 (flag 486, found by the 30-day rehearsal's read): the Mac's minute watch judges each completed minute as the paper line
+    does. SP1 stops on the touch (india/ocstudy.simulate on the minute's high and low), so a watch on the minute's close exits minutes
+    late, or not at all on a day the index only touches the stop inside a minute (rehearsal days 2, 6 and 16). bar is one completed
+    minute, (open, high, low) as index_minutes gives it: a bought call is stopped when the minute's low reaches the stop, a bought put
+    when its high does."""
+    hi, lo = float(bar[1]), float(bar[2])
+    return index_stop_hit(option_type, lo if option_type == "CE" else hi, index_stop)
+
+
 BANKNIFTY_INDEX_TOKEN = 260105      # NSE:NIFTY BANK; the paper line's own day plan (paper/sp1/plans/<day>.json, index_tokens) is read first
 
 

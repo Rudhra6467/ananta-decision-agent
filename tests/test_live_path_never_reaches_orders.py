@@ -75,6 +75,7 @@ SAMPLES = {
     "orders.ist_clock": lambda k, p: orders.ist_clock(dt.datetime(2026, 12, 7, 14, 0, tzinfo=dt.timezone.utc)),
     "orders.backstop_trigger": lambda k, p: orders.backstop_trigger(1000.0, 0.5, 63400.0, 63000.0),
     "orders.index_stop_hit": lambda k, p: orders.index_stop_hit("CE", 1.0, 2.0),
+    "orders.index_stop_touched": lambda k, p: orders.index_stop_touched("CE", (3.0, 3.0, 1.0), 2.0),     # flag 486
     "orders.exit_route": lambda k, p: orders.exit_route(ST),
     "orders.alert_step": lambda k, p: orders.alert_step(BN),
     "orders.enter": lambda k, p: orders.enter(k, BN, []),
@@ -197,7 +198,7 @@ def test_nothing_running_imports_the_live_path():
     assert sorted(bad) == ["scripts/live_back_run.py", "scripts/live_dry_run.py", "scripts/rehearsal_30.py"]
     for name, allowed in (("live_dry_run.py", {"best_ask", "dry_run", "limit_price", "amo_sell_price", "index_reading", "index_token"}),
                           ("live_back_run.py", {"entry_reference", "limit_price", "exit_route", "index_reading", "index_token"}),
-                          ("rehearsal_30.py", {"index_reading", "dry_run", "backstop_trigger", "index_stop_hit", "limit_price",
+                          ("rehearsal_30.py", {"index_reading", "dry_run", "backstop_trigger", "index_stop_hit", "index_stop_touched", "limit_price",
                                                "_ledger", "read_ledger"})):
         tree = ast.parse((ROOT / "scripts" / name).read_text())
         used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}

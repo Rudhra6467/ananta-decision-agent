@@ -183,7 +183,8 @@ def _fresh_folder():
 
 
 def watch_vs_paper(d: dict, plan, bars: dict) -> dict:
-    """The Mac's minute watch (index_stop_hit on each minute's close) against SP1's own stop rule (ocstudy.simulate on high and low)."""
+    """The Mac's minute watch against SP1's own stop rule (ocstudy.simulate on high and low). 16 Dec 2026 (flag 486): the watch judges each
+    completed minute's low (a call) or high (a put), orders.index_stop_touched, as SP1 does; until then it read the minute's close."""
     e = int(d["entry_bar"])
     stop = plan.extra.get("index_stop", plan.extra.get("intraday_stop"))
     if stop is None:
@@ -193,7 +194,8 @@ def watch_vs_paper(d: dict, plan, bars: dict) -> dict:
     _, tx, stp, _, _ = ocstudy.simulate(O, H, L, np.array([e]), np.array([dirc]), np.array([stop]), 360)
     paper_min = int(tx[0]) if bool(stp[0]) else None
     opt = d["contracts"]["option"]["type"]
-    live_min = next((m for m in range(e, 360) if orders.index_stop_hit(opt, float(bars["close"][m]), stop)), None)
+    live_min = next((m for m in range(e, 360) if orders.index_stop_touched(
+        opt, (float(bars["open"][m]), float(bars["high"][m]), float(bars["low"][m])), stop)), None)
     return {"stop": stop, "paper_stop_minute": paper_min, "watch_minute": live_min}
 
 

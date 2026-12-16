@@ -26,22 +26,22 @@ Rule: an options result can feed a decision only if it is positive at 2x, and it
 | F02 | F02 eve_strangle|BANKNIFTY | val 2018-2023 | 312 | +0.516% | +0.491% (+1.5) | +0.466% (+1.4) | +0.415% | 5% | 20.5x (8.20%) | 0.52 | spread-robust (breakeven > 1.5x measured) |
 | F02 | F02 eve_strangle|NIFTY | dev 2001-2017 | 179 | +0.462% | +0.423% (+3.4) | +0.384% (+3.1) | +0.306% | 9% | 11.5x (4.60%) | 0.50 | spread-robust (breakeven > 1.5x measured) |
 | F02 | F02 eve_strangle|NIFTY | val 2018-2023 | 267 | +0.305% | +0.275% (+1.5) | +0.245% (+1.3) | +0.184% | 12% | 8.6x (3.44%) | 0.50 | spread-robust (breakeven > 1.5x measured) |
-| F05 | F05 stop0.5_trail0.25_nb14:45 | dev 2015-2017 | 136 | -0.826% | -0.883% (-4.5) | -0.940% (-4.8) | -1.054% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.25_nb14:45 | val 2018-2023 | 792 | -1.076% | -1.153% (-12.0) | -1.230% (-12.8) | -1.384% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.25_nb15:15 | dev 2015-2017 | 136 | -0.848% | -0.905% (-4.6) | -0.962% (-4.9) | -1.076% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.25_nb15:15 | val 2018-2023 | 792 | -1.084% | -1.161% (-11.8) | -1.238% (-12.6) | -1.392% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.35_nb14:45 | dev 2015-2017 | 136 | -0.780% | -0.838% (-2.8) | -0.895% (-3.0) | -1.010% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.35_nb14:45 | val 2018-2023 | 792 | -1.078% | -1.155% (-8.4) | -1.232% (-8.9) | -1.387% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.35_nb15:15 | dev 2015-2017 | 136 | -0.803% | -0.860% (-2.9) | -0.917% (-3.1) | -1.032% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.5_trail0.35_nb15:15 | val 2018-2023 | 792 | -1.090% | -1.167% (-8.4) | -1.244% (-8.9) | -1.399% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.25_nb14:45 | dev 2015-2017 | 136 | -0.826% | -0.883% (-4.5) | -0.940% (-4.8) | -1.054% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.25_nb14:45 | val 2018-2023 | 792 | -1.076% | -1.153% (-12.0) | -1.230% (-12.8) | -1.384% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.25_nb15:15 | dev 2015-2017 | 136 | -0.837% | -0.894% (-4.5) | -0.952% (-4.8) | -1.066% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.25_nb15:15 | val 2018-2023 | 792 | -1.082% | -1.159% (-11.9) | -1.236% (-12.7) | -1.390% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.35_nb14:45 | dev 2015-2017 | 136 | -0.779% | -0.836% (-2.8) | -0.893% (-3.0) | -1.008% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.35_nb14:45 | val 2018-2023 | 792 | -1.078% | -1.155% (-8.4) | -1.232% (-8.9) | -1.387% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.35_nb15:15 | dev 2015-2017 | 136 | -0.791% | -0.848% (-2.9) | -0.905% (-3.1) | -1.020% | n/a | below zero | 0.53 | no edge even with zero spread |
-| F05 | F05 stop0.6_trail0.35_nb15:15 | val 2018-2023 | 792 | -1.086% | -1.163% (-8.4) | -1.240% (-9.0) | -1.394% | n/a | below zero | 0.53 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.25_nb14:45 | dev 2015-2017 | 136 | -0.826% | -0.883% (-4.5) | -0.940% (-4.8) | -1.054% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.25_nb14:45 | val 2018-2023 | 792 | -1.076% | -1.153% (-12.0) | -1.230% (-12.8) | -1.384% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.25_nb15:15 | dev 2015-2017 | 136 | -0.848% | -0.905% (-4.6) | -0.962% (-4.9) | -1.076% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.25_nb15:15 | val 2018-2023 | 792 | -1.084% | -1.161% (-11.8) | -1.238% (-12.6) | -1.392% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.35_nb14:45 | dev 2015-2017 | 136 | -0.780% | -0.838% (-2.8) | -0.895% (-3.0) | -1.010% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.35_nb14:45 | val 2018-2023 | 792 | -1.078% | -1.155% (-8.4) | -1.232% (-8.9) | -1.387% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.35_nb15:15 | dev 2015-2017 | 136 | -0.803% | -0.860% (-2.9) | -0.917% (-3.1) | -1.032% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.5_trail0.35_nb15:15 | val 2018-2023 | 792 | -1.090% | -1.167% (-8.4) | -1.244% (-8.9) | -1.399% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.25_nb14:45 | dev 2015-2017 | 136 | -0.826% | -0.883% (-4.5) | -0.940% (-4.8) | -1.054% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.25_nb14:45 | val 2018-2023 | 792 | -1.076% | -1.153% (-12.0) | -1.230% (-12.8) | -1.384% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.25_nb15:15 | dev 2015-2017 | 136 | -0.837% | -0.894% (-4.5) | -0.952% (-4.8) | -1.066% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.25_nb15:15 | val 2018-2023 | 792 | -1.082% | -1.159% (-11.9) | -1.236% (-12.7) | -1.390% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.35_nb14:45 | dev 2015-2017 | 136 | -0.779% | -0.836% (-2.8) | -0.893% (-3.0) | -1.008% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.35_nb14:45 | val 2018-2023 | 792 | -1.078% | -1.155% (-8.4) | -1.232% (-8.9) | -1.387% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.35_nb15:15 | dev 2015-2017 | 136 | -0.791% | -0.848% (-2.9) | -0.905% (-3.1) | -1.020% | n/a | below zero | 0.52 | no edge even with zero spread |
+| F05 | F05 stop0.6_trail0.35_nb15:15 | val 2018-2023 | 792 | -1.086% | -1.163% (-8.4) | -1.240% (-9.0) | -1.394% | n/a | below zero | 0.52 | no edge even with zero spread |
 
 ## What this means
 
@@ -50,7 +50,7 @@ Rule: an options result can feed a decision only if it is positive at 2x, and it
 - F05 (O-04 synthetic) loses even with zero spread, so spread realism cannot rescue it; its doubt is the synthetic price itself (flat IV through the afternoon, which if anything flatters a long straddle, since implied volatility usually falls into expiry). R01 on recorded expiry days settles it.
 - Nothing options-related feeds a decision until (a) measured spreads exist (india.spreads, needs a Kite sign-in after 20:30 Toronto) and (b) the expiry-eve settle check below has rows.
 
-## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-12-14, 35589 contract-days, 57 sessions)
+## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-12-15, 36001 contract-days, 58 sessions)
 
 Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule scored) against the volume-weighted price actually traded in the last 30 minutes (Kite minutes from the recorder). Signed gap > 0: settle above what traded (overstates a seller's credit).
 
@@ -61,21 +61,21 @@ Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule 
 | BANKNIFTY | no | 5-20 | 275 | 8.4% | +1.01% | 2.52% | 9.10% |
 | BANKNIFTY | no | 20-50 | 219 | 0.5% | +0.32% | 1.52% | 6.68% |
 | BANKNIFTY | no | 50-150 | 512 | 0.6% | +0.29% | 1.40% | 5.52% |
-| BANKNIFTY | no | 150+ | 11661 | 27.5% | +0.00% | 0.64% | 2.80% |
+| BANKNIFTY | no | 150+ | 11822 | 27.6% | +0.00% | 0.64% | 2.79% |
 | BANKNIFTY | yes | 5-20 | 13 | 0.0% | +0.22% | 1.09% | 3.04% |
 | BANKNIFTY | yes | 20-50 | 9 | 0.0% | -4.62% | 4.62% | 7.09% |
 | BANKNIFTY | yes | 50-150 | 9 | 0.0% | -4.87% | 4.87% | 6.34% |
 | BANKNIFTY | yes | 150+ | 161 | 0.6% | +13428.59% | 13428.59% | 6170870.08% |
 | NIFTY | no | <2 | 404 | 26.0% | +0.79% | 3.18% | 10.72% |
 | NIFTY | no | 2-5 | 617 | 12.0% | +0.00% | 2.36% | 9.05% |
-| NIFTY | no | 5-20 | 1786 | 5.8% | +0.11% | 1.88% | 6.85% |
-| NIFTY | no | 20-50 | 1895 | 4.3% | +0.11% | 1.66% | 5.56% |
-| NIFTY | no | 50-150 | 3969 | 4.8% | +0.01% | 1.27% | 4.27% |
-| NIFTY | no | 150+ | 12777 | 19.4% | +0.00% | 0.73% | 2.93% |
+| NIFTY | no | 5-20 | 1802 | 5.7% | +0.09% | 1.88% | 6.90% |
+| NIFTY | no | 20-50 | 1917 | 4.2% | +0.10% | 1.67% | 5.63% |
+| NIFTY | no | 50-150 | 4001 | 4.8% | +0.01% | 1.28% | 4.32% |
+| NIFTY | no | 150+ | 12874 | 19.3% | +0.00% | 0.74% | 2.99% |
 | NIFTY | yes | <2 | 80 | 0.0% | +2.95% | 4.57% | 9.52% |
 | NIFTY | yes | 2-5 | 66 | 0.0% | -0.11% | 3.93% | 13.56% |
 | NIFTY | yes | 5-20 | 57 | 0.0% | -6.79% | 11.98% | 22.06% |
 | NIFTY | yes | 20-50 | 35 | 0.0% | -6.32% | 11.16% | 15.98% |
 | NIFTY | yes | 50-150 | 50 | 0.0% | -1.20% | 7.82% | 10.95% |
-| NIFTY | yes | 150+ | 882 | 2.1% | +7670.57% | 7670.57% | 23971890.39% |
+| NIFTY | yes | 150+ | 966 | 2.1% | +8793.79% | 8793.79% | 25288503.30% |
 

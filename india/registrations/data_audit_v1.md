@@ -10,25 +10,25 @@ Madhav asked for this before any new research (flag 63): how wide and how good e
 | gold/features | 3,456,514 | 1995-2023 | - |
 | gold/hypothesis_map | 137 | - | - |
 | gold/universe | 6,812,969 | 1995-2023 | - |
-| silver/calendar | 8,407 | 1994-2026 | - |
-| silver/cm_bhavcopy | 9,883,851 | 1994-2023 | 2026-12-11 |
+| silver/calendar | 8,408 | 1994-2026 | - |
+| silver/cm_bhavcopy | 9,883,851 | 1994-2023 | 2026-12-14 |
 | silver/corporate_actions | 326,330 | 1994-2026 | - |
-| silver/delivery | 7,664,008 | 2003-2023 | 2026-12-11 |
-| silver/flows | 39,404 | 2000-2023 | 2026-12-11 |
-| silver/fo_bhavcopy | 157,536,583 | 2000-2023 | 2026-12-11 |
+| silver/delivery | 7,664,008 | 2003-2023 | 2026-12-14 |
+| silver/flows | 39,404 | 2000-2023 | 2026-12-14 |
+| silver/fo_bhavcopy | 157,536,583 | 2000-2023 | 2026-12-14 |
 | silver/fo_calendar | 4,489 | - | - |
-| silver/fo_greeks | 3,402,929 | 2001-2023 | 2026-12-11 |
+| silver/fo_greeks | 3,402,929 | 2001-2023 | 2026-12-14 |
 | silver/ipo | 681 | - | - |
 | silver/kite_5m | 83,968,421 | 2015-2023 | 2026-12-11 |
 | silver/kite_day | 1,533,700 | 2003-2023 | 2026-10-16 |
-| silver/kite_index/5minute | 1,029,458 | 2015-2023 | 2026-12-11 |
-| silver/kite_index/day | 230,382 | 2003-2023 | 2026-12-11 |
-| silver/kite_index/minute | 5,146,641 | 2015-2023 | 2026-12-11 |
+| silver/kite_index/5minute | 1,029,458 | 2015-2023 | 2026-12-14 |
+| silver/kite_index/day | 230,382 | 2003-2023 | 2026-12-14 |
+| silver/kite_index/minute | 5,146,641 | 2015-2023 | 2026-12-14 |
 | silver/macro | 85,282 | 1990-2026 | - |
 | silver/pr | 8,746,016 | 2010-2023 | 2026-12-11 |
 | silver/reference | 760 | - | - |
 | silver/security_master | 14,878 | - | - |
-| silver/valuation | 17,486 | 1999-2023 | 2026-12-11 |
+| silver/valuation | 17,486 | 1999-2023 | 2026-12-14 |
 
 ## What the audit found
 

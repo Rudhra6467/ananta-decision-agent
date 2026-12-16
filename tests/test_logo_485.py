@@ -16,10 +16,13 @@ def _mark3() -> dict:
 
 
 def test_his_symbol_lives_in_one_place():
+    # his pick on 16 Dec, with the bars-outside picture: "This looks more good"
     m = _mark3()
-    assert len(m["strands"]) == 3 and m["over"]["d"] and len(m["bars"]["rects"]) == 3, "the infinity's strands and the three rising bars"
-    greens = [s[1] for s in m["bars"]["stops"]]
-    assert all(c.upper().startswith("#") for c in greens)
+    assert "bars-outside" in m["about"]
+    assert m["loop"]["d"] and m["sweep"]["d"] and len(m["bars"]["rects"]) == 3, "the loop, the sweep to the top right and the three rising bars"
+    tops = [r[1] for r in m["bars"]["rects"]]
+    assert tops == sorted(tops, reverse=True), "the bars rise from left to right"
+    assert set(m["grads"]) == {"loop", "sweep", "bars"} and set(m["clips"]) == {"under", "lobe"}
     assert "mark3()" in ICONS and "symbol3_svg()" in ICONS, "the icon and the splash are drawn from MARK3, as the app's mark is"
 
 

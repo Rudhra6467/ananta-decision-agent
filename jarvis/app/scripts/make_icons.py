@@ -31,16 +31,14 @@ def _grad(gid: str, frm: list, to: list, stops: list) -> str:
 def symbol3_svg() -> str:
     """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol3)."""
     m = mark3()
-    b = m["bars"]
-    defs = ("".join(_grad(f"s{i}", s["from"], s["to"], s["stops"]) for i, s in enumerate(m["strands"])) + _grad("o", m["over"]["from"], m["over"]["to"], m["over"]["stops"])
-            + _grad("b", b["from"], b["to"], b["stops"]) + f'<clipPath id="c"><circle cx="{b["clip"][0]}" cy="{b["clip"][1]}" r="{b["clip"][2]}"/></clipPath>')
-    strands = "".join(f'<path d="{s["d"]}" stroke="url(#s{i})"/>' for i, s in enumerate(m["strands"]))
-    sh = m["shadow"]
+    defs = ("".join(_grad(f"g{k}", g["from"], g["to"], g["stops"]) for k, g in m["grads"].items())
+            + "".join(f'<clipPath id="c{k}"><path d="{c["d"]}" clip-rule="{c["rule"]}"/></clipPath>' for k, c in m["clips"].items()))
+    lp, b, sw = m["loop"], m["bars"], m["sweep"]
     bars = "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}" rx="{b["rx"]}"/>' for r in b["rects"])
-    return (f'<defs>{defs}</defs><g fill="none" stroke-width="{m["width"]}" stroke-linecap="butt">'
-            f'<path d="{m["base"]["d"]}" stroke="{m["base"]["color"]}" stroke-linejoin="round"/>{strands}'
-            f'<path d="{sh["d"]}" stroke="{sh["color"]}" stroke-opacity="{sh["opacity"]}" stroke-width="{sh["width"]}" stroke-linecap="butt"/>'
-            f'<path d="{m["over"]["d"]}" stroke="url(#o)"/></g><g clip-path="url(#c)" fill="url(#b)">{bars}</g>')
+    return (f'<defs>{defs}</defs>'
+            f'<g clip-path="url(#c{lp["clip"]})"><path d="{lp["d"]}" stroke="url(#g{lp["grad"]})" stroke-width="{lp["width"]}" fill="none"/></g>'
+            f'<g clip-path="url(#c{b["clip"]})" fill="url(#g{b["grad"]})">{bars}</g>'
+            f'<path d="{sw["d"]}" fill="url(#g{sw["grad"]})"/>')
 
 
 def svg3(bg: str) -> str:

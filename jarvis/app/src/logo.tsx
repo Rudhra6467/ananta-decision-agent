@@ -41,26 +41,28 @@ export const MARK2 = {
 // MARK2-END
 
 // 16 Dec 2026 (flag 485; Madhav's own logo of 15 Dec, docs/brand/2026-12-15, and on 16 Dec: "we should also go with logo changes along
-// with this. In the same build", logo only): the infinity, purple to blue, with three green bars rising inside its right loop. Drawn here as
-// a vector from his app-icon file, so it is sharp at every size. Four strands whose colours meet where they join (blue at the lower left,
-// cyan at the top right, purple below, violet on the left); the strand from the lower left to the top right passes over the other, with a
-// soft shadow under it; the bars are clipped by the loop's inside. scripts/make_icons.py reads MARK3 for the phone's icon and the splash,
-// so the icon and the app's own mark are the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2 until he asks.
+// with this. In the same build", logo only). His pick, the same evening, with the bars-outside picture: "This looks more good". The infinity's
+// left loop in purple; the strand from its lower left sweeps over the crossing to the top right, blue to cyan, tapering to a point; three bars,
+// mint to teal, rise in place of the right loop, their bottoms on its curve; the strand from the loop's top passes under the crossing and ends
+// at the first bar. Drawn here as a vector from his file, so it is sharp at every size. scripts/make_icons.py reads MARK3 for the phone's icon
+// and the splash, so the icon and the app's own mark are the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2.
 // MARK3-START (read by scripts/make_icons.py; valid JSON)
 export const MARK3 = {
-  "width": 8,
-  "base": {"d": "M50 50 C40 38 35 35 28 35 C19 35 13 42 13 50 C13 58 19 65 28 65 C35 65 40 62 50 50 C60 38 65 35 72 35 C81 35 87 42 87 50 C87 58 81 65 72 65 C65 65 60 62 50 50 Z", "color": "#5A4CF2"},
-  "strands": [
-    {"d": "M72 65 C65 65 60 62 50 50 C40 38 35 35 28 35", "from": [72, 65], "to": [28, 35], "stops": [[0, "#7B3FF2"], [0.5, "#3F32C8"], [1, "#8E5CFF"]]},
-    {"d": "M72 35 C81 35 87 42 87 50 C87 58 81 65 72 65", "from": [72, 35], "to": [72, 65], "stops": [[0, "#52C6FA"], [0.45, "#3D5AFE"], [1, "#7B3FF2"]]},
-    {"d": "M28 35 C19 35 13 42 13 50 C13 58 19 65 28 65", "from": [28, 35], "to": [28, 65], "stops": [[0, "#8E5CFF"], [0.5, "#6A4BF7"], [1, "#3D4BF5"]]}
-  ],
-  "shadow": {"d": "M41 60.4 C44 57.6 46.6 54.2 50 50 C53.4 45.8 56 42.4 59 39.6", "color": "#04030F", "opacity": 0.6, "width": 11},
-  "over": {"d": "M28 65 C35 65 40 62 50 50 C60 38 65 35 72 35", "from": [28, 65], "to": [72, 35], "stops": [[0, "#3D4BF5"], [0.5, "#4482FF"], [1, "#52C6FA"]]},
-  "bars": {"clip": [72, 50, 10.9], "rects": [[62.8, 54, 4.2, 14], [68.6, 47.4, 4.2, 20], [74.4, 40.8, 4.2, 27]], "rx": 0.7,
-           "from": [0, 40], "to": [0, 62], "stops": [[0, "#8CF57E"], [1, "#12B556"]]},
+  "about": "Madhav's logo, the bars-outside cut (docs/brand/2026-12-15/logo-primary-bars-outside.jpg), as a vector in a 100 x 100 box",
+  "grads": {
+    "loop": {"from": [14, 42], "to": [40, 68], "stops": [[0, "#A060FF"], [0.6, "#6A3CF5"], [0.8, "#4A34EC"], [1, "#2436B8"]]},
+    "sweep": {"from": [30, 66], "to": [82, 31], "stops": [[0, "#5237EE"], [0.3, "#3A6CFF"], [0.62, "#22B4FA"], [1, "#2ED3F7"]]},
+    "bars": {"from": [0, 31], "to": [0, 68], "stops": [[0, "#6FF3A8"], [0.45, "#1FD08A"], [1, "#11708C"]]}
+  },
+  "clips": {
+    "under": {"d": "M0 0 H100 V100 H0 Z M56.8 40 H100 V100 H56.8 Z", "rule": "evenodd"},
+    "lobe": {"d": "M51.5 59.2 C59 50.6 68 42.2 76.6 37.2 L77.6 26 L90 26 L90 55.5 C90 63.2 84.6 68.6 76.4 68.6 C67.5 68.6 60.4 67.4 55.4 64.6 Z", "rule": "nonzero"}
+  },
+  "loop": {"d": "M56.4 63.2 C55 60 53 56.5 50 53.6 C44 48 38 43.1 30 43.1 C22 43.1 16.2 48 16.2 54.2 C16.2 60.4 22 65.3 30 65.3", "width": 6.6, "grad": "loop", "clip": "under"},
+  "bars": {"rects": [[57, 49, 8.2, 24], [67.6, 41.8, 8.4, 30], [78.4, 31.9, 8.6, 40]], "rx": 2.4, "grad": "bars", "clip": "lobe"},
+  "sweep": {"d": "M28.6 61.95 C37 61.95 41 59.3 48.05 51 C56 42 67.5 34.6 82 31.4 C72 39.5 61 48.8 51.95 56.2 C44.5 64.2 38 68.65 28.6 68.65 Z", "grad": "sweep"},
   "disc": "#07061A",
-  "ring": [[0, "#8E5CFF"], [0.55, "#3D5AFE"], [1, "#52C6FA"]],
+  "ring": [[0, "#8E5CFF"], [0.55, "#3D5AFE"], [1, "#2ED3F7"]],
   "disc_scale": 0.8,
   "icon_bg": "#07061A",
   "icon_scale": 0.7,
@@ -79,19 +81,15 @@ function grad(id: string, from: number[], to: number[], stops: Stops) {
 // the symbol alone, in its 100 x 100 box (the icon and the splash draw exactly this, from MARK3)
 function Symbol3({ id }: { id: string }) {
   const m = MARK3;
-  const b = m.bars;
   return (
     <>
-      <G fill="none" strokeWidth={m.width} strokeLinecap="butt">
-        {/* one plain loop under the four strands, so where they join no seam or overlap shows */}
-        <Path d={m.base.d} stroke={m.base.color} strokeLinejoin="round" />
-        {m.strands.map((s, i) => <Path key={i} d={s.d} stroke={`url(#${id}s${i})`} />)}
-        <Path d={m.shadow.d} stroke={m.shadow.color} strokeOpacity={m.shadow.opacity} strokeWidth={m.shadow.width} strokeLinecap="butt" />
-        <Path d={m.over.d} stroke={`url(#${id}o)`} />
+      <G clipPath={`url(#${id}c${m.loop.clip})`}>
+        <Path d={m.loop.d} stroke={`url(#${id}g${m.loop.grad})`} strokeWidth={m.loop.width} fill="none" />
       </G>
-      <G clipPath={`url(#${id}c)`} fill={`url(#${id}b)`}>
-        {b.rects.map((r, i) => <Rect key={i} x={r[0]} y={r[1]} width={r[2]} height={r[3]} rx={b.rx} />)}
+      <G clipPath={`url(#${id}c${m.bars.clip})`} fill={`url(#${id}g${m.bars.grad})`}>
+        {m.bars.rects.map((r, i) => <Rect key={i} x={r[0]} y={r[1]} width={r[2]} height={r[3]} rx={m.bars.rx} />)}
       </G>
+      <Path d={m.sweep.d} fill={`url(#${id}g${m.sweep.grad})`} />
     </>
   );
 }
@@ -103,11 +101,9 @@ export function AnantaMark({ size = 24 }: { size?: number; full?: boolean; color
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" fill="none" accessibilityLabel="Ananta">
       <Defs>
-        {m.strands.map((s, i) => grad(`${id}s${i}`, s.from, s.to, s.stops))}
-        {grad(`${id}o`, m.over.from, m.over.to, m.over.stops)}
-        {grad(`${id}b`, m.bars.from, m.bars.to, m.bars.stops)}
+        {Object.entries(m.grads).map(([k, g]) => grad(`${id}g${k}`, g.from, g.to, g.stops))}
         {grad(`${id}r`, [10, 50], [90, 50], m.ring)}
-        <ClipPath id={`${id}c`}><Circle cx={m.bars.clip[0]} cy={m.bars.clip[1]} r={m.bars.clip[2]} /></ClipPath>
+        {Object.entries(m.clips).map(([k, c]) => <ClipPath key={k} id={`${id}c${k}`}><Path d={c.d} clipRule={c.rule as "evenodd" | "nonzero"} /></ClipPath>)}
       </Defs>
       <Circle cx={50} cy={50} r={48} fill={m.disc} />
       <Circle cx={50} cy={50} r={47} stroke={`url(#${id}r)`} strokeWidth={size < 40 ? 2.4 : 1.6} />

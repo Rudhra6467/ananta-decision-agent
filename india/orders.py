@@ -580,6 +580,33 @@ def _trades_today(kite, plan: Plan, net: list[dict] | None) -> list[dict] | None
     return reconcile.trades_today(rows, plan.date, net)
 
 
+def capital_money(net: list[dict] | None, kite=None, day: str | None = None) -> tuple[float, str | None]:
+    """16 Dec 2026 (flag 461; the capital plan, INDIA_LOCK "Decision of 12 Dec", Madhav 12 Dec: "lock this"). The options money an entry
+    may use, and a refusal when the plan says no. With switches.ENFORCE off (as it is) this is the Rs 75,000 and changes nothing. On, the
+    sleeve's money is read from Ananta's own live record (capital.read_state: the live fills, each open trade at Zerodha's last price),
+    never from the cash Zerodha shows; a record that cannot be read refuses; Rs 40,000 or less left of the Rs 1,00,000 sends live options
+    back to paper (the kill switch goes on, and only Madhav turns it off); and the sleeve 40% under its high on the live record (the high
+    starting again at the one refill) refuses, until Madhav says resume. Today's fills are read fresh (the ledger's own orders joined to
+    Zerodha's trades by GET, as route B's second stop reads them), so a trade earlier today counts before reconciliation has kept it."""
+    if not switches.ENFORCE:
+        return rules.OPTIONS_MONEY, None
+    from india.live import capital, reconcile
+    ledger = read_ledger()
+    try:
+        fresh = reconcile.fills(ledger, kite.trades() or []) if kite is not None else []
+    except Exception:  # noqa: BLE001  what cannot be read is not trusted
+        return 0.0, capital.SKIP_UNREAD
+    st = capital.read_state(ledger, net, fresh=fresh, today=day)
+    if st is None:
+        return 0.0, capital.SKIP_UNREAD
+    if st["back_to_paper"]:
+        switches.turn_on(f"the capital plan's whole-test stop: Rs {st['left_rs']:,.0f} of the Rs 1,00,000 left; live options go back to paper")
+        return 0.0, capital.SKIP_FLOOR
+    if st["sleeve_stopped"]:
+        return 0.0, capital.SKIP_SLEEVE
+    return float(st["sleeve_rs"]), None
+
+
 def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, float | None, str | None]:
     """Every check before an entry, shared by enter() and dry_run(): (plan, exit route, margin, None), or (plan, None, None, why not)."""
     import dataclasses
@@ -599,17 +626,24 @@ def _prepare(kite, plan: Plan, held: list[Plan]) -> tuple[Plan, str | None, floa
     if net is None:
         return plan, None, None, rules.SKIP_POSITIONS
     held = rules.held_now(plan.date, held, net)
+    book = "stocks" if str((plan.extra or {}).get("exchange") or "NFO").upper() in ("NSE", "BSE") else "options"
     v, why = rules.verdict(priced, held)
     if v != "trade":
         return plan, None, None, why
-    book = "stocks" if str((plan.extra or {}).get("exchange") or "NFO").upper() in ("NSE", "BSE") else "options"
     blocked = enforce_block(book=book, trades_today=_trades_today(kite, plan, net) if book == "options" else None)   # flags 378, 401, 431
     if blocked:
         return plan, None, None, blocked
+    money, refusal = capital_money(net, kite, plan.date) if book == "options" else (rules.OPTIONS_MONEY, None)     # flag 461
+    if refusal:
+        return plan, None, None, refusal
+    if money != rules.OPTIONS_MONEY:
+        v, why = rules.verdict(priced, held, money)
+        if v != "trade":
+            return plan, None, None, why
     ok, route = exit_route(plan)
     if not ok:
         return plan, None, None, f"skip: the exit cannot be placed ({route})"
-    ok, mwhy, need = rules.margin_check(kite, priced, held)
+    ok, mwhy, need = rules.margin_check(kite, priced, held, money)
     if not ok:
         return plan, None, None, f"skip: {mwhy}"
     return plan, route, need, None

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from india import leakcheck, orders
-from india.live import reconcile, rules, survival, switches
+from india.live import capital, reconcile, rules, survival, switches
 from india.live.rules import Plan
 from live_fakes import FakeKite
 
@@ -139,6 +139,20 @@ SAMPLES = {
     "switches.fails": lambda k, p: switches.fails(),
     "switches.may_send": lambda k, p: switches.may_send(),
     "switches.require_send": lambda k, p: pytest.raises(switches.OrdersOff, switches.require_send),
+    # 16 Dec 2026 (flag 461, the capital plan): reads the live folder only; the two records write only there
+    "orders.capital_money": lambda k, p: orders.capital_money([]),
+    "capital.now_ist": lambda k, p: capital.now_ist(),
+    "capital.fills_path": lambda k, p: capital.fills_path(),
+    "capital.refill_path": lambda k, p: capital.refill_path(),
+    "capital.reviews_path": lambda k, p: capital.reviews_path(),
+    "capital.live_trades": lambda k, p: capital.live_trades([], []),
+    "capital.state": lambda k, p: capital.state([]),
+    "capital.read_record": lambda k, p: capital.read_record([]),
+    "capital.read_refill": lambda k, p: capital.read_refill(),
+    "capital.read_reviews": lambda k, p: capital.read_reviews(),
+    "capital.read_state": lambda k, p: capital.read_state([], []),
+    "capital.record_review": lambda k, p: pytest.raises(capital.Refused, capital.record_review, 3, "ordinary", "x"),
+    "capital.record_refill": lambda k, p: pytest.raises(capital.Refused, capital.record_refill, "", "", ""),
 }
 
 
@@ -151,7 +165,8 @@ def test_every_public_function_called_with_the_switch_off_sends_nothing(tmp_path
     switches.turn_off(by="Madhav")                     # the worst case: the kill switch off; only LIVE_ORDERS (False) stands
     assert switches.LIVE_ORDERS is False
     public = set()
-    for mod, name in ((orders, "orders"), (rules, "rules"), (reconcile, "reconcile"), (survival, "survival"), (switches, "switches")):
+    for mod, name in ((orders, "orders"), (rules, "rules"), (reconcile, "reconcile"), (survival, "survival"), (switches, "switches"),
+                      (capital, "capital")):
         public |= _public(mod, name)
     assert public == set(SAMPLES), f"a public function without a sample here: {sorted(public ^ set(SAMPLES))}"
     series = tmp_path / "book.jsonl"

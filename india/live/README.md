@@ -70,3 +70,14 @@ Tests: `tests/test_live_path_review_low_379.py`.
 - **Only what we sent is cancelled.** A cancel or a GTT delete goes only for an order id or trigger id this ledger's own sends got back.
 - **The phone's two tries are 3 seconds apart.**
 - **Not closed here:** "only Madhav turns it off" is a recorded word, not a proof of who typed it. Its own item (flag on the open list), with a proposal.
+
+## Changes of 16 Dec 2026: the capital plan's rules (flag 461; INDIA_LOCK "Decision of 12 Dec"; still switched off)
+
+`india/live/capital.py`, used by `orders.capital_money` in `_prepare` for the options book; tests `tests/test_live_path_capital_plan_461.py`; the rehearsal's own four checks (C1-C4, `scripts/rehearsal_30.py capital_plan`). With `ENFORCE` off (as now) the entry path reads nothing new and the money stays Rs 75,000.
+
+- **The sleeve is Ananta's own record.** The options money an entry may use is the sleeve on the live record: Rs 75,000, plus the one refill once made, plus every live trade's result from the live folder's `fills.jsonl` and today's fills read fresh (the ledger's own orders joined to Zerodha's trades by GET, as route B's second stop reads them; checked after route B, before the money) (each open trade at Zerodha's last price; with none, its whole premium counts as lost), less Rs 136 a trade in fees (the top of the 4 Dec measure). The cash Zerodha shows is never read. A record that cannot be read refuses the entry (no fills on file while the ledger shows an entry sent counts as unreadable).
+- **The whole-test stop.** When what is left of the Rs 1,00,000 (sleeve plus the reserve not yet moved) has been Rs 40,000 or less at any moment, the entry is refused and the kill switch goes on (the phone is told; only Madhav turns it off). It stays: going live again is his decision.
+- **Route B's high on the live record.** The sleeve 40% or more under its high-water mark refuses the entry, read on the live record as well as on the survival rows (either says no); the high starts again at the one refill.
+- **The one refill** (`capital.record_refill`): refused unless no refill is on file, the latest written review's verdict is "ordinary", Madhav's written yes and when he said it are given, the change door's commit is named, and the amount is more than nothing and no more than the Rs 25,000 reserve. Nothing in the entry path, `india/live` or `scripts/` calls it but the rehearsal, on made-up records in its own temporary folder (a test holds that); on the day it is called as the change door's step.
+- **The review after every 10 live trades** (`capital.record_review`): its verdict ("ordinary" or "fault") and where it is filed; `capital.state` says when one is due.
+- **Order of the stops:** route B's 40% sleeve stop comes first (about Rs 30,000 lost); the whole-test stop at Rs 40,000 left is reached only after the refill. It is checked before each entry, so the last trade can take the total a little past Rs 60,000 lost.

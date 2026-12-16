@@ -38,7 +38,7 @@ sys.path.insert(0, str(ROOT))
 os.environ["INDIA_LIVE_DIR"] = tempfile.mkdtemp(prefix="rehearsal30_")
 
 from india import ocstudy, orders  # noqa: E402
-from india.live import reconcile, rules, survival, switches  # noqa: E402
+from india.live import capital, reconcile, rules, survival, switches  # noqa: E402
 
 SEED = 20261211
 PREV_CLOSE = 63_000.0
@@ -273,6 +273,72 @@ def run_day(no: int, kind: str, dec, fault, expect: str, rng: np.random.Generato
     return out
 
 
+def capital_plan() -> dict:
+    """16 Dec 2026 (flag 461; the 12 Dec plan: "the re-run also covers the capital plan's rules"). Made-up live records through the
+    capital plan's own code (india/live/capital.py), apart from the thirty days so their scoreboard keeps its shape. ENFORCE is never set
+    here: the entry path's use of these rules is tests/test_live_path_capital_plan_461.py's. What each must show, written before the run:
+      C1  a run of 1-lot losses: back to paper at the first trade that leaves Rs 40,000 or less of the Rs 1,00,000, not one trade before;
+      C2  the sleeve is its own record: a stand-in Zerodha cash of Rs 5,00,000 changes nothing;
+      C3  the one refill: refused with no review, refused after a review that found a fault, refused without his written yes or the change
+          door's commit; taken after an 'ordinary' review; route B's high starts again; a second refill refused;
+      C4  a review is due after 10 and after 20 closed live trades, and not between."""
+    out = {"checks": []}
+
+    def check(name, ok, detail=""):
+        out["checks"].append({"check": name, "result": "PASS" if ok else "FAIL", "detail": detail})
+
+    os.environ["INDIA_LIVE_DIR"] = tempfile.mkdtemp(prefix="rehearsal30_capital_")
+    lot_loss = 7_600.0                                                    # one lot losing about a fifth of a Rs 37,500 premium
+    trades, first = [], None
+    for i in range(10):
+        trades.append({"date": f"2027-01-{12 + i:02d}", "tradingsymbol": f"R{i}", "point": "D0", "at": f"2027-01-{12 + i:02d} 09:16:00",
+                       "premium_rs": 37_000.0, "net_rs": -lot_loss - capital.FEE_RS_PER_TRADE, "open": False})
+        if first is None and capital.state(trades)["back_to_paper"]:
+            first = i + 1
+    left_before = capital.state(trades[: first - 1])["left_rs"] if first else None
+    left_at = capital.state(trades[:first])["left_rs"] if first else None
+    check("C1 the whole-test stop: back to paper at the first trade that leaves Rs 40,000 or less, not before",
+          first is not None and left_before > capital.FLOOR_RS >= left_at, f"trade {first}: Rs {left_before} left before, Rs {left_at} after")
+    zerodha_cash = 500_000.0
+    st = capital.state(trades[:2])
+    check("C2 the sleeve is read from Ananta's own record, never the Zerodha cash",
+          st["sleeve_rs"] == capital.SLEEVE_RS + 2 * trades[0]["net_rs"] and st["sleeve_rs"] < zerodha_cash, f"sleeve Rs {st['sleeve_rs']}")
+    tries = []
+    for args in (("yes", "13 Jan 2027 09:00", "abc1234"),):
+        try:
+            capital.record_refill(*args)
+        except capital.Refused as e:
+            tries.append(str(e))
+    capital.record_review(10, "fault", "rehearsal: review of 10 (a fault)")
+    for args in (("yes", "13 Jan 2027 09:00", "abc1234"),):
+        try:
+            capital.record_refill(*args)
+        except capital.Refused as e:
+            tries.append(str(e))
+    capital.record_review(10, "ordinary", "rehearsal: review of 10 (ordinary)")
+    for args in (("", "13 Jan 2027 09:00", "abc1234"), ("Yes, refill", "13 Jan 2027 09:00", "")):
+        try:
+            capital.record_refill(*args)
+        except capital.Refused as e:
+            tries.append(str(e))
+    r = capital.record_refill("Yes, refill", "13 Jan 2027 09:00 Toronto", "abc1234", at="2027-01-14 00:00:00")
+    try:
+        capital.record_refill("Yes again", "14 Jan 2027 09:00 Toronto", "def5678")
+        second = "taken"
+    except capital.Refused as e:
+        second = str(e)
+    after = capital.state(trades[:2], refill=capital.read_refill())
+    check("C3 the one refill: only after an ordinary review, with his written yes and the change door; the high starts again; no second",
+          len(tries) == 4 and r["amount_rs"] == capital.RESERVE_RS and "no second" in second and after["hwm_rs"] == after["sleeve_rs"]
+          and after["reserve_rs"] == 0.0, f"refused {len(tries)} times first; second: {second}; sleeve Rs {after['sleeve_rs']}, high Rs {after['hwm_rs']}")
+    small = [dict(t, net_rs=50.0) for t in trades]
+    due = [capital.state(small[:n])["review_due"] for n in (9, 10)] + [
+        capital.state(small + [dict(t, at=t["at"] + "x") for t in small], reviews=[{"upto": 10}])["review_due"]]
+    check("C4 a review is due after every 10 closed live trades", due == [None, 10, 20], f"due at 9, 10 and 20 trades: {due}")
+    out["totals"] = {x: sum(1 for c in out["checks"] if c["result"] == x) for x in ("PASS", "FAIL")}
+    return out
+
+
 def run() -> dict:
     switches._tell_phone = lambda why, by: "rehearsal: no phone note"       # in this process only; the module on disk is unchanged
     assert switches.LIVE_ORDERS is False
@@ -285,8 +351,9 @@ def run() -> dict:
         for c in dd["checks"]:
             b[c["result"]] += 1
     tot = {x: sum(b[x] for b in board.values()) for x in ("PASS", "FAIL", "WATCH")}
-    return {"made": "rehearsal_30 (flag 402)", "seed": SEED, "days": days, "scoreboard": board, "totals": tot, "nothing_sent": True,
-            "live_orders": switches.LIVE_ORDERS}
+    cap = capital_plan()                                                  # flag 461, apart from the thirty days
+    return {"made": "rehearsal_30 (flag 402)", "seed": SEED, "days": days, "scoreboard": board, "totals": tot, "capital_plan": cap,
+            "nothing_sent": True, "live_orders": switches.LIVE_ORDERS}
 
 
 def markdown(res: dict) -> str:
@@ -301,6 +368,10 @@ def markdown(res: dict) -> str:
         if bad:
             for c in bad:
                 lines.append(f"- Day {dd['day']} ({dd['type']}, {dd.get('point', '')} {dd.get('exit', '')}): **{c['result']}** {c['check']}: {c['detail']}")
+    cap = res.get("capital_plan")
+    if cap:
+        lines += ["", f"**The capital plan's rules (flag 461):** {cap['totals']['PASS']} PASS, {cap['totals']['FAIL']} FAIL", ""]
+        lines += [f"- {c['result']} {c['check']}: {c['detail']}" for c in cap["checks"]]
     return "\n".join(lines) + "\n"
 
 

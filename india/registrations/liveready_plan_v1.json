@@ -188,22 +188,22 @@
     {
       "date": "2026-12-16",
       "day": "Wed 16 Dec",
-      "what": "Done: the 30-day rehearsal run and read on the live path of the day: 66 PASS, 0 FAIL, 4 WATCH, the same as the build check (403; prelive/rehearsal_403_2026-12-16.md); its WATCH on the index-stop watch filed as 486 (Thu 17); the capital plan's rules built into the live path, switched off, each with its own test (461, live-path cc7643fe): the Rs 40,000 whole-test stop, the sleeve read from Ananta's own live record and never the Zerodha cash, route B's high on that record starting again at the one refill, the refill only after an ordinary written review with Madhav's written yes through the change door, the review after every 10 live trades; the rehearsal's own four capital checks 4 PASS. At night the exam's catch-up run, the first since 8 Dec (466), read Thu 17",
+      "what": "Done: the 30-day rehearsal run and read on the live path of the day: 66 PASS, 0 FAIL, 4 WATCH, the same as the build check (403; prelive/rehearsal_403_2026-12-16.md); its WATCH on the index-stop watch filed as 486 and fixed the same day, switched off (the watch judges each minute's low or high, as paper stops on the touch; live-path cbf17d3b; the rehearsal then 69 PASS, 0 FAIL, 1 WATCH, the one left being 450); the capital plan's rules built into the live path, switched off, each with its own test (461, live-path cc7643fe): the Rs 40,000 whole-test stop, the sleeve read from Ananta's own live record and never the Zerodha cash, route B's high on that record starting again at the one refill, the refill only after an ordinary written review with Madhav's written yes through the change door, the review after every 10 live trades; the rehearsal's own four capital checks 4 PASS. At night the exam's catch-up run, the first since 8 Dec (466), read Thu 17",
       "flags": [
         403,
         461,
+        486,
         466
       ]
     },
     {
       "date": "2026-12-17",
       "day": "Thu 17 Dec",
-      "what": "two live-path findings of 11 Dec, both touching live money: the next-open trades' same-day stop watched live, as the paper line stops them (449); the live code's own refusal of an option that expires that day, held overnight (450, a new live rule: Madhav said yes on 15 Dec); the live path's time exits given a backstop price (480, found 15 Dec by the back-run); the index-stop watch judged on each minute's low or high, as the paper line stops on the touch, not the minute's close (486, found 16 Dec by the rehearsal); then the back-run and the rehearsal again; the exam of Wed 16 read",
+      "what": "two live-path findings of 11 Dec, both touching live money: the next-open trades' same-day stop watched live, as the paper line stops them (449); the live code's own refusal of an option that expires that day, held overnight (450, a new live rule: Madhav said yes on 15 Dec); the live path's time exits given a backstop price (480, found 15 Dec by the back-run); then the back-run and the rehearsal again; the exam of Wed 16 read",
       "flags": [
         449,
         450,
-        480,
-        486
+        480
       ]
     },
     {

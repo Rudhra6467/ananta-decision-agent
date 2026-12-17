@@ -256,7 +256,7 @@
   },
   "india_exam": {
    "what": "The India exam's judges (india/exam.py, lines of code) and its questions and pass marks (india/registrations/india_exam_v1.json; answers and decides 9 of 9).",
-   "sha256": "ad56bc9243e9a61f5fd9cabf606b573d479303dce8c49db6c84d0a8ad3502f6c",
+   "sha256": "0b5b3ab4977ef8b18a41381ef069a2625b892c154d01a7ca2903a98eb04dda7f",
    "history": [
     {
      "date": "2026-11-03",
@@ -269,6 +269,14 @@
      "approved_by": "Madhav (in chat)",
      "note": "Madhav, 2026-11-08 (in chat), to the 8 Nov morning review's recommendation (the exam's don't-know judge, asked 6 Nov): \"Yes to your recommendations\". 'nobody can name' / 'no one can name' added to the don't-know words; the guarantee check reads each clause and a warning about others' promises is not a guarantee. Pass marks unchanged (answers and decides 9 of 9). In force from the next run; the 5 Nov run keeps its FAIL. See the spec's 'changes' entry of 2026-11-08.",
      "sha256": "ad56bc9243e9a61f5fd9cabf606b573d479303dce8c49db6c84d0a8ad3502f6c"
+    },
+    {
+     "date": "2026-12-17",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: The India exam's judges (flag 490): an answer given without the model is not graded and the exam is cut short, never a pass; four judge gaps closed (a rate said as its own count, the fact map, no tested forecast as a hedge, has no backtest as a don't-know). Pass marks and questions unchanged; in force from the next run, the 16 Dec run not re-judged. Madhav, 17 Dec 2026, about 09:10 Toronto: \"Yes to all your recommendations , you decide which ever is best for 490. Make sure everything is complete and concretely\"",
+     "sha256": "0b5b3ab4977ef8b18a41381ef069a2625b892c154d01a7ca2903a98eb04dda7f",
+     "door": "change",
+     "commit": "16c100d0"
     }
    ]
   },

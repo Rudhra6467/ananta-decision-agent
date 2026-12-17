@@ -245,14 +245,15 @@
     {
       "date": "2026-12-20",
       "day": "Sun 20 Dec",
-      "what": "the replay and exam of Sat 19 night read; then the live-ready read written and given to Madhav the same day: every checklist line, the rehearsal, the dry run and the back-run, the side-by-side summary (253), the running routine (405), whether going live waits for five clean days (444), the capital plan's rules (461), the freeze and sign-in watches (209, 210), after how many live trades the cost rule judges the line (400)",
+      "what": "the replay and exam of Sat 19 night read; then the live-ready read written and given to Madhav the same day: every checklist line, the rehearsal, the dry run and the back-run, the side-by-side summary (253), the running routine (405), whether going live waits for five clean days (444), the capital plan's rules (461), the freeze and sign-in watches (209, 210), after how many live trades the cost rule judges the line (400); whether the phone's link into Ananta held after the 17 Dec switch to a steadier connection (489)",
       "flags": [
-        400,
+        209,
+        210,
         253,
+        400,
         405,
         444,
-        209,
-        210
+        489
       ]
     },
     {

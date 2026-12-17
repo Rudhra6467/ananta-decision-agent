@@ -199,7 +199,7 @@
     {
       "date": "2026-12-17",
       "day": "Thu 17 Dec",
-      "what": "Done: the three live-path findings fixed, switched off (live-path, flags 449, 450, 480): the next-open trades' same-day stop is watched each minute by the watch's own loop, with a GTT backstop deleted once the next-open order is at Zerodha (on 200 made-up sessions it stops in the same minute as the paper line every time); the live code refuses to hold overnight an option that expires that day; the time exits (11:30, 15:15) carry a backstop price, so 14 Dec's trade is no longer skipped. The back-run again: 28 of 32 past Bank Nifty decisions as paper, the other four the cap (prelive/dryrun/backrun_2026-12-17.md). The rehearsal again: 78 PASS, 0 FAIL, 0 WATCH (prelive/rehearsal_2026-12-17.md). The exam of Wed 16 read: FAIL on file, but the Claude credit ran out from question 23 of 39, and the 4 misses before it are the exam's own scoring gaps; Madhav's choice on fixing the scoring and one extra exam on Sat 19 night (490; prelive/exam_read_2026-12-17.md)",
+      "what": "Done: the three live-path findings fixed, switched off (live-path, flags 449, 450, 480): the next-open trades' same-day stop is watched each minute by the watch's own loop, with a GTT backstop deleted once the next-open order is at Zerodha (on 200 made-up sessions it stops in the same minute as the paper line every time); the live code refuses to hold overnight an option that expires that day; the time exits (11:30, 15:15) carry a backstop price, so 14 Dec's trade is no longer skipped. The back-run again: 28 of 32 past Bank Nifty decisions as paper, the other four the cap (prelive/dryrun/backrun_2026-12-17.md). The rehearsal again: 78 PASS, 0 FAIL, 0 WATCH (prelive/rehearsal_2026-12-17.md). The exam of Wed 16 read: FAIL on file, but the Claude credit ran out from question 23 of 39, and the 4 misses before it are the exam's own scoring gaps; then, with Madhav's yes in chat (~09:10), done the same morning (490): an answer given while Claude is out is not graded and the exam says it was cut short, never a pass; the four scoring gaps closed (the 23 answers given with the model all pass under them); the exam's pin changed through the change door (records 16c100d0, ff7ebfb0); one extra exam on Sat 19 night (app 9a2dcef9)",
       "flags": [
         449,
         450,
@@ -218,7 +218,7 @@
     {
       "date": "2026-12-19",
       "day": "Sat 19 Dec",
-      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448); which study results held on a later look, marked in the selection report and the Ask's study words (320, moved from Tue 15); with Madhav's yes (490): the exam marks an outage answer 'not graded' and its four scoring gaps closed, and one extra exam that night after the landings, so the live-ready read has a whole exam",
+      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448); which study results held on a later look, marked in the selection report and the Ask's study words (320, moved from Tue 15); the screens and answers say a cut-short exam as cut short (491, built on the Ask batch 17 Dec); at night, one extra exam after the landings (490, Madhav's yes 17 Dec), so the live-ready read has a whole exam",
       "flags": [
         435,
         146,
@@ -228,7 +228,7 @@
         152,
         448,
         320,
-        490
+        491
       ]
     },
     {

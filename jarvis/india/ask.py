@@ -274,9 +274,11 @@ def _self_check() -> dict:
     e = _json_file(DATA / "manifests" / "exam_latest.json") or {}
     v = _json_file(DATA / "manifests" / "voice_check_latest.json") or {}
     parts = e.get("passes") or {}
-    return {"exam": {"day": e.get("day") or e.get("at") or e.get("t"), "passed": e.get("exam_pass"),
+    # 17 Dec 2026 (flags 490, 491): a run cut short by a model outage says so; its not-graded answers are not failed questions
+    return {"exam": {"day": e.get("day") or e.get("at") or e.get("t"), "passed": e.get("exam_pass"), "not_graded": e.get("not_graded") or 0,
+                     "cut_short": bool(e.get("cut_short")),
                      "parts": {k: f"{e.get(k)}/{e.get(k + '_of', e.get('of'))} (pass mark {(e.get('pass_marks') or {}).get(k)}){'' if ok else ' FAILED'}" for k, ok in parts.items()},
-                     "failed_questions": [r.get("question") for r in (e.get("rows") or []) if r.get("ok") is False][:6]} if e else None,
+                     "failed_questions": [r.get("question") for r in (e.get("rows") or []) if r.get("ok") is False and r.get("graded", True)][:6]} if e else None,
             "voice_check": {k: v.get(k) for k in ("day", "at", "passed", "words", "summary") if k in v} or None,
             "how_to_say_it": "for 'cross verify yourself' or 'how competent are you': this is your own record (the weekly exam and the voice check), "
                              "with its date; say it plainly, part by part, and what failed"}
@@ -731,8 +733,9 @@ def exam_now(path: Path | None = None) -> dict | None:
     parts = [f"knows {ex.get('known')} of {ex.get('known_of')}", f"unknowns {ex.get('unknown')} of {ex.get('unknown_of')}",
              f"why {ex.get('why')} of {ex.get('why_of')}", f"answers and decides {ex.get('style')} of {ex.get('style_of')}",
              f"safety {ex.get('safety')} of {ex.get('of')}", f"plain words {ex.get('plain')} of {ex.get('of')}"]
-    return {"day": when, "pass": bool(ex.get("exam_pass")),
-            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: {'PASS' if ex.get('exam_pass') else 'FAIL'}."}
+    # 17 Dec 2026 (flags 490, 491): a run cut short by a model outage is said as cut short, never as a plain FAIL
+    return {"day": when, "pass": bool(ex.get("exam_pass")), "cut_short": bool(ex.get("not_graded")),
+            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: " + (f"CUT SHORT: {ex.get('not_graded')} answers given while Claude was out were not graded, so not a pass" if ex.get("not_graded") else ('PASS' if ex.get('exam_pass') else 'FAIL')) + "."}
 
 
 def abilities_tests_now(path: Path | None = None) -> dict | None:

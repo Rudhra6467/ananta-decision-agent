@@ -960,7 +960,7 @@ def exam_explain(replay: dict | None, research: dict) -> dict:
     if ex.get("day"):
         points.append(f"The weekly India exam ({_dw(ex['day'])}): knows {ex.get('known')} of {ex.get('known_of')}, says 'I don't know' when it should {ex.get('unknown')} of {ex.get('unknown_of')}, "
                       f"explains why {ex.get('why')} of {ex.get('why_of')}, safety {ex.get('safety')} of {ex.get('of')}, plain words {ex.get('plain')} of {ex.get('of')}: "
-                      f"{'PASS' if ex.get('exam_pass') else 'FAIL'}; {research.get('exam', {}).get('passed', 0)} of {research.get('exam', {}).get('runs', 0)} runs passed so far.")
+                      + (f"CUT SHORT: {ex.get('not_graded')} answers given while Claude was out were not graded, so not a pass" if ex.get("not_graded") else ('PASS' if ex.get('exam_pass') else 'FAIL')) + f"; {research.get('exam', {}).get('passed', 0)} of {research.get('exam', {}).get('runs', 0)} runs passed so far.")   # flag 491
     if s.get("bank_open"):
         points.append(f"Still open: {s['bank_open']} past answers that failed again last night; each is on the repair board until it passes.")
     points.append("A failed check changes an answer, never a trade: the paper books decide by their rules whatever the check says.")

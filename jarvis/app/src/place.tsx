@@ -393,12 +393,13 @@ function PagedBox({ b }: { b: any }) {
   );
 }
 function Peek({ p }: { p: any }) {
+  const m = useMask();
   return (
     <View style={{ gap: 8 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginRight: -16 }} contentContainerStyle={{ gap: 12, paddingRight: 16 }}>
         {(p.items || []).map((b: any, i: number) => <Box key={b.label + i} b={b} width={150} />)}
       </ScrollView>
-      {p.note ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{p.note}</Text> : null}
+      {p.note ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{m(p.note)}</Text> : null}
     </View>
   );
 }
@@ -1566,6 +1567,7 @@ export function SearchBox({ s }: { s: any }) {
 const rangeChart = (x: any) => !!x && x.t === "pricechart" && x.kind !== "line" && !x.private && !!x.sym;
 export function Parts({ data, needs, noSearch, pinAdd }: { data: any; needs?: any; noSearch?: boolean; pinAdd?: boolean }) {
   const raw: any[] = data?.parts || [];
+  const mask = useMask();
   const chipPart = raw.find((p) => p.t === "chips");
   const [order, setOrder] = useState<string>(chipPart?.sort?.[0]?.id || "recent");
   const parts: any[] = ordered(raw, chipPart, order);
@@ -1611,7 +1613,8 @@ export function Parts({ data, needs, noSearch, pinAdd }: { data: any; needs?: an
       case "tiles": out.push(<Tiles key={k} p={p} needs={needs} />); break;
       case "pill": out.push(<Pill key={k} p={p} />); break;
       case "heading": out.push(<Text key={k} accessibilityRole="header" style={[T.title, { color: C.text }]}>{p.text}</Text>); break;
-      case "line": out.push(<Text key={k} style={[T.body, { color: C.dim }]}>{p.text}</Text>); break;
+      // 17 Dec 2026: the eye hides amounts in a plain line too (Home's "Plus ₹… in cash … make ₹…" showed them with the eye on)
+      case "line": out.push(<Text key={k} style={[T.body, { color: C.dim }]}>{mask(p.text)}</Text>); break;
       case "points": out.push(<Points key={k} p={p} />); break;
       case "trust": out.push(<Text key={k} style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{p.text}</Text>); break;
       case "kv": out.push(<KV key={k} p={p} />); break;

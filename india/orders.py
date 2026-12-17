@@ -503,17 +503,60 @@ def exit_route(plan: Plan) -> tuple[bool, str]:
     """Can this decision's exit be placed? Asked before the entry: the module never enters a trade whose exit it cannot place."""
     x = plan.exit
     if x == rules.OVERNIGHT_EXIT:
-        return True, "an AMO at Zerodha from 15:45 IST, sent at the next 09:15 without the Mac"
+        # 17 Dec 2026 (flag 449): the paper line also stops a next-open trade during the day at its entry -/+ 1 ATR (SP1, to the close). The
+        # live path watches that level each minute (watch) with a GTT backstop on the option, as it does an index stop; without the level
+        # or the delta the same-day stop could be neither watched nor backstopped, so the trade is not entered.
+        if all(plan.extra.get(k) is not None for k in ("delta", "index_entry", "intraday_stop")):
+            return True, ("the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an "
+                          "AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted")
+        return False, "a next-open trade with no same-day stop level or delta: its same-day stop can be neither watched nor backstopped"
     if x in rules.INDEX_STOP_EXITS:
         need = ("delta", "index_entry", "index_stop")
         if all(plan.extra.get(k) is not None for k in need):
             return True, "the Mac watches the index each minute; a GTT backstop on the option at Zerodha; else a LIMIT sell at 15:15 IST"
         return False, "an index-level stop with no delta or stop level: its GTT backstop cannot be set"
     if x in TIME_EXITS:
-        if plan.extra.get("option_backstop"):
-            return True, f"a LIMIT sell at {TIME_EXITS[x]:%H:%M} IST; a GTT backstop until it fills"
+        # 17 Dec 2026 (flag 480): the backstop's price comes from the decision itself (rules.stop_inputs: 1 x ATR against the entry, set
+        # BACKSTOP_WIDEN further on the option by its delta), as an index stop's does; before, no plan ever carried one, so every time exit
+        # was skipped live (14 Dec's T1515 trade, the first since 26 Oct)
+        if plan.extra.get("option_backstop") or all(plan.extra.get(k) is not None for k in ("delta", "index_entry", "time_backstop_index")):
+            return True, f"the Mac sells at {TIME_EXITS[x]:%H:%M} IST (a LIMIT sell); a GTT backstop on the option until it fills"
         return False, "a time exit with no backstop price: if the Mac misses the time, nothing at Zerodha closes it"
     return False, f"unknown exit {x!r}"
+
+
+# 17 Dec 2026 (flags 449, 480): what the Mac's minute watch judges, and until when. SP1's entry bars; a stop is judged from the entry bar
+# (ocstudy.simulate: the entry bar itself counts) to the minute before the exit time; the next-open trade's same-day stop runs to the close.
+ENTRY_BAR = {"D0": 1, "D1": 15, "D2": 30, "D3": 60}
+WATCH_END = {"ATRSTOP": 360, "ORSTOP": 360, "T1130": 135, "T1515": 360, rules.OVERNIGHT_EXIT: 375}
+WATCH_POLL_S = 10
+WATCH_BLIND_MIN = 3
+
+
+def watch_stop(plan: Plan) -> float | None:
+    """The index level the Mac's minute watch judges: an index stop (ATRSTOP, ORSTOP), a next-open trade's same-day stop (flag 449), or
+    none (a time exit has no stop on paper)."""
+    if plan.exit in rules.INDEX_STOP_EXITS:
+        return plan.extra.get("index_stop")
+    if plan.exit == rules.OVERNIGHT_EXIT:
+        return plan.extra.get("intraday_stop")
+    return None
+
+
+def backstop_index(plan: Plan) -> float | None:
+    """The index level the GTT backstop is set from: the watched stop, or for a time exit the level of flag 480."""
+    lvl = watch_stop(plan)
+    return lvl if lvl is not None else plan.extra.get("time_backstop_index")
+
+
+def backstop_for(plan: Plan, option_price: float) -> float | None:
+    """The GTT backstop's trigger for this plan at this option price (backstop_trigger), or None when its inputs are missing."""
+    if plan.extra.get("option_backstop"):
+        return float(plan.extra["option_backstop"])
+    lvl = backstop_index(plan)
+    if lvl is None or plan.extra.get("delta") is None or plan.extra.get("index_entry") is None:
+        return None
+    return backstop_trigger(option_price, plan.extra["delta"], plan.extra["index_entry"], lvl)
 
 
 def alert_step(plan: Plan) -> str:
@@ -671,12 +714,10 @@ def dry_run(kite, plan: Plan, held: list[Plan], exit_ref: float | None = None) -
         return {"done": False, "dry_run": True, "why": refusal, "would_send": []}
     ref = float(exit_ref or plan.price)
     reqs = [entry_request(plan)]
-    if plan.exit == rules.OVERNIGHT_EXIT:
-        reqs.append(exit_request(plan, ref, next_open=True))
-    else:
-        trig = plan.extra.get("option_backstop") or backstop_trigger(plan.price, plan.extra["delta"], plan.extra["index_entry"], plan.extra["index_stop"])
+    trig = backstop_for(plan, plan.price)                  # 17 Dec 2026 (flags 449, 480): every exit route has its backstop now
+    if trig is not None:
         reqs.append(gtt_request(plan, float(trig), plan.price))
-        reqs.append(exit_request(plan, ref))
+    reqs.append(exit_request(plan, ref, next_open=plan.exit == rules.OVERNIGHT_EXIT))
     for r in reqs:
         validate(r, plan)
     reqs = [{**r, "data": {**r["data"], "tag": order_tag(r["what"], plan)}} if r["what"] in _TAG_WHAT else r for r in reqs]   # as send() would
@@ -754,11 +795,11 @@ def cancel_if_unfilled(kite, plan: Plan, order_id: str, placed_t: float, filled:
 def after_fill(kite, plan: Plan, fill_price: float) -> dict:
     """Right after an entry fills: an index-stop exit gets its GTT backstop at once. If the backstop cannot be placed, the position is
     exited now and Madhav gets the exact step."""
-    if plan.exit not in rules.INDEX_STOP_EXITS and not plan.extra.get("option_backstop"):
-        return {"done": False, "why": "no backstop for this exit (the next-open AMO is placed from 15:45 IST)"}
-    trig = plan.extra.get("option_backstop") or backstop_trigger(fill_price, plan.extra["delta"], plan.extra["index_entry"], plan.extra["index_stop"])
+    trig = backstop_for(plan, fill_price)                  # 17 Dec 2026: also the next-open same-day stop (449) and the time exits (480)
+    if trig is None:
+        return {"done": False, "why": "no backstop for this exit: its inputs are missing"}
     try:
-        ans = send(kite, gtt_request(plan, trig, fill_price), plan, f"GTT backstop at {trig} under the index stop")
+        ans = send(kite, gtt_request(plan, trig, fill_price), plan, f"GTT backstop at {trig} under the index level {backstop_index(plan)}")
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}"}
     except Refused as e:
@@ -816,8 +857,10 @@ def amo_deadline(plan: Plan, amo_placed: bool, t_ist: dt.time) -> dict:
                      + " Or place it as an after-market order before 09:11 IST."}
 
 
-def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time) -> dict:
-    """After the close (from 15:45 IST): the next-open exit as an AMO, so Zerodha sends it at 09:15 IST without the Mac."""
+def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time, trigger_id: int | None = None) -> dict:
+    """After the close (from 15:45 IST): the next-open exit as an AMO, so Zerodha sends it at 09:15 IST without the Mac.
+    17 Dec 2026 (flag 449): the same-day stop's GTT backstop is deleted once the AMO is at Zerodha, so the two can never both sell the lot
+    (the reason an overnight backstop was held back on 29 Nov). If the AMO fails, the backstop stays; if the delete fails, Madhav is told."""
     if not amo_window_open(t_ist):
         return {"done": False, "why": f"outside the F&O AMO window at {t_ist:%H:%M} IST", "alert": alert_step(plan)}
     try:
@@ -829,7 +872,10 @@ def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time) -> dict:
     why_rej = rejected(kite, plan, ans.get("order_id"), "next-open exit")  # 2 Dec (review M2): e.g. the 30% floor outside the price band
     if why_rej:
         return {"done": False, "why": why_rej, "alert": alert_step(plan) + " Or place it as an after-market order before 09:11 IST."}
-    return {"done": True, "order_id": ans.get("order_id")}
+    out = {"done": True, "order_id": ans.get("order_id")}
+    if trigger_id is not None:
+        out["backstop"] = delete_backstop(kite, plan, trigger_id)
+    return out
 
 
 def morning_check(kite, plan: Plan, amo_order_id: str, filled: bool, t_ist: dt.time, new_ref: float | None = None,
@@ -860,3 +906,80 @@ def morning_check(kite, plan: Plan, amo_order_id: str, filled: bool, t_ist: dt.t
         return {"done": False, "why": f"the AMO is {st['status']} with {st['filled']} filled after the cancel: no re-sell",
                 "alert": f"Open Kite, Orders and Positions: check {plan.tradingsymbol}; sell only the units still held, as a LIMIT near the bid."}
     return exit_now(kite, plan, new_ref, "the re-price of the next-open exit (once)")
+
+
+# ---------------------------------------------------------------- 17 Dec 2026: the watch's loop (flag 449) and the time exit (flag 480)
+def option_ref(kite, plan: Plan) -> float | None:
+    """The price a sell now is banded from: the option's best bid in Zerodha's book (else its last price), by GET /quote; None when it
+    cannot be read (then the watch gives Madhav the step; the GTT backstop stands)."""
+    key = f"{instrument(plan)[0]}:{plan.tradingsymbol}"
+    try:
+        q = kite.get("/quote", {"i": key})
+        q = q.get(key) if isinstance(q, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+    if not isinstance(q, dict):
+        return None
+    bids = [float(b.get("price") or 0) for b in ((q.get("depth") or {}).get("buy") or [])]
+    bids = [b for b in bids if b > 0]
+    if bids:
+        return max(bids)
+    last = float(q.get("last_price") or 0)
+    return last if last > 0 else None
+
+
+def _minute(t_ist: dt.time) -> int:
+    return t_ist.hour * 60 + t_ist.minute - 555            # minutes from 09:15 IST, as index_minutes counts them
+
+
+def watch(kite, plan: Plan, trigger_id: int | None = None, now=None, sleep=time.sleep, poll_s: float | None = None,
+          max_polls: int | None = None, dry: bool = False) -> dict:
+    """17 Dec 2026 (flags 449, 480): the Mac's minute watch of one open position, as the paper line exits it.
+      - Each completed index minute from the entry bar is judged on the touch (index_stop_touched, flag 486) against watch_stop: the index
+        stop (ATRSTOP, ORSTOP) or the next-open trade's same-day stop (NEXTOPEN, entry -/+ 1 ATR, to the close). Touched: a LIMIT sell now
+        off the option's bid (exit_now, which deletes the GTT backstop).
+      - At the time (11:30 for T1130; 15:15 for T1515 and the index stops) a position not stopped is sold now. A next-open trade is handed
+        on at the close: its AMO from 15:45 IST (exit_next_open, which deletes the backstop).
+      - Minutes it cannot read for WATCH_BLIND_MIN are said once with Madhav's step; the GTT backstop at Zerodha still stands.
+    now: a callable giving an aware time (the India clock, ist_clock); max_polls bounds the loop for tests and dry runs. Everything it
+    sends goes through send(), so with LIVE_ORDERS off nothing is sent. dry: the minute and the reason it would act, and no step that
+    sends is reached at all (the rehearsal's reading)."""
+    now = now or (lambda: dt.datetime.now(dt.timezone.utc))
+    poll_s = WATCH_POLL_S if poll_s is None else poll_s
+    start, end, stop = ENTRY_BAR.get(plan.point, 1), WATCH_END.get(plan.exit, 360), watch_stop(plan)
+    nxt, polls, alerts = start, 0, []
+    while True:
+        m_now = _minute(ist_clock(now()))
+        upto = min(m_now, end)
+        if stop is not None and upto > nxt:
+            bars = index_minutes(kite, plan.date)
+            while nxt < upto and nxt in bars:
+                if index_stop_touched(plan.tradingsymbol[-2:], bars[nxt], stop):
+                    why = f"the index touched {stop} in minute {nxt} (paper's stop)"
+                    if dry:
+                        return {"done": True, "dry_run": True, "minute": nxt, "why": why, "would": "sell now", "alerts": alerts}
+                    ref = option_ref(kite, plan)
+                    if ref is None:
+                        return {"done": False, "minute": nxt, "why": why + "; the option's price could not be read",
+                                "alert": alert_step(plan), "alerts": alerts}
+                    return {"done": True, "minute": nxt, "why": why, "exit": exit_now(kite, plan, ref, why, trigger_id), "alerts": alerts}
+                nxt += 1
+            if upto - nxt >= WATCH_BLIND_MIN and not alerts:
+                alerts.append(f"The Mac cannot read Bank Nifty's minutes since minute {nxt}; the GTT backstop at Zerodha stands. " + alert_step(plan))
+                note(plan, "watch_blind", alerts[-1])
+        if m_now >= end:
+            if plan.exit == rules.OVERNIGHT_EXIT:
+                return {"done": False, "minute": end, "next_open": True, "alerts": alerts,
+                        "why": "the close: the same-day stop was not touched; the next-open AMO from 15:45 IST deletes the backstop"}
+            why = f"the time exit ({plan.exit}, minute {end})"
+            if dry:
+                return {"done": True, "dry_run": True, "minute": end, "why": why, "would": "sell now", "alerts": alerts}
+            ref = option_ref(kite, plan)
+            if ref is None:
+                return {"done": False, "minute": end, "why": why + "; the option's price could not be read", "alert": alert_step(plan),
+                        "alerts": alerts}
+            return {"done": True, "minute": end, "why": why, "exit": exit_now(kite, plan, ref, why, trigger_id), "alerts": alerts}
+        polls += 1
+        if max_polls is not None and polls >= max_polls:
+            return {"done": False, "minute": None, "why": "the watch stopped after its polls", "alerts": alerts}
+        sleep(poll_s)

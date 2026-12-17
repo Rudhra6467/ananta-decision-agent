@@ -52,7 +52,7 @@ def test_the_one_network_call_is_in_http_behind_the_gate():
     assert gate and http and min(gate) < min(http)
 
 
-BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 ST = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", "BANKNIFTY26DEC63400CE", 30, 1000.0,
           extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
 DAYS = [{"date": "2026-12-01", "start": 100.0, "low": 90.0, "end": 95.0}]
@@ -76,6 +76,13 @@ SAMPLES = {
     "orders.backstop_trigger": lambda k, p: orders.backstop_trigger(1000.0, 0.5, 63400.0, 63000.0),
     "orders.index_stop_hit": lambda k, p: orders.index_stop_hit("CE", 1.0, 2.0),
     "orders.index_stop_touched": lambda k, p: orders.index_stop_touched("CE", (3.0, 3.0, 1.0), 2.0),     # flag 486
+    "orders.watch_stop": lambda k, p: orders.watch_stop(BN),                                              # flag 449
+    "orders.backstop_index": lambda k, p: orders.backstop_index(BN),                                      # flag 449
+    "orders.backstop_for": lambda k, p: orders.backstop_for(BN, 1000.0),                                  # flags 449, 480
+    "orders.option_ref": lambda k, p: orders.option_ref(k, BN),                                           # flag 449 (GET /quote)
+    # flags 449, 480: the watch at 15:20 IST (past the time exit), one poll: its sell is refused at the gate
+    "orders.watch": lambda k, p: orders.watch(k, ST, now=lambda: dt.datetime(2026, 12, 7, 9, 50, tzinfo=dt.timezone.utc),
+                                              sleep=lambda s: None, max_polls=1),
     "orders.exit_route": lambda k, p: orders.exit_route(ST),
     "orders.alert_step": lambda k, p: orders.alert_step(BN),
     "orders.enter": lambda k, p: orders.enter(k, BN, []),
@@ -199,12 +206,15 @@ def test_nothing_running_imports_the_live_path():
     for name, allowed in (("live_dry_run.py", {"best_ask", "dry_run", "limit_price", "amo_sell_price", "index_reading", "index_token"}),
                           ("live_back_run.py", {"entry_reference", "limit_price", "exit_route", "index_reading", "index_token"}),
                           ("rehearsal_30.py", {"index_reading", "dry_run", "backstop_trigger", "index_stop_hit", "index_stop_touched", "limit_price",
-                                               "_ledger", "read_ledger"})):
+                                               "_ledger", "read_ledger", "watch", "watch_stop", "backstop_for"})):
         tree = ast.parse((ROOT / "scripts" / name).read_text())
         used = {c.func.attr for c in _calls(tree) if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "orders"}
         assert used <= allowed, (name, used)
     src = (ROOT / "scripts" / "rehearsal_30.py").read_text()
     assert "LIVE_ORDERS =" not in src and "LIVE_ORDERS=" not in src     # the rehearsal never turns the master switch on, even in memory
+    # 17 Dec 2026 (flags 449, 480): the rehearsal reads the watch's own loop, and only dry (no step that sends is reached)
+    calls = [c for c in _calls(ast.parse(src)) if isinstance(c.func, ast.Attribute) and c.func.attr == "watch"]
+    assert calls and all(any(k.arg == "dry" and isinstance(k.value, ast.Constant) and k.value.value is True for k in c.keywords) for c in calls)
 
 
 def test_kite_client_stays_get_plus_the_calculator():

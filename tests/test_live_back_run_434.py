@@ -3,6 +3,7 @@ the live code would act differently from paper is named (the exit it cannot plac
 import gzip
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 from india import orders
@@ -18,9 +19,13 @@ def _m():
 
 
 def _dec(day, point, exit_, sym, quote, at):
+    k = float(re.search(r"(\d{5})(CE|PE)$", sym).group(1))                    # 17 Dec (flag 449): the inputs of the same-day stop
+    fut = sym[:sym.index("26DEC") + 5] + "FUT"
     return {"kind": "decision", "date": day, "index": "BANKNIFTY", "point": point, "decided_at": f"{day}T{at}:10+05:30", "tradable": True,
-            "choice": {"action": 10, "exit": exit_, "dir": 1}, "contracts": {"option": {"tradingsymbol": sym, "lot": 30, "expiry": "2026-12-29"}},
-            "quotes_at_decision": {f"NFO:{sym}": quote}}
+            "choice": {"action": 10, "exit": exit_, "dir": 1}, "entry_estimate": k, "state": {"atr14_prev": 900.0},
+            "contracts": {"option": {"tradingsymbol": sym, "lot": 30, "expiry": "2026-12-29", "strike": k, "type": sym[-2:]},
+                          "future": {"tradingsymbol": fut}},
+            "quotes_at_decision": {f"NFO:{sym}": quote, f"NFO:{fut}": k + 100.0}}
 
 
 def _data(tmp_path):

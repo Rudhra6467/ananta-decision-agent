@@ -169,7 +169,8 @@ class StandIn:
         # enough for a lot, so each day tests what it was written to test (the rules, the cap, the faults), not the book
         if path == "/quote":
             key = (params or {}).get("i")
-            return {key: {"depth": {"sell": [{"price": self.ask, "quantity": 300}] if self.ask else [], "buy": []}}}
+            return {key: {"depth": {"sell": [{"price": self.ask, "quantity": 300}] if self.ask else [], "buy": []},
+                          "last_price": self.ask}}                         # 17 Dec (flag 449): the watch's sell is banded off it
         if self.fault == "reconciliation unreadable":
             raise ConnectionError("no answer")
         return []
@@ -182,21 +183,37 @@ def _fresh_folder():
     os.environ["INDIA_LIVE_DIR"] = tempfile.mkdtemp(prefix="rehearsal30_")
 
 
-def watch_vs_paper(d: dict, plan, bars: dict) -> dict:
+def _clock(day: str, start_min: int):
+    """A made-up India clock that moves one minute each time the watch reads it (17 Dec, flag 449)."""
+    import datetime as dt
+    t = {"m": start_min}
+    ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+    def now():
+        base = dt.datetime.fromisoformat(f"{day}T09:15:00").replace(tzinfo=ist) + dt.timedelta(minutes=t["m"])
+        t["m"] += 1
+        return base
+    return now
+
+
+def watch_vs_paper(d: dict, plan, bars: dict, k=None) -> dict:
     """The Mac's minute watch against SP1's own stop rule (ocstudy.simulate on high and low). 16 Dec 2026 (flag 486): the watch judges each
-    completed minute's low (a call) or high (a put), orders.index_stop_touched, as SP1 does; until then it read the minute's close."""
+    completed minute's low (a call) or high (a put), orders.index_stop_touched, as SP1 does; until then it read the minute's close.
+    17 Dec 2026 (flag 449): the watch is the live path's own loop (orders.watch) on the stand-in's bars and a made-up clock, and a next-open
+    trade's same-day stop is judged to the close, as SP1 does (to 15:15 for the index stops). Nothing is sent: LIVE_ORDERS is off."""
     e = int(d["entry_bar"])
-    stop = plan.extra.get("index_stop", plan.extra.get("intraday_stop"))
+    stop = orders.watch_stop(plan)
     if stop is None:
         return {"stop": None}
     dirc = d["choice"]["dir"]
-    O, H, L = (bars[k][None, :] for k in ("open", "high", "low"))
-    _, tx, stp, _, _ = ocstudy.simulate(O, H, L, np.array([e]), np.array([dirc]), np.array([stop]), 360)
+    end = orders.WATCH_END[plan.exit]
+    pad = lambda a: np.concatenate([a, [a[-1]]])[None, :]
+    O, H, L = (pad(bars[x]) for x in ("open", "high", "low"))
+    _, tx, stp, _, _ = ocstudy.simulate(O, H, L, np.array([e]), np.array([dirc]), np.array([stop]), end)
     paper_min = int(tx[0]) if bool(stp[0]) else None
-    opt = d["contracts"]["option"]["type"]
-    live_min = next((m for m in range(e, 360) if orders.index_stop_touched(
-        opt, (float(bars["open"][m]), float(bars["high"][m]), float(bars["low"][m])), stop)), None)
-    return {"stop": stop, "paper_stop_minute": paper_min, "watch_minute": live_min}
+    out = orders.watch(k, plan, now=_clock(d["date"], e + 1), sleep=lambda s_: None, max_polls=500, dry=True)
+    live_min = out["minute"] if str(out.get("why")).startswith("the index touched") else None
+    return {"stop": stop, "paper_stop_minute": paper_min, "watch_minute": live_min, "watch_end": out.get("why")}
 
 
 def run_day(no: int, kind: str, dec, fault, expect: str, rng: np.random.Generator) -> dict:
@@ -233,8 +250,9 @@ def run_day(no: int, kind: str, dec, fault, expect: str, rng: np.random.Generato
         # the live path's own guard, should a decision ever name a contract that expires today (the paper line never does)
         today = dataclasses.replace(plan, expiry=plan.date)
         v, vwhy = rules.verdict(dataclasses.replace(today, price=orders.limit_price("BUY", today.price)), [])
-        check("its own refusal of a contract that expires today (held overnight)", v != "trade",
-              "the rules would prepare it; only the paper line's contract choice (nearest expiry after the day) prevents it", watch=True)
+        # 17 Dec 2026 (flag 450, Madhav's yes 15 Dec): the live code's own refusal, built; a WATCH until then
+        check("its own refusal of a contract that expires today (held overnight)", v != "trade" and vwhy == rules.SKIP_EXPIRES_TODAY,
+              vwhy or "the rules would prepare it")
     elif expect == "skip: positions":
         check("skipped: Zerodha's positions unreadable", (not dr.get("done")) and why == rules.SKIP_POSITIONS, why)
     elif expect == "skip: margin":
@@ -245,18 +263,21 @@ def run_day(no: int, kind: str, dec, fault, expect: str, rng: np.random.Generato
         if exit_ in rules.INDEX_STOP_EXITS:
             trig = orders.backstop_trigger(plan.price, plan.extra["delta"], plan.extra["index_entry"], plan.extra["index_stop"])
             check("the GTT backstop sits under the entry price", 0 < trig < plan.price, f"trigger {trig} for an entry near {plan.price}")
-            w = watch_vs_paper(d, plan, bars)
+            w = watch_vs_paper(d, plan, bars, k)
             out["watch"] = w
             same = (w["paper_stop_minute"] is None and w["watch_minute"] is None) or (
                 w["paper_stop_minute"] is not None and w["watch_minute"] is not None and w["watch_minute"] - w["paper_stop_minute"] <= 1)
             check("the Mac's minute watch exits with the paper stop (within a minute)", same,
                   f"paper stop minute {w['paper_stop_minute']}, watch minute {w['watch_minute']} (a touch inside a minute is the backstop's)", watch=True)
         if exit_ == rules.OVERNIGHT_EXIT:
-            w = watch_vs_paper(d, plan, bars)
+            # 17 Dec 2026 (flag 449): the next-open trade's same-day stop is watched by the live path's own loop, with a GTT backstop
+            w = watch_vs_paper(d, plan, bars, k)
             out["watch"] = w
-            check("a next-open trade the paper line stops intraday is also closed intraday live",
-                  w["paper_stop_minute"] is None, f"paper stops at minute {w['paper_stop_minute']}; the live path holds it to the next open "
-                  "(it does not watch the next-open trades' intraday stop)" if w["paper_stop_minute"] is not None else "not crossed")
+            same = w["paper_stop_minute"] == w["watch_minute"]
+            check("a next-open trade the paper line stops intraday is also closed intraday live, in the same minute", same,
+                  f"paper stop minute {w['paper_stop_minute']}, watch minute {w['watch_minute']}")
+            check("its same-day stop has a GTT backstop under the entry price", "gtt" in out["dry_run"]["would_send"],
+                  f"would send {out['dry_run']['would_send']}")
     if fault == "first trade lost, reconciliation unreadable":
         # the day's first trade entered (ledger) and is marked 60% down: the second decision of the day must be refused (route B). Read as
         # the entry path reads it (reconcile.fills over Zerodha's trades, then trades_today); ENFORCE itself stays off and is never set here
@@ -341,6 +362,34 @@ def capital_plan() -> dict:
     return out
 
 
+def time_exits() -> dict:
+    """17 Dec 2026 (flag 480): two made-up T1515 sessions (a trend up, and a fall of about 2 ATR against the trade by midday), apart from the
+    thirty registered days. What each must show, written before the run: the entry is prepared with a GTT backstop under the entry price
+    and a sell at 15:15; the watch sells at minute 360 (15:15) and never before, since paper has no stop on a time exit."""
+    out = {"checks": []}
+    rng = np.random.default_rng(SEED + 480)
+    for no, kind, dirc in ((31, "trend up", 1), (32, "trend down", 1)):
+        _fresh_folder()
+        bars = path(kind, rng)
+        d = decision(no, kind, "D1", "T1515", dirc, bars)
+        k = StandIn(bars, d["date"])
+        k.ask = float(d["quotes_at_decision"][f"NFO:{d['contracts']['option']['tradingsymbol']}"])
+        ir = orders.index_reading(k, d)
+        plan = rules.plan_from_decision(d, or_range=ir["or_range"], entry_open=ir["entry_open"])
+        dr = orders.dry_run(k, plan, [])
+        sends = [w["what"] for w in dr.get("would_send") or []]
+        trig = orders.backstop_for(plan, plan.price)
+        ok = bool(dr.get("done")) and sends == ["entry", "gtt", "exit"] and trig is not None and 0 < trig < plan.price
+        out["checks"].append({"check": f"T{no} ({kind}) a time exit is prepared with its backstop", "result": "PASS" if ok else "FAIL",
+                              "detail": f"{dr.get('why')}; would send {sends}; trigger {trig} for an entry near {plan.price}"})
+        w = orders.watch(k, plan, now=_clock(d["date"], 16), sleep=lambda s_: None, max_polls=500, dry=True)
+        ok = w.get("minute") == 360 and "time exit" in str(w.get("why"))
+        out["checks"].append({"check": f"T{no} ({kind}) the watch sells at 15:15 and never before", "result": "PASS" if ok else "FAIL",
+                              "detail": f"minute {w.get('minute')}: {w.get('why')}"})
+    out["totals"] = {x: sum(1 for c in out["checks"] if c["result"] == x) for x in ("PASS", "FAIL")}
+    return out
+
+
 def run() -> dict:
     switches._tell_phone = lambda why, by: "rehearsal: no phone note"       # in this process only; the module on disk is unchanged
     assert switches.LIVE_ORDERS is False
@@ -354,7 +403,9 @@ def run() -> dict:
             b[c["result"]] += 1
     tot = {x: sum(b[x] for b in board.values()) for x in ("PASS", "FAIL", "WATCH")}
     cap = capital_plan()                                                  # flag 461, apart from the thirty days
+    tex = time_exits()                                                    # flag 480, apart from the thirty days
     return {"made": "rehearsal_30 (flag 402)", "seed": SEED, "days": days, "scoreboard": board, "totals": tot, "capital_plan": cap,
+            "time_exits": tex,
             "nothing_sent": True, "live_orders": switches.LIVE_ORDERS}
 
 
@@ -374,6 +425,10 @@ def markdown(res: dict) -> str:
     if cap:
         lines += ["", f"**The capital plan's rules (flag 461):** {cap['totals']['PASS']} PASS, {cap['totals']['FAIL']} FAIL", ""]
         lines += [f"- {c['result']} {c['check']}: {c['detail']}" for c in cap["checks"]]
+    tex = res.get("time_exits")
+    if tex:
+        lines += ["", f"**The time exits (flag 480):** {tex['totals']['PASS']} PASS, {tex['totals']['FAIL']} FAIL", ""]
+        lines += [f"- {c['result']} {c['check']}: {c['detail']}" for c in tex["checks"]]
     return "\n".join(lines) + "\n"
 
 

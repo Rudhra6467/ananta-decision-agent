@@ -9,7 +9,7 @@ from india.live import rules, switches
 from india.live.rules import Plan
 from live_fakes import FakeKite, sent_by_us
 
-BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", "BANKNIFTY26DEC63400CE", 30, 1000.0,
             extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
 

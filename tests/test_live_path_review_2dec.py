@@ -13,7 +13,7 @@ from india.live.rules import Plan
 from live_fakes import FakeKite, sent_by_us
 
 SYM = "BANKNIFTY26DEC63400CE"
-BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", SYM, 30, 1000.0,
             extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
 
@@ -100,7 +100,7 @@ def test_h2_two_amo_sells_for_one_decision_are_refused(switched_on):
 def test_h2_unsettled_send_turns_the_kill_switch_on_and_gives_the_step(switched_on):
     k = FakeKite(lose_answers=1)
     k.reads_fail = True                                     # Zerodha cannot be read to settle it
-    bn = Plan(**{**BN.__dict__, "extra": {"ask_now": 1000.0}})   # 15 Dec (478): the ask read before the reads fail
+    bn = Plan(**{**BN.__dict__, "extra": {**BN.extra, "ask_now": 1000.0}})   # 15 Dec (478): the ask read before the reads fail
     out = orders.enter(k, bn, [])
     assert not out["done"] and "unknown" in out["why"] and "Open Kite, Orders" in out["alert"]
     assert switches.kill_on()

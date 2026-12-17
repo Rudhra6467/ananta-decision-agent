@@ -51,7 +51,9 @@ def test_without_the_range_or_inputs_the_exit_still_cannot_be_placed():
 def test_next_open_carries_its_intraday_stop_and_keeps_its_amo_route():
     p = rules.plan_from_decision(_row("NEXTOPEN", 1, point="D0", at="09:15:10", opt_type="CE", quote=880.0))
     assert p.extra["intraday_stop"] == round(53730.25 - 1100.0, 2) and "index_stop" not in p.extra
-    assert orders.exit_route(p) == (True, "an AMO at Zerodha from 15:45 IST, sent at the next 09:15 without the Mac")
+    # 17 Dec 2026 (flag 449): its same-day stop is watched with a GTT backstop, then the AMO
+    ok, route = orders.exit_route(p)
+    assert ok and "same-day stop" in route and "AMO" in route
 
 
 def test_delta_round_trips_black76():

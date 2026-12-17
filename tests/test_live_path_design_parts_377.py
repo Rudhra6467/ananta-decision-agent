@@ -17,7 +17,7 @@ from live_fakes import FakeKite
 
 ROOT = Path(__file__).resolve().parents[1]
 SYM = "BANKNIFTY26DEC63400CE"
-BN = Plan("2026-12-07", "BANKNIFTY", "D1", "NEXTOPEN", SYM, 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D1", "NEXTOPEN", SYM, 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449): its same-day stop
 ST = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", SYM, 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
 
 
@@ -149,8 +149,10 @@ def test_the_dry_run_builds_every_request_and_sends_nothing(monkeypatch, live_or
     k = FakeKite()
     out = orders.dry_run(k, BN, [])
     assert out["done"] and out["dry_run"] and k.sent == [] and len(k.calc) == 1
-    assert [r["what"] for r in out["would_send"]] == ["entry", "exit_amo"]
-    e, a = out["would_send"]
+    # 17 Dec 2026 (flag 449): the same-day stop's GTT backstop is built too, between the entry and the AMO
+    assert [r["what"] for r in out["would_send"]] == ["entry", "gtt", "exit_amo"]
+    e, g, a = out["would_send"]
+    assert g["path"] == orders.GTT_PATH
     assert e["data"]["validity"] == "TTL" and e["data"]["tag"] == orders.order_tag("entry", BN) and a["path"] == orders.AMO_PATH
     assert a["data"]["price"] == orders.amo_sell_price(1000.0)
     led = orders.read_ledger()

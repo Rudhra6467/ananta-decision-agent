@@ -29,6 +29,14 @@ SKIP_NO_CONTRACT = "skip: no option contract recorded"
 LIVE_INDEXES = ("BANKNIFTY",)
 ALL_INDEXES = ("NIFTY", "BANKNIFTY")
 SKIP_INDEX = "skip: this index stays on paper"
+# 17 Dec 2026 (flag 450; Madhav in chat, 15 Dec: "Yes to all your recommendations"): the live code itself refuses to hold overnight
+# an option that expires that day. Today only the paper line's contract choice (the nearest expiry strictly after the day) prevents it.
+SKIP_EXPIRES_TODAY = "skip: the option expires today and would be held overnight"
+# 17 Dec 2026 (flag 480): a time exit (T1130, T1515) has no stop on paper; its GTT backstop, there only for a Mac that misses the time,
+# is set from the index level 1 x ATR(14) against the entry (the paper line's own next-open intraday stop distance), placed
+# orders.BACKSTOP_WIDEN (1.25) times further away on the option, as the index-stop exits' backstops are.
+TIME_BACKSTOP_ATR = 1.0
+TIME_EXITS = ("T1130", "T1515")
 
 
 @dataclass(frozen=True)
@@ -130,7 +138,8 @@ def _years_to_expiry(decided_at: str | None, expiry: str | None) -> float | None
 
 
 def stop_inputs(d: dict, or_range: tuple[float, float] | None = None, entry_open: float | None = None) -> dict:
-    """{'index_entry', 'entry_source', 'index_stop' (ATRSTOP, ORSTOP), 'intraday_stop' (NEXTOPEN), 'delta', 'stop_rule'} from a decision
+    """{'index_entry', 'entry_source', 'index_stop' (ATRSTOP, ORSTOP), 'intraday_stop' (NEXTOPEN), 'time_backstop_index' (T1130, T1515;
+    flag 480), 'delta', 'stop_rule'} from a decision
     row; a key whose inputs are missing is left out, so orders.exit_route still says 'cannot be placed' rather than guess.
     SP1 measures its ATR stops from the open of the entry bar (D0: 09:16; D1: 09:30; D2: 09:45; D3: 10:15), which the paper scorer uses:
     entry_open is that open, read from the index's bars (orders.index_reading). Before that bar opens, the decision's own estimate stands
@@ -158,6 +167,9 @@ def stop_inputs(d: dict, or_range: tuple[float, float] | None = None, entry_open
         out["index_stop"], out["stop_rule"] = (lo if dirc > 0 else hi), "the 09:15-09:29 range's low (long) or high (short), as SP1"
     elif x == OVERNIGHT_EXIT and atr:
         out["intraday_stop"], out["stop_rule"] = round(entry - dirc * 1.0 * atr, 2), "intraday: entry -/+ 1 x ATR(14), as SP1"
+    elif x in TIME_EXITS and atr:
+        out["time_backstop_index"] = round(entry - dirc * TIME_BACKSTOP_ATR * atr, 2)
+        out["stop_rule"] = "no stop on paper (held to the time); the backstop only for a Mac that misses it: entry -/+ 1 x ATR(14) (flag 480)"
     opt = (d.get("contracts") or {}).get("option") or {}
     fut = ((d.get("contracts") or {}).get("future") or {}).get("tradingsymbol")
     quotes = d.get("quotes_at_decision") or {}
@@ -223,11 +235,14 @@ def held_now(day: str, known: list[Plan], net: list[dict]) -> list[Plan]:
 
 
 def verdict(plan: Plan, held: list[Plan], money: float = OPTIONS_MONEY, indexes: tuple = LIVE_INDEXES) -> tuple[str, str]:
-    """('trade', '') or ('skip', reason). First the index (flag 308), then T1's order: the contract, the cap, the overnight rule, the money."""
+    """('trade', '') or ('skip', reason). First the index (flag 308), then T1's order: the contract, the cap, the overnight rule, the money.
+    17 Dec 2026 (flag 450): before the cap, an option that expires today is never held overnight."""
     if plan.index not in indexes:
         return "skip", SKIP_INDEX
     if not plan.tradingsymbol or not plan.lot or not plan.price:
         return "skip", SKIP_NO_CONTRACT
+    if plan.overnight and plan.expiry and str(plan.expiry)[:10] <= str(plan.date)[:10]:          # flag 450
+        return "skip", SKIP_EXPIRES_TODAY
     if plan.premium > PREMIUM_CAP:
         return "skip", SKIP_CAP
     if plan.overnight and held_overnight(plan, held):

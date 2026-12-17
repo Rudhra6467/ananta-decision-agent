@@ -9,7 +9,7 @@ from india.live import switches
 from india.live.rules import Plan
 from live_fakes import FakeKite, sent_by_us
 
-BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 STOP = Plan("2026-12-07", "BANKNIFTY", "D1", "ATRSTOP", "BANKNIFTY26DEC63400CE", 30, 1000.0,
             extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0})
 
@@ -75,15 +75,15 @@ def test_the_morning_check_says_when_no_reprice_was_tried(switched_on):
 
 
 def test_a_0915_entry_is_priced_off_the_0915_ask(switched_on):
-    d0 = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"ask_0915": 1060.0})
+    d0 = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"ask_0915": 1060.0, **{"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0}})
     r = orders.entry_reference(d0)
     assert r.price == 1060.0 and r.extra["decision_quote"] == 1000.0
     assert orders.entry_request(r)["data"]["price"] == 1065.40                  # 1060 + 0.5% (1065.30) + 2 ticks, on the step
-    d1 = Plan("2026-12-07", "BANKNIFTY", "D1", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"ask_0915": 1060.0})
+    d1 = Plan("2026-12-07", "BANKNIFTY", "D1", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1000.0, extra={"ask_0915": 1060.0, **{"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0}})
     assert orders.entry_reference(d1) is d1 and orders.entry_reference(BN) is BN
     k = FakeKite()
     assert orders.enter(k, d0, [])["done"]
     assert k.sent[-1][2]["price"] == 1065.40
-    over = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1200.0, extra={"ask_0915": 1300.0})
+    over = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", "BANKNIFTY26DEC63400CE", 30, 1200.0, extra={"ask_0915": 1300.0, **{"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0}})
     k2 = FakeKite()
     assert not orders.enter(k2, over, [])["done"] and k2.sent == []          # the cap sees the 09:15 ask: Rs 39,000 is over Rs 37,500

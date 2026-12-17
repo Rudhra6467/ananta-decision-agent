@@ -11,7 +11,7 @@ OLD = "BANKNIFTY26DEC63000CE"
 NEW = "BANKNIFTY26DEC63400CE"
 YDAY_NEXTOPEN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", OLD, 30, 900.0)        # should have left at 8 Dec's open
 YDAY_INTRADAY = Plan("2026-12-07", "BANKNIFTY", "D2", "T1515", OLD, 30, 900.0)           # its 15:15 exit failed
-TODAY_NEXTOPEN = Plan("2026-12-08", "BANKNIFTY", "D0", "NEXTOPEN", NEW, 30, 1000.0)
+TODAY_NEXTOPEN = Plan("2026-12-08", "BANKNIFTY", "D0", "NEXTOPEN", NEW, 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 
 
 @pytest.fixture(autouse=True)

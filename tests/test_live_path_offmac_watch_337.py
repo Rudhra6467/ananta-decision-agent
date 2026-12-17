@@ -12,7 +12,7 @@ from india.live.rules import Plan
 from live_fakes import FakeKite
 
 SYM = "BANKNIFTY26DEC63400CE"
-BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0)
+BN = Plan("2026-12-07", "BANKNIFTY", "D0", "NEXTOPEN", SYM, 30, 1000.0, extra={"delta": 0.5, "index_entry": 63400.0, "intraday_stop": 62200.0})   # 17 Dec (flag 449)
 
 
 @pytest.fixture(autouse=True)

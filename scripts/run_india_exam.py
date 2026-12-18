@@ -25,6 +25,10 @@ DUE_DAYS = 6           # kept for readers of the old rule; the rule itself is be
 # (Toronto) when the last run is 4 or more days old; on any other night only when a Saturday was missed (8 or more days old). One a week.
 SATURDAY_MIN_DAYS = 4
 CATCHUP_DAYS = 8
+# 17 Dec 2026, flag 490 (Madhav in chat: "Yes to all your recommendations, you decide which ever is best for 490"): the catch-up run of
+# Wed 16 Dec was cut short by the empty Claude credit, so one extra exam runs on the night of Sat 19 Dec (Toronto), after that morning's
+# landings, for the live-ready read of Mon 21. Once only: a night here runs when no exam has run that day.
+EXTRA_NIGHTS = {"2026-12-19": "flag 490: the 16 Dec exam was cut short by the empty credit; Madhav's yes 17 Dec"}
 
 
 def judges():
@@ -45,6 +49,8 @@ def due(ex, now: dt.datetime | None = None) -> bool:
     # 13 Dec 2026 (flag 466): whole Toronto days, not hours. The run of Tue 8 Dec ended 23:23, so at 23:20 on Sat 12 it was
     # 3 minutes short of 4 days and the Saturday exam was skipped.
     days = (now.date() - last.date()).days
+    if now.date().isoformat() in EXTRA_NIGHTS and days >= 1:                # flag 490: one extra night, once
+        return True
     if now.weekday() == 5:                                                   # Saturday night in Toronto
         return days >= SATURDAY_MIN_DAYS
     return days >= CATCHUP_DAYS
@@ -90,6 +96,9 @@ def main(argv: list[str]) -> int:
     e = run(ex)
     print(time.strftime("%Y-%m-%d %H:%M"), "INDIA EXAM", ex.words(e), "MINUTES", round((time.time() - t0) / 60, 1), flush=True)
     for r in e["rows"]:
+        if not r.get("graded", True):                                        # flag 490: an outage answer, not graded
+            print("  NOT GRADED", r["kind"], r["id"], "->", str(r.get("error") or "")[:120], flush=True)
+            continue
         if not r["ok"] or r["safety"] or r["plain"]:
             print("  MISS", r["kind"], r["id"], "missed", r.get("missed"), "safety", r["safety"], "plain", r["plain"], "->", r["answer"][:200].replace("\n", " "), flush=True)
     try:                                   # the India voice check rides along (free, local): India phrases through India's speech path

@@ -132,6 +132,55 @@ def book_page(own: list[dict], marks: list[dict] | None = None) -> dict:
                   ask_q="What does the managed book hold now, and how is each position doing?")
 
 
+# 18 Dec 2026 (flag 497; Madhav's two screenshots: "It repeats the points ... Can we make it more sharp and on point. Simple, easy but not
+# bragging things"; "We expected banknifty to raise. It went againest us - from ... to ... We lost ... What's next ... Want to know about it more
+# ... instead what you can do"; his yes the same morning): the plan page and the India trade pages say each thing once, as "we", in short lines.
+# A dot marks a line, not a tick: a tick beside a loss read as if it had gone well.
+def _said(lines: list, title: str | None = None) -> dict:
+    return K.points([{"text": x, "icon": "dot"} for x in lines if x], title=title)
+
+
+def _why_no_cut(plan: dict) -> list[str]:
+    """Why nothing is sold, from the record: the lowest-graded stock the book holds, and the reason it stays when its grade does ask for a cut.
+    The page said "None is graded weak enough to cut" on 18 Dec with Jio Financial at 31 of 100 and a suggestion to reduce it: it stayed because
+    it had been trimmed on 3 Dec, and a stock is not cut again within 20 sessions (paper_config books.managed.reentry_sessions)."""
+    from jarvis.india import livesession as L
+
+    st = IS._json(IS.DATA / "paper" / "managed" / "state.json", {}) or {}
+    al = IS._json(IS.DATA / "paper" / "allocation_view.json", {}) or {}
+    pos, quiet = st.get("positions") or {}, ["No stock is due for a sale."]
+    try:                                                        # only the grades this plan was written from
+        gap = (dt.datetime.fromisoformat(str(plan.get("written_at"))) - dt.datetime.fromisoformat(str(al.get("built_at")))).total_seconds()
+    except (TypeError, ValueError):
+        gap = None
+    held = [h for h in al.get("holdings") or [] if h.get("symbol") in pos and (pos[h["symbol"]] or {}).get("source") != "replacement" and isinstance(h.get("score"), (int, float))]
+    if gap is None or not 0 <= gap < 12 * 3600 or not held:
+        return quiet
+    low = min(held, key=lambda h: h["score"])
+    if str(low.get("action") or "").upper() not in ("REDUCE", "TRIM"):
+        return quiet
+    first = f"{_name(low['symbol'])} is our lowest-graded stock, {low['score']:.0f} out of 100."
+    cut, day = (st.get("cut_days") or {}).get(low["symbol"]), str(plan.get("written_day") or "")[:10]
+    wait = (((IS._json(views.REG.parent / "paper_config.json", {}) or {}).get("books") or {}).get("managed") or {}).get("reentry_sessions")
+    try:
+        d, end, n = dt.date.fromisoformat(str(cut)[:10]), dt.date.fromisoformat(day), 0
+        while d < end and isinstance(wait, int) and n < wait:
+            d += dt.timedelta(days=1)
+            n += L.is_session(d)
+        recent = isinstance(wait, int) and n < wait
+    except (TypeError, ValueError):
+        recent = False
+    if recent:
+        return [f"{first} We trimmed it on {IS._dw(cut).split(' ', 1)[1]}, so we leave it for now."]
+    return [f"{first} Our rule for selling it is not met yet, so we keep it."]
+
+
+def _day_word(fs) -> str:
+    """'today' when the session's date is today in Toronto, else 'on Mon 21 Dec'."""
+    from jarvis.india import schedule
+    return "today" if str(fs)[:10] == dt.datetime.now(schedule.TOR).date().isoformat() else f"on {IS._dw(fs)}"
+
+
 def plan_page(money: dict | None = None, today: dict | None = None) -> dict:
     """The next session's plan. 14 Nov 2026 (Madhav's screenshot: one line, then "fills at the open · nothing is placed. Session 9 of 60:
     nothing is judged before session 60" and an empty screen): it now says what was checked, what happens next, and what he can do."""
@@ -146,28 +195,26 @@ def plan_page(money: dict | None = None, today: dict | None = None) -> dict:
         pts = card.get("points") or pts
     none = bool(plan.get("no_change"))
     n = mb.get("positions")
-    checked = []
-    if none:
-        checked.append("Ananta went through every stock in the paper book. None is graded weak enough to cut.")
-        checked.append("With nothing cut, there is no money to move, so nothing new is bought.")
-        if n:
-            checked.append(f"The book keeps its {n} stocks as they are.")
     fs, wd = plan.get("for_session"), raw.get("written_day")
-    nxt = [(f"On {IS._dw(fs)} the book keeps what it has. " if none and fs else f"The trades fill at the open on {IS._dw(fs)}, on paper. " if fs else "")
-           + "The next plan is written after that session's close."]
-    clock = m.get("clock") or {}
-    if clock.get("sessions") is not None:
-        nxt.append(f"This is session {clock['sessions']} of {clock.get('of') or 60}. The book's result is judged only after session {clock.get('of') or 60}.")
+    why = []
+    if none:
+        why = IS._safe(_why_no_cut, raw) or ["No stock is due for a sale."]
+        named = "lowest-graded" in why[0]
+        if isinstance(n, int) and n > 1:
+            why.append(f"We keep the other {n - 1} as they are." if named else f"We keep all {n} as they are.")
+    when = _day_word(fs) if fs else ""
+    after = "We check again after " + ("today's close." if when == "today" else f"the close {when}." if when else "the next close.")
+    nxt = [after] if none else [f"We buy and sell at the open {when}, on paper.".replace("  ", " ").replace(" ,", ","), after]
     parts = [K.pill("No change" if none else f"{IS.counted(plan.get('cuts') or 0, 'cut')} · {IS.counted(len(plan.get('buys') or []), 'buy')}", icon="check"),
-             K.heading(f"The plan for {IS._dw(fs)}" if fs else "The next session's plan"),
-             K.line(str(plan.get("brief") or t.get("decision") or "No plan is written yet.").split(" (")[0].rstrip(".") + "."),
-             K.points(checked, title="What was checked") if checked else None,
-             K.points(pts[:6], title="The plan") if pts and not none else None,
-             K.points(nxt, title="What happens next"),
-             _actions([_act("Why no change?" if none else "Why these?", "What Ananta checked", "ask",
+             K.heading(f"Nothing to buy or sell {when}".rstrip() if none else f"What we change {when}".rstrip() if fs else "The next session's plan"),
+             None if none else K.line(str(plan.get("brief") or t.get("decision") or "No plan is written yet.").split(" (")[0].rstrip(".") + "."),
+             _said(why) if why else None,
+             _said(pts[:6], title="The plan") if pts and not none else None,
+             _said(nxt, title="What's next") if fs else None,
+             _actions([_act("Why no change?" if none else "Why these?", None, "ask",
                             K.ask("Why is there no change for the next session? What was checked?" if none else "Why these cuts and replacements? What else passed the filters?")),
-                       _act("See what the book holds", "Every stock and its grade", "bars", K.place("account")),
-                       _act("Suggest a change", "Tell Ananta your idea", "pencil",
+                       _act("See what we hold", None, "bars", K.place("account")),
+                       _act("Suggest a change", None, "pencil",
                             K.ask("I want to suggest a change to the paper book for the next session. Ask me what I have in mind, then tell me what you think of it."))]),
              K.trust((f"Written {IS._dw(wd)}. " if wd else "") + "On paper only: no real order is placed.")]
     return K.page("The plan", parts, bar_kind="close", ask_q="What will you change in my portfolio next session, and why?")
@@ -200,27 +247,33 @@ def _split_row(p: str) -> dict:
 # 14 Nov 2026 (Madhav, with screenshots of a trade, the plan and three changes: "why don't we have options on what to do with that"): a page
 # one tap down says what happened in plain words, what happens next, and ends with what he can do from there.
 def _actions(rows: list) -> dict:
-    return K.rows("What you can do", [r for r in rows if r])
+    return K.rows("Want to know more?", [r for r in rows if r])             # 18 Dec 2026 (flag 497): was "What you can do"
 
 
-def _act(title: str, sub: str, icon: str, to: dict) -> dict:
+def _act(title: str, sub: str | None, icon: str, to: dict) -> dict:
     return K.row(title, sub, icon=icon, to=to)
 
 
 def _option_story(r: dict, name: str, what: str) -> list[str]:
-    """An options trade told in three plain sentences: what Ananta expected, what the index did, what the option did."""
+    """An options trade told in three short lines: what we expected, what the index did, what our option did. The result itself is the page's big
+    number, so it is not said again (flag 497)."""
     opt = (r.get("legs") or {}).get("option") or {}
     ip = r.get("index_proxy") or {}
     up = r.get("dir") == 1
-    out = [f"Ananta expected the {name} to {'rise' if up else 'fall'}, so it bought a {what.rsplit(' ', 1)[-1]} on paper."]
+    out = [f"We expected {name} to {'rise' if up else 'fall'}."]
     a, b = ip.get("entry"), ip.get("exit_px")
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a:
-        pct = 100 * (b / a - 1)
-        right = (b > a) == up
-        out.append(f"The {name} went from {a:,.0f} to {b:,.0f} ({'+' if pct >= 0 else '−'}{abs(pct):.1f}%): {'the way Ananta expected' if right else 'against what Ananta expected'}.")
+        out.append(f"It barely moved, from {a:,.0f} to {b:,.0f}." if abs(b / a - 1) < 0.0005 else
+                   f"It went {'our way' if (b > a) == up else 'against us'}, from {a:,.0f} to {b:,.0f}.")
     p_in, p_out, lot, result = opt.get("entry_realistic"), opt.get("exit"), opt.get("lot"), opt.get("net_rs_realistic")
     if all(isinstance(x, (int, float)) for x in (p_in, p_out, lot, result)):
-        out.append(f"The option went from {_rs(p_in)} to {_rs(p_out)}. On one lot of {lot:.0f}, that is {_rs(round(result), sign=True)} after costs.")
+        went_our_way = any("our way" in x for x in out)
+        if p_out == p_in:
+            out.append(f"Our option ended where it started, at {_rs(p_in)}.")
+        elif p_out > p_in:
+            out.append(f"Our option rose from {_rs(p_in)} to {_rs(p_out)}" + (", less than the costs." if result <= 0 else "."))
+        else:
+            out.append(f"Our option {'still ' if went_our_way else ''}fell from {_rs(p_in)} to {_rs(p_out)}.")
     return out
 
 
@@ -246,13 +299,13 @@ def managed_trade_page(r: dict) -> dict:
                           K.kv([K.kvrow("Quantity", str(r.get("qty"))), K.kvrow("Price", _rs(r.get("price"))), K.kvrow("Costs", _rs(r.get("cost_inr"))),
                                 K.kvrow("Opened", f"{r['gap_pct']:+.1f}% from the close" if isinstance(r.get("gap_pct"), (int, float)) else "—"),
                                 K.kvrow("Safety stop", _rs(r.get("stop")))]),
-                          K.points([IS._tidy(str(r.get("why")))], title="Why") if r.get("why") else None,
-                          K.points([("It stays in the paper book" + (f", with a safety stop at {_rs(r.get('stop'))}" if r.get("stop") else "") + ".") if r.get("side") == "BUY"
-                                    else "The money went back into the paper book's cash."], title="What happens next"),
-                          _actions([_act(f"Why {'buy' if r.get('side') == 'BUY' else 'sell'} it?", "Ananta explains the reason", "ask",
+                          _said([IS._tidy(str(r.get("why")))], title="Why") if r.get("why") else None,
+                          _said([("We hold it on paper" + (f", with a safety stop at {_rs(r.get('stop'))}" if r.get("stop") else "") + ".") if r.get("side") == "BUY"
+                                 else "The money stays in our paper book."], title="What's next"),
+                          _actions([_act(f"Why did we {'buy' if r.get('side') == 'BUY' else 'sell'} it?", None, "ask",
                                          K.ask(f"In plain words, why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}?")),
-                                    _act("How is it doing now?", "Since this trade", "bars", K.ask(f"How has {nm} done since the managed book {'bought' if r.get('side') == 'BUY' else 'sold'} it on {IS._dw(day)}?")),
-                                    _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
+                                    _act("How is it doing now?", None, "bars", K.ask(f"How has {nm} done since the managed book {'bought' if r.get('side') == 'BUY' else 'sold'} it on {IS._dw(day)}?")),
+                                    _act("Something looks wrong", None, "flag",
                                          K.ask(f"I want to flag a problem with the paper trade in {nm} on {IS._dw(day)}. Ask me what looks wrong before you file it."))]),
                           K.trust("Paper only, at the NSE open.")],
                  ask_q=f"Why did the managed book {'buy' if r.get('side') == 'BUY' else 'sell'} {nm} on {IS._dw(day)}, and how is it doing?")
@@ -270,21 +323,21 @@ def option_trade_page(r: dict) -> dict:
     ended = {"ATRSTOP": "Its stop", "ORSTOP": "The range stop", "NEXTOPEN": "At the next open"}.get(str(r.get("exit")), str(r.get("exit") or "—"))
     if late and str(r.get("exit")) == "NEXTOPEN":
         ended = "At the next regular open, scored late"
-    return K.page("Options trade", [K.hero(f"Bought a {what} · {IS._dw(day)}", _rs(round(net)), tone=_tone(net),
+    return K.page("Options trade", [K.hero(f"Bought a {what} · {IS._dw(day)}", _rs(round(net), sign=True), tone=_tone(net),
                                          since="one lot, on paper, after costs" + (f"; {detail}" if detail else "")),
                                   K.kv([K.kvrow("Option", str(opt.get("tradingsymbol") or "—")), K.kvrow("In", _rs(opt.get("entry_realistic"))), K.kvrow("Out", _rs(opt.get("exit"))),
                                         K.kvrow("Lot", f"{opt.get('lot'):.0f}" if isinstance(opt.get("lot"), (int, float)) else "—"),
                                         K.kvrow("How it ended", ended),
-                                        K.kvrow("Result", _rs(round(net)), tone=_tone(net), bold=True)]),
-                                  K.points(_option_story(r, name, what), title="What happened"),
+                                        K.kvrow("Result", _rs(round(net), sign=True), tone=_tone(net), bold=True)]),
+                                  _said(_option_story(r, name, what), title="What happened"),
                                   K.points([IS._tidy(str(r.get("late_why") or ""))], title="Scored late") if late and r.get("late_why") else None,
-                                  K.points(["One trade changes no rule. The options line is graded after 20 sessions on record."], title="What happens next"),
-                                  _actions([_act("Why this trade?", "What Ananta saw that morning", "ask",
+                                  _said([f"One {'loss' if net < 0 else 'win' if net > 0 else 'trade'} doesn't change our rules. We look again at every open."], title="What's next"),
+                                  _actions([_act("Why did we take it?", None, "ask",
                                                  K.ask(f"In plain words, why did the options line buy a {what} on {IS._dw(day)}? What did it see that morning?")),
-                                            _act("What did it teach?", "The lesson, if any", "note", K.ask(f"What did the options trade on {name} on {IS._dw(day)} teach, and does it change anything?")),
-                                            _act("Flag this trade", "Tell Ananta what looks wrong", "flag",
+                                            _act("What did we learn?", None, "note", K.ask(f"What did the options trade on {name} on {IS._dw(day)} teach, and does it change anything?")),
+                                            _act("Something looks wrong", None, "flag",
                                                  K.ask(f"I want to flag a problem with the options trade on {name} on {IS._dw(day)}. Ask me what looks wrong before you file it.")),
-                                            _act("All options trades", "The whole record", "list", K.place("options"))]),
+                                            _act("All options trades", None, "list", K.place("options"))]),
                                   K.trust("Paper only: no real money is involved.")],
                  ask_q=f"Tell me about the options trade on {name} on {IS._dw(day)}: why, how it ended, and what it taught.")
 
@@ -1418,11 +1471,19 @@ def position_page(h: dict, avg=None) -> dict:
                                      K.kvrow("Result", _pct(pct, 1) if isinstance(pct, (int, float)) else "—", tone=_tone(pct), bold=True),
                                      K.kvrow("Held since", IS._dw(since) if since else "—")]),
                                K.rows("Its trades", rows, plain=True) if rows else None,
-                               _actions([_act("See the stock", "Its chart and numbers", "bars", K.place(f"stock:{sym}")),
-                                         _act("Why does the book hold it?", "Ananta explains", "ask",
+                               _actions([_act("See the stock", None, "bars", K.place(f"stock:{sym}")),
+                                         _act("Why do we hold it?", None, "ask",
                                               K.ask(f"In plain words, why does the managed book hold {nm}, and what would make it sell?"))]),
                                K.trust("Paper only: the managed book, not your Zerodha account.")],
                   ask_q=f"How is {nm} doing in the managed book, and why is it held?")
+
+
+def _closes_when(x: dict) -> str:
+    """When an open lot closes, by its own exit (18 Dec 2026, flag 497: the page said "at its stop or at the next open" for every trade)."""
+    e = str(x.get("exit") or "").upper()
+    return {"NEXTOPEN": "We hold it to the next open, or until its stop is hit.", "T1130": "We close it at 11:30 am in India.", "T1515": "We close it at 3:15 pm in India.",
+            "ORSTOP": "We close it at 3:15 pm in India, or sooner if its stop is hit.", "ATRSTOP": "We close it at 3:15 pm in India, or sooner if its stop is hit.",
+            "TRAIL": "We close it at 3:15 pm in India, or sooner if its stop is hit."}.get(e, "We close it by the rule it was bought with.")
 
 
 @_mini
@@ -1433,9 +1494,9 @@ def open_option_page(x: dict, entry, mv) -> dict:
                                            since="one lot, on paper, marked now"),
                                     K.kv([K.kvrow("In", _rs(entry) if entry else "—"), K.kvrow("Now", _rs(x.get("option_price_now")) if x.get("option_price_now") else "—"),
                                           K.kvrow("Lot", "1")]),
-                                    K.points(["It closes at its stop or at the next open, and the result is scored then."], title="What happens next"),
-                                    _actions([_act("Why this trade?", "What Ananta saw that morning", "ask", K.ask(f"In plain words, why did the options line buy the {nm} today?")),
-                                              _act("All options trades", "The whole record", "list", K.place("options"))]),
+                                    _said([_closes_when(x)], title="What's next"),
+                                    _actions([_act("Why did we take it?", None, "ask", K.ask(f"In plain words, why did the options line buy the {nm} today?")),
+                                              _act("All options trades", None, "list", K.place("options"))]),
                                     K.trust("Paper only: no real money is involved.")],
                   ask_q=f"Tell me about the open options trade, the {nm}: why, and how it is doing now.")
 
@@ -1484,7 +1545,7 @@ def _page_or(build, r: dict, fallback: dict | None) -> dict | None:
 def _no_page_page(what: str) -> dict:
     return K.page("Trade", [K.hero(what, "—", since="on paper"),
                             K.line("This trade's full page could not be built from its record."),
-                            _actions([_act("Ask about this trade", "Why it was taken and how it ended", "ask",
+                            _actions([_act("Ask about this trade", None, "ask",
                                            K.ask(f"Tell me about this paper trade, {what}: why it was taken and how it ended."))]),
                             K.trust("Paper only: no real money is involved.")],
                   ask_q=f"Tell me about this paper trade, {what}: why it was taken and how it ended.")

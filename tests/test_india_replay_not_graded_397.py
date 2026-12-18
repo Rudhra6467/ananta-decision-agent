@@ -51,7 +51,7 @@ def test_the_counts_and_the_words_say_not_graded(tmp_path, monkeypatch):
     rep = json.loads((tmp_path / "out" / "latest.json").read_text())
     assert rep["results"][0]["judge_error"]
     pts = surfaces.exam_explain(s, {})["points"]
-    assert any("0 of 1 of the day's answers passed" in p and "1 not graded" in p for p in pts)
+    assert any("0 of 1 of the recent answers passed" in p and "1 not graded" in p for p in pts)
 
 
 def test_a_not_graded_night_never_moves_a_bank_item_to_fixed(tmp_path, monkeypatch):

@@ -52,7 +52,7 @@ def test_the_proof_explanations_are_written_from_the_facts():
     replay = {"night": "2026-11-06", "today_turns": 4, "today_failed": 0, "bank_checked": 5, "bank_failed": 2, "bank_open": 4, "bank_fixed": 22, "never_again_checked": 33, "never_again_failed": 1}
     e = surfaces.exam_explain(replay, rm["research"])
     pts = " ".join(e["points"])
-    assert "Last night (Fri 6 Nov): 4 of 4 of the day's answers passed; the bank of past questions 3 of 5 (22 fixed for good, 4 still open); the never-again cases 32 of 33" in pts
+    assert "The last check (Fri 6 Nov): 4 of 4 of the recent answers passed; the bank of past questions 3 of 5 (22 fixed for good, 4 still open); the never-again cases 32 of 33" in pts
     assert "The weekly India exam (Thu 5 Nov): knows 16 of 18" in pts and "FAIL; 4 of 6 runs passed" in pts and "Still open: 4" in pts
     assert e["updated"] == "Fri 6 Nov night"
     e2 = surfaces.exam_explain(None, {})

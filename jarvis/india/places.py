@@ -559,6 +559,54 @@ def _evening_at() -> str:
         return ""
 
 
+def _lots_not_scored(clk: dict, fetch=None) -> list[tuple]:
+    """The latest session's options trades that have no score on file yet: still open, or closed and waiting for the evening's score."""
+    from jarvis.india import livesession as L
+    if not clk.get("latest_session"):
+        return []
+    ot = L.options_today(clk, fetch if fetch is not None else IS._shared_fetch(clk)) or {}
+    day = str(ot.get("day") or "")[:10]
+    scored = {(str(r.get("date")), str(r.get("index"))) for r in IS._safe(IS._sp1_outcomes) or []
+              if ((r.get("legs") or {}).get("option") or {}).get("net_rs_realistic") is not None}
+    out = []
+    for x in ot.get("taken") or []:
+        if not day or (day, str(x.get("index"))) in scored:
+            continue
+        what = f"{IDX.get(x.get('index'), x.get('index'))} {'put' if x.get('option_type') == 'PE' else 'call' if x.get('option_type') == 'CE' else 'option'}"
+        if IS._option_open(x, clk):
+            entry = x.get("option_fill") or x.get("option_price_at_decision")
+            row = K.row(what, f"Bought {IS._dw(day)}", right="Open", icon="clock", tag="trade", to=K.to_page(open_option_page(x, entry, x.get("paper_move_inr_per_lot"))))
+        else:
+            net = (x.get("result") or {}).get("net_inr")
+            row = K.row(what, f"Closed {IS._dw(day)}", right=_rs(net) if isinstance(net, (int, float)) else "Closed", right_tone=_tone(net), icon="bars", tag="trade", to=_no_page(what))
+        out.append((day, row))
+    return out
+
+
+def did_rows(full: bool = True, clk: dict | None = None, fetch=None) -> list[dict]:
+    """Home's What Ananta did (18 Dec 2026, Madhav's yes in chat): what it did in the market and nothing else, the newest two trades (an
+    options trade or a stock, open or closed) and the newest plan, each with its day under it and its result on the right. A change to the
+    app itself ("Safety: When Claude is out during the exam...") stays in Activity and What's new."""
+    since = (dt.date.today() - dt.timedelta(days=DAYS_BACK)).isoformat()
+    trades = list(IS._safe(_lots_not_scored, clk if clk is not None else _clk(), fetch) or [])
+    for r in IS._safe(IS._sp1_outcomes) or []:
+        net = ((r.get("legs") or {}).get("option") or {}).get("net_rs_realistic")
+        day = str(r.get("exit_day") or r.get("date") or "")[:10]          # the day it closed: one held overnight closes on the next session
+        if net is None or day < since:
+            continue
+        what = _option_bought(r)[0]
+        to = _page_or(option_trade_page, r, None) or _no_page(f"Options · {what}")
+        trades.append((day, K.row(what, f"Closed {IS._dw(day)}", right=_rs(round(net)), right_tone=_tone(net), icon="down" if net < 0 else "up", tag="trade", to=to)))
+    plan = None
+    for day, _o, r in _events(full):
+        if r.get("kind") == "stocks":
+            trades.append((day, {**{k: v for k, v in r.items() if k != "kind"}, "sub": IS._dw(day)}))
+        elif r.get("tag") == "note" and plan is None:
+            plan = {**r, "sub": "Stocks", "right": str(r.get("sub") or "").replace(" · ", ", ") or None}
+    trades.sort(key=lambda e: e[0], reverse=True)                          # a stable sort: on one day an open lot stays ahead of a closed one
+    return [r for _d, r in trades[:2]] + ([plan] if plan else [])
+
+
 def home(full: bool = True) -> dict:
     t, m = IS.today(full), IS.money(full)
     clk = _clk()
@@ -592,15 +640,7 @@ def home(full: bool = True) -> dict:
     out_words = _left_total() if at_value else ""          # 12 Nov (the outside check of repair 4, N4): a total that leaves a trade out says so
     pnl = (IS._safe(pnl_now, mb) or {}) if full else {}     # 14 Nov (Madhav): the stocks' and the options' profit/loss, the owner only
     n_opt = len((IS._safe(option_pnl_trades) or ([], []))[0]) if pnl else 0
-    did = [r for _d, _o, r in _events(full)]
-    seen, top = set(), []
-    for r in did:
-        k = "change" if r.get("tag") == "fix" else r.get("tag")
-        if k not in seen:
-            seen.add(k)
-            top.append({**r, "right": r.get("right") if k == "trade" else None})
-        if len(top) == 3:
-            break
+    top = did_rows(full, clk)
     day = m.get("as_of_day") or mb.get("day")          # 12 Nov (G-03): the close the big number is marked at, from the book it comes from
     dwc = re.sub(r"^(\w{3}) ", r"\1, ", IS._dw(day)) if day else ""
     # 19 Nov 2026 (Madhav): the first line reads "Paper · Mon, 16 Nov · Close", with "Needs you" on its right (the app shows it when the
@@ -636,7 +676,8 @@ def home(full: bool = True) -> dict:
              {"t": "needs", "title": "Needs you", "badge": True, "more": K.place("notices"), "style": "cards"},
              # 14 Nov 2026 (Madhav): the notices are a titled section, after what needs him and before what Ananta did
              K.notices(home_notices(t, m, clk), title="Heads-up"),
-             {**K.rows("What Ananta did", top, more=K.tab("activity")), "style": "cards"} if top else None]
+             # 18 Dec 2026 (Madhav: "What Ananta did in the home tab should be shown like coming up section in markets tab"): one card, thin lines
+             K.rows("What Ananta did", top, more=K.tab("activity")) if top else None]
     if parts and parts[0]:
         parts[0]["needs_to"] = K.place("notices")
     return K.surface("home", "india", parts, title="Home")
@@ -650,6 +691,20 @@ def home(full: bool = True) -> dict:
 # view's holdings lines). No "beat" or "missed": there are no analysts' estimates on file (flag 199).
 BIG_BANKS = ("HDFCBANK", "ICICIBANK", "SBIN", "KOTAKBANK", "AXISBANK", "INDUSINDBK", "BANKBARODA", "PNB", "FEDERALBNK", "IDFCFIRSTB", "AUBANK", "CANBK")
 EVENT_TITLE = {"rbi_policy": "RBI rate decision", "union_budget": "Union Budget"}
+# 18 Dec 2026 (Madhav's photo of Coming up: "India GDP first advance e..."): the phone cuts a row's name near 22 letters and the line under it
+# near 27, so a known event has a short name of its own; its day stands under it
+EVENT_SHORT = ((r"\bGDP\b", "India GDP estimate"), (r"Federal Reserve|\bFOMC\b", "US Fed rate decision"), (r"inflation|\bCPI\b", "India inflation"),
+               (r"\bWPI\b|wholesale price", "Wholesale prices"), (r"\bIIP\b|industrial production", "Factory output"))
+ROW_TITLE, ROW_SUB = 24, 28                       # letters that fit on one line beside "In 11 days"
+
+
+def _event_title(kind: str, what: str) -> str:
+    if EVENT_TITLE.get(kind):
+        return EVENT_TITLE[kind]
+    if re.match(r"RBI\b", what):
+        return "RBI rate decision"
+    plain = re.sub(r"\s*\(.*?\)", "", what).strip()
+    return plain if len(plain) <= ROW_TITLE else next((t for pat, t in EVENT_SHORT if re.search(pat, what, re.I)), K.clip(plain, 4, ROW_TITLE))
 
 
 def _when_words(day: dt.date, today: dt.date) -> str:
@@ -668,9 +723,8 @@ def coming_up(hs: list[dict], mv: dict, today: dt.date | None = None, events: li
         except ValueError:
             continue
         what = str(e.get("what") or "")
-        title = (EVENT_TITLE.get(str(e.get("kind") or "")) or ("RBI rate decision" if re.match(r"RBI\b", what) else None)
-                 or K.clip(re.sub(r"\s*\(.*?\)", "", what), 6, 34))
-        out.append({"date": d, "title": title, "sub": f"{d:%a} {d.day} {d:%b}" + (" · options line sits out" if e.get("options_line_event_day") else "")})
+        out.append({"date": d, "title": _event_title(str(e.get("kind") or ""), what),
+                    "sub": f"{d:%a} {d.day} {d:%b}" + (" · options sit out" if e.get("options_line_event_day") else "")})
     held = {str(h.get("symbol") or "") for h in hs}
     ra = results if results is not None else ((IS._safe(desk.load) or {}).get("results_ahead") or {})
     for day, syms in ra.items():
@@ -680,18 +734,24 @@ def coming_up(hs: list[dict], mv: dict, today: dt.date | None = None, events: li
             continue
         for s in syms or []:
             if s in held or s in BIG_BANKS:
-                out.append({"date": d, "title": f"{_name(s)} results", "sub": f"{d:%a} {d.day} {d:%b} · " + ("your holding" if s in held else "a big Bank Nifty bank")})
+                out.append({"date": d, "title": _name(s), "sub": f"{d:%a} {d.day} {d:%b} · " + ("results, held" if s in held else "bank results")})
     bn = (((mv.get("expiry") or {}).get("by_index") or {}).get("BANKNIFTY") or {})
     if bn.get("date") and bn.get("monthly"):
         try:
             d = dt.date.fromisoformat(str(bn["date"])[:10])
-            out.append({"date": d, "title": "Bank Nifty monthly expiry", "sub": f"{d:%a} {d.day} {d:%b} · the contract's last day"})
+            out.append({"date": d, "title": "Bank Nifty expiry", "sub": f"{d:%a} {d.day} {d:%b} · monthly"})
         except ValueError:
             pass
     out = [x for x in out if x["date"] >= today]
     out.sort(key=lambda x: (x["date"], x["title"]))
-    filed = [x for x in (mv.get("holdings") or []) if isinstance(x, str) and re.search(r"\bresults?\b", x, re.I) and not x.startswith("None")]
-    return [{"date": today, "title": "Results filed", "sub": K.clip(x, 9, 60)} for x in filed[:2]] + out
+    # 18 Dec 2026: "No results, order, deal or dividend filing since ..." was shown under the heading "Results filed". Only a holding's own
+    # line that says it filed its results counts ("MARICO: filed its results for the quarter ... (..., Thu 17 Dec 18:27 IST)")
+    filed = []
+    for x in (mv.get("holdings") or []):
+        hit = re.match(r"([A-Z0-9&-]+): filed .*?\bits results\b(?:[^()]*\([^()]*?(\w{3} \d{1,2} \w{3}) \d\d:\d\d IST)?", x) if isinstance(x, str) else None
+        if hit:
+            filed.append({"date": today, "title": _name(hit.group(1)), "sub": "Results" + (f", {hit.group(2)}" if hit.group(2) else ""), "right": "Filed"})
+    return filed[:2] + out
 
 
 def coming_up_part(hs: list[dict], mv: dict) -> dict | None:
@@ -699,7 +759,7 @@ def coming_up_part(hs: list[dict], mv: dict) -> dict | None:
     if not rows:
         return None
     today = dt.date.today()
-    rs = [K.row(r["title"], r["sub"], right=_when_words(r["date"], today), icon="clock") for r in rows]
+    rs = [K.row(r["title"], r["sub"], right=r.get("right") or _when_words(r["date"], today), icon="clock") for r in rows]
     page = K.page("Coming up", [K.rows(None, rs), K.trust("From Ananta's one calendar, NSE's board-meetings calendar and Kite's contract list. "
                                                          "No beat or miss: there are no analysts' estimates on file.")],
                   ask_q="What is coming up that could move the market, and what does the options line do on those days?")
@@ -874,6 +934,64 @@ def account(full: bool = True) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ Proof, People, More
+def _exam_grade(words: str) -> tuple[str | None, str | None]:
+    """The weekly exam's result and day, from its own sentence. A run cut short is neither a pass nor a fail (flags 490, 491)."""
+    grade = "Cut short" if re.search(r"\bCUT SHORT\b", words) else "Fail" if re.search(r"\bFAIL\b", words) else "Pass" if re.search(r"\bPASS\b", words) else None
+    when = re.search(r"last run (\d{4}-\d\d-\d\d)", words)
+    return grade, when.group(1) if when else None
+
+
+# 18 Dec 2026, Madhav in chat with a photo of More: "the first section proof tab should only have 3 items. We will combine them and show only
+# 3 instead of 6 here. They look like separate items now, they all belong to one section". Studies holds the studies and the teachers, Exams
+# the weekly exam and the night test, Track record the clocks and the missed moves. The old Proof page stays for the taps that name it.
+def studies_page(full: bool = True) -> dict:
+    st = IS.proof(full).get("studies") or {}
+    e = st.get("explain") or {}
+    return K.page("Studies", [K.hero("Studies tested", f"{st['run']:,}" if isinstance(st.get("run"), int) else "—",
+                                     since=f"{st.get('held_up')} held up, {st.get('conditional')} with conditions" if st.get("held_up") is not None else None),
+                              K.points(e.get("points") or []) if e.get("points") else None,
+                              K.rows("More on this", [K.row("Teachers", "Each YouTube claim, tested", icon="bars", tint="blue", to=K.route("/teachers"))]),
+                              K.trust(f"From {e['source']}" if e.get("source") else "Tested on 2000 to 2023 only; 2024 on is kept sealed.")],
+                  ask_q="Explain the versions tested: what a version is, how many held up and on what data, and what was rejected.")
+
+
+def exams_page(full: bool = True) -> dict:
+    ex = IS.proof(full).get("exam") or {}
+    grade, day = _exam_grade(str(ex.get("words") or ""))
+    e = ex.get("explain") or {}
+    return K.page("Exams", [K.hero("India exam", grade or "—", tone={"Pass": "good", "Fail": "bad", "Cut short": "warn"}.get(grade),
+                                   since="every week" + (f", last on {IS._dw(day)}" if day else "")),
+                            K.points(e.get("points") or []) if e.get("points") else None,
+                            K.rows("The other exam", [K.row("Night test", "Not built for India yet", right="Planned", icon="moon", tint="blue",
+                                                            to=K.ask("When does India get its own night test, like crypto's?"))]),
+                            K.trust(f"From {e['source']}" if e.get("source") else "Written from the facts on file.")],
+                  ask_q="Explain the India exam: what it asks, how it is graded, what failed and what is still open.")
+
+
+def _clock_bars(p: dict) -> dict:
+    """Every clock: the ones still running first, each by its short name ("Your portfolio's twin", not "Your portfolio's twin against the frozen…")."""
+    return K.bars([K.bar(IS._tidy(K.clip(re.split(r" \(| against ", str(x.get("name") or ""))[0], 6, 40)), x.get("done") or 0, x.get("need") or 1,
+                         right=("done" if x.get("complete") else f"{x.get('done')} of {x.get('need')}"), note=x.get("finish_words") or None)
+                   for x in sorted(p.get("clocks") or [], key=lambda x: bool(x.get("complete")))], title="Clocks")
+
+
+def _whole_sentences(words: str, n: int = 3) -> list[str]:
+    """The first n whole sentences of a card's words (the card on file is cut at a length, often in the middle of its last sentence)."""
+    return [x.strip() for x in re.findall(r"[^\s].*?[.!?](?=\s+[A-Z0-9]|\s*$)", str(words or ""))][:n]
+
+
+def record_page(full: bool = True) -> dict:
+    p, clock = IS.proof(full), IS.money(full).get("clock") or {}
+    card = [IS._tidy(x) for x in _whole_sentences((p.get("last_night") or {}).get("words"))]
+    missed = (p.get("missed") or {}).get("words")
+    return K.page("Track record", [K.hero("The managed book", clock.get("words") or "—", since="Nothing is judged before session 60."),
+                                   _clock_bars(p) if p.get("clocks") else None,
+                                   K.rows("The last session", [K.row("Missed moves", K.clip(missed, 8, 44) if missed else "The day's biggest moves", icon="eye", tint="blue", to=K.route("/missed")),
+                                                               K.row("The session's card", "What happened, what we learned", icon="moon", tint="blue", to=K.route("/reconstruction"))]),
+                                   K.points(card, title="From that card") if card else None],
+                  ask_q="Explain every clock in detail: what each trial is testing, where it stands today, when it finishes, and what would count as a pass.")
+
+
 def proof(full: bool = True) -> dict:
     p = IS.proof(full)
     m = IS.money(full)
@@ -882,16 +1000,14 @@ def proof(full: bool = True) -> dict:
     bars = [K.bar(IS._tidy(K.clip(x.get("name"), 6, 40)), x.get("done") or 0, x.get("need") or 1, right=("done" if x.get("complete") else f"{x.get('done')} of {x.get('need')}"),
                   note=x.get("finish_words") or None) for x in cl]
     st, ex = p.get("studies") or {}, p.get("exam") or {}
-    words = str(ex.get("words") or "")
-    grade = "Fail" if re.search(r"\bFAIL\b", words) else "Pass" if re.search(r"\bPASS\b", words) else None
-    when = re.search(r"last run (\d{4}-\d\d-\d\d)", words)
+    grade, when = _exam_grade(str(ex.get("words") or ""))
     def explain(title, e, q):
         if not e or not e.get("points"):
             return K.ask(q)
         return K.to_page(K.page(title, [K.heading(str(e.get("title") or title)), K.points(e["points"]), K.trust(f"From {e.get('source')}" if e.get("source") else "Written from the facts on file.")], ask_q=e.get("ask") or q))
     rows = [K.row("Studies", f"{st.get('held_up')} held up, {st.get('conditional')} with conditions", right=f"{st.get('run'):,}" if isinstance(st.get("run"), int) else None, icon="flask", tint="blue",
                   to=explain("Studies", st.get("explain"), "Explain the versions tested: what a version is, how many held up and on what data, and what was rejected.")),
-            K.row("India exam", f"Weekly · last run {IS._dw(when.group(1))}" if when else "Weekly", right=grade, right_tone={"Pass": "good", "Fail": "bad"}.get(grade), icon="exam", tint="blue",
+            K.row("India exam", f"Weekly · last run {IS._dw(when)}" if when else "Weekly", right=grade, right_tone={"Pass": "good", "Fail": "bad", "Cut short": "warn"}.get(grade), icon="exam", tint="blue",
                   to=explain("India exam", ex.get("explain"), "Explain the India exam: what it asks, how it is graded, what failed and what is still open.")),
             K.row("Night test", "Not built for India yet", right="Planned", icon="moon", tint="blue", to=K.ask("When does India get its own night test, like crypto's?"))]
     if (p.get("missed") or {}).get("words"):
@@ -913,18 +1029,14 @@ def people(full: bool = True) -> dict:
 def more(full: bool = True) -> dict:
     p, m = IS.proof(full), IS.money(full)
     st, ex = p.get("studies") or {}, p.get("exam") or {}
-    words = str(ex.get("words") or "")
-    grade = "Fail" if re.search(r"\bFAIL\b", words) else "Pass" if re.search(r"\bPASS\b", words) else None
-    when = re.search(r"last run (\d{4}-\d\d-\d\d)", words)
+    grade, when = _exam_grade(str(ex.get("words") or ""))
     ppl = IS.people(full).get("people") or []
     clock = (m.get("clock") or {}).get("words")
     parts = [K.identity("Paper only. It never places an order."),
-             K.tiles("Proof", [K.tile("Studies", f"{st.get('run'):,} tested" if isinstance(st.get("run"), int) else "—", "flask", "blue", K.place("proof")),
-                               K.tile("India exam", " · ".join(x for x in (grade, IS._dw(when.group(1)).split(" ", 1)[-1] if when else None) if x) or "Weekly", "exam", "blue", K.place("proof")),
-                               K.tile("Night test", "Planned", "moon", "blue", K.place("proof")),
-                               K.tile("Clocks", clock or "—", "clock", "blue", K.place("proof")),
-                               K.tile("Missed", "Last session", "eye", "blue", K.route("/missed")),
-                               K.tile("Teachers", "Tested", "bars", "blue", K.route("/teachers"))]),
+             # 18 Dec 2026 (Madhav): three items, not six; each opens one page that holds what two held before. A tile's line fits about 14 letters
+             K.tiles("Proof", [K.tile("Studies", f"{st.get('run'):,} tested" if isinstance(st.get("run"), int) else "—", "flask", "blue", K.place("studies")),
+                               K.tile("Exams", grade if grade == "Cut short" else ", ".join(x for x in (grade, IS._dw(when).split(" ", 1)[-1] if when else None) if x) or "Weekly", "exam", "blue", K.place("exams")),
+                               K.tile("Track record", re.sub(r"^Session (\d+ of \d+).*", r"Day \1", str(clock or "—")), "bars", "blue", K.place("record"))]),
              K.tiles("Trades", [K.tile("Trade history", "Options and stocks", "list", "bronze", K.place("trades")),      # 5 Dec 2026 (flag 385)
                                 K.tile("Practice trades", "Research book", "bars", "bronze", K.place("practice"))]),
              K.tiles("You and others", [K.tile("People", f"{len(ppl)} on the list", "people", "violet", K.place("people")),
@@ -1660,7 +1772,8 @@ def paged_place(name: str):
     return lambda full=True: fn(full, k)
 
 
-PLACES = {"home": home, "markets": markets, "activity": activity, "more": more, "account": account, "proof": proof, "plan": lambda full=True: plan_page(IS.money(full), IS.today(full)),
+PLACES = {"home": home, "markets": markets, "activity": activity, "more": more, "account": account, "proof": proof, "studies": studies_page, "exams": exams_page, "record": record_page,
+          "plan": lambda full=True: plan_page(IS.money(full), IS.today(full)),
           "holdings": lambda full=True: holdings_page(sorted(IS.money(full).get("holdings") or [], key=lambda h: -(h.get("value_inr") or 0))),
           "options": options_page, "people": people, "morning": lambda full=True: morning_page(), "stocks": stocks_page,
           "stocks_pnl": stocks_pnl_page, "options_pnl": options_pnl_page,          # 14 Nov 2026 (Madhav): Home's two profit/loss boxes

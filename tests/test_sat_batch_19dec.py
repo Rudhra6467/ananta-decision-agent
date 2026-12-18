@@ -295,3 +295,36 @@ def test_146_the_run_check_names_the_step_that_failed(tmp_path):
     assert runcheck._failed_step(f) == ", at its step managed mark"
     f.write_text("=== b nightly\nTraceback\n")
     assert runcheck._failed_step(f) == ""
+
+
+def _fetch(table):
+    return lambda syms: {s: {"last_price": table[s][0], "ohlc": {"open": table[s][0], "high": table[s][0], "low": table[s][0], "close": table[s][1]}} for s in syms if s in table}
+
+
+def test_147_a_pre_open_price_is_never_called_a_close():
+    from jarvis.india import surfaces
+    L._CACHE.clear()
+    t0 = dt.datetime(2026, 12, 18, 9, 9, tzinfo=L.IST)
+    clk = {"state": "pre_open", "latest_session": "2026-12-17", "latest_session_words": "Thursday 17 Dec", "today_india": "2026-12-18", "next_session_words": "Friday 18 Dec",
+           "ts": t0.timestamp()}
+    # Zerodha's real read of 18 Dec, 09:09 IST (paper/preopen/2026-12-18.json)
+    t = surfaces._index_tile({}, clk, _fetch({"NSE:NIFTY 50": (25709.6, 25660.25), "NSE:NIFTY BANK": (63697.2, 63579.75), "NSE:INDIA VIX": (14.1, 14.17)}))
+    L._CACHE.clear()
+    for p in t["pages"]:
+        said = json.dumps(p, ensure_ascii=False)
+        assert "Pre-open · 09:09 IST" in said and "17 Dec close" not in said, said
+    assert "last price" in t["vix"]["when"]
+
+
+def test_147_a_muhurat_print_is_never_the_last_regular_days(monkeypatch):
+    from jarvis.india import surfaces
+    L._CACHE.clear()
+    monkeypatch.setattr(L, "_closing_bars", lambda c: None)                                       # the closing-bars file is behind
+    sp = {"name": "Muhurat", "day": "2026-11-08", "day_words": "Sunday 8 Nov", "open": "18:00", "close": "19:00", "phase": "over"}
+    clk = {"state": "no_session", "latest_session": "2026-11-06", "latest_session_words": "Friday 6 Nov", "today_india": "2026-11-08", "next_session_words": "Monday 9 Nov",
+           "special_session": sp, "ts": dt.datetime(2026, 11, 8, 20, 0, tzinfo=L.IST).timestamp()}
+    t = surfaces._index_tile({}, clk, _fetch({"NSE:NIFTY 50": (24700.0, 24610.0), "NSE:NIFTY BANK": (57600.0, 57500.0), "NSE:INDIA VIX": (17.56, 17.4)}))
+    L._CACHE.clear()
+    said = json.dumps(t, ensure_ascii=False)
+    assert "6 Nov close" not in said and "6 Nov · last price" not in said
+    assert "Sun 8 Nov · Muhurat hour" in json.dumps(t["pages"][0], ensure_ascii=False) and t["vix"]["when"] == "Sun 8 Nov · Muhurat hour"

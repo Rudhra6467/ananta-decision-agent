@@ -135,6 +135,15 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
             ix = livesession.index_now(clk, fetch)
             rows = ix.get("rows") or {}
             when = (f"Live · {dt.datetime.now(IST):%H:%M} IST" if clk["state"] == "open" else f"{_dw(clk['latest_session'])} close")
+            # 18 Dec 2026 (flag 147): Zerodha's Nifty does move in the pre-open (its 09:09 IST read stood off the previous close on every one of
+            # the 12 sessions of 3-18 Dec, paper/preopen), so that price is named for what it is, never "<previous day> close"; and on a Muhurat
+            # day with the closing-bars file behind, the special hour's print is never the last regular day's close
+            kind = str(ix.get("kind") or "")
+            muhurat = "'s Muhurat hour" in kind and bool(clk.get("special_session"))
+            if kind.startswith("in the pre-open"):
+                when = f"Pre-open · {ix.get('as_of') or '09:00-09:15 IST'}"
+            elif muhurat:
+                when = f"{_dw(clk['special_session']['day'])} · Muhurat hour"
             if ix.get("paused"):                              # flag 447: the last close, and why it is not moving
                 when += " · live prices paused until 06:40 IST"
             sp = (ix.get("special_session") or {}).get("rows") or {}       # 8 Nov: a Muhurat-hour print is shown beside the close, named
@@ -162,7 +171,9 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                 # 13 Nov (repair 2's confirm check, P1): the closing-bars rows (weekends, holidays, after midnight IST before the open,
                 # Zerodha signed out) carry the index file's close; only a Zerodha read is renamed
                 zerodha = "closing bars" not in str(ix.get("kind") or "")
-                if clk["state"] != "open" and zerodha:
+                if muhurat:
+                    vix = dict(vix, source="Zerodha's last price")       # flag 147: already named as the Muhurat hour's
+                elif clk["state"] != "open" and zerodha:
                     vix = dict(vix, when=f"{_dw(clk['latest_session'])} · last price", source="Zerodha's last price")
         except Exception:  # noqa: BLE001
             pass

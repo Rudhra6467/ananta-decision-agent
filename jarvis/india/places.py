@@ -1045,13 +1045,34 @@ def markets(full: bool = True) -> dict:
     parts += IS._safe(lambda: movers_parts(movers(mv, wl, hs))) or []
     parts.append(IS._safe(coming_up_part, hs, mv))                 # 10 Dec (flag 439); 12 Dec (Madhav): at the end, after Movers
     # Madhav: "We will provide morning view only on the top slider ... No need to show in this markets page too": its cards only under its chip
-    parts.append({**K.rows("Morning view", [{**_split_row(x), "icon": _view_icon(x)} for x in pick], sub=f"before the {mv.get('session_words') or 'last'} open",
-                           more=K.to_page(morning_page(mv)), tags=["view"]), "style": "cards"} if pick else None)
+    # 18 Dec 2026 (Madhav: "morning view in markets tab should also be shown like coming up section"): one card, one fact a row
+    parts.append(K.rows("Morning view", [r for x in pick for r in _morning_rows(x)], sub=f"before the {mv.get('session_words') or 'last'} open",
+                        more=K.to_page(morning_page(mv)), tags=["view"]) if pick else None)
     return K.surface("markets", "india", parts, title="Markets", search={"hint": "Search a stock or company", "list": "stocklist", "place": "stock:"})
 
 
+def _morning_rows(x: str) -> list[dict]:
+    """One line of the morning view as short rows, a name, a line and its number (18 Dec 2026, Madhav's sketch): the US markets, the fear
+    gauge, and the foreign and the Indian institutions on a row each. A line of another shape keeps its own words."""
+    icon, s = _view_icon(x), str(x).strip().rstrip(".").replace("\u2212", "-")
+    us = re.fullmatch(r"US: (.+? [+-][\d.]+%)(?: · (.+? [+-][\d.]+%))?", s)
+    if us:
+        a, b = us.group(1), us.group(2)
+        return [K.row("US markets", *( [a.replace("-", "\u2212"), b.replace("-", "\u2212")] if b else [None, a.replace("-", "\u2212")] ), icon=icon)]
+    vix = re.fullmatch(r"(?:India VIX|Fear gauge) ([\d.]+)(?: \(([+-]?)([\d.]+)% vs usual\))?", s)
+    if vix:
+        pct = float(vix.group(3)) if vix.group(3) else None
+        sub = None if pct is None else "About its usual" if pct == 0 else f"{vix.group(3)}% {'below' if vix.group(2) == '-' else 'above'} usual"
+        return [K.row("Fear gauge", sub, right=vix.group(1), icon=icon)]
+    fii = re.fullmatch(r"Foreign institutions (bought|sold) (₹[\d,.]+ cr) · domestic(?: institutions)? (bought|sold) (₹[\d,.]+ cr)", s)
+    if fii:
+        return [K.row("Foreign investors", fii.group(1).capitalize(), right=fii.group(2), icon=icon),
+                K.row("Indian institutions", fii.group(3).capitalize(), right=fii.group(4), icon=icon)]
+    return [{**_split_row(x), "icon": icon}]
+
+
 def _view_icon(x: str) -> str:
-    """The morning view's card icon, by what the line is about."""
+    """The morning view's row icon, by what the line is about."""
     t = str(x).lower()
     return ("people" if re.search(r"institution|fii|dii", t) else "markets" if re.search(r"us:|dow|nasdaq|s&p|gift", t) else
             "moon" if re.search(r"vix|fear", t) else "bars" if re.search(r"breadth|stocks are above|sector", t) else "sun")

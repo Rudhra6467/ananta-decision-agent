@@ -28,7 +28,8 @@ PLACES = {
     "missed": {"name": "What we missed", "shows": "the day's biggest moves: caught, seen or missed, and why"},
     "flags": {"name": "My flags", "shows": "every flag with where its fix stands"},
     "teachers": {"name": "Teachers, tested", "shows": "every claim from the two YouTube teachers as a tested card: what held up, what came out the wrong way, what is tracked live"},
-    "cockpit": {"name": "More", "shows": "switches, voice and model, the market switch, settings"},
+    "cockpit": {"name": "More", "shows": "Proof in three (Studies with the teachers, Exams with the night test, Track record with the clocks and the missed moves), "
+                "the trade history and practice trades, people, the open list, the repair board, switches, voice and model, the market switch, settings"},
     "voiceid": {"name": "Teach Ananta my voice", "shows": "read six sentences so Ananta knows a voice message is Madhav's; test it, teach it again or forget it"},
     "market:crypto": {"name": "the crypto market", "shows": "the crypto app"},
 }

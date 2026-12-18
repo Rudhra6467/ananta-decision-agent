@@ -1,6 +1,7 @@
 {
   "about": "The India app's screen map (the app change checklist, point 4; Madhav, 12 Dec 2026: 'We kept missing some while applying changes'). Each screen's sections in order, where each kind of row goes when tapped, and which pages can minimise. Updated before any code; read by jarvis/india/screenmap.py and checked on every screen by tests/test_whole_app_taps.py.",
   "updated": "2026-12-14",
+  "changes_since": [{"flag": 498, "what": "Home's What Ananta did and the Morning view as one list; More's Proof is three items", "lands": "Sat 19 Dec, his named exception of 18 Dec"}],
   "last_change": {"flag": 460, "what": "Markets in Madhav's order of 12 Dec; four new index pages; stock and index pages like Wealthsimple's", "lands": "Sat 19 Dec before 13:30, his named exception to the scope freeze (flag 435)"},
   "row_kinds": {
     "trade": {"opens": "page", "titles": ["Options trade", "Trade", "Position", "Practice trade"], "never_places": ["options", "holdings"], "minimise": true,
@@ -39,16 +40,19 @@
         {"id": "movers_crosses", "part": "rows", "title": "Crossing their averages", "chips": ["movers"], "rows": "stock"},
         {"id": "movers_options", "part": "rows", "title": "Options line, by index", "chips": ["movers"], "rows": "index"},
         {"id": "coming_up", "part": "rows", "title": "Coming up", "chips": ["all"], "rows": "info", "last_on_overview": true, "why": "flag 439; Madhav, 12 Dec: at the end, after Movers"},
-        {"id": "morning_view", "part": "rows", "title": "Morning view", "chips": ["view"], "rows": "info", "why": "Madhav, 12 Dec: the morning view only as a chip"}
+        {"id": "morning_view", "part": "rows", "title": "Morning view", "chips": ["view"], "rows": "info", "look": "one list", "why": "Madhav, 12 Dec: the morning view only as a chip; 18 Dec: shown like Coming up"}
       ],
       "not_on_page": ["the watchlist boxes beside the index boxes (moved to Watchlists)", "the morning view's cards on the overview", "market cap"]
     },
     "home": {
       "sections": [{"id": "hero", "part": "hero"}, {"id": "boxes", "part": "boxes", "rows": "index", "items": ["nifty", "banknifty"], "with": ["stocks", "options", "stocks_pnl", "options_pnl"]},
-                   {"id": "plan", "part": "today"}, {"id": "needs", "part": "needs"}, {"id": "headsup", "part": "notices"}, {"id": "did", "part": "rows", "title": "What Ananta did"}]
+                   {"id": "plan", "part": "today"}, {"id": "needs", "part": "needs"}, {"id": "headsup", "part": "notices"}, {"id": "did", "part": "rows", "title": "What Ananta did", "look": "one list", "max": 3,
+                    "what": "the newest two trades and the newest plan, nothing about the app itself", "why": "Madhav, 18 Dec (flag 498): shown like Coming up"}]
     },
     "activity": {"sections": [{"id": "open_now", "rows": "trade"}, {"id": "days", "rows": "trade"}, {"id": "practice", "rows": "trade"}]},
-    "more": {"pages": [{"place": "trades", "title": "Trade history", "rows": "trade"}, {"place": "practice", "title": "Practice trades", "rows": "trade"}]},
+    "more": {"proof": {"studies": "Studies and Teachers", "exams": "India exam and Night test", "record": "Track record: the clocks and the missed moves"},
+             "why": "Madhav, 18 Dec (flag 498): Proof is three items, not six",
+             "pages": [{"place": "trades", "title": "Trade history", "rows": "trade"}, {"place": "practice", "title": "Practice trades", "rows": "trade"}]},
     "index_page": {
       "places": ["nifty", "sensex", "banknifty", "vix", "finnifty", "niftyit", "midcap100"],
       "parts": ["hero", "pricechart", "kv:Numbers (two columns)", "points:What it says (where on file)", "trust"],

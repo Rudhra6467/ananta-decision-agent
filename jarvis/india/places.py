@@ -836,6 +836,15 @@ def _tech_all() -> dict:
         return {}
 
 
+def _move_why(why) -> str:
+    """A mover's reason in a few whole words. 18 Dec 2026 (flag 460): the desk's "no company filing found in the fetched days" was cut to
+    "no company filing found…" on every row and took Markets over its word budget on real data; the short form says the same, whole."""
+    w = str(why or "").strip()
+    if w.lower().startswith("no company filing found"):
+        return "No filing found"
+    return K.clip(w or "No reason on file", 6, 36)
+
+
 def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] | None = None, desk: dict | None = None, tech: dict | None = None,
            qb: dict | None = None) -> dict:
     """Top movers from Ananta's scan (Madhav: "List of stocks and options in trend from our watch"), in four groups, each row opening its
@@ -852,7 +861,7 @@ def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] 
     name = lambda s: K.clip(W._tidy(nm.get(s) or (qb.get(s) or {}).get("name") or s), 4, 26)          # noqa: E731
     m = desk.get("movers") or {}
     big = sorted([r for side in ("up", "down") for r in (m.get(side) or [])[:6] if r.get("symbol")], key=lambda r: -abs(r.get("chg_1d_pct") or 0))
-    moves = [K.row(name(r["symbol"]), K.clip(str(r.get("why") or "No reason on file"), 6, 36), right=_sgn(r.get("chg_1d_pct")) or "—",
+    moves = [K.row(name(r["symbol"]), _move_why(r.get("why")), right=_sgn(r.get("chg_1d_pct")) or "—",
                    right_tone=_tone(r.get("chg_1d_pct")), to=K.place(f"stock:{r['symbol']}")) for r in big[:8]]
     why = {str(p.get("symbol")): p for p in mv.get("picks") or [] if isinstance(p, dict)}
     picks = []

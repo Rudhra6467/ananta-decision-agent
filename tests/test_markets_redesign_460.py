@@ -100,7 +100,7 @@ def test_watchlists_by_name_only_and_a_tap_opens_the_list():
 def test_top_movers_from_anantas_scan_stocks_and_options():
     mo = IP.movers(MV, [{"id": "w1", "name": "x", "symbols": ["TATAPOWER"]}], [], desk=DESK, tech=TECH, qb=QB)
     assert [r["title"] for r in mo["moves"]] == ["Bbb", "Aaa"], "the biggest move first, with its reason"
-    assert mo["moves"][0]["to"] == {"place": "stock:BBB"} and "no company filing" in mo["moves"][0]["sub"]
+    assert mo["moves"][0]["to"] == {"place": "stock:BBB"} and "No filing found" == mo["moves"][0]["sub"]
     assert mo["picks"][0]["title"] == "PI Industries" and mo["picks"][0]["sub"] == "Practice pick · reversal" and mo["picks"][0]["right"] == "+1.20%"
     assert [r["sub"] for r in mo["crosses"]] == ["20-day average rose above the 50-day"], "only crosses in the last five sessions"
     assert [r["to"]["place"] for r in mo["options"]] == ["nifty", "banknifty"]
@@ -181,3 +181,11 @@ def test_ask_and_voice_know_the_new_markets():
     assert words.index("Indian indices") < words.index("Top movers from Ananta's scan") < words.index("Coming up")
     assert appmap.quick_command("show me the top movers")["ui"][0]["target"] == "markets"
     assert appmap.quick_command("where is the sensex?") is None, "a level question, not a screen"
+
+
+def test_a_mover_with_no_filing_says_so_in_whole_words():
+    """18 Dec 2026: "no company filing found…" was cut on every row; a real reason is still shown as it is."""
+    assert IP._move_why("no company filing found in the fetched days") == "No filing found"
+    assert IP._move_why("no company filing found in the last 7 days") == "No filing found"
+    assert IP._move_why(None) == "No reason on file"
+    assert IP._move_why("Order win from NTPC") == "Order win from NTPC"

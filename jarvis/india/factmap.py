@@ -335,16 +335,61 @@ def run() -> dict:
     return rep
 
 
+PUSHED = Path(os.getenv("ANANTA_FACTMAP_PUSHED", os.path.expanduser("~/ananta_runs/factmap_pushed.json")))     # the failures already told
+
+
+def new_failures(checks: list[dict], state: Path | None = None) -> list[dict]:
+    """18 Dec 2026 (flag 468; Madhav's ntfy screenshot of 13 Dec): the failures not told yet. The same known failure went to his phone three
+    times a day, with file paths, on the channel that will carry live alerts. A failure is told once, when it appears; one that clears and
+    comes back is new again. The job still exits 1 and the morning review still names every failure."""
+    p = state or PUSHED
+    try:
+        told = set(json.loads(p.read_text()).get("told") or [])
+    except (OSError, ValueError, AttributeError):
+        told = set()
+    return [c for c in checks if c["state"] == "FAIL" and c["check"] not in told]
+
+
+def remember_failures(checks: list[dict], state: Path | None = None) -> None:
+    p = state or PUSHED
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"at": dt.datetime.now().isoformat(timespec="minutes"), "told": sorted({c["check"] for c in checks if c["state"] == "FAIL"})}, indent=1))
+
+
+def phone_words(new: list[dict]) -> str:
+    """The new failures in plain words: no file names, no codes."""
+    n = lambda k: sum(1 for c in new if c["check"].startswith(k))     # noqa: E731
+    s = lambda x, one, many: one if x == 1 else many                  # noqa: E731
+    routes_, gaps, fresh, behind_ = n("route: "), n("today gap: "), n("fresh: "), n("read model")
+    other = [c["check"] for c in new if not c["check"].startswith(("route: ", "today gap: ", "fresh: ", "read model"))]
+    out = []
+    if routes_:
+        out.append(f"{routes_} new {s(routes_, 'kind', 'kinds')} of record that Ananta cannot talk about yet")
+    if gaps:
+        out.append(f"{gaps} {s(gaps, 'record', 'records')} written during the session that Ananta would see only the next day")
+    if fresh:
+        out.append(f"{fresh} {s(fresh, 'summary', 'summaries')} older than the data behind {s(fresh, 'it', 'them')}")
+    if behind_:
+        out.append("the nightly facts have no build time")
+    if other:
+        out.append("a number that does not match (" + "; ".join(other[:3]) + ")")
+    return "New in Ananta's India fact check: " + "; ".join(out) + ". Nothing for you to do: the morning review takes it up. You will not hear of it again unless it clears and comes back."
+
+
 def main() -> int:
     rep = run()
     print(rep["words"])
     for c in rep["checks"]:
         if c["state"] != "PASS":
             print(f"  {c['state']}: {c['words']}")
-    if rep["fails"] and "--push" in sys.argv:
+    if "--push" in sys.argv:
         try:
-            from jarvis.india import replay
-            replay._ntfy("Ananta fact map", rep["words"][:480])
+            new = new_failures(rep["checks"])
+            if new:
+                from jarvis.india import replay
+                replay._ntfy("Ananta fact check", phone_words(new)[:480])
+                print(f"told the phone: {len(new)} new")
+            remember_failures(rep["checks"])                     # only after the note went, so a failed push is tried again next time
         except Exception as e:  # noqa: BLE001
             print(f"push skipped: {e}")
     return 1 if rep["fails"] else 0

@@ -135,6 +135,8 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
             ix = livesession.index_now(clk, fetch)
             rows = ix.get("rows") or {}
             when = (f"Live · {dt.datetime.now(IST):%H:%M} IST" if clk["state"] == "open" else f"{_dw(clk['latest_session'])} close")
+            if ix.get("paused"):                              # flag 447: the last close, and why it is not moving
+                when += " · live prices paused until 06:40 IST"
             sp = (ix.get("special_session") or {}).get("rows") or {}       # 8 Nov: a Muhurat-hour print is shown beside the close, named
             for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):
                 r = rows.get(key) or {}
@@ -164,6 +166,12 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                     vix = dict(vix, when=f"{_dw(clk['latest_session'])} · last price", source="Zerodha's last price")
         except Exception:  # noqa: BLE001
             pass
+    if vix is None and (clk or {}).get("state") != "open":
+        # 18 Dec 2026 (flag 146, Q3): from midnight in India until the nightly build, the closing bars on file have no fear gauge, so it left
+        # Markets and its own page showed a candle with no day. The read model's own close is shown instead, under its own day
+        v, day = (rm.get("market") or {}).get("vix_close"), str(rm.get("data_through") or "")[:10]
+        if isinstance(v, (int, float)) and day:
+            vix = {"value": f"{v:.2f}", "when": f"{_dw(day)} close", "change_pct": None}
     newer = (rm.get("market") or {}).get("newer_closes") or {}
     tech = ((rm.get("technicals") or {}).get("indices")) or {}
     for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):
@@ -598,6 +606,28 @@ def today(full: bool = True) -> dict:
             "next_view": f"The morning view arrives at {views._sched().at('com.ananta.india.morningview')}." if not m.get("ready") else None, "paper": True}
 
 
+def _older_close_note(bm: dict) -> str | None:
+    """13 Nov (repair 2's confirm check, P3): a holding of "as you have them" at an older close, or with none, is said beside it. 18 Dec 2026
+    (flag 146, Q5): by its company's name, and one with no close is said to stay at the price the line started from."""
+    nm = views._names()
+    name = lambda s: nm.get(s) or s                                                    # noqa: E731
+    start = f", so it stays at its {_dw(bm['frozen_day'])} price" if bm.get("frozen_day") else ""
+    return "; ".join([f"{name(s)} at the {_dw(d)} close" for s, d in sorted((bm.get("frozen_older_close") or {}).items())]
+                     + [f"{name(s)} with no close on file{start}" for s in sorted(bm.get("frozen_stale") or [])]) or None
+
+
+def _last_benchmark(bm: dict) -> dict:
+    """18 Dec 2026 (flag 146, Q6): on an evening the comparison step fails, the comparison still runs on its last good row, so the older-close
+    note is read from that row too, not dropped."""
+    if "frozen_older_close" in bm:
+        return bm
+    try:
+        rows = [x for x in (DATA / "paper" / "account" / "benchmark.jsonl").read_text().splitlines() if x.strip()]
+        return {**bm, **{k: v for k, v in json.loads(rows[-1]).items() if k in ("frozen_older_close", "frozen_stale")}} if rows else bm
+    except (OSError, ValueError):
+        return bm
+
+
 def money(full: bool = True) -> dict:
     alloc = views.allocation_plan(full=full)
     acct = _account_view()
@@ -639,9 +669,7 @@ def money(full: bool = True) -> dict:
             # 12 Nov evening (repair 2's outside check, N1): the comparison and its chart run to the evening run's close, which can be a
             # session behind the big number (marked in the nightly job); the day they run to is said beside them
             "books_through": (sw.get("through") if sw.get("ready") else None),
-            # 13 Nov (repair 2's confirm check, P3): a holding of "as you have them" at an older close, or with none, is said beside it
-            "yours_note": "; ".join([f"{s} at the {_dw(d)} close" for s, d in sorted((bm.get("frozen_older_close") or {}).items())]
-                                    + [f"{s} with no close on file" for s in sorted(bm.get("frozen_stale") or [])]) or None,
+            "yours_note": _older_close_note(_last_benchmark(bm)),
             "plan": {"for_session": plan.get("for_session"), "brief": plan_sentence(plan) if not plan.get("error") else plan.get("brief"), "words": plan.get("words"), "cuts": len(plan.get("cuts") or []), "buys": [{"symbol": b.get("symbol"), "for_cut": b.get("for_cut"), "inr": b.get("inr"), "reasons": b.get("reasons")} for b in plan.get("buys") or []],
                      "no_change": plan.get("no_change"), "error": plan.get("error")} if plan else None,
             "managed": {"value_inr": mb.get("value_inr"), "return_pct": mb.get("return_pct"), "clock": (mb.get("clock") or {}).get("words"), "replacements": mb.get("replacements") or []},

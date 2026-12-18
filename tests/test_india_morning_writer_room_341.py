@@ -19,7 +19,7 @@ def test_the_writer_gets_5000_tokens():
     m = _mod()
     assert m.WRITER_TOKENS == 5000
     src = inspect.getsource(m)
-    assert "note = claude(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)), MODEL, WRITER_TOKENS)" in src
+    assert "write_note(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)))" in src and "note = claude(prompt, MODEL, WRITER_TOKENS)" in src   # flag 494
 
 
 def test_the_writer_call_passes_the_room_to_the_api(monkeypatch):

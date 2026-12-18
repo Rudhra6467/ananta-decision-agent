@@ -337,6 +337,16 @@ PARTS: list[dict] = [
      "area": "india", "severity": "low", "since": "2026-12-11",
      "cadence": {"daily": "09:17", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
      "proof": {"files": "{runs}/../ananta_live/india_dryrun/realtime/dryrun_{date}.json", "min_bytes": 100, "must_contain": '"nothing_sent": true'}},
+    # 18 Dec 2026 (flag 473): the open-high / open-low paper line's two jobs (flag 443, installed 14 Dec): each session's signals at 10:15 IST
+    # and its score after the close. The score takes every unscored closed session, so a late one is not a miss until the next morning.
+    {"id": "india_ohl1_signal", "name": "India open-high/open-low paper line: the session's signals (10:15 IST)", "job": "com.ananta.india.ohl1paper.signal",
+     "area": "india", "severity": "medium", "since": "2026-12-15",
+     "cadence": {"daily": "10:15", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
+     "proof": {"files": "{india}/paper/ohl1/{date}_signals.json", "min_bytes": 1000}},
+    {"id": "india_ohl1_score", "name": "India open-high/open-low paper line: the session scored (after the close)", "job": "com.ananta.india.ohl1paper.score",
+     "area": "india", "severity": "medium", "since": "2026-12-15",
+     "cadence": {"daily": "16:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
+     "proof": {"files": "{india}/paper/ohl1/{date}_scored.json", "min_bytes": 500}},
     # ---------------------------------------------------------------- India (read-only; each job's latest run)
     # 5 Nov 2026 evening (Madhav's yes to the audit's recommendations): the one scheduled job the self-check did not watch
     {"id": "india_kite_fill", "name": "India Kite fill (Saturdays): the week's minute bars pulled and the intraday store rebuilt",

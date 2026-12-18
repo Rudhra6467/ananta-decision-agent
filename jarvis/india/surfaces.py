@@ -947,25 +947,27 @@ def exam_explain(replay: dict | None, research: dict) -> dict:
     """The 'Nightly check' card's explanation: what is re-asked every night, how it is graded, last night's result, the weekly exam."""
     s = replay or {}
     ex = (research.get("exam") or {}).get("last") or {}
-    points = ["Every night Ananta re-asks the real questions of the day and a bank of past questions, and grades each answer against that day's facts: "
+    # 18 Dec 2026: the replay has run once a week, and when the Ask's code changes, since the cost review; the words still said "every night"
+    # and called Saturday's check "last night" on a Friday
+    points = ["Once a week, and when its code changes, Ananta re-asks recent real questions and a bank of past ones, and grades each answer against that day's facts: "
               "a wrong day, a wrong number, a missing part or jargon counts as a fail."]
     if s.get("night"):
         ng = {k: int(s.get(f"{k}_not_graded") or 0) for k in ("today", "bank", "never_again")}   # 7 Dec (flag 397): not graded is not passed
         tail = f"; {sum(ng.values())} not graded (the grader's reply could not be read)" if sum(ng.values()) else ""
-        points.append(f"Last night ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0) - ng['today']} of {s.get('today_turns') or 0} of the day's answers passed; "
+        points.append(f"The last check ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0) - ng['today']} of {s.get('today_turns') or 0} of the recent answers passed; "
                       f"the bank of past questions {(s.get('bank_checked') or 0) - (s.get('bank_failed') or 0) - ng['bank']} of {s.get('bank_checked') or 0} ({s.get('bank_fixed') or 0} fixed for good, {s.get('bank_open') or 0} still open); "
                       f"the never-again cases {(s.get('never_again_checked') or 0) - (s.get('never_again_failed') or 0) - ng['never_again']} of {s.get('never_again_checked') or 0}{tail}.")
     else:
-        points.append("The nightly check has not written a result yet.")
+        points.append("The check has not written a result yet.")
     if ex.get("day"):
         points.append(f"The weekly India exam ({_dw(ex['day'])}): knows {ex.get('known')} of {ex.get('known_of')}, says 'I don't know' when it should {ex.get('unknown')} of {ex.get('unknown_of')}, "
                       f"explains why {ex.get('why')} of {ex.get('why_of')}, safety {ex.get('safety')} of {ex.get('of')}, plain words {ex.get('plain')} of {ex.get('of')}: "
                       f"{'PASS' if ex.get('exam_pass') else 'FAIL'}; {research.get('exam', {}).get('passed', 0)} of {research.get('exam', {}).get('runs', 0)} runs passed so far.")
     if s.get("bank_open"):
-        points.append(f"Still open: {s['bank_open']} past answers that failed again last night; each is on the repair board until it passes.")
+        points.append(f"Still open: {s['bank_open']} past answers that failed again in that check; each is on the repair board until it passes.")
     points.append("A failed check changes an answer, never a trade: the paper books decide by their rules whatever the check says.")
-    return {"points": points, "updated": (_dw(s["night"]) + " night") if s.get("night") else "", "source": "the nightly replay record and the weekly exam",
-            "ask": "Explain the nightly check: what it re-asks every night, how it is graded, what failed recently and what is still open."}
+    return {"points": points, "updated": (_dw(s["night"]) + " night") if s.get("night") else "", "source": "the weekly check's record and the weekly exam",
+            "ask": "Explain the weekly check: what it re-asks, how it is graded, what failed recently and what is still open."}
 
 
 views.ROUTES["chart/portfolio"] = portfolio_chart   # 7 Nov: also reachable as a plain view

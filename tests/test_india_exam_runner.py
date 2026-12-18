@@ -62,3 +62,16 @@ def test_exam_clock_counts_whole_days_flag_466():
     assert not R.due(ex, now=dt.datetime(2026, 12, 14, 4, 20, tzinfo=utc))    # Sun 13 Dec: 5 days, not a catch-up yet
     assert R.due(ex, now=dt.datetime(2026, 12, 17, 4, 20, tzinfo=utc))        # Wed 16 Dec 23:20: 8 days, the catch-up runs
     assert not R.due(ex, now=dt.datetime(2026, 12, 16, 4, 20, tzinfo=utc))    # Tue 15 Dec: 7 days, not yet
+
+
+def test_one_extra_exam_on_sat_19_dec_night_flag_490():
+    utc = dt.timezone.utc
+    wed16 = _ex_last(dt.datetime(2026, 12, 17, 4, 22, tzinfo=utc))                # the cut-short catch-up, Wed 16 Dec 23:22 Toronto
+    assert not R.due(wed16, now=dt.datetime(2026, 12, 18, 4, 20, tzinfo=utc))   # Thu 17: no
+    assert not R.due(wed16, now=dt.datetime(2026, 12, 19, 4, 20, tzinfo=utc))   # Fri 18: no
+    assert R.due(wed16, now=dt.datetime(2026, 12, 20, 4, 20, tzinfo=utc))       # Sat 19 Dec 23:20: the extra night (3 days on)
+    sat19 = _ex_last(dt.datetime(2026, 12, 20, 4, 23, tzinfo=utc))
+    assert not R.due(sat19, now=dt.datetime(2026, 12, 20, 4, 40, tzinfo=utc))   # once: not again the same night
+    assert not R.due(sat19, now=dt.datetime(2026, 12, 21, 4, 20, tzinfo=utc))   # Sun 20: no
+    assert R.due(sat19, now=dt.datetime(2026, 12, 27, 4, 20, tzinfo=utc))       # Sat 26: the weekly exam as planned
+

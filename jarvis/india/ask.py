@@ -758,7 +758,7 @@ def go_live_facts(rm: dict) -> dict:
             "live_rules": LIVE_RULES, "yardstick": yardstick_facts()}
 
 
-_RESULT = re.compile(r"Result:\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)
+_RESULT = re.compile(r"(?:Result:|\*\*T\d+:)\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)     # "Result: PASS ...", or a re-run's "**T14: PASS.** ..."
 
 
 def latest_tests(folder: Path | None = None) -> dict:
@@ -771,7 +771,9 @@ def latest_tests(folder: Path | None = None) -> dict:
         m = re.match(r"(T\d+)(?:_([a-z]+))?_(\d{4}-\d{2}-\d{2})\.md$", p.name)
         if not m:
             continue
-        key = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
+        # 18 Dec 2026 (flag 495): a re-run is the same test's newer result ("T14 rerun" stood beside T14, so T14's FAIL of 1 Dec was still said after
+        # its PASS of 13 Dec)
+        key = m.group(1) + (f" {m.group(2)}" if m.group(2) and m.group(2) != "rerun" else "")
         try:
             r = _RESULT.search(p.read_text())
         except OSError:

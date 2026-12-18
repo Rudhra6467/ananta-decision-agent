@@ -162,3 +162,14 @@ def test_146_the_facts_name_a_holding_at_an_older_close(tmp_path, monkeypatch):
     monkeypatch.setattr(compare, "same_window", lambda: {"ready": True})
     f = ask._books_benchmark()
     assert f["holdings_at_an_older_close"] == {"LICI": "2026-12-16"} and f["holdings_with_no_close_on_file"] == ["IEX"]
+
+
+def test_495_a_re_run_replaces_the_tests_older_result(tmp_path, monkeypatch):
+    """Found 18 Dec: T14 passed on 13 Dec, and "what did the tests find?" still said it had failed."""
+    (tmp_path / "T14_2026-12-01.md").write_text("# T14\n\n## Result: FAIL\n")
+    (tmp_path / "T14_rerun_2026-12-13.md").write_text("# T14 re-run: PASS\n\n## Result\n\nAll three notes were sent at 18:57.\n\n**T14: PASS.** All three arrived at once.\n")
+    (tmp_path / "T5_2026-11-27.md").write_text("**Result: FAIL.** One band.\n")
+    (tmp_path / "T5_band_2026-11-29.md").write_text("**Result: PASS.** Fine.\n")
+    t = ask.latest_tests(tmp_path)
+    assert {x["test"]: x["result"] for x in t["prelive"]} == {"T5": "FAIL", "T5 band": "PASS", "T14": "PASS"}
+    assert next(x for x in t["prelive"] if x["test"] == "T14")["line"].startswith("All three arrived")

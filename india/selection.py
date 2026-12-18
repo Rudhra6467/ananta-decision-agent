@@ -13,6 +13,8 @@ registry's family threshold:
                                       (rank 1-100 vs 101-250) and with costs doubled
   python -m india.selection report    registrations/selection_bias.md, and a frozen survivor list (manifests/holdout_candidates.json, sha recorded)
                                       that fixes in advance exactly which hypotheses the one-time holdout run may test
+  python -m india.selection marks     18 Dec 2026 (flag 320): only the "later look" column and its count line in registrations/selection_bias.md,
+                                      from the ledger as it stands; every other figure, and the frozen survivor list, is left as it was
 
 Nothing here touches the holdout; nothing here registers a new hypothesis.
 """
@@ -49,6 +51,70 @@ def latest() -> pd.DataFrame:
     rows = [{"study": r["study"], "family": r["family"], "variant": r["variant"], "verdict": r["verdict"], "z": r["z"], "dev_mean": r["dev"][0], "dev_t": r["dev"][1],
              "dev_n": r["dev"][2], "val_mean": r["val"][0], "val_t": r["val"][1], "val_n": r["val"][2]} for r in lat.values()]
     return pd.DataFrame(rows)
+
+
+HELD_AGAIN, ONE_LOOK, NOT_HELD = "held on a later look", "not yet trusted (one look)", "not yet trusted (a later look did not hold)"
+
+
+def later_look(study: str, variant: str, main: dict) -> str | None:
+    """Flag 320 (pre-live T8, registrations/prelive/T8_2026-11-28.md): did a VALIDATED result hold again on data its first look did not use? A later
+    look is the 500-stock re-test (W500) of the same version, or a teacher idea's follow-up study (its id plus F). None for any other verdict and
+    for W500's own rows (they are the later looks). The app's map reads the ledger the same way (jarvis/india/knowledgemap.py later_look)."""
+    if main.get((study, variant)) != "VALIDATED" or study == "W500":
+        return None
+    base, var = study.replace("-ANY", ""), str(variant)
+    same = {var, var + "|vs_base", var.replace("|vs_base", "")}
+    looks = [x for (s, v), x in main.items() if (s == "W500" and str(v).startswith(base + "|") and str(v)[len(base) + 1:] in same) or s == study + "F"]
+    return ONE_LOOK if not looks else HELD_AGAIN if "VALIDATED" in looks else NOT_HELD
+
+
+def main_verdicts(rows: list[dict] | None = None) -> dict:
+    """(study, variant) -> the newest verdict on the main rule (the seen-period and holdout looks are other rules)."""
+    return {(r["study"], r["variant"]): r["verdict"] for r in (registry._rows() if rows is None else rows)
+            if r.get("kind") == "result" and (r.get("rule") or "standard") == "standard"}
+
+
+def look_line(main: dict) -> str:
+    marks = [later_look(s, v, main) for s, v in main]
+    h, o, n = marks.count(HELD_AGAIN), marks.count(ONE_LOOK), marks.count(NOT_HELD)
+    return (f"- **Later looks (flag 320):** of the {h + o + n} VALIDATED results (W500's own rows aside, they are the later looks), {h} held again on other data, "
+            f"{o} rest on one look and are **not yet trusted**, {n} did not hold on a later look. \"Survives\" below is about luck across the ledger, not about a later look.")
+
+
+def mark_report(md: str, main: dict) -> str:
+    """The report's text with the "later look" column after "survives" and the count line under the ledger's; run twice it gives the same text."""
+    out, in_table = [], False
+    for ln in md.split("\n"):
+        if ln.startswith("- **Later looks (flag 320):**"):
+            continue
+        if ln.startswith("| study | variant | registry |"):
+            in_table = True
+            out.append("| study | variant | registry | dev t | val t | BH q | checks failed | tested | survives | later look |")
+            continue
+        if in_table and ln.startswith("|---"):
+            out.append("|" + "---|" * 10)
+            continue
+        if in_table and ln.startswith("| "):
+            body = ln[2:].split(" | later: ")[0].rstrip()
+            body = body[:-2].rstrip() if body.endswith(" |") else body
+            study, rest = body.split(" | ", 1)
+            variant = rest.split(" | ", 1)[0]
+            mark = later_look(study, variant, main) if rest.split(" | ", 2)[1] == "VALIDATED" else None
+            out.append(f"| {body} | later: {mark or ('the later look itself' if study == 'W500' else 'n/a')} |")
+            continue
+        in_table = in_table and ln.startswith("|")
+        out.append(ln)
+        if ln.startswith("- Tests in the ledger"):
+            out.append(look_line(main))
+    return "\n".join(out)
+
+
+def marks() -> dict:
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.joinpath("registrations", "selection_bias.md")
+    main = main_verdicts()
+    p.write_text(mark_report(p.read_text(), main))
+    return {"line": look_line(main)}
 
 
 def fdr() -> pd.DataFrame:
@@ -337,7 +403,7 @@ def report() -> dict:
           f"The survivor list is frozen in manifests/holdout_candidates.json (sha256 {cand['sha256'][:16]}..., {len(surv)} candidates). The holdout (2024 onward) "
           "is scored once, for exactly these candidates, with their registered rules and the same costs; the threshold there is Bonferroni over the "
           "candidate count. A result that does not hold on the holdout is dropped, not re-tuned. New hypotheses added later get their own frozen list.", ""]
-    Path(__file__).resolve().parent.joinpath("registrations", "selection_bias.md").write_text("\n".join(L) + "\n")
+    Path(__file__).resolve().parent.joinpath("registrations", "selection_bias.md").write_text(mark_report("\n".join(L) + "\n", main_verdicts()))
     return {"tests": m, "bh05": int(f["bh05"].sum()), "notable": len(notable), "survivors": len(surv), "sha": cand["sha256"][:16]}
 
 
@@ -352,5 +418,7 @@ if __name__ == "__main__":
         perm(int(sys.argv[2]) if len(sys.argv) > 2 else NPERM)
     elif cmd == "robust":
         robust()
+    elif cmd == "marks":
+        print(json.dumps(marks(), indent=1))
     else:
         print(json.dumps(report(), indent=1))

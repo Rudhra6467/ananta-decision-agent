@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-17",
+  "as_of": "2026-12-18",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -211,7 +211,7 @@
     {
       "date": "2026-12-18",
       "day": "Fri 18 Dec",
-      "what": "the 10-session live dry run read (404), with the back-run of 17 Dec; the morning note's kind of market, background only (453); then every fix due Sat 19 built and tested on its branch so Saturday only lands them (459, 474, 482 on the Ask batch with 491; 492, 473, 472, 471, 468, 458, 447, 146, 320 on the service branch; 152 ready); 147 after the evening's Zerodha read",
+      "what": "done: the 10-session live dry run read (404, PASS: 8 of 9 Bank Nifty orders ready end to end, no missed fill, 7 Dec over the cap as decided; what only a live order can show is whether Zerodha takes the one-minute order at 09:15), the back-run 29 of 33 as paper (the rest the cap); the morning note's kind of market, background only (453); every fix due Sat 19 built and tested on its branch but 147, which waits for the evening's Zerodha read",
       "flags": [
         404,
         453
@@ -220,7 +220,7 @@
     {
       "date": "2026-12-19",
       "day": "Sat 19 Dec",
-      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448); which study results held on a later look, marked in the selection report and the Ask's study words (320, moved from Tue 15); the screens and answers say a cut-short exam as cut short (491, built on the Ask batch 17 Dec); the self-check's entry line speaks only about a real fault (492); Ananta knows the open-high/open-low line and its jobs are watched (474, 482, 473); the stale ban list said (472); the morning note's 5% sentence (471); one plain phone note (468); prices paused on the screens (447); at 16:07 one extra exam after the landings (488 and 490, Madhav's yes 17 Dec; the 23:20 job only if it did not run), so the live-ready read has a whole exam",
+      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448); which study results held on a later look, marked in the selection report and the Ask's study words (320, moved from Tue 15); the screens and answers say a cut-short exam as cut short (491, built on the Ask batch 17 Dec); the self-check's entry line speaks only about a real fault (492); Ananta knows the open-high/open-low line and its jobs are watched (474, 482, 473); the stale ban list said (472); the morning note's 5% sentence (471) and a cut-off note asked for again (494); Ananta's go-live facts follow the plan (495); one plain phone note (468); prices paused on the screens (447); at 16:07 one extra exam after the landings (488 and 490, Madhav's yes 17 Dec; the 23:20 job only if it did not run), so the live-ready read has a whole exam",
       "flags": [
         146,
         147,
@@ -239,7 +239,9 @@
         482,
         488,
         491,
-        492
+        492,
+        494,
+        495
       ]
     },
     {
@@ -298,7 +300,7 @@
     210,
     415
   ],
-  "not_before_live_words": "Studies on their dates (OHL1 388 and 389, the trials at 40 sessions, the random audit 29 Dec), the quiet-day tool study (415, after the first live step), the 14 Dec batch and parked items do not touch live money or what Madhav is told on the live day. The live day itself (239), live stocks a week after (277) and the sign-in watch (210) come after live-ready and are not counted as before-live items.",
+  "not_before_live_words": "Studies on their dates (OHL1 388 and 389, the trials at 40 sessions, the random audit 29 Dec), the quiet-day tool study (415, after the first live step), the 14 Dec batch and parked items do not touch live money or what Madhav is told on the live day. The live day itself (239), live stocks, once the options test is settled (277), and the sign-in watch (210) come after live-ready and are not counted as before-live items.",
   "abilities": {
     "as_of": "2026-12-05",
     "report": "records india/registrations/abilities_report_2026-12-05.md (Madhav's yes to its four changes, 5 Dec)",

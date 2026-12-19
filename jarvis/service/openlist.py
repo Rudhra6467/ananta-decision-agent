@@ -171,6 +171,12 @@ def _due(j) -> list[dict]:
         said = {i["id"]: i.get("plain") for i in due_list.load(j).get("items", [])}       # the item in one plain line, when the list gives one
     except Exception:  # noqa: BLE001
         said = {}
+    try:                                                         # 18 Dec 2026 (flag 484): crypto is frozen since 5 Dec (Madhav)
+        from jarvis.service import crypto_hold
+
+        cold = crypto_hold.frozen()
+    except Exception:  # noqa: BLE001
+        cold = False
     out = []
     for r in rows:
         if r["state"] == "done":
@@ -184,6 +190,9 @@ def _due(j) -> list[dict]:
             it["due"] = r["due"]
         if r["state"] == "overdue":
             it["overdue"] = True
+        if cold:                                                 # flag 484: frozen on purpose, so nothing of crypto's is late or waits for a day
+            it.update(kind="PARKED", state="paused while crypto is frozen")
+            it.pop("overdue", None)
         out.append(it)
     return out
 

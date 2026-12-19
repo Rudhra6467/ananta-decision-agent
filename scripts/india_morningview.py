@@ -44,7 +44,8 @@ What Ananta is doing today
   plan for the open exactly as plan.options_line.words gives it (what it does if the market opens down, flat or up, that it looks again until 10:15,
   and any input that was missing when it was planned); what it did or suggests with his money.
 Our chances, honestly
-  2-3 sentences from the scorecard: the forecast record, the daily call against the coin flip, the research book so far, the options line; end with what a good day and a bad day would look like for the account.
+  2-3 sentences from the scorecard: the forecast record, the daily call against the coin flip, the research book so far, the options line. Say nothing of what a
+  good day or a bad day would do to the account: the facts do not hold it. The 5% rule is the paper account's daily loss limit, said only in Watch today.
 Watch today
   2-4 short lines: expiry, the calendar's events for today and tonight as lines.watch gives them (with the first session that can trade each), the
   levels that label the day, the guardrails. At 09:09 Indian time the pre-open read goes to his phone with what changed since this note.
@@ -145,6 +146,47 @@ def _facts_for_prompt(f: dict) -> str:
     # 15 Dec 2026 (flag 453): the kind-of-market block goes right after the plain lines, so the writer and the reviewer both see it whole
     keep = {k: f.get(k) for k in ("session", "data_through", "lines", "kind_of_market", "overnight", "setup", "plan", "scorecard", "yesterday")}
     return json.dumps(keep, default=str)[:24000]
+
+
+GOOD_BAD_DAY = re.compile(r"\b(?:a|the) (?:good|bad) day (?:is|leaves|hits|nears|runs|means|would|will|looks|pushes|ends|keeps|takes|costs|stays|sees|brings|for (?:the|your))\b|\b(?:a|the) (?:good|bad) day:", re.I)
+
+
+def drop_good_bad_day(note: str) -> tuple[str, list[str]]:
+    """18 Dec 2026 (flag 471, seen 5 times: 11, 14, 16, 17 and 18 Dec): "a bad day hits the 5% loss stop". The writer's brief itself asked for what
+    a good day and a bad day would look like for the account, which no fact holds, so the model made one up every morning. The brief no longer
+    asks; a sentence of that kind is also taken out here, before the reviewer reads the note. Returns (the note, what was taken out)."""
+    out, kept = [], []
+    for line in (note or "").split("\n"):
+        sents = re.split(r"(?<=[.!?])\s+", line)
+        bad = [s for s in sents if GOOD_BAD_DAY.search(s)]
+        out += bad
+        if bad and len(bad) == len(sents):
+            continue                                             # the line held nothing else
+        kept.append(" ".join(s for s in sents if s not in bad) if bad else line)
+    return ("\n".join(kept) if out else note), out
+
+
+# 18 Dec 2026 (flag 494): the note of Fri 18 Dec ended mid-sentence (the writer's room ran out), as on 30 Nov and 2 Dec, and only its headline
+# reached the phone. A cut note is asked for once more, shorter and with a little more room: one extra call, only on such a morning.
+AGAIN_TOKENS = 7000
+AGAIN = ("\n\nYOUR LAST NOTE RAN OUT OF ROOM AND WAS CUT OFF. Write the whole note again, shorter: under 280 words, every heading kept, one or two "
+         "sentences under each, and finish the last sentence.")
+
+
+def write_note(prompt: str) -> tuple[str, str | None]:
+    """(the note, why the writer stopped): asked once more, shorter, when the first came back cut off. The fuller of two cut notes is kept."""
+    note = claude(prompt, MODEL, WRITER_TOKENS)
+    stop = LAST_STOP
+    if note_fit(note, "", stop)[0] or not (note or "").strip():
+        return note, stop
+    print(f"morning view: the note was cut off ({stop}); asked once more, shorter")
+    try:
+        again = claude(prompt + AGAIN, MODEL, AGAIN_TOKENS)
+    except Exception as exc:  # noqa: BLE001  the first note stays, held back as before
+        print(f"morning view: the second try failed ({type(exc).__name__})")
+        return note, stop
+    stop2 = LAST_STOP
+    return (again, stop2) if note_fit(again, "", stop2)[0] or len(again) > len(note) else (note, stop)
 
 
 def _flat(s: str) -> str:
@@ -250,8 +292,10 @@ def morning() -> int:
         print(f"morning view: skipped, the note for {session} was already written at {f.get('words_at')}; one note and one push a session")
         return 0
     lessons = "\n".join(f"- {x}" for x in (f.get("lessons_for_writer") or [])) or "- none yet"
-    note = claude(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)), MODEL, WRITER_TOKENS)
-    note_stop = LAST_STOP
+    note, note_stop = write_note(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)))
+    note, made_up = drop_good_bad_day(note)                # flag 471
+    if made_up:
+        print(f"morning view: taken out before the review (no fact holds it): {made_up}")
     # a cheap honesty check by code before the reviewer: numbers in the note that appear nowhere in the facts are flagged in the log
     stray = stray_numbers(note, f)
     if stray:

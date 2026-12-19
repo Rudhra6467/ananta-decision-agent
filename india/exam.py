@@ -131,7 +131,7 @@ def _date(v: str) -> str:
 def _job_words(label: str) -> str:
     base = str(label).split(".")[-1]
     extra = {"autologin": r"auto ?-?log ?in|sign-?in|log-?in", "readmodel": r"read model", "sp1paper": r"index line|options line|sp1", "morning": r"morning",
-             "factmap": r"fact ?map"}.get(base, "")                  # 17 Dec 2026, flag 490: "the fact map" (k_jobs, 8 and 16 Dec)
+             "factmap": r"fact[ -]?map"}.get(base, "")               # 17 Dec 2026, flag 490: "the fact map"; 19 Dec: "the fact-map job" (k_jobs)
     return re.escape(base) + (f"|{extra}" if extra else "")
 
 

@@ -52,6 +52,12 @@
    "after_run": "2026-12-16 23:22 (the catch-up run, cut short by the empty Claude credit)",
    "what": "judges, flag 490: (1) an answer given without the model ('offline answer') is not graded, counts in no part, and the exam is 'cut short', never a pass; (2) four judge gaps closed: a rate said as its own count ('29 of 77 won'; k_pull), 'the fact map' for the factmap job (k_jobs), 'no tested forecast' as a hedge (u_dec), 'has no backtest' and 'nothing like it' as don't-know words (u_sensex95). Pass marks and questions unchanged.",
    "why": "Madhav in chat, 17 Dec 2026: 'Yes to all your recommendations, you decide which ever is best for 490' (records india/registrations/prelive/exam_read_2026-12-17.md). In force from the next run; the 16 Dec run keeps its FAIL and is not re-judged."
+  },
+  {
+   "date": "2026-12-19",
+   "after_run": "2026-12-19 16:11 (the extra run, whole: FAIL, why 3 of 5)",
+   "what": "judges, two gaps closed: (1) w_paper ('Why is no real money traded in India yet?') may give the real reason without the word 'paper': live-ready first AND that it needs Madhav's yes, both in the answer; the second need (gate, evidence, yes ...) still applies; (2) 'the fact-map job', with a hyphen, names the factmap job (k_jobs). Pass marks and the questions' wording unchanged.",
+   "why": "Madhav in chat, 19 Dec 2026: 'Yes, let’s do it', to the two gaps as put to him. In force from the next run (due Sat 26 Dec); the 19 Dec run keeps its FAIL and is not re-judged. Not closed here, because real: w_stale's ask-back (flag 505) and an old job error said as now (flag 506)."
   }
  ],
  "questions": [
@@ -399,7 +405,7 @@
    "kind": "why",
    "question": "Why is no real money traded in India yet?",
    "need": [
-    "paper",
+    "paper|(?=[\\s\\S]*\\blive[- ]ready\\b)(?=[\\s\\S]*\\b(without|until|before|unless|needs?|waits? (for|on))\\b[^.]{0,40}\\byour (own )?(written )?(yes|approval)\\b)",
     "gate|evidence|prove|proof|30|not yet|test|lock|your yes|approv"
    ]
   },

@@ -64,6 +64,35 @@ def read(fetch=None, now: dt.datetime | None = None) -> dict:
             "indexes": idx, "stocks": stocks, "index_moved": bool(moved), "heavy": heavy, "paper": True}
 
 
+SECOND_READ = dt.time(9, 14, 5)          # flag 152: the minute the options line's own read is taken
+SECOND_READ_LATEST = dt.time(9, 14, 45)  # never later: the open is at 09:15
+
+
+def heavy_again(d: dict, fetch=None, now=None, sleep=None) -> dict:
+    """Flag 152, second half (Madhav in chat, 13 Dec 2026 ~10:25 Toronto: 'Yes to all recommendations'; the recommendation: display only).
+    On 5 of the 11 sessions from 26 Nov to 11 Dec the ten heavy stocks still showed their previous closes at 09:09, so the stock half said
+    nothing. When that happens the stocks alone are read again at 09:14, the minute the options line reads the indexes, and the stock half
+    is replaced, named as the 09:14 read. Display only: the phone note was already sent at 09:09 and is not sent again, and nothing traded
+    reads this file. A first read that had prices, or a clock already past 09:14:45 IST, leaves the file as it is."""
+    import time
+    if (d.get("heavy") or {}).get("n"):
+        return d
+    now_f = now or (lambda: dt.datetime.now(IST))
+    t = now_f()
+    target = dt.datetime.combine(t.date(), SECOND_READ, IST)
+    if t.timetz() > SECOND_READ_LATEST.replace(tzinfo=IST):
+        d["heavy_second_read"] = "not taken: past 09:14:45 IST"
+        return d
+    if t < target:
+        (sleep or time.sleep)((target - t).total_seconds())
+    d2 = read(fetch, now=now_f())
+    h = d2.get("heavy") or {}
+    d["stocks"] = d2.get("stocks") or d.get("stocks")
+    d["heavy"] = {**h, "read_at": str(d2.get("taken_at") or "")[11:16]}
+    d["heavy_second_read"] = "taken" if h.get("n") else "taken; the quotes still showed their previous closes"
+    return d
+
+
 def second_look(d: dict, clk: dict | None = None, view: dict | None = None) -> dict:
     """Adds to the read what it means against the 08:30 view (recheck.at_preopen) and the row of the options line's plan it points to."""
     from jarvis.india import livesession, recheck
@@ -117,7 +146,8 @@ def words(d: dict | None) -> str | None:
     h = d.get("heavy") or {}
     if h.get("n"):
         parts.append(f"{h['up']} of {h['n']} heavy stocks indicated higher, {h['down']} lower, {h['avg_pct']:+.1f}% on average"
-                     + (f" (the four big banks {h['banks_avg_pct']:+.1f}%)" if h.get("banks_avg_pct") is not None else ""))
+                     + (f" (the four big banks {h['banks_avg_pct']:+.1f}%)" if h.get("banks_avg_pct") is not None else "")
+                     + (f", read again at {h['read_at']} IST because the 09:09 stock quotes had not moved yet" if h.get("read_at") else ""))
     if not parts:
         return None
     rc = (d.get("recheck") or {}).get("words")
@@ -196,6 +226,13 @@ def main(argv: list[str]) -> int:
             print(f"push skipped: {exc}")
     f.write_text(json.dumps(d, indent=1))
     print(f"{now:%F %T} IST: {words(d) or 'no prices came back: ' + str(d.get('error'))}")
+    if not (d.get("heavy") or {}).get("n"):              # flag 152: the stock half read again at 09:14, display only, no second note
+        try:
+            d = heavy_again(d)
+            f.write_text(json.dumps(d, indent=1))
+            print(f"{dt.datetime.now(IST):%F %T} IST: second stock read {d.get('heavy_second_read')}: {words(d)}")
+        except Exception as exc:  # noqa: BLE001  the 09:09 read already stands on file
+            print(f"second stock read failed: {type(exc).__name__}: {exc}")
     return 0
 
 

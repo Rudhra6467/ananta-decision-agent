@@ -91,7 +91,7 @@ def test_activity_dated_rows_open_the_trade(monkeypatch):
 
 def test_the_line_pages_stay_reachable_from_their_own_pages():
     pg = P.option_trade_page(OPT)
-    acts = [p for p in pg["parts"] if p.get("t") == "rows" and p.get("title") == "What you can do"][0]["rows"]
+    acts = [p for p in pg["parts"] if p.get("t") == "rows" and p.get("title") == "Want to know more?"][0]["rows"]
     assert any((a.get("to") or {}).get("place") == "options" for a in acts), "All options trades, from the trade's own page"
     assert "options" in P.PLACES and "holdings" in P.PLACES
 

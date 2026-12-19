@@ -363,7 +363,7 @@ def test_holiday_calendar_is_read_from_the_lake_and_absent_means_weekdays(tmp_pa
     runcheck._HOLIDAYS.clear()
     assert runcheck.holidays(paths) == frozenset()                                 # no file: nothing skipped, nothing raised
     _india_calendar(paths, ["20-Oct-2026", "08-Nov-2026"])
-    assert runcheck.holidays(paths) == {"2026-10-20", "2026-11-08"}
+    assert runcheck.holidays(paths) == {"2026-10-20", "2026-11-08", "2027-01-26"}      # Republic Day, known ahead of NSE's 2027 list (flag 501)
     cad = {"daily": "09:15", "tz": "Asia/Kolkata", "days": "01234", "skip": runcheck.holidays(paths)}
     days = runcheck.instants(cad, calendar.timegm((2026, 10, 18, 0, 0, 0)), calendar.timegm((2026, 10, 23, 0, 0, 0)))
     assert len(days) == 3                                                          # Mon 19, Wed 21, Thu 22: Tue 20 is the holiday

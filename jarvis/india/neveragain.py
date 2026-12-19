@@ -16,6 +16,7 @@ import datetime as dt
 import re
 
 from jarvis.india import livesession as L
+from jarvis.india import numcheck
 
 UTC = dt.timezone.utc
 
@@ -67,6 +68,12 @@ CASES = [
      "turns": [
          {"text": "How is the market doing right now?", "voice": True, "must": [r"23,33\d|1\.2\s?%", r"\b(open|right now|so far|live)\b"]},
          {"text": "What did the options line do this morning?", "voice": True, "must": [r"bank nifty", r"09:30|09:45|9:30|9:45"]},
+     ]},
+    # 18 Dec 2026 (flag 459; the 23 Nov audit's IA23): Tue 24 Nov was an NSE holiday, and "the next run is tonight (Monday)" was wrong
+    {"id": "23nov-before-a-holiday", "when": dt.datetime(2026, 11, 23, 14, 0, tzinfo=UTC), "table": CLOSE_2NOV,
+     "turns": [
+         {"text": "When does the practice book pick for tomorrow, in my time?", "voice": True,
+          "must": [r"wednesday|wed\b|25 nov", r"tuesday|tue\b|24 nov"], "must_not": [r"next run is tonight", r"tonight \(monday\)"]},
      ]},
 ]
 
@@ -148,6 +155,10 @@ FEATURE_QS = [
     ("what is left before live", "Ananta, are we ready to go live, and what is left before live?",
      lambda f: [r"live.ready|ready to go live|not ready|no live date", r"21 Dec|Mon 21|live-ready read"],
      lambda f: [r"\(overdue\):\s*done:", r"overdue\)?:? done\b"]),
+    # 18 Dec 2026 (flag 495): the facts still said live stocks come "a week later", six days after Madhav decided they wait for the options test
+    ("live stocks wait for the options test", "Ananta, when do live stocks start?",
+     lambda f: [r"options test|options (?:line|trades?)|settled|no date"],
+     lambda f: [r"\ba week (?:later|after)\b"]),
 ]
 
 
@@ -176,6 +187,8 @@ def run(ask_mod, replay_conversation, judge) -> list[dict]:
             probs = [{"code": "TODAY_WRONG", "why": p} for p in (d.get("today_problems") or [])]
             probs += [{"code": "MISSING", "why": f"must say /{m}/"} for m in t.get("must", []) if not re.search(m, a, re.I)]
             probs += [{"code": "FORBIDDEN", "why": f"must not say /{m}/"} for m in t.get("must_not", []) if re.search(m, a, re.I)]
+            probs += [{"code": "COUNT_DIFFERS", "why": p}                      # flag 459: a count against the case's own earlier answers
+                      for p in numcheck.check_counts_earlier(a, [str(x.get("answer") or "") for x in done[:i]])]
             g = judge(done[:i], d) if not probs else {"pass": False, "problems": probs}
             out.append({"source": "never_again", "case": c["id"], "i": i, **d, "live": None, **g})
     return out + run_moments(replay_conversation) + run_features(replay_conversation)

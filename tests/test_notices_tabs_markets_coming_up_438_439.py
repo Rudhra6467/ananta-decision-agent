@@ -40,14 +40,14 @@ def test_coming_up_reads_the_calendar_the_results_and_the_expiry():
               {"date": "2027-02-05", "what": "RBI monetary policy decision (the MPC meets 3-5 Feb)", "options_line_event_day": True},
               {"date": "2026-12-01", "what": "Old"}]
     results = {"2026-12-14": ["MARICO", "HDFCBANK", "INFY"]}
-    mv = {"expiry": {"by_index": {"BANKNIFTY": {"date": "2026-12-29", "monthly": True}}}, "holdings": ["MARICO filed its results for the quarter: profit up."]}
+    mv = {"expiry": {"by_index": {"BANKNIFTY": {"date": "2026-12-29", "monthly": True}}}, "holdings": ["MARICO: filed its results for the quarter ended 30 Nov (Outcome of Board Meeting, Thu 10 Dec 18:27 IST). It closed +0.3% on Thu 10 Dec."]}
     rows = IP.coming_up([{"symbol": "MARICO"}], mv, today=TODAY, events=events, results=results)
     titles = [r["title"] for r in rows]
-    assert titles[0] == "Results filed", "a holding's results once filed, first"
-    assert "India inflation for November" in titles and "RBI rate decision" in titles and "Old" not in titles
-    assert any(t.endswith(" results") and "your holding" in r["sub"] for t, r in zip(titles, rows))
-    assert any("big Bank Nifty bank" in r["sub"] for r in rows) and not any("INFY" in t.upper() for t in titles)
-    assert "Bank Nifty monthly expiry" in titles
+    assert rows[0]["right"] == "Filed" and rows[0]["sub"] == "Results, Thu 10 Dec", "a holding's results once filed, first"
+    assert "India inflation" in titles and "RBI rate decision" in titles and "Old" not in titles
+    assert any("results, held" in r["sub"] for r in rows)
+    assert any("bank results" in r["sub"] for r in rows) and not any("INFY" in t.upper() for t in titles)
+    assert "Bank Nifty expiry" in titles
     assert not any(w in str(rows).lower() for w in ("beat", "missed")), "no beat or miss without analysts' estimates"
 
 

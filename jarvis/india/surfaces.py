@@ -135,6 +135,17 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
             ix = livesession.index_now(clk, fetch)
             rows = ix.get("rows") or {}
             when = (f"Live · {dt.datetime.now(IST):%H:%M} IST" if clk["state"] == "open" else f"{_dw(clk['latest_session'])} close")
+            # 18 Dec 2026 (flag 147): Zerodha's Nifty does move in the pre-open (its 09:09 IST read stood off the previous close on every one of
+            # the 12 sessions of 3-18 Dec, paper/preopen), so that price is named for what it is, never "<previous day> close"; and on a Muhurat
+            # day with the closing-bars file behind, the special hour's print is never the last regular day's close
+            kind = str(ix.get("kind") or "")
+            muhurat = "'s Muhurat hour" in kind and bool(clk.get("special_session"))
+            if kind.startswith("in the pre-open"):
+                when = f"Pre-open · {ix.get('as_of') or '09:00-09:15 IST'}"
+            elif muhurat:
+                when = f"{_dw(clk['special_session']['day'])} · Muhurat hour"
+            if ix.get("paused"):                              # flag 447: the last close, and why it is not moving
+                when += " · live prices paused until 06:40 IST"
             sp = (ix.get("special_session") or {}).get("rows") or {}       # 8 Nov: a Muhurat-hour print is shown beside the close, named
             for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):
                 r = rows.get(key) or {}
@@ -160,10 +171,18 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                 # 13 Nov (repair 2's confirm check, P1): the closing-bars rows (weekends, holidays, after midnight IST before the open,
                 # Zerodha signed out) carry the index file's close; only a Zerodha read is renamed
                 zerodha = "closing bars" not in str(ix.get("kind") or "")
-                if clk["state"] != "open" and zerodha:
+                if muhurat:
+                    vix = dict(vix, source="Zerodha's last price")       # flag 147: already named as the Muhurat hour's
+                elif clk["state"] != "open" and zerodha:
                     vix = dict(vix, when=f"{_dw(clk['latest_session'])} · last price", source="Zerodha's last price")
         except Exception:  # noqa: BLE001
             pass
+    if vix is None and (clk or {}).get("state") != "open":
+        # 18 Dec 2026 (flag 146, Q3): from midnight in India until the nightly build, the closing bars on file have no fear gauge, so it left
+        # Markets and its own page showed a candle with no day. The read model's own close is shown instead, under its own day
+        v, day = (rm.get("market") or {}).get("vix_close"), str(rm.get("data_through") or "")[:10]
+        if isinstance(v, (int, float)) and day:
+            vix = {"value": f"{v:.2f}", "when": f"{_dw(day)} close", "change_pct": None}
     newer = (rm.get("market") or {}).get("newer_closes") or {}
     tech = ((rm.get("technicals") or {}).get("indices")) or {}
     for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):
@@ -598,6 +617,28 @@ def today(full: bool = True) -> dict:
             "next_view": f"The morning view arrives at {views._sched().at('com.ananta.india.morningview')}." if not m.get("ready") else None, "paper": True}
 
 
+def _older_close_note(bm: dict) -> str | None:
+    """13 Nov (repair 2's confirm check, P3): a holding of "as you have them" at an older close, or with none, is said beside it. 18 Dec 2026
+    (flag 146, Q5): by its company's name, and one with no close is said to stay at the price the line started from."""
+    nm = views._names()
+    name = lambda s: nm.get(s) or s                                                    # noqa: E731
+    start = f", so it stays at its {_dw(bm['frozen_day'])} price" if bm.get("frozen_day") else ""
+    return "; ".join([f"{name(s)} at the {_dw(d)} close" for s, d in sorted((bm.get("frozen_older_close") or {}).items())]
+                     + [f"{name(s)} with no close on file{start}" for s in sorted(bm.get("frozen_stale") or [])]) or None
+
+
+def _last_benchmark(bm: dict) -> dict:
+    """18 Dec 2026 (flag 146, Q6): on an evening the comparison step fails, the comparison still runs on its last good row, so the older-close
+    note is read from that row too, not dropped."""
+    if "frozen_older_close" in bm:
+        return bm
+    try:
+        rows = [x for x in (DATA / "paper" / "account" / "benchmark.jsonl").read_text().splitlines() if x.strip()]
+        return {**bm, **{k: v for k, v in json.loads(rows[-1]).items() if k in ("frozen_older_close", "frozen_stale")}} if rows else bm
+    except (OSError, ValueError):
+        return bm
+
+
 def money(full: bool = True) -> dict:
     alloc = views.allocation_plan(full=full)
     acct = _account_view()
@@ -639,9 +680,7 @@ def money(full: bool = True) -> dict:
             # 12 Nov evening (repair 2's outside check, N1): the comparison and its chart run to the evening run's close, which can be a
             # session behind the big number (marked in the nightly job); the day they run to is said beside them
             "books_through": (sw.get("through") if sw.get("ready") else None),
-            # 13 Nov (repair 2's confirm check, P3): a holding of "as you have them" at an older close, or with none, is said beside it
-            "yours_note": "; ".join([f"{s} at the {_dw(d)} close" for s, d in sorted((bm.get("frozen_older_close") or {}).items())]
-                                    + [f"{s} with no close on file" for s in sorted(bm.get("frozen_stale") or [])]) or None,
+            "yours_note": _older_close_note(_last_benchmark(bm)),
             "plan": {"for_session": plan.get("for_session"), "brief": plan_sentence(plan) if not plan.get("error") else plan.get("brief"), "words": plan.get("words"), "cuts": len(plan.get("cuts") or []), "buys": [{"symbol": b.get("symbol"), "for_cut": b.get("for_cut"), "inr": b.get("inr"), "reasons": b.get("reasons")} for b in plan.get("buys") or []],
                      "no_change": plan.get("no_change"), "error": plan.get("error")} if plan else None,
             "managed": {"value_inr": mb.get("value_inr"), "return_pct": mb.get("return_pct"), "clock": (mb.get("clock") or {}).get("words"), "replacements": mb.get("replacements") or []},
@@ -947,25 +986,27 @@ def exam_explain(replay: dict | None, research: dict) -> dict:
     """The 'Nightly check' card's explanation: what is re-asked every night, how it is graded, last night's result, the weekly exam."""
     s = replay or {}
     ex = (research.get("exam") or {}).get("last") or {}
-    points = ["Every night Ananta re-asks the real questions of the day and a bank of past questions, and grades each answer against that day's facts: "
+    # 18 Dec 2026: the replay has run once a week, and when the Ask's code changes, since the cost review; the words still said "every night"
+    # and called Saturday's check "last night" on a Friday
+    points = ["Once a week, and when its code changes, Ananta re-asks recent real questions and a bank of past ones, and grades each answer against that day's facts: "
               "a wrong day, a wrong number, a missing part or jargon counts as a fail."]
     if s.get("night"):
         ng = {k: int(s.get(f"{k}_not_graded") or 0) for k in ("today", "bank", "never_again")}   # 7 Dec (flag 397): not graded is not passed
         tail = f"; {sum(ng.values())} not graded (the grader's reply could not be read)" if sum(ng.values()) else ""
-        points.append(f"Last night ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0) - ng['today']} of {s.get('today_turns') or 0} of the day's answers passed; "
+        points.append(f"The last check ({_dw(s['night'])}): {(s.get('today_turns') or 0) - (s.get('today_failed') or 0) - ng['today']} of {s.get('today_turns') or 0} of the recent answers passed; "
                       f"the bank of past questions {(s.get('bank_checked') or 0) - (s.get('bank_failed') or 0) - ng['bank']} of {s.get('bank_checked') or 0} ({s.get('bank_fixed') or 0} fixed for good, {s.get('bank_open') or 0} still open); "
                       f"the never-again cases {(s.get('never_again_checked') or 0) - (s.get('never_again_failed') or 0) - ng['never_again']} of {s.get('never_again_checked') or 0}{tail}.")
     else:
-        points.append("The nightly check has not written a result yet.")
+        points.append("The check has not written a result yet.")
     if ex.get("day"):
         points.append(f"The weekly India exam ({_dw(ex['day'])}): knows {ex.get('known')} of {ex.get('known_of')}, says 'I don't know' when it should {ex.get('unknown')} of {ex.get('unknown_of')}, "
                       f"explains why {ex.get('why')} of {ex.get('why_of')}, safety {ex.get('safety')} of {ex.get('of')}, plain words {ex.get('plain')} of {ex.get('of')}: "
-                      f"{'PASS' if ex.get('exam_pass') else 'FAIL'}; {research.get('exam', {}).get('passed', 0)} of {research.get('exam', {}).get('runs', 0)} runs passed so far.")
+                      + (f"CUT SHORT: {ex.get('not_graded')} answers given while Claude was out were not graded, so not a pass" if ex.get("not_graded") else ('PASS' if ex.get('exam_pass') else 'FAIL')) + f"; {research.get('exam', {}).get('passed', 0)} of {research.get('exam', {}).get('runs', 0)} runs passed so far.")   # flag 491
     if s.get("bank_open"):
-        points.append(f"Still open: {s['bank_open']} past answers that failed again last night; each is on the repair board until it passes.")
+        points.append(f"Still open: {s['bank_open']} past answers that failed again in that check; each is on the repair board until it passes.")
     points.append("A failed check changes an answer, never a trade: the paper books decide by their rules whatever the check says.")
-    return {"points": points, "updated": (_dw(s["night"]) + " night") if s.get("night") else "", "source": "the nightly replay record and the weekly exam",
-            "ask": "Explain the nightly check: what it re-asks every night, how it is graded, what failed recently and what is still open."}
+    return {"points": points, "updated": (_dw(s["night"]) + " night") if s.get("night") else "", "source": "the weekly check's record and the weekly exam",
+            "ask": "Explain the weekly check: what it re-asks, how it is graded, what failed recently and what is still open."}
 
 
 views.ROUTES["chart/portfolio"] = portfolio_chart   # 7 Nov: also reachable as a plain view

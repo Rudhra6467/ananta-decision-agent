@@ -18,7 +18,7 @@ def test_the_live_rules_are_in_the_facts_and_say_they_are_not_live():
     r = ask.LIVE_RULES
     assert r["options_money_live_inr"] == 75000 and r["premium_cap_1_lot_inr"] == 37500 and r["paper_options_money_inr"] == 50000
     assert "not live" in r["state"] and "Rs 37,500" in r["words"] and "one options position held overnight" in r["words"]
-    assert "Rs 25,000" not in r["words"]
+    assert "over Rs 25,000" not in r["words"]                      # the first cap, replaced 25 Nov; the Rs 25,000 said now is the bank reserve (12 Dec)
 
 
 def test_the_live_rules_still_stand_in_their_source():

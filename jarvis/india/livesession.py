@@ -193,7 +193,14 @@ def index_bars(key: str, interval: str, start: dt.date, end: dt.date, fetch=None
     ttl = 60 if end >= dt.datetime.now(IST).date() else 3600
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
-    raw = fetch(tok, interval, start, end) if fetch else _kite().historical(tok, interval, start, end)
+    if paused():
+        raise PricesPaused(PAUSED_WORDS)
+    try:
+        raw = fetch(tok, interval, start, end) if fetch else _kite().historical(tok, interval, start, end)
+    except Exception as exc:  # noqa: BLE001
+        if _note_refusal(exc):
+            raise PricesPaused(PAUSED_WORDS) from exc
+        raise
     rows = []
     for c in raw or []:
         t = c[0] if isinstance(c[0], dt.datetime) else dt.datetime.strptime(str(c[0]), "%Y-%m-%dT%H:%M:%S%z")
@@ -247,6 +254,45 @@ def record_thin_close(key: str, day: str, frm: str, path: Path | None = None) ->
         f.write(json.dumps({"index": key, "day": day, "flat_from": frm, "seen_at": int(time.time())}) + "\n")
 
 
+# 18 Dec 2026 (flag 447): in the last part of Zerodha's day, before its 06:00 IST reset, it refuses every read with "no permission" (10 Nov, 15 Nov,
+# 11, 12 and 14 Dec, all between 05:26 and 05:56 IST: 222 refused reads on file, each screen asking again and again). On such a refusal the app stops
+# asking for a minute and says the prices are paused until the sign-in. Only a refusal of that kind, in that window; any other failure is said as before.
+PAUSE_S = 60
+PAUSE_WINDOW = (5 * 60, 6 * 60 + 40)                         # 05:00 IST to the 06:40 IST sign-in
+PAUSED_WORDS = "live prices are paused until the 06:40 IST sign-in"
+_PAUSE = {"until": 0.0}
+
+
+class PricesPaused(RuntimeError):
+    """Zerodha is refusing reads before its daily reset; the app waits a minute before it asks again."""
+
+
+def _in_pause_window(now: float) -> bool:
+    t = dt.datetime.fromtimestamp(now, IST)
+    return PAUSE_WINDOW[0] <= t.hour * 60 + t.minute < PAUSE_WINDOW[1]
+
+
+def _no_permission(exc: Exception) -> bool:
+    r = getattr(exc, "response", None)
+    try:
+        return getattr(r, "status_code", None) == 403 and str(r.json().get("error_type")) == "PermissionException"
+    except (ValueError, AttributeError):
+        return False
+
+
+def paused(now: float | None = None) -> bool:
+    return (now or time.time()) < _PAUSE["until"]
+
+
+def _note_refusal(exc: Exception, now: float | None = None) -> bool:
+    """True, and the asking stops for PAUSE_S, when Zerodha refused with no permission in the window before its reset."""
+    now = now or time.time()
+    if not (_no_permission(exc) and _in_pause_window(now)):
+        return False
+    _PAUSE["until"] = now + PAUSE_S
+    return True
+
+
 def quotes(symbols: list[str], fetch=None) -> dict:
     """GET /quote/ohlc for up to 500 instruments (e.g. 'NSE:NIFTY 50', 'NSE:TCS', 'NFO:...'): last price, open, high, low and the previous
     close. Cached for TTL_S; a failure returns {'error': ...} and is never raised into an answer."""
@@ -258,12 +304,16 @@ def quotes(symbols: list[str], fetch=None) -> dict:
         hit = _CACHE.get(key)
         if hit and time.time() - hit[0] < TTL_S:
             return hit[1]
+    if paused():                                              # flag 447: not asked again for a minute
+        return {"error": PAUSED_WORDS, "paused": True, "rows": {}, "at": time.time()}
     try:
         raw = fetch(syms) if fetch else _kite().get("/quote/ohlc", params={"i": syms[:500]})
         out = {s: {"last": v.get("last_price"), "open": (v.get("ohlc") or {}).get("open"), "high": (v.get("ohlc") or {}).get("high"),
                    "low": (v.get("ohlc") or {}).get("low"), "prev_close": (v.get("ohlc") or {}).get("close")} for s, v in (raw or {}).items()}
         out = {"rows": out, "at": time.time()}
     except Exception as exc:  # noqa: BLE001
+        if _note_refusal(exc):
+            return {"error": PAUSED_WORDS, "paused": True, "rows": {}, "at": time.time()}
         out = {"error": f"{type(exc).__name__}: {str(exc)[:120]}", "rows": {}, "at": time.time()}
     with _LOCK:
         _CACHE[key] = (time.time(), out)
@@ -348,6 +398,8 @@ def stocks_now(clk: dict, symbols: list[str], fetch=None) -> dict:
         return {}
     q = quotes([f"NSE:{s}" for s in syms], fetch)
     if q.get("error"):
+        if q.get("paused"):
+            return {"error": q["error"], "paused": True, "words": f"Say that {PAUSED_WORDS} (Zerodha's daily reset); quote the nightly close with its date."}
         return {"error": q["error"], "words": "I could not reach today's stock prices from Kite just now; quote the nightly close with its date and say so."}
     at, kind = _kind(clk, q["at"])
     rows, parts = {}, []
@@ -405,8 +457,14 @@ def index_now(clk: dict, fetch=None) -> dict:
     q = quotes(list(INDEX.values()), fetch)
     if q.get("error"):
         fb = _closing_bars(clk)
+        if fb and q.get("paused"):                            # flag 447: what it is, not "signed out"
+            fb["words"] = fb["words"].replace("the live feed is signed out until the morning sign-in", f"{PAUSED_WORDS}, Zerodha's daily reset")
+            fb["kind"] = f"at the close of {clk['latest_session_words']} (from the closing bars on file; {PAUSED_WORDS})"
+            return fb | {"error": q["error"], "paused": True}
         if fb:
             return fb | {"error": q["error"]}
+        if q.get("paused"):
+            return {"live": False, "error": q["error"], "paused": True, "words": f"{PAUSED_WORDS[0].upper() + PAUSED_WORDS[1:]} (Zerodha's daily reset); say so, do not guess."}
         return {"live": False, "error": q["error"], "words": "I could not reach the live prices from Kite just now (" + q["error"][:60] + "); say so, do not guess."}
     # 10 Nov 2026 (found while building the redesign): after midnight IST, before the next open, Kite rolls the day over and gives the last
     # close against itself (Nifty "0 (0.0%)" on Today, and "flat" in the voice); the closing bars on file have the real day change, as on a holiday
@@ -785,23 +843,16 @@ MUHURAT = MUHURAT_IST
 def holidays_ahead(clk: dict, days: int = 45) -> dict:
     """Independent audit, 2 Nov: Ananta said "the facts hold no holiday calendar" although NSE's holiday master is on disk. The NSE cash-market
     holidays in the next weeks, from manifests/nse_holidays.json; an asterisk in NSE's text means a special (Muhurat) session is announced later."""
-    for name in ("nse_holidays.json", "nse_holidays_2026.json"):
-        try:
-            d = json.loads((DATA / "manifests" / name).read_text())
-            break
-        except Exception:  # noqa: BLE001
-            d = None
+    from jarvis.india import answerguide
+
+    d = answerguide.holiday_rows(DATA / "manifests")
     if not d:
         return {"words": "The NSE holiday list could not be read."}
     start = dt.date.fromisoformat(clk["today_india"])
     rows = []
-    for x in d.get("CM", []):
-        try:
-            day = dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date()
-        except (KeyError, ValueError):
-            continue
+    for x in d:
+        day, desc = x["date"], x["what"]
         if start <= day <= start + dt.timedelta(days=days):
-            desc = str(x.get("description") or "").strip()
             note = ((" (" + _muhurat_words(day.isoformat()) + ")") if day.isoformat() in MUHURAT_IST else
                     " (NSE will announce a special Muhurat trading session; the time comes in its circular)") if desc.endswith("*") else ""
             rows.append({"date": day.isoformat(), "what": desc.rstrip("*").strip(), "words": f"{_dw(day)}: {desc.rstrip('*').strip()}{note}"

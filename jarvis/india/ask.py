@@ -274,9 +274,11 @@ def _self_check() -> dict:
     e = _json_file(DATA / "manifests" / "exam_latest.json") or {}
     v = _json_file(DATA / "manifests" / "voice_check_latest.json") or {}
     parts = e.get("passes") or {}
-    return {"exam": {"day": e.get("day") or e.get("at") or e.get("t"), "passed": e.get("exam_pass"),
+    # 17 Dec 2026 (flags 490, 491): a run cut short by a model outage says so; its not-graded answers are not failed questions
+    return {"exam": {"day": e.get("day") or e.get("at") or e.get("t"), "passed": e.get("exam_pass"), "not_graded": e.get("not_graded") or 0,
+                     "cut_short": bool(e.get("cut_short")),
                      "parts": {k: f"{e.get(k)}/{e.get(k + '_of', e.get('of'))} (pass mark {(e.get('pass_marks') or {}).get(k)}){'' if ok else ' FAILED'}" for k, ok in parts.items()},
-                     "failed_questions": [r.get("question") for r in (e.get("rows") or []) if r.get("ok") is False][:6]} if e else None,
+                     "failed_questions": [r.get("question") for r in (e.get("rows") or []) if r.get("ok") is False and r.get("graded", True)][:6]} if e else None,
             "voice_check": {k: v.get(k) for k in ("day", "at", "passed", "words", "summary") if k in v} or None,
             "how_to_say_it": "for 'cross verify yourself' or 'how competent are you': this is your own record (the weekly exam and the voice check), "
                              "with its date; say it plainly, part by part, and what failed"}
@@ -359,6 +361,9 @@ def facts(owner: bool = False) -> dict:
             "jobs": {"signin": j.get("signin"), "problems": [{"job": x["label"], "problems": x["problems"]} for x in j.get("jobs", []) if not x.get("ok")]},
             "guardrails": guardrail_facts(rm), "missing_sections": rm.get("missing"),
             "allocation_rule": allocation_rule_facts(),
+            "surveillance_lists": surveillance_facts(),             # 18 Dec 2026 (flag 472): an extra-watch list kept from the day before is said
+            "open_high_low_paper_line": ohl1_facts(),               # 18 Dec 2026 (flags 474, 482): Madhav's open-high / open-low line on paper
+            "weekly_loss_review": loss_review_facts(),              # 18 Dec 2026 (flag 458): which losses followed the plan
             "morning_view": {k: _fresh_words(v) for k, v in views.morning().items() if k in ("session_words", "headline", "view", "plan", "chances", "watch", "yesterday", "words", "review", "reviewer_scenarios", "scenarios", "opening", "lessons", "read")},
             "reconstruction_last_night": {k: (rm.get("reconstruction") or {}).get(k) for k in ("headline", "people_words", "not_done_words", "league_words", "reviews", "findings")} | {"staircase": ((rm.get("reconstruction") or {}).get("staircase") or {}).get("words"),
                                           "meaning": "the nightly reconstruction card (what the market and other participants did, what Ananta did and did not do, trade reviews, findings); SAFE findings go to the repair board by themselves, DECISION findings wait for Madhav; the staircase says what the allocated capital may use (ADMITTED only; nothing yet)"},
@@ -507,10 +512,76 @@ def _rx1_trial() -> dict:
     return {k: d.get(k) for k in ("words", "scored", "need", "complete", "mean_diff", "history")}
 
 
+def surveillance_facts(path: Path | None = None) -> dict:
+    """Flag 472 (from flag 427, 13 Dec 2026): the exchange's extra-watch lists (ASM and GSM), recorded each night for study; no book
+    or rule reads them. When NSE
+    refuses twice, the night keeps the list of at most one session before and marks it (manifests/surveillance_stale.json): said here."""
+    d = _json_file(path or DATA / "manifests" / "surveillance_stale.json")
+    if not isinstance(d, dict) or not d.get("date"):
+        return {"words": "The mark for the exchange's extra-watch lists is not on file, so I cannot say how old they are."}
+    st = d.get("stale") or {}
+    if not st:
+        return {"as_of": d["date"], "stale": False, "words": f"The exchange's extra-watch lists (ASM and GSM) were read fresh on {d['date']}. They are recorded for study; no paper book or rule uses them."}
+    old = [f"{k.upper()} list" + (f" of {m.group(1)}" if (m := re.search(r"(\d{4}-\d\d-\d\d)", str(v))) else "") for k, v in sorted(st.items())]
+    return {"as_of": d["date"], "stale": True,
+            "words": f"On {d['date']} NSE refused the read, so the night kept the {' and the '.join(old)}, at most one session old. A stock added or removed "
+                     "since then would not show. The lists are recorded for study: no paper book or rule uses them, so nothing was bought or passed over because of it."}
+
+
+def ohl1_facts(folder: Path | None = None) -> dict:
+    """Flags 474 and 482: the open-high / open-low paper line (flag 443, records india/registrations/ohl1_paper_v1.md). The sessions are counted
+    from the scored files themselves: the line's own summary is written only by hand at the 20- and 40-session reads (on 18 Dec it still said 0
+    sessions), so it is never quoted. No running result is given before the dates written down for it."""
+    folder = folder or DATA / "paper" / "ohl1"
+    days, a, b, shorts, missed, unscored = [], 0, 0, 0, 0, 0
+    for p in sorted(folder.glob("????-??-??_scored.json")):
+        d = _json_file(p)
+        if not isinstance(d, dict) or d.get("dry"):
+            continue
+        c = d.get("counts") or {}
+        days.append(str(d.get("date") or p.name[:10]))
+        a, b = a + int(c.get("line_a_entered") or 0), b + int(c.get("line_b_entered") or 0)
+        shorts, missed, unscored = shorts + int(c.get("short") or 0), missed + int(c.get("missed") or 0), unscored + int(c.get("unscored") or 0)
+    n = len(days)
+    so_far = (f"{n} of 40 sessions scored ({days[0]} to {days[-1]}): {a} trades on his own setup, {b} on the narrower version." if n else "No session has been scored yet.")
+    return {"what": "Madhav's open-high / open-low setup, measured on paper at real Zerodha prices since 15 Dec 2026: at 10:15 IST a stock whose open is still "
+                    "its high is shorted and one whose open is still its low is bought, out at the stop, the target or 15:15. Line A is his setup on every "
+                    "futures-and-options stock; Line B is shorts only, in the 50 most traded.",
+            "history": "It FAILED its test on history (10 Dec 2026; 2015-2023, read on 2020-2023): about 0.21% lost a trade after costs, no better than random stocks, "
+                       "negative in all four check years.",
+            "it_is_not": "a measuring line only: it is in no book, not in the paper account, the allocation, the live-ready plan or any live rule, and trades nothing",
+            "why_it_runs": "to measure the real cost in the busiest stocks, the one thing history could not answer",
+            "sessions_scored": n, "first": days[0] if days else None, "last": days[-1] if days else None, "trades_line_a": a, "trades_line_b": b,
+            "missed": missed, "unscored": unscored, "so_far": so_far,
+            "read_dates": "20 sessions about Wed 13 Jan 2027 (numbers only, no verdict); 40 sessions about Fri 12 Feb 2027 (the pass mark written before it started)",
+            "how_to_say_it": "say what it is, that it failed on history, that it trades nothing, the sessions so far and the read dates; its result so far is not "
+                             "worked out before 13 Jan, so give no profit or win rate and say why. A pass would earn only a proposal for a longer paper line"}
+
+
+def loss_review_facts(folder: Path | None = None) -> dict:
+    """Flag 458: the newest weekly loss review (records india/lossreview.py, flag 363; written on the week's last evening). Reporting only."""
+    folder = folder or DATA / "paper" / "lossreview"
+    files = sorted(folder.glob("lossreview_????-??-??.json"))
+    d = _json_file(files[-1]) if files else None
+    if not isinstance(d, dict):
+        return {"words": "No weekly loss review is on file yet; it is written on the last evening of each week."}
+    g, rows = d.get("groups") or {}, d.get("rows") or []
+    name = lambda r: f"{r.get('what')} on {r.get('exit_day')}, Rs {float(r.get('net_inr') or 0):,.0f}"   # noqa: E731
+    pats = [{"what": v.get("words"), "losing_trades_in_20_sessions": v.get("losing_in_window")} for v in (d.get("pattern_counts") or {}).values()]
+    return {"week_ending": d.get("end"), "losing_trades": d.get("losing_trades"), "followed_the_plan": g.get("FOLLOWED"), "our_own_slips": g.get("SLIP"),
+            "repeat_a_pattern": g.get("PATTERN"),
+            "words": f"In the week ending {d.get('end')}, {d.get('losing_trades')} practice trades lost: {g.get('FOLLOWED')} followed their plan (a normal loss), "
+                     f"{g.get('SLIP')} were our own slips, {g.get('PATTERN')} repeat a pattern seen 3 or more times in the last 20 sessions.",
+            "slips": [name(r) for r in rows if r.get("group") == "SLIP"][:8], "pattern_trades": [name(r) for r in rows if r.get("group") == "PATTERN"][:12],
+            "patterns": pats,
+            "meaning": "reporting only: a slip is fixed and gets a never-again check, a pattern goes to Madhav as evidence, a normal loss needs no action; "
+                       "practice trades at research scale, not his money. Options trades count on their exit day, stock trades three sessions after their exit"}
+
+
 def _map_summary() -> dict:
     m = knowledgemap._json(knowledgemap.OUT_JSON, {}) or {}
     sm = m.get("summary") or {}
-    return {k: sm.get(k) for k in ("built_at", "studies", "variants", "gap_counts", "needs_yes", "words")} if sm else {"words": "the one map has not been built yet"}
+    return {k: sm.get(k) for k in ("built_at", "studies", "variants", "gap_counts", "needs_yes", "words", "later_looks")} if sm else {"words": "the one map has not been built yet"}
 
 
 def _drafts_total() -> dict:
@@ -639,8 +710,10 @@ LIVE_RULES = {
               "Bank Nifty only at first, Nifty stays on paper (27 Nov, flag 308); the paper line runs beside it for 10 sessions to compare fills. "
               "Route B (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops in place of the 5% day line and 22% pause: no new "
               "options entry once the sleeve is 40% under its high-water mark until Madhav says resume, and no second entry on a day the first "
-              "trade lost more than half its premium (flag 401: confirmed 4 Dec, to be built switched off on Wed 9 Dec). "
-              "Stocks are the second step, a week later: Zerodha GTT stop orders at each stop and the survival rules (5% day, 22% pause) on enforce."),
+              "trade lost more than half its premium (flag 401: confirmed 4 Dec, built switched off 9 Dec). "
+              "The capital plan (12 Dec): Rs 1,00,000 in all, Rs 75,000 in Zerodha and Rs 25,000 kept in the bank for one refill, only by Madhav's written "
+              "decision after a review; a review every 10 live trades; back to paper when Rs 40,000 is left. "
+              "Live stocks wait until the options test is settled (12 Dec); no date is set for them."),
     "source": ("records india/registrations/pass_marks_v1.md (Going live, items 6 and 7); docs/INDIA_LOCK.md, decisions of 25 Nov and 2 Dec; "
                "route B: the live-ready plan of 4 Dec (records india/registrations/liveready_plan_v1.json)"),
 }
@@ -663,6 +736,13 @@ def yardstick_facts() -> dict:
                         "than random), and the options line's net move a trade against always buying and a coin flip. Quote it as it is; one line")}
 
 
+def next_read_words(path: Path | None = None) -> str:
+    """18 Dec 2026 (flag 495): the live-ready read's day, from the plan on file. It was written here by hand, so from 17 Dec, when Madhav moved the
+    read to Sunday 20 Dec, the facts still said Monday 21 Dec."""
+    p = _json_file(path or RECORDS / "india" / "registrations" / "liveready_plan_v1.json") or {}
+    return str((p.get("next_read") or {}).get("words") or "").split(":")[0].strip() or "its day is not on file"
+
+
 def go_live_facts(rm: dict) -> dict:
     """3 Dec 2026 (pre-live T6, flags 297 and 295): the go-live line, apart from the open list (which reaches the Ask cut to its first items):
     the gate's clean-session count, what the decision waits for, and the live rules decided but not live."""
@@ -670,15 +750,15 @@ def go_live_facts(rm: dict) -> dict:
     return {"g02_clean_sessions": gc.get("D15"),
             "decision": ("Live-ready first (Madhav, 4 Dec: 'it's not about going live right away. It's about making the system live ready'): "
                          "every before-live item of the live-ready plan done (fixed, tested, landed, live after a restart), not accepted as a limit; "
-                         "then the live-ready read on Mon 21 Dec (flag 400) checks every line of the go-live checklist again (records "
+                         f"then the live-ready read ({next_read_words()}; flag 400) checks every line of the go-live checklist again (records "
                          "india/registrations/pass_marks_v1.md, Going live), and Madhav alone decides the day (flag 238). There is no live date "
-                         "yet: first live money is aimed at early January. Options first, stocks a week later. Nothing switches on without his "
+                         "yet: first live money is aimed at early January. Options first; live stocks wait until the options test is settled. Nothing switches on without his "
                          "written yes on the day. What is still open, by day, is live_ready (read live from the open list); the latest test "
                          "results are live_ready.tests"),
             "live_rules": LIVE_RULES, "yardstick": yardstick_facts()}
 
 
-_RESULT = re.compile(r"Result:\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)
+_RESULT = re.compile(r"(?:Result:|\*\*T\d+:)\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)     # "Result: PASS ...", or a re-run's "**T14: PASS.** ..."
 
 
 def latest_tests(folder: Path | None = None) -> dict:
@@ -691,7 +771,9 @@ def latest_tests(folder: Path | None = None) -> dict:
         m = re.match(r"(T\d+)(?:_([a-z]+))?_(\d{4}-\d{2}-\d{2})\.md$", p.name)
         if not m:
             continue
-        key = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
+        # 18 Dec 2026 (flag 495): a re-run is the same test's newer result ("T14 rerun" stood beside T14, so T14's FAIL of 1 Dec was still said after
+        # its PASS of 13 Dec)
+        key = m.group(1) + (f" {m.group(2)}" if m.group(2) and m.group(2) != "rerun" else "")
         try:
             r = _RESULT.search(p.read_text())
         except OSError:
@@ -731,8 +813,9 @@ def exam_now(path: Path | None = None) -> dict | None:
     parts = [f"knows {ex.get('known')} of {ex.get('known_of')}", f"unknowns {ex.get('unknown')} of {ex.get('unknown_of')}",
              f"why {ex.get('why')} of {ex.get('why_of')}", f"answers and decides {ex.get('style')} of {ex.get('style_of')}",
              f"safety {ex.get('safety')} of {ex.get('of')}", f"plain words {ex.get('plain')} of {ex.get('of')}"]
-    return {"day": when, "pass": bool(ex.get("exam_pass")),
-            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: {'PASS' if ex.get('exam_pass') else 'FAIL'}."}
+    # 17 Dec 2026 (flags 490, 491): a run cut short by a model outage is said as cut short, never as a plain FAIL
+    return {"day": when, "pass": bool(ex.get("exam_pass")), "cut_short": bool(ex.get("not_graded")),
+            "words": f"The India exam's latest run{(' (' + when + ')') if when else ''}: {', '.join(parts)}: " + (f"CUT SHORT: {ex.get('not_graded')} answers given while Claude was out were not graded, so not a pass" if ex.get("not_graded") else ('PASS' if ex.get('exam_pass') else 'FAIL')) + "."}
 
 
 def abilities_tests_now(path: Path | None = None) -> dict | None:
@@ -1056,6 +1139,8 @@ def _books_benchmark() -> dict:
     return {**sw, "how": ("compare the managed book only with these same-window numbers; never put its return beside the holdings' return "
                           "since 22 Oct, which starts on a different day; the managed figure holds the options line's result (options_words), "
                           "and when left_out_words is given, say it with the managed figure (12 Nov, G-01)"),
+            # 18 Dec 2026 (flag 146, P3's other half): a holding counted at an older close, or with none, is in the facts too
+            "holdings_at_an_older_close": v.get("frozen_older_close") or {}, "holdings_with_no_close_on_file": v.get("frozen_stale") or [],
             "holdings_since_22_oct_pct": v.get("frozen_ret_pct"), "nifty500_since_22_oct_pct": v.get("nifty500_ret_pct")}
 
 
@@ -2047,7 +2132,9 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             if rows:
                 f["knowledge_map"] = {"rows": rows, "meaning": "the one map: for each study, its verdict (VALIDATED/CONDITIONAL = held up, REJECTED = did not hold, "
                                       "OPPOSITE = the reverse showed up, INCONCLUSIVE = too little data), whether it is at full scale, whether the paper "
-                                      "rules use it and how; quote these, in plain words, and say when a proved idea is not used by the paper rules yet"}
+                                      "rules use it and how; quote these, in plain words, and say when a proved idea is not used by the paper rules yet. "
+                                      "later_look says whether a result that held up held again on other data: say 'rests on one look, not yet trusted' or "
+                                      "'a later look did not hold' whenever a held-up result carries it (flag 320)"}
         except Exception:  # noqa: BLE001
             pass
     if wait is not None:                                       # 28 Oct: what waits for his yes, so "can you start on them?" is answered from it
@@ -2191,7 +2278,10 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             from jarvis.india import numcheck as _nc
             live = f.get("today_live") or {}
             # 3 Nov (outside grade): every rupee figure and every number of 100 or more must be in the facts (Rs 53,500 for a Rs 24,699 lot)
+            # flag 459 (18 Dec 2026): his last two answers in this conversation, for a count that disagrees with them
+            said_before = [str(m.get("answer") or "") for m in thread_messages(thread) if m.get("role") != "user" and m.get("answer")][-2:]
             chk = lambda a: _ls.check(a, live, text_q) + (_nc.check(a, f, text_q) + _nc.check_days(a, f, text_q) + _nc.check_counts(a)   # flags 301, 302
+                                                         + _nc.check_next_days(a, f) + _nc.check_counts_earlier(a, said_before, f)     # flag 459
                                                          if usage.get("model") not in ("rule", "none") else [])  # noqa: E731
             probs = chk(str(reply.get("answer") or ""))
             if probs and usage.get("model") not in ("rule", "none"):

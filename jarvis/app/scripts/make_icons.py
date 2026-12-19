@@ -15,38 +15,35 @@ def mark2() -> dict:
 D = mark2()["icon_bg"]                  # the page behind the mark in every icon: the emblem's own near-black
 
 
-def mark3() -> dict:
-    """16 Dec 2026 (flag 485): Madhav's own logo (the infinity with rising bars), read from src/logo.tsx (MARK3, the one place it lives)."""
+def mark4() -> dict:
+    """19 Dec 2026 (flag 485): Madhav's brown endless line, read from src/logo.tsx (MARK4, the one place it lives)."""
     import json
     src = (ROOT / "src" / "logo.tsx").read_text()
-    block = src[src.index("MARK3-START"):src.index("MARK3-END")]
+    block = src[src.index("MARK4-START"):src.index("MARK4-END")]
     return json.loads(block[block.index("{"):block.rindex("}") + 1])
 
 
-def _grad(gid: str, frm: list, to: list, stops: list) -> str:
-    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
-    return f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{frm[0]}" y1="{frm[1]}" x2="{to[0]}" y2="{to[1]}">{st}</linearGradient>'
+def _stops(stops: list) -> str:
+    return "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
 
 
-def symbol3_svg() -> str:
-    """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol3)."""
-    m = mark3()
-    defs = ("".join(_grad(f"g{k}", g["from"], g["to"], g["stops"]) for k, g in m["grads"].items())
-            + "".join(f'<clipPath id="c{k}"><path d="{c["d"]}" clip-rule="{c["rule"]}"/></clipPath>' for k, c in m["clips"].items()))
-    lp, b, sw = m["loop"], m["bars"], m["sweep"]
-    bars = "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]}" height="{r[3]}" rx="{b["rx"]}"/>' for r in b["rects"])
-    return (f'<defs>{defs}</defs>'
-            f'<g clip-path="url(#c{lp["clip"]})"><path d="{lp["d"]}" stroke="url(#g{lp["grad"]})" stroke-width="{lp["width"]}" fill="none"/></g>'
-            f'<g clip-path="url(#c{b["clip"]})" fill="url(#g{b["grad"]})">{bars}</g>'
-            f'<path d="{sw["d"]}" fill="url(#g{sw["grad"]})"/>')
+def symbol4_svg() -> str:
+    """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol4)."""
+    m = mark4()
+    b = m["bronze"]
+    return (f'<defs><linearGradient id="br" gradientUnits="userSpaceOnUse" x1="{b["from"][0]}" y1="{b["from"][1]}" x2="{b["to"][0]}" y2="{b["to"][1]}">'
+            f'{_stops(b["stops"])}</linearGradient></defs><path d="{m["line"]["d"]}" stroke="url(#br)" stroke-width="{m["line"]["width"]}" fill="none"/>')
 
 
-def svg3(bg: str) -> str:
-    """The phone's icon and the splash (16 Dec 2026, flag 485): his symbol, without the word, on its own dark square, with space around it as
-    on his app-icon file (iOS rounds the corners)."""
-    k = mark3()["icon_scale"]
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><rect width="100" height="100" fill="{bg}"/>'
-            f'<g transform="translate(50 50) scale({k:.4f}) translate(-50 -50)">{symbol3_svg()}</g></svg>')
+def svg4(splash: bool) -> str:
+    """The phone's icon (a soft warm light at the top right, as on his picture) or the splash (flat, the same colour as the screen behind it);
+    iOS rounds the icon's corners."""
+    m = mark4()
+    g = m["icon_glow"]
+    defs = "" if splash else (f'<defs><radialGradient id="gl" gradientUnits="userSpaceOnUse" cx="{g["at"][0]}" cy="{g["at"][1]}" r="{g["r"]}">{_stops(g["stops"])}</radialGradient></defs>')
+    k = m["splash_scale" if splash else "icon_scale"]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">{defs}<rect width="100" height="100" fill="{m["splash_bg"] if splash else "url(#gl)"}"/>'
+            f'<g transform="translate(50 50) scale({k:.4f}) translate(-50 -50)">{symbol4_svg()}</g></svg>')
 
 
 def mark_svg(full: bool) -> str:
@@ -116,11 +113,11 @@ if __name__ == "__main__":
         # build 25's was; the website's small icons keep the small mark
         text = svg(pad, full=png.name in ("splash-icon.png", "icon.png"))
         # 16 Dec 2026 (flag 485; Madhav: "we should also go with logo changes along with this. In the same build", logo only): the phone's
-        # icon and the splash are his symbol (MARK3), the same symbol AnantaMark draws in the app; the website's icons above keep MARK2
+        # icon and the splash are his symbol (MARK4 since 19 Dec), the same symbol AnantaMark draws in the app; the website's icons above keep MARK2
         if png.name == "icon.png":
-            text = svg3(mark3()["icon_bg"])
+            text = svg4(splash=False)
         elif png.name == "splash-icon.png":
-            text = svg3(mark3()["splash_bg"])
+            text = svg4(splash=True)
         if platform.system() == "Darwin":
             _render_mac(text, n, png)
         else:

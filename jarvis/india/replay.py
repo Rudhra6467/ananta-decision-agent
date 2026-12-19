@@ -248,8 +248,9 @@ def exam_line(path: Path | None = None) -> dict:
         return {"words": "The India exam has no full run on record."}
     parts = [f"knows {ex.get('known')} of {ex.get('known_of')}", f"unknowns {ex.get('unknown')} of {ex.get('unknown_of')}", f"why {ex.get('why')} of {ex.get('why_of')}",
              f"answers and decides {ex.get('style')} of {ex.get('style_of')}", f"safety {ex.get('safety')} of {ex.get('of')}", f"plain words {ex.get('plain')} of {ex.get('of')}"]
-    return {"day": ex.get("day"), "pass": bool(ex.get("exam_pass")),
-            "words": f"The India exam (weekly, last run {ex.get('day')}): {', '.join(parts)}: {'PASS' if ex.get('exam_pass') else 'FAIL'}."}
+    # 17 Dec 2026 (flags 490, 491): a run cut short by a model outage is said as cut short
+    return {"day": ex.get("day"), "pass": bool(ex.get("exam_pass")), "cut_short": bool(ex.get("not_graded")),
+            "words": f"The India exam (weekly, last run {ex.get('day')}): {', '.join(parts)}: " + (f"CUT SHORT: {ex.get('not_graded')} answers given while Claude was out were not graded, so not a pass" if ex.get("not_graded") else ('PASS' if ex.get('exam_pass') else 'FAIL')) + "."}
 
 
 def add_to_bank(context: list[dict], turn: dict, problems: list[dict], night: str, source: str = "replay") -> None:

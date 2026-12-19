@@ -67,6 +67,11 @@ TARGETS: dict[str, tuple[list[str], tuple[int, ...] | None]] = {
     # couple of minutes after each options decision point (09:15, 09:30, 09:45, 10:15 IST), session days only. GET and the margin
     # calculator; nothing is ever sent. Here so the March clock change keeps it on Indian time.
     "com.ananta.india.dryrun_realtime": (["09:17", "09:32", "09:47", "10:17"], WEEKDAYS),
+    # 18 Dec 2026 (flag 473): the open-high / open-low paper line (flag 443), as installed on 14 Dec: the signal job starts a minute before its
+    # 10:15:05 IST read, the score runs after the close. Monday to Saturday in India, as their plists are (a Saturday run finds no session and
+    # writes nothing), so today's plists already match and nothing is rewritten until Toronto's clock changes
+    "com.ananta.india.ohl1paper.signal": (["10:14"], (0, 1, 2, 3, 4, 5)),
+    "com.ananta.india.ohl1paper.score": (["16:50"], (0, 1, 2, 3, 4, 5)),
 }
 
 
@@ -174,6 +179,8 @@ DAY = [   # (job, what it brings), in the order of Madhav's evening and night
     ("com.ananta.india.preopen", "the pre-open read: the indicated open, what changed since the morning view, and the options line's plan for that open"),
     ("com.ananta.digest.night", "the night digest on your phone: the day's routine notes from both markets (the morning view and the pre-open read among them) in one note, just before the open"),
     ("com.ananta.india.openingview", "the opening update after the first hour, with the second look against the pre-open"),
+    ("com.ananta.india.ohl1paper.signal", "the open-high/open-low paper line's signals for the session (a measuring line; it trades nothing)"),
+    ("com.ananta.india.ohl1paper.score", "the open-high/open-low paper line's score for the session"),
 ]
 
 

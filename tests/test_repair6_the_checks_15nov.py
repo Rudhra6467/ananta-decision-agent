@@ -20,11 +20,16 @@ def test_g14_an_options_trade_scored_far_from_its_decision_is_said(tmp_path):
     now = time.time()
     at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now - 86400)) + "+05:30"
     (sp1 / "decisions.jsonl").write_text("\n".join(json.dumps(x) for x in (
-        {"hash": "a", "entry_estimate": 57086.7}, {"hash": "b", "entry_estimate": 25412.3})) + "\n")
+        {"hash": "a", "entry_estimate": 57086.7, "entry_bar": 1}, {"hash": "b", "entry_estimate": 25412.3, "entry_bar": 1})) + "\n")
     (sp1 / "outcomes.jsonl").write_text("\n".join(json.dumps(x) for x in (
         {"decision_hash": "a", "date": "2026-11-05", "index": "BANKNIFTY", "scored_at": at, "index_proxy": {"entry": 56887.45}},
         {"decision_hash": "b", "date": "2026-11-11", "index": "NIFTY", "scored_at": at, "index_proxy": {"entry": 25413.15}})) + "\n")
-    found = selfparts.scoring_and_feed_checks(now=now, paper=tmp_path, manifests=tmp_path)
+    # 18 Dec 2026 (flag 492): against the entry bar's own open (57,086.70 here, so this one is wrong by 199 points), not the decision's estimate
+    import gzip
+    for name, day, o in (("NIFTY BANK", "2026-11-05", 57086.7), ("NIFTY 50", "2026-11-11", 25413.15)):
+        with gzip.open(tmp_path / f"{name}.jsonl.gz", "wt") as f:
+            f.write(json.dumps({"start": day, "end": day, "candles": [[f"{day}T09:16:00+0530", o, o, o, o, 0]]}) + "\n")
+    found = selfparts.scoring_and_feed_checks(now=now, paper=tmp_path, manifests=tmp_path, bars=tmp_path)
     assert len(found) == 1 and "1 options trade scored this week" in found[0]["what"] and "199 points apart" in found[0]["what"]
 
 

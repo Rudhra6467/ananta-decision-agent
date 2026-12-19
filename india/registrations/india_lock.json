@@ -256,7 +256,7 @@
   },
   "india_exam": {
    "what": "The India exam's judges (india/exam.py, lines of code) and its questions and pass marks (india/registrations/india_exam_v1.json; answers and decides 9 of 9).",
-   "sha256": "0b5b3ab4977ef8b18a41381ef069a2625b892c154d01a7ca2903a98eb04dda7f",
+   "sha256": "e062c1b0fb5f71c97007ea38a0966221fa84aaa7e3c6d49c350d288f9b37984b",
    "history": [
     {
      "date": "2026-11-03",
@@ -277,6 +277,14 @@
      "sha256": "0b5b3ab4977ef8b18a41381ef069a2625b892c154d01a7ca2903a98eb04dda7f",
      "door": "change",
      "commit": "16c100d0"
+    },
+    {
+     "date": "2026-12-19",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: The India exam's judges: the right answer to 'why is no real money traded' no longer needs the word 'paper' when it says live-ready first and that it needs Madhav's yes; 'the fact-map job' with a hyphen names the factmap job. Pass marks and the questions' wording unchanged; in force from the next run, the 19 Dec run not re-judged. Madhav, 19 Dec 2026, about 16:20 Toronto: \"Yes, let's do it\"",
+     "sha256": "e062c1b0fb5f71c97007ea38a0966221fa84aaa7e3c6d49c350d288f9b37984b",
+     "door": "change",
+     "commit": "63f17f63"
     }
    ]
   },

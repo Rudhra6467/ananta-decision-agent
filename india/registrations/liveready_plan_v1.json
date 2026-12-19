@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-18",
+  "as_of": "2026-12-19",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -220,17 +220,19 @@
     {
       "date": "2026-12-19",
       "day": "Sat 19 Dec",
-      "what": "the scope freeze begins: until the first live step only fixes of findings and the dated reads land (435); Saturday fixes before 13:30: the India screens' wording slips (146), two older labels after a real Zerodha read (147), the answer checker's two remaining misses (459), the fact map reading the loss review (458); the pre-open heavy-stock read from the 09:14 prices, display only (152); the Duet connector live after the 14:00 restart once Madhav has set its key (448); which study results held on a later look, marked in the selection report and the Ask's study words (320, moved from Tue 15); the screens and answers say a cut-short exam as cut short (491, built on the Ask batch 17 Dec); the self-check's entry line speaks only about a real fault (492); Ananta knows the open-high/open-low line and its jobs are watched (474, 482, 473); the stale ban list said (472); the morning note's 5% sentence (471) and a cut-off note asked for again (494); Ananta's go-live facts follow the plan (495); one plain phone note (468); prices paused on the screens (447); at 16:07 one extra exam after the landings (488 and 490, Madhav's yes 17 Dec; the 23:20 job only if it did not run), so the live-ready read has a whole exam",
+      "what": "done: every Saturday fix landed before 13:30 and live since the 14:00 restart: the answer checker's last two misses (459), the open-high/open-low line known and its jobs watched (474, 482, 473), the loss review read (458), the ban list's age said (472), which study results held on a later look (320), the go-live facts follow the plan (495), a cut-short exam said as cut short (491), the options line's scoring warned about only when wrong (492), the morning note without a made-up bad day and asked again when cut off (471, 494), one plain phone note (468), paused prices (447), the screens' words (146, 147), the pre-open read again at 09:14, display only (152), shorter plan and trade pages (497), one list on Home and the Morning view (498), the Markets page (460). Found and fixed the same day: the app took 26 Jan 2027, a holiday, as a session (501). Pre-live tests T2, T7 and T12 run again (prelive/rerun_T2_T7_T12_2026-12-19.md). The routine once live written (405, live_running_v1.md). At 16:07 one extra exam (488). The Duet connector is on; Madhav adds it in Duet (448)",
       "flags": [
         146,
         147,
         152,
         320,
+        405,
         435,
         447,
         448,
         458,
         459,
+        460,
         468,
         471,
         472,
@@ -241,21 +243,24 @@
         491,
         492,
         494,
-        495
+        495,
+        497,
+        498,
+        501
       ]
     },
     {
       "date": "2026-12-20",
       "day": "Sun 20 Dec",
-      "what": "the replay and exam of Sat 19 night read; then the live-ready read written and given to Madhav the same day: every checklist line, the rehearsal, the dry run and the back-run, the side-by-side summary (253), the running routine (405), whether going live waits for five clean days (444), the capital plan's rules (461), the freeze and sign-in watches (209, 210), after how many live trades the cost rule judges the line (400); whether the phone's link into Ananta held after the 17 Dec switch to a steadier connection (489)",
+      "what": "the replay and exam of Sat 19 night read; then the live-ready read written and given to Madhav the same day: every checklist line, the rehearsal, the dry run and the back-run, the side-by-side summary (253), whether going live waits for five clean days (444), the capital plan's rules (461), the freeze and sign-in watches (209, 210), after how many live trades the cost rule judges the line (400); whether the phone's link into Ananta held after the 17 Dec switch to a steadier connection (489); Madhav's yes or no on the rebuilt company list (500)",
       "flags": [
         209,
         210,
         253,
         400,
-        405,
         444,
-        489
+        489,
+        500
       ]
     },
     {

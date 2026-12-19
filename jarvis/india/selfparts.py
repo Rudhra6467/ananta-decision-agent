@@ -217,10 +217,54 @@ def managed_book_check(paper: Path | None = None) -> list[dict]:
     return out
 
 
-def scoring_and_feed_checks(now: float | None = None, paper: Path | None = None, manifests: Path | None = None) -> list[dict]:
-    """15 Nov 2026 (audit repair 6): two kinds the keen audit named get their automatic check. G-14: for the options line's trades decided at
-    the open, the scored entry stood 109 to 199 index points from the decision row's own entry (harsher than the decision, so a check, not a
-    fault). G-22: the day charts held one price from 15:15 and jumped to the close. Read-only; findings of the last 7 days."""
+KITE_INDEX = {"BANKNIFTY": "NIFTY BANK", "NIFTY": "NIFTY 50"}
+ENTRY_TOL = 0.0002                                           # 0.02%: about 13 points of Bank Nifty, room for a bar Zerodha revised a little
+
+
+def minute_opens(index: str, days: set[str], bars: Path | None = None) -> dict[tuple[str, int], float]:
+    """{(day, minutes after 09:15): the bar's open} from the index's own minute bars on file (bronze/kite_index/minute, written after each
+    close by the Zerodha job). The newest fetch of a day counts."""
+    import gzip
+
+    f = (bars or INDIA / "bronze" / "kite_index" / "minute") / f"{KITE_INDEX.get(index, index)}.jsonl.gz"
+    out: dict[tuple[str, int], float] = {}
+    try:
+        with gzip.open(f, "rt") as fh:
+            for ln in fh:
+                head = re.search(r'"start": "(\d{4}-\d\d-\d\d)", "end": "(\d{4}-\d\d-\d\d)"', ln[:300])
+                if head and not any(head.group(1) <= d <= head.group(2) for d in days):
+                    continue
+                for c in json.loads(ln).get("candles") or []:
+                    t = str(c[0])
+                    if t[:10] in days:
+                        out[(t[:10], int(t[11:13]) * 60 + int(t[14:16]) - 555)] = float(c[1])
+    except (OSError, ValueError, EOFError):
+        pass
+    return out
+
+
+def entry_faults(rows: list[tuple[dict, dict]], bars: Path | None = None) -> tuple[list[tuple], list[tuple]]:
+    """18 Dec 2026 (flag 492): (outcome, decision) pairs -> (the trades scored away from their entry bar's own open, the trades with no bar to
+    check against). SP1 fills a trade at the open of its entry bar (D0 the 09:16 bar, a minute after the decision), so the decision's own
+    estimate was never what the score should match: on 17 Dec all 32 trades since 1 Nov were scored right while 12 stood over 0.1% from
+    the estimate (records prelive/check483_2026-12-17.md)."""
+    wrong, unseen = [], []
+    for ix in {o.get("index") for o, _ in rows}:
+        mine = [(o, d) for o, d in rows if o.get("index") == ix]
+        opens = minute_opens(str(ix), {str(o.get("date")) for o, _ in mine}, bars)
+        for o, d in mine:
+            e, at = (o.get("index_proxy") or {}).get("entry"), opens.get((str(o.get("date")), d.get("entry_bar")))
+            if at:
+                if abs(e / at - 1) > ENTRY_TOL:
+                    wrong.append((abs(e - at), o.get("date"), ix, at, e))
+            else:
+                unseen.append((o.get("date"), ix))
+    return wrong, unseen
+
+
+def scoring_and_feed_checks(now: float | None = None, paper: Path | None = None, manifests: Path | None = None, bars: Path | None = None) -> list[dict]:
+    """15 Nov 2026 (audit repair 6): two kinds the keen audit named get their automatic check. G-14: an options trade scored at the wrong
+    entry; since 18 Dec (flag 492) against its entry bar's own open, not the decision's estimate (a weekly false alarm). G-22: the day charts held one price from 15:15 and jumped to the close. Read-only; findings of the last 7 days."""
     now = now or time.time()
     out = []
     sp1 = (paper or INDIA / "paper") / "sp1"
@@ -230,24 +274,29 @@ def scoring_and_feed_checks(now: float | None = None, paper: Path | None = None,
             if x.strip():
                 d = json.loads(x)
                 dec[d.get("hash")] = d
-        far = []
+        recent = []
         for x in (sp1 / "outcomes.jsonl").read_text().splitlines():
             if not x.strip():
                 continue
             o = json.loads(x)
             d, e = dec.get(o.get("decision_hash")) or {}, (o.get("index_proxy") or {}).get("entry")
-            est = d.get("entry_estimate")
             try:
                 at = time.mktime(time.strptime(str(o.get("scored_at"))[:19], "%Y-%m-%dT%H:%M:%S"))
             except ValueError:
                 at = 0
-            if isinstance(e, (int, float)) and isinstance(est, (int, float)) and est and at >= now - 7 * 86400 and abs(e / est - 1) > 0.001:
-                far.append((abs(e - est), o.get("date"), o.get("index"), est, e))
-        if far:
-            gap, day, ix, est, e = max(far)
-            out.append({"market": "india", "severity": "medium", "source": "options scoring",
-                        "what": f"{len(far)} options trade{'s' if len(far) != 1 else ''} scored this week at an entry more than 0.1% from the decision's own "
-                                f"(the widest: {ix} on {day}, decided at {est:,.2f}, scored at {e:,.2f}, {gap:,.0f} points apart)"})
+            if isinstance(e, (int, float)) and at >= now - 7 * 86400:
+                recent.append((o, d, at))
+        wrong, unseen = entry_faults([(o, d) for o, d, _ in recent], bars)
+        if wrong:
+            gap, day, ix, bar, e = max(wrong)
+            out.append({"market": "india", "severity": "high", "source": "options scoring",
+                        "what": f"{len(wrong)} options trade{'s' if len(wrong) != 1 else ''} scored this week at a wrong entry: not its entry bar's own open "
+                                f"(the widest: {ix} on {day}, the bar opened at {bar:,.2f}, scored at {e:,.2f}, {gap:,.0f} points apart)"})
+        late = {(o.get("date"), o.get("index")) for o, _, at in recent if at < now - 36 * 3600}     # the bars land the same day
+        if [x for x in unseen if x in late]:
+            out.append({"market": "india", "severity": "low", "source": "options scoring", "cannot_look": True,
+                        "what": f"{len([x for x in unseen if x in late])} options trade(s) scored this week could not be checked against their entry bar: "
+                                "the index's minute bars for the day are not on file"})
     except (OSError, ValueError):
         pass
     try:

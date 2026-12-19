@@ -15,11 +15,11 @@ def mark2() -> dict:
 D = mark2()["icon_bg"]                  # the page behind the mark in every icon: the emblem's own near-black
 
 
-def mark4() -> dict:
-    """19 Dec 2026 (flag 485): Madhav's brown endless line, read from src/logo.tsx (MARK4, the one place it lives)."""
+def mark5() -> dict:
+    """19 Dec 2026 (flag 485): Madhav's own A, read from src/logo.tsx (MARK5, the one place it lives)."""
     import json
     src = (ROOT / "src" / "logo.tsx").read_text()
-    block = src[src.index("MARK4-START"):src.index("MARK4-END")]
+    block = src[src.index("MARK5-START"):src.index("MARK5-END")]
     return json.loads(block[block.index("{"):block.rindex("}") + 1])
 
 
@@ -27,23 +27,21 @@ def _stops(stops: list) -> str:
     return "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
 
 
-def symbol4_svg() -> str:
-    """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol4)."""
-    m = mark4()
-    b = m["bronze"]
-    return (f'<defs><linearGradient id="br" gradientUnits="userSpaceOnUse" x1="{b["from"][0]}" y1="{b["from"][1]}" x2="{b["to"][0]}" y2="{b["to"][1]}">'
-            f'{_stops(b["stops"])}</linearGradient></defs><path d="{m["line"]["d"]}" stroke="url(#br)" stroke-width="{m["line"]["width"]}" fill="none"/>')
+def symbol5_svg() -> str:
+    """His symbol alone in its 100 x 100 box: exactly what AnantaMark draws inside its disc (src/logo.tsx Symbol5)."""
+    parts = mark5()["parts"]
+    grads = "".join(f'<linearGradient id="p{i}" gradientUnits="userSpaceOnUse" x1="{f["from"][0]}" y1="{f["from"][1]}" x2="{f["to"][0]}" y2="{f["to"][1]}">'
+                    f'{_stops(f["stops"])}</linearGradient>' for i, f in enumerate(p["fill"] for p in parts))
+    return f"<defs>{grads}</defs>" + "".join(f'<path d="{p["d"]}" fill="url(#p{i})"/>' for i, p in enumerate(parts))
 
 
-def svg4(splash: bool) -> str:
-    """The phone's icon (a soft warm light at the top right, as on his picture) or the splash (flat, the same colour as the screen behind it);
-    iOS rounds the icon's corners."""
-    m = mark4()
-    g = m["icon_glow"]
-    defs = "" if splash else (f'<defs><radialGradient id="gl" gradientUnits="userSpaceOnUse" cx="{g["at"][0]}" cy="{g["at"][1]}" r="{g["r"]}">{_stops(g["stops"])}</radialGradient></defs>')
-    k = m["splash_scale" if splash else "icon_scale"]
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">{defs}<rect width="100" height="100" fill="{m["splash_bg"] if splash else "url(#gl)"}"/>'
-            f'<g transform="translate(50 50) scale({k:.4f}) translate(-50 -50)">{symbol4_svg()}</g></svg>')
+def svg5(splash: bool) -> str:
+    """The phone's icon or the splash: his A on the cream of his picture (the splash is the same colour as the screen behind it); iOS rounds
+    the icon's corners."""
+    m = mark5()
+    w = "splash" if splash else "icon"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><rect width="100" height="100" fill="{m[w + "_bg"]}"/>'
+            f'<g transform="translate(50 50) scale({m[w + "_scale"]:.4f}) translate(-50 -50)">{symbol5_svg()}</g></svg>')
 
 
 def mark_svg(full: bool) -> str:
@@ -113,11 +111,11 @@ if __name__ == "__main__":
         # build 25's was; the website's small icons keep the small mark
         text = svg(pad, full=png.name in ("splash-icon.png", "icon.png"))
         # 16 Dec 2026 (flag 485; Madhav: "we should also go with logo changes along with this. In the same build", logo only): the phone's
-        # icon and the splash are his symbol (MARK4 since 19 Dec), the same symbol AnantaMark draws in the app; the website's icons above keep MARK2
+        # icon and the splash are his symbol (MARK5 since 19 Dec), the same symbol AnantaMark draws in the app; the website's icons above keep MARK2
         if png.name == "icon.png":
-            text = svg4(splash=False)
+            text = svg5(splash=False)
         elif png.name == "splash-icon.png":
-            text = svg4(splash=True)
+            text = svg5(splash=True)
         if platform.system() == "Darwin":
             _render_mac(text, n, png)
         else:

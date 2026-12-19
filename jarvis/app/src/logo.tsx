@@ -1,5 +1,5 @@
-// Ananta's mark. From 19 Dec 2026 (flag 485): Madhav's brown endless line (MARK4 and AnantaMark below; the phone's icon and the splash are
-// drawn from MARK4). Until then, and still for the website's icons, MARK2: 10 Nov 2026 (Madhav, the redesign:
+// Ananta's mark. From 19 Dec 2026 (flag 485): Madhav's own A with the ribbon and three bars (MARK5 and AnantaMark below; the phone's icon and the splash are
+// drawn from MARK5). Until then, and still for the website's icons, MARK2: 10 Nov 2026 (Madhav, the redesign:
 // "yes for all your recommendations", Icon A): forged bronze. The A comes first, chiselled
 // into six facets lit from the top left; the ring second, steel outside and a thin bronze line inside; Shiva's trishul last, as a faint
 // engraving behind the A (full mark only: at button size it vanishes, so the small mark leaves it out). Two cuts:
@@ -40,25 +40,32 @@ export const MARK2 = {
 };
 // MARK2-END
 
-// 19 Dec 2026 (flag 485; Madhav, with a picture of it in brown: "This looks more simple and cool", and on the drawn cuts: "Let's go with your
-// pick. Looks good. Lock it"). Ananta means endless: one open line, two round loops, in the app's own bronze. Flat, and a little thicker than
-// his bevelled picture, so it stays clear at button size. It replaced the loop with bars (16 to 19 Dec, never on his phone; git 64d380c5 and
-// docs/brand/2026-12-15 keep it). scripts/make_icons.py reads MARK4 for the phone's icon and the splash, so the icon and the app's own mark are
-// the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2.
-// MARK4-START (read by scripts/make_icons.py; valid JSON)
-export const MARK4 = {
-  "about": "Madhav's brown endless line (docs/brand/2026-12-19), flat, as a vector in a 100 x 100 box",
-  "line": {"d": "M38.239 59.347 A12.78 12.78 0 1 1 37.499 40.014 L62.501 59.986 A12.78 12.78 0 1 0 58.802 44.802", "width": 5.9},
-  "bronze": {"from": [20, 30], "to": [80, 70], "stops": [[0, "#E9C49A"], [0.5, "#C9965F"], [1, "#A8733F"]]},
-  "disc": "#121110",
-  "ring": "#8A6238",
-  "disc_scale": 0.86,
-  "icon_glow": {"at": [70, 15], "r": 77, "stops": [[0, "#2B211A"], [1, "#11100F"]]},
+// 19 Dec 2026, afternoon (flag 485; Madhav, with his own drawing: "Once and final. I designed the logo. A, but I want it in boxed color. Logo
+// locked now with other changes", the box drawn round the brown Ask button; then his pick of two cuts: "Brown A on cream"). The A is the
+// button's own brown (the white theme's gold, #8A5A2B), on the cream of his picture. It replaced the endless line (that morning, never on his
+// phone; git bcdf3089 and docs/brand/2026-12-19 keep it). scripts/make_icons.py reads MARK5 for the phone's icon and the splash, so the icon
+// and the app's own mark are the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2.
+// MARK5-START (read by scripts/make_icons.py; valid JSON)
+export const MARK5 = {
+  "about": "Madhav's own A with the ribbon and three rising bars (docs/brand/2026-12-19-a), in the app's button brown, as a vector in a 100 x 100 box",
+  "brown": "#8A5A2B",
+  "parts": [
+    {"name": "right leg, upper, in the fold's shade", "d": "M 50.55 39.81 L 51.5 34.5 L 57 32 L 62.2 32.6 L 63.95 35.05 L 68.62 43.2 C 64.6 43.5 60.4 45.1 55.98 48.78 Z", "fill": {"from": [54.21, 36.71], "to": [64.17, 45.57], "stops": [[0, "#5E3A18"], [1, "#8A5A2B"]]}},
+    {"name": "right leg, lower, under the ribbon", "d": "M 76.14 60.6 L 82.45 72.37 C 83.78 74.81 82.11 77.13 79.68 77.13 L 72.81 77.13 C 71.04 77.13 70.15 76.36 69.27 74.81 L 64.9 67.2 C 69.4 65.9 73.1 63.8 76.14 60.6 Z", "fill": {"from": [70.82, 64.95], "to": [76.36, 76.58], "stops": [[0, "#5E3A18"], [1, "#8A5A2B"]]}},
+    {"name": "left leg and the top", "d": "M 17.55 71.59 L 40.59 29.18 C 45.13 20.88 56.2 20.88 60.63 29.18 L 63.95 35.05 C 58.08 32.5 52.99 35.27 50.55 39.81 L 37.04 64.73 L 34.16 69.82 L 31.62 74.36 C 30.51 76.36 29.4 77.13 27.41 77.13 L 20.65 77.13 C 17.44 77.13 16.22 74.14 17.55 71.59 Z", "fill": {"from": [49.78, 23.42], "to": [27.63, 75.47], "stops": [[0, "#9A6835"], [0.55, "#8A5A2B"], [1, "#8A5A2B"]]}},
+    {"name": "three rising bars", "d": "M 46.79 58.75 C 46.79 58.08 47.12 57.75 47.67 57.53 L 51.11 56.48 C 52.21 56.2 52.99 56.76 52.99 57.75 L 52.99 66.83 L 46.79 66.83 Z M 55.2 54.65 C 55.2 53.99 55.54 53.65 56.09 53.43 L 59.41 52.38 C 60.52 52.1 61.3 52.66 61.3 53.65 L 61.3 66.17 L 55.2 66.83 Z M 63.51 50.44 C 63.51 49.78 63.84 49.45 64.4 49.22 L 67.72 48.17 C 68.83 47.9 69.6 48.45 69.6 49.45 L 69.6 61.96 L 63.51 65.28 Z", "fill": {"from": [49.78, 47.79], "to": [49.78, 66.61], "stops": [[0, "#8A5A2B"], [1, "#8A5A2B"]]}},
+    {"name": "the ribbon", "d": "M 17.89 76.02 C 21.65 67.83 28.52 64.73 37.04 64.73 C 43.13 64.73 48.67 65.61 54.87 65.39 C 66.61 64.62 75.58 57.31 75.58 51.99 C 75.58 47.79 72.15 45.13 66.94 45.13 C 63.07 45.13 59.74 46.35 55.98 48.78 C 59.97 44.68 64.17 42.58 69.16 42.58 C 76.13 42.58 81.12 47.01 81.12 52.55 C 81.12 62.4 68.05 70.38 51.22 70.38 C 45.9 70.38 42.03 69.6 37.04 69.6 C 29.29 69.6 24.53 71.93 21.65 77.13 L 20.65 77.13 C 19.44 77.13 18.55 76.69 17.89 76.02 Z", "fill": {"from": [18.77, 75.47], "to": [80.79, 52.21], "stops": [[0, "#B27D48"], [0.3, "#C99A66"], [1, "#B27D48"]]}}
+  ],
+  "disc": "#FBEBDA",
+  "ring": "#D9BC9A",
+  "disc_scale": 0.94,
+  "disc_lift": 1.6,
+  "icon_bg": "#FBEBDA",
   "icon_scale": 1,
-  "splash_bg": "#08090B",
+  "splash_bg": "#FBEBDA",
   "splash_scale": 0.8
 };
-// MARK4-END
+// MARK5-END
 
 type Stops = (string | number)[][];
 function grad(id: string, from: number[], to: number[], stops: Stops) {
@@ -68,21 +75,21 @@ function grad(id: string, from: number[], to: number[], stops: Stops) {
     </LinearGradient>
   );
 }
-// the symbol alone, in its 100 x 100 box (the icon and the splash draw exactly this, from MARK4)
-function Symbol4({ id }: { id: string }) {
-  return <Path d={MARK4.line.d} stroke={`url(#${id}b)`} strokeWidth={MARK4.line.width} fill="none" />;
+// the symbol alone, in its 100 x 100 box (the icon and the splash draw exactly this, from MARK5)
+function Symbol5({ id }: { id: string }) {
+  return <>{MARK5.parts.map((p, i) => <Path key={i} d={p.d} fill={`url(#${id}p${i})`} />)}</>;
 }
-// The mark everywhere in the app (the top-right button, the Ask button in the bottom bar, the side menu, the opening screen): his line on a
-// dark disc with a thin bronze ring. `full` is kept for older callers; both cuts are the same symbol.
+// The mark everywhere in the app (the top-right button, the Ask button in the bottom bar, the side menu, the opening screen): his A on a
+// cream disc with a thin tan ring. `full` is kept for older callers; both cuts are the same symbol.
 export function AnantaMark({ size = 24 }: { size?: number; full?: boolean; color?: string }) {
   const id = "am" + useId().replace(/[^a-zA-Z0-9]/g, "");          // one set of gradients per mark on the page
-  const m = MARK4;
+  const m = MARK5;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" fill="none" accessibilityLabel="Ananta">
-      <Defs>{grad(`${id}b`, m.bronze.from, m.bronze.to, m.bronze.stops)}</Defs>
+      <Defs>{m.parts.map((p, i) => grad(`${id}p${i}`, p.fill.from, p.fill.to, p.fill.stops))}</Defs>
       <Circle cx={50} cy={50} r={48} fill={m.disc} />
       <Circle cx={50} cy={50} r={47} stroke={m.ring} strokeWidth={size < 40 ? 2.4 : 1.6} />
-      <G transform={`translate(50 50) scale(${m.disc_scale}) translate(-50 -50)`}><Symbol4 id={id} /></G>
+      <G transform={`translate(50 ${50 - m.disc_lift}) scale(${m.disc_scale}) translate(-50 -50)`}><Symbol5 id={id} /></G>
     </Svg>
   );
 }
@@ -133,5 +140,5 @@ export function AnantaMarkBronze({ size = 24, full = true }: { size?: number; fu
 // MARK-SHAPES-START
 export const TRISHUL = MARK2.blades;
 export const LETTER_A = "M50 20 L79 82 L66 82 L60 68 L40 68 L34 82 L21 82 Z M50 41 L56 57 L44 57 Z";
-export const MARK_COLORS = { "disc": "#121110", "ring": "#2C2F35", "steelTop": "#A9AEB8", "steelMid": "#666A73", "steelBottom": "#4C5058", "gold": "#C2925F" };
+export const MARK_COLORS = { "disc": "#FBEBDA", "ring": "#2C2F35", "steelTop": "#A9AEB8", "steelMid": "#666A73", "steelBottom": "#4C5058", "gold": "#C2925F" };
 // MARK-SHAPES-END

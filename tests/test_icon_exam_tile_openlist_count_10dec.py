@@ -8,13 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_the_phone_icon_is_the_full_mark_the_app_shows():
-    # 16 Dec 2026 (flag 485): the mark is Madhav's own logo now (19 Dec: the brown endless line); the rule stays: the phone's icon is the symbol the app itself shows
+    # 16 Dec 2026 (flag 485): the mark is Madhav's own logo now (19 Dec: his own A with the ribbon); the rule stays: the phone's icon is the symbol the app itself shows
     src = (ROOT / "jarvis" / "app" / "scripts" / "make_icons.py").read_text()
-    assert 'if png.name == "icon.png":\n            text = svg4(splash=False)' in src
+    assert 'if png.name == "icon.png":\n            text = svg5(splash=False)' in src
     assert '(ROOT / "assets" / "icon.png", 1024, 0.0)' in src
     logo = (ROOT / "jarvis" / "app" / "src" / "logo.tsx").read_text()
     mark = logo.split("export function AnantaMark(", 1)[1].split("\n}\n", 1)[0]
-    assert "<Symbol4 id={id} />" in mark, "inside the app the mark is the same symbol"
+    assert "<Symbol5 id={id} />" in mark, "inside the app the mark is the same symbol"
 
 
 def test_india_exam_tile_reads_the_exams_own_file():

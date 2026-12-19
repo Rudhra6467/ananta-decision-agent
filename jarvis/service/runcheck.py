@@ -77,17 +77,15 @@ _HOLIDAYS: dict[str, frozenset] = {}
 def holidays(paths: dict) -> frozenset:
     """NSE trading holidays (ISO dates) from the India lake's own calendar file; empty when the file is missing or unreadable, so a
     session part is then judged on weekdays alone (Oct 23: India's session parts skip these days; the calendar is NSE's CM list)."""
-    p = str(Path(paths["india"]) / "manifests" / "nse_holidays_2026.json")
-    if p not in _HOLIDAYS:
-        days = set()
-        try:
-            cal = json.loads(Path(p).read_text())
-            for row in (cal.get("CM") or cal.get("CBM") or []):
-                days.add(datetime.strptime(row["tradingDate"], "%d-%b-%Y").date().isoformat())
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            pass
-        _HOLIDAYS[p] = frozenset(days)
-    return _HOLIDAYS[p]
+    folder = Path(paths["india"]) / "manifests"
+    files = [folder / "nse_holidays.json", folder / "nse_holidays_2026.json"]      # 19 Dec 2026 (flag 501): the 2026 list alone knew no 2027 holiday
+    key = "|".join(f"{f}:{f.stat().st_mtime_ns if f.exists() else 0}" for f in files)   # the daily list changes when NSE publishes the next year
+    if key not in _HOLIDAYS:
+        from jarvis.india import answerguide
+
+        _HOLIDAYS.clear()
+        _HOLIDAYS[key] = frozenset(r["date"].isoformat() for r in answerguide.holiday_rows(folder))
+    return _HOLIDAYS[key]
 
 
 def instants(cad: dict, start: int, end: int) -> list[int]:

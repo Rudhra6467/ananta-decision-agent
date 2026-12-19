@@ -346,15 +346,32 @@ def guide(text: str, f: dict | None = None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ sessions
-def _holidays() -> set[dt.date]:
+# 19 Dec 2026 (pre-live T2 run again, flag 501): the records' calendar has known 26 Jan 2027 since 2 Dec (dayplan.KNOWN_AHEAD, flag 288), the app's
+# did not, so Ananta would have called Republic Day a session. The same rule here: a holiday fixed by law counts only for a year NSE's own list
+# does not cover yet. NSE's list holds one year at a time, so last year's file stays beside the new one (25 Dec 2026 must not become a session).
+KNOWN_AHEAD = {dt.date(2027, 1, 26): "Republic Day"}
+
+
+def holiday_rows(folder: Path | None = None) -> list[dict]:
+    """NSE's cash-market holidays from every list on file, [{"date", "what"}] in order: the newest list wins for the years it covers."""
+    folder = folder or DATA / "manifests"
+    by_year: dict[int, dict[dt.date, str]] = {}
     for name in ("nse_holidays.json", "nse_holidays_2026.json"):
-        p = DATA / "manifests" / name
         try:
-            d = json.loads(p.read_text())
-            return {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in d.get("CM", [])}
-        except (OSError, ValueError, KeyError, TypeError):
+            got = {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date(): str(x.get("description") or "").strip()
+                   for x in json.loads((folder / name).read_text()).get("CM", [])}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    return set()
+        for y in {d.year for d in got} - set(by_year):
+            by_year[y] = {d: w for d, w in got.items() if d.year == y}
+    if by_year:
+        for y in {d.year for d in KNOWN_AHEAD} - set(by_year):
+            by_year[y] = {d: w for d, w in KNOWN_AHEAD.items() if d.year == y}
+    return [{"date": d, "what": w} for y in sorted(by_year) for d, w in sorted(by_year[y].items())]
+
+
+def _holidays() -> set[dt.date]:
+    return {r["date"] for r in holiday_rows()}
 
 
 def next_session_after(day: str | dt.date | None) -> dt.date | None:

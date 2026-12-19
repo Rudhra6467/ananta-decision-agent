@@ -843,23 +843,16 @@ MUHURAT = MUHURAT_IST
 def holidays_ahead(clk: dict, days: int = 45) -> dict:
     """Independent audit, 2 Nov: Ananta said "the facts hold no holiday calendar" although NSE's holiday master is on disk. The NSE cash-market
     holidays in the next weeks, from manifests/nse_holidays.json; an asterisk in NSE's text means a special (Muhurat) session is announced later."""
-    for name in ("nse_holidays.json", "nse_holidays_2026.json"):
-        try:
-            d = json.loads((DATA / "manifests" / name).read_text())
-            break
-        except Exception:  # noqa: BLE001
-            d = None
+    from jarvis.india import answerguide
+
+    d = answerguide.holiday_rows(DATA / "manifests")
     if not d:
         return {"words": "The NSE holiday list could not be read."}
     start = dt.date.fromisoformat(clk["today_india"])
     rows = []
-    for x in d.get("CM", []):
-        try:
-            day = dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date()
-        except (KeyError, ValueError):
-            continue
+    for x in d:
+        day, desc = x["date"], x["what"]
         if start <= day <= start + dt.timedelta(days=days):
-            desc = str(x.get("description") or "").strip()
             note = ((" (" + _muhurat_words(day.isoformat()) + ")") if day.isoformat() in MUHURAT_IST else
                     " (NSE will announce a special Muhurat trading session; the time comes in its circular)") if desc.endswith("*") else ""
             rows.append({"date": day.isoformat(), "what": desc.rstrip("*").strip(), "words": f"{_dw(day)}: {desc.rstrip('*').strip()}{note}"

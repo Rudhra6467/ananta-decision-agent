@@ -1,5 +1,5 @@
-// Ananta's mark. From 16 Dec 2026 (flag 485): Madhav's own logo, the infinity with rising bars (MARK3 and AnantaMark below; the phone's
-// icon and the splash are drawn from MARK3). Until then, and still for the website's icons, MARK2: 10 Nov 2026 (Madhav, the redesign:
+// Ananta's mark. From 19 Dec 2026 (flag 485): Madhav's brown endless line (MARK4 and AnantaMark below; the phone's icon and the splash are
+// drawn from MARK4). Until then, and still for the website's icons, MARK2: 10 Nov 2026 (Madhav, the redesign:
 // "yes for all your recommendations", Icon A): forged bronze. The A comes first, chiselled
 // into six facets lit from the top left; the ring second, steel outside and a thin bronze line inside; Shiva's trishul last, as a faint
 // engraving behind the A (full mark only: at button size it vanishes, so the small mark leaves it out). Two cuts:
@@ -9,7 +9,7 @@
 // splash and the website's icons, so the app and the icons can never drift: change the shapes only here. (Before 10 Nov: a flat yellow A
 // with steel prongs; its shapes stay below for the classic screens' old imports.)
 import { useId } from "react";
-import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 
 // MARK2-START (read by scripts/make_icons.py; valid JSON)
 export const MARK2 = {
@@ -40,35 +40,25 @@ export const MARK2 = {
 };
 // MARK2-END
 
-// 16 Dec 2026 (flag 485; Madhav's own logo of 15 Dec, docs/brand/2026-12-15, and on 16 Dec: "we should also go with logo changes along
-// with this. In the same build", logo only). His pick, the same evening, with the bars-outside picture: "This looks more good". The infinity's
-// left loop in purple; the strand from its lower left sweeps over the crossing to the top right, blue to cyan, tapering to a point; three bars,
-// mint to teal, rise in place of the right loop, their bottoms on its curve; the strand from the loop's top passes under the crossing and ends
-// at the first bar. Drawn here as a vector from his file, so it is sharp at every size. scripts/make_icons.py reads MARK3 for the phone's icon
-// and the splash, so the icon and the app's own mark are the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2.
-// MARK3-START (read by scripts/make_icons.py; valid JSON)
-export const MARK3 = {
-  "about": "Madhav's logo, the bars-outside cut (docs/brand/2026-12-15/logo-primary-bars-outside.jpg), as a vector in a 100 x 100 box",
-  "grads": {
-    "loop": {"from": [14, 42], "to": [40, 68], "stops": [[0, "#A060FF"], [0.6, "#6A3CF5"], [0.8, "#4A34EC"], [1, "#2436B8"]]},
-    "sweep": {"from": [30, 66], "to": [82, 31], "stops": [[0, "#5237EE"], [0.3, "#3A6CFF"], [0.62, "#22B4FA"], [1, "#2ED3F7"]]},
-    "bars": {"from": [0, 31], "to": [0, 68], "stops": [[0, "#6FF3A8"], [0.45, "#1FD08A"], [1, "#11708C"]]}
-  },
-  "clips": {
-    "under": {"d": "M0 0 H100 V100 H0 Z M56.8 40 L100 40 L100 100 L56.8 100 Z", "rule": "evenodd"},
-    "lobe": {"d": "M51.5 59.2 C59 50.6 68 42.2 76.6 37.2 L77.6 26 L90 26 L90 55.5 C90 63.2 84.6 68.6 76.4 68.6 C67.5 68.6 60.4 67.4 55.4 64.6 Z", "rule": "nonzero"}
-  },
-  "loop": {"d": "M56.4 63.2 C55 60 53 56.5 50 53.6 C44 48 38 43.1 30 43.1 C22 43.1 16.2 48 16.2 54.2 C16.2 60.4 22 65.3 30 65.3", "width": 6.6, "grad": "loop", "clip": "under"},
-  "bars": {"rects": [[57, 49, 8.2, 24], [67.6, 41.8, 8.4, 30], [78.4, 31.9, 8.6, 40]], "rx": 2.4, "grad": "bars", "clip": "lobe"},
-  "sweep": {"d": "M28.6 61.95 C37 61.95 41 59.3 48.05 51 C56 42 67.5 34.6 82 31.4 C72 39.5 61 48.8 51.95 56.2 C44.5 64.2 38 68.65 28.6 68.65 Z", "grad": "sweep"},
-  "disc": "#07061A",
-  "ring": [[0, "#8E5CFF"], [0.55, "#3D5AFE"], [1, "#2ED3F7"]],
-  "disc_scale": 0.8,
-  "icon_bg": "#07061A",
-  "icon_scale": 0.7,
-  "splash_bg": "#08090B"
+// 19 Dec 2026 (flag 485; Madhav, with a picture of it in brown: "This looks more simple and cool", and on the drawn cuts: "Let's go with your
+// pick. Looks good. Lock it"). Ananta means endless: one open line, two round loops, in the app's own bronze. Flat, and a little thicker than
+// his bevelled picture, so it stays clear at button size. It replaced the loop with bars (16 to 19 Dec, never on his phone; git 64d380c5 and
+// docs/brand/2026-12-15 keep it). scripts/make_icons.py reads MARK4 for the phone's icon and the splash, so the icon and the app's own mark are
+// the same symbol (his 10 Dec ask on build 26). The website's icons keep MARK2.
+// MARK4-START (read by scripts/make_icons.py; valid JSON)
+export const MARK4 = {
+  "about": "Madhav's brown endless line (docs/brand/2026-12-19), flat, as a vector in a 100 x 100 box",
+  "line": {"d": "M38.239 59.347 A12.78 12.78 0 1 1 37.499 40.014 L62.501 59.986 A12.78 12.78 0 1 0 58.802 44.802", "width": 5.9},
+  "bronze": {"from": [20, 30], "to": [80, 70], "stops": [[0, "#E9C49A"], [0.5, "#C9965F"], [1, "#A8733F"]]},
+  "disc": "#121110",
+  "ring": "#8A6238",
+  "disc_scale": 0.86,
+  "icon_glow": {"at": [70, 15], "r": 77, "stops": [[0, "#2B211A"], [1, "#11100F"]]},
+  "icon_scale": 1,
+  "splash_bg": "#08090B",
+  "splash_scale": 0.8
 };
-// MARK3-END
+// MARK4-END
 
 type Stops = (string | number)[][];
 function grad(id: string, from: number[], to: number[], stops: Stops) {
@@ -78,36 +68,21 @@ function grad(id: string, from: number[], to: number[], stops: Stops) {
     </LinearGradient>
   );
 }
-// the symbol alone, in its 100 x 100 box (the icon and the splash draw exactly this, from MARK3)
-function Symbol3({ id }: { id: string }) {
-  const m = MARK3;
-  return (
-    <>
-      <G clipPath={`url(#${id}c${m.loop.clip})`}>
-        <Path d={m.loop.d} stroke={`url(#${id}g${m.loop.grad})`} strokeWidth={m.loop.width} fill="none" />
-      </G>
-      <G clipPath={`url(#${id}c${m.bars.clip})`} fill={`url(#${id}g${m.bars.grad})`}>
-        {m.bars.rects.map((r, i) => <Rect key={i} x={r[0]} y={r[1]} width={r[2]} height={r[3]} rx={m.bars.rx} />)}
-      </G>
-      <Path d={m.sweep.d} fill={`url(#${id}g${m.sweep.grad})`} />
-    </>
-  );
+// the symbol alone, in its 100 x 100 box (the icon and the splash draw exactly this, from MARK4)
+function Symbol4({ id }: { id: string }) {
+  return <Path d={MARK4.line.d} stroke={`url(#${id}b)`} strokeWidth={MARK4.line.width} fill="none" />;
 }
-// The mark everywhere in the app (the top-right button, the Ask button in the bottom bar, the side menu, the opening screen): his symbol on
-// a dark disc with a thin purple-to-cyan ring. `full` is kept for older callers; both cuts are the same symbol now.
+// The mark everywhere in the app (the top-right button, the Ask button in the bottom bar, the side menu, the opening screen): his line on a
+// dark disc with a thin bronze ring. `full` is kept for older callers; both cuts are the same symbol.
 export function AnantaMark({ size = 24 }: { size?: number; full?: boolean; color?: string }) {
   const id = "am" + useId().replace(/[^a-zA-Z0-9]/g, "");          // one set of gradients per mark on the page
-  const m = MARK3;
+  const m = MARK4;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" fill="none" accessibilityLabel="Ananta">
-      <Defs>
-        {Object.entries(m.grads).map(([k, g]) => grad(`${id}g${k}`, g.from, g.to, g.stops))}
-        {grad(`${id}r`, [10, 50], [90, 50], m.ring)}
-        {Object.entries(m.clips).map(([k, c]) => <ClipPath key={k} id={`${id}c${k}`}><Path d={c.d} clipRule={c.rule as "evenodd" | "nonzero"} /></ClipPath>)}
-      </Defs>
+      <Defs>{grad(`${id}b`, m.bronze.from, m.bronze.to, m.bronze.stops)}</Defs>
       <Circle cx={50} cy={50} r={48} fill={m.disc} />
-      <Circle cx={50} cy={50} r={47} stroke={`url(#${id}r)`} strokeWidth={size < 40 ? 2.4 : 1.6} />
-      <G transform={`translate(50 50) scale(${m.disc_scale}) translate(-50 -50)`}><Symbol3 id={id} /></G>
+      <Circle cx={50} cy={50} r={47} stroke={m.ring} strokeWidth={size < 40 ? 2.4 : 1.6} />
+      <G transform={`translate(50 50) scale(${m.disc_scale}) translate(-50 -50)`}><Symbol4 id={id} /></G>
     </Svg>
   );
 }
@@ -158,5 +133,5 @@ export function AnantaMarkBronze({ size = 24, full = true }: { size?: number; fu
 // MARK-SHAPES-START
 export const TRISHUL = MARK2.blades;
 export const LETTER_A = "M50 20 L79 82 L66 82 L60 68 L40 68 L34 82 L21 82 Z M50 41 L56 57 L44 57 Z";
-export const MARK_COLORS = { "disc": "#07061A", "ring": "#2C2F35", "steelTop": "#A9AEB8", "steelMid": "#666A73", "steelBottom": "#4C5058", "gold": "#C2925F" };
+export const MARK_COLORS = { "disc": "#121110", "ring": "#2C2F35", "steelTop": "#A9AEB8", "steelMid": "#666A73", "steelBottom": "#4C5058", "gold": "#C2925F" };
 // MARK-SHAPES-END

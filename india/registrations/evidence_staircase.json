@@ -19,23 +19,23 @@
   "ADMITTED": "Madhav (beats RANDOM and MARKET on 10+ independent sessions net of costs; leak check passes; pinned in the lock)",
   "LIVE_ELIGIBLE": "Madhav (the India gate and the live-readiness rules)"
  },
- "built_at": "2026-12-18T02:30:39+00:00",
+ "built_at": "2026-12-19T02:30:39+00:00",
  "rules": {
   "stock:BRK": {
    "what": "20-session breakout on volume",
    "step": "SHADOW",
    "shadow_sessions": 33,
    "shadow_bar": 20,
-   "independent_sessions_beating_random_and_market": 20,
+   "independent_sessions_beating_random_and_market": 21,
    "independent_bar": 10,
    "registered": "paper-v1 (16 Oct 2026); exits G01 v2"
   },
   "stock:PULL": {
    "what": "pullback in an uptrend",
    "step": "SHADOW",
-   "shadow_sessions": 26,
+   "shadow_sessions": 27,
    "shadow_bar": 20,
-   "independent_sessions_beating_random_and_market": 20,
+   "independent_sessions_beating_random_and_market": 21,
    "independent_bar": 10,
    "registered": "paper-v1 (16 Oct 2026); exits G01 v2"
   },
@@ -44,14 +44,14 @@
    "step": "SHADOW",
    "shadow_sessions": 22,
    "shadow_bar": 20,
-   "independent_sessions_beating_random_and_market": 20,
+   "independent_sessions_beating_random_and_market": 21,
    "independent_bar": 10,
    "registered": "paper-v1 (16 Oct 2026); exits G01 v2"
   },
   "options:SP1": {
    "what": "the index playbook's 1-lot option line",
    "step": "SHADOW",
-   "shadow_sessions": 36,
+   "shadow_sessions": 37,
    "shadow_bar": 20,
    "independent_sessions_beating_random_and_market": 0,
    "independent_bar": 10,
@@ -67,5 +67,5 @@
   "DRAFT": 1
  },
  "history": [],
- "words": "No rule has proved itself yet. The stock rules have 41 of 20 trial sessions; the options line has 36; Ananta beat chance and the average stock on 20 of the 10 days needed."
+ "words": "No rule has proved itself yet. The stock rules have 42 of 20 trial sessions; the options line has 37; Ananta beat chance and the average stock on 21 of the 10 days needed."
 }

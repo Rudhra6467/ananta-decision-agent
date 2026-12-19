@@ -265,10 +265,11 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "Madhav decides, after the read: the go-live decision is his alone (238); his own step: the read-only connector added in Duet (448)",
+      "what": "Madhav decides, after the read: the go-live decision is his alone (238); his own step: the read-only connector added in Duet (448); and the main Mac's Wi-Fi, which drops for half a minute about every 10 minutes: a cable or a router restart, then Claude's 30-minute probe again (504)",
       "flags": [
         238,
-        448
+        448,
+        504
       ]
     },
     {

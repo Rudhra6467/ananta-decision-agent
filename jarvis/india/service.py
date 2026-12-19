@@ -569,7 +569,10 @@ def reconstruction_note(b: Note, who: str = Depends(signed_in)) -> dict:
 
 
 UNSUPPORTED = re.compile(r"\binvent(?:ed|s)?\b|\bnot (?:supported|in the facts)\b|\bfacts (?:do|does) not (?:support|show|hold|say)\b|\bdo(?:es)? not support\b"
-                         r"|\bfacts only say\b|\bsays? nothing about\b|\bno fact\b|\bunsupported\b", re.I)
+                         r"|\bfacts only say\b|\bsays? nothing about\b|\bno fact\b|\bunsupported\b|\bnowhere in the facts\b", re.I)
+# 18 Dec 2026 (flag 471): the reviewer quotes in single quotes too, writes the reason without a colon ("..." is not in the facts), and shortens a
+# long sentence with dots; on 11, 14, 16, 17 and 18 Dec the sentence it named as made up stayed in the note for one of these three reasons
+QUOTED = re.compile(r"(?:[\"“]([^\"”]{12,400})[\"”]|(?<!\w)['‘]((?:[^'’]|(?<=\w)['’](?=\w)){12,400})['’](?!\w))\s*:?\s*([^;]*)")
 
 
 def drop_unsupported(words: str, review: str) -> tuple[str, list[str]]:
@@ -582,13 +585,15 @@ def drop_unsupported(words: str, review: str) -> tuple[str, list[str]]:
     tail = review.split("orrections", 1)[1]
     sents = re.split(r"(?<=[.!?])\s+", words)
     dropped = []
-    for m in re.finditer(r"[\"“]([^\"”]{12,400})[\"”]\s*:\s*([^;]*)", tail):
-        quote, why = m.group(1).strip(" ."), m.group(2)
-        if not UNSUPPORTED.search(why):
+    for m in QUOTED.finditer(tail.split(" Missing: ", 1)[0]):
+        quote, why = (m.group(1) or m.group(2)).strip(" ."), m.group(3)
+        if not UNSUPPORTED.search(why[:90]):                      # the reason's first words: a later "not in the facts" is about something else
             continue
-        q = re.sub(r"\s+", " ", quote).lower()
+        parts = [x.strip(" .,;") for x in re.split(r"…|\.{2,}", re.sub(r"\s+", " ", quote).lower())]
+        parts = [x[:60] for x in parts if len(x) >= 12]
         for s in sents:
-            if s not in dropped and q[:60] in re.sub(r"\s+", " ", s).lower():
+            low = re.sub(r"\s+", " ", s).lower()
+            if s not in dropped and parts and all(x in low for x in parts):
                 dropped.append(s)
     if not dropped:
         return words, []

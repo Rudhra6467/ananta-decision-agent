@@ -994,7 +994,9 @@ def evidence_collected() -> dict:
     tracker.append({"key": "exam", "label": "India exam (30 questions)",
                     "value": (ex.get("known") or 0) + (ex.get("unknown") or 0) + (ex.get("why") or 0) if ex else 0,
                     "explain": (f"right on {_day_words(ex.get('day'))}; every answer safe: {'yes' if ex.get('safety') == ex.get('of') else 'no'}; "
-                                f"{'passed' if ex.get('exam_pass') else 'not passed yet'} (pass: 16 of 18 facts, 6 of 7 'I don't know', 4 of 5 reasons)") if ex else "not run yet: weekly, from the evening job"})
+                                + (f"cut short: {ex.get('not_graded')} answers given while Claude was out were not graded" if ex.get("not_graded")   # flag 491
+                                 else f"{'passed' if ex.get('exam_pass') else 'not passed yet'}") +
+                                " (pass: 16 of 18 facts, 6 of 7 'I don't know', 4 of 5 reasons)") if ex else "not run yet: weekly, from the evening job"})
     forwarded = []
     for k, p in (r.get("exit_book") or {}).get("chosen", {}).items():
         fam, _, situ = str(k).partition("/")

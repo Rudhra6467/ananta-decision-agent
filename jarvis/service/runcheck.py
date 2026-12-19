@@ -331,7 +331,7 @@ def judge(part: dict, paths: dict, now: int, span: int, hold: dict | None = None
                 events.append((int(p.stat().st_mtime), 1.0, None, None))
             ef = Path(pr["err_file"].format(**paths)) if pr.get("err_file") else None
             if ef and ef.is_file() and ef.stat().st_size and int(ef.stat().st_mtime) >= slots[-1] - 120 and _err_written(ef):
-                events.append((int(ef.stat().st_mtime), 0.0, f"{ef.name} written during the run", None))
+                events.append((int(ef.stat().st_mtime), 0.0, f"{ef.name} written during the run{_failed_step(ef)}", None))
         else:
             raise ValueError(f"unknown proof kind: {sorted(pr)}")
     except (OSError, sqlite3.Error, ValueError, re.error) as exc:
@@ -446,6 +446,16 @@ def merge(misses: list[dict]) -> list[dict]:
             out.append(dict(m))
     return sorted(out, key=lambda x: (SEV_ORDER.get(x["severity"], 9), x["t"]))
 
+
+
+def _failed_step(ef: Path) -> str:
+    """18 Dec 2026 (flag 146, P5): ', at its step <name>' when the job's latest run says which step failed ('india.nightly managed_mark FAILED ...'),
+    so the run check names the step, not only the file. Only the step's name is taken, never the error's text."""
+    with ef.open("rb") as f:
+        f.seek(max(0, ef.stat().st_size - 65536))
+        tail = f.read().decode(errors="ignore")
+    steps = re.findall(r"\b([a-z][a-z0-9_]{2,40}) FAILED\b", re.split(r"(?m)^=== ", tail)[-1])
+    return (", at its step" + ("s " if len(set(steps)) > 1 else " ") + ", ".join(s.replace("_", " ") for s in dict.fromkeys(steps))) if steps else ""
 
 
 def _err_written(ef: Path) -> bool:

@@ -87,6 +87,14 @@ INTERNAL = [
     ("paper/shadow/sf1/rows.jsonl", "SF1's sealed forward rows: forecasts, not spoken before they are scored (flag 166)"),
     ("paper/shadow/sf1/score.json", "SF1's score: nothing is scored before the 20th session after 16 Nov and no verdict before 60 falling evenings; "
                                     "saying its clock in the Ask is an open item"),
+    ("paper/shadow/sf1/scores.jsonl", "SF1's score rows, one per evening: no verdict before 60 falling evenings; saying its clock is flag 204"),
+    # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
+    # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
+    ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),
+    ("paper/ohl1/DATE_signals.json", "the line's signals and quotes as read at 10:15 IST, hashed; the scored file carries what is said"),
+    ("paper/ohl1/*.sha256", "a fingerprint file"), ("paper/ohl1/hashes.jsonl", "the fingerprints of the line's files"),
+    ("paper/ohl1/bars/*", "the day's five-minute bars the line was scored from"), ("paper/ohl1/dry/*", "the dry run of 14 Dec, before the first session"),
+    ("paper/lossreview/lossreview_DATE.md", "the written loss review for Madhav; the Ask reads its JSON"),
     # 9 Dec 2026 (morning review): flag 306's fill check (records india/fillcheck.py, 8 Dec) wrote a file with no route, and the fact map
     # exited 1 from 8 Dec 13:35. It is a check only and never changes a score; records prelive/fillcheck_<date>.md is the report for Madhav.
     ("manifests/sp1_fillcheck.json", "a check only: the options line's paper fills beside the recorder's bid and ask (flag 306); "
@@ -112,6 +120,9 @@ READ_BY = [
     ("paper/preopen/DATE.json", "jarvis/india/preopen.py", '"preopen"'),
     # 9 Nov 2026 (Madhav: "yes, lets complete"): the options line's own plan for the open is said (livesession.options_plan -> records sp1plan)
     ("paper/sp1/plans/DATE.json", "jarvis/india/livesession.py", "def options_plan"),
+    # 18 Dec 2026 (flags 474, 458): read by date pattern
+    ("paper/ohl1/DATE_scored.json", "jarvis/india/ask.py", "def ohl1_facts"),
+    ("paper/lossreview/lossreview_DATE.json", "jarvis/india/ask.py", "def loss_review_facts"),
 ]
 # Study results whose findings are written into the Ask's words by hand (not read): a re-run must update the words. Reported, not failed.
 COPIED = [
@@ -335,16 +346,61 @@ def run() -> dict:
     return rep
 
 
+PUSHED = Path(os.getenv("ANANTA_FACTMAP_PUSHED", os.path.expanduser("~/ananta_runs/factmap_pushed.json")))     # the failures already told
+
+
+def new_failures(checks: list[dict], state: Path | None = None) -> list[dict]:
+    """18 Dec 2026 (flag 468; Madhav's ntfy screenshot of 13 Dec): the failures not told yet. The same known failure went to his phone three
+    times a day, with file paths, on the channel that will carry live alerts. A failure is told once, when it appears; one that clears and
+    comes back is new again. The job still exits 1 and the morning review still names every failure."""
+    p = state or PUSHED
+    try:
+        told = set(json.loads(p.read_text()).get("told") or [])
+    except (OSError, ValueError, AttributeError):
+        told = set()
+    return [c for c in checks if c["state"] == "FAIL" and c["check"] not in told]
+
+
+def remember_failures(checks: list[dict], state: Path | None = None) -> None:
+    p = state or PUSHED
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"at": dt.datetime.now().isoformat(timespec="minutes"), "told": sorted({c["check"] for c in checks if c["state"] == "FAIL"})}, indent=1))
+
+
+def phone_words(new: list[dict]) -> str:
+    """The new failures in plain words: no file names, no codes."""
+    n = lambda k: sum(1 for c in new if c["check"].startswith(k))     # noqa: E731
+    s = lambda x, one, many: one if x == 1 else many                  # noqa: E731
+    routes_, gaps, fresh, behind_ = n("route: "), n("today gap: "), n("fresh: "), n("read model")
+    other = [c["check"] for c in new if not c["check"].startswith(("route: ", "today gap: ", "fresh: ", "read model"))]
+    out = []
+    if routes_:
+        out.append(f"{routes_} new {s(routes_, 'kind', 'kinds')} of record that Ananta cannot talk about yet")
+    if gaps:
+        out.append(f"{gaps} {s(gaps, 'record', 'records')} written during the session that Ananta would see only the next day")
+    if fresh:
+        out.append(f"{fresh} {s(fresh, 'summary', 'summaries')} older than the data behind {s(fresh, 'it', 'them')}")
+    if behind_:
+        out.append("the nightly facts have no build time")
+    if other:
+        out.append("a number that does not match (" + "; ".join(other[:3]) + ")")
+    return "New in Ananta's India fact check: " + "; ".join(out) + ". Nothing for you to do: the morning review takes it up. You will not hear of it again unless it clears and comes back."
+
+
 def main() -> int:
     rep = run()
     print(rep["words"])
     for c in rep["checks"]:
         if c["state"] != "PASS":
             print(f"  {c['state']}: {c['words']}")
-    if rep["fails"] and "--push" in sys.argv:
+    if "--push" in sys.argv:
         try:
-            from jarvis.india import replay
-            replay._ntfy("Ananta fact map", rep["words"][:480])
+            new = new_failures(rep["checks"])
+            if new:
+                from jarvis.india import replay
+                replay._ntfy("Ananta fact check", phone_words(new)[:480])
+                print(f"told the phone: {len(new)} new")
+            remember_failures(rep["checks"])                     # only after the note went, so a failed push is tried again next time
         except Exception as e:  # noqa: BLE001
             print(f"push skipped: {e}")
     return 1 if rep["fails"] else 0

@@ -131,15 +131,17 @@ def test_the_ask_wires_it_for_the_owner_and_the_model_gets_it_per_turn():
     assert src.index("golive_flow(t, wait)") < src.index("health_flow(t)")
     assert 'f["live_ready"] = {**wait["open"]["live_ready"], "tests": tests' in src and '"open_list", "live_ready",' in src
     assert "Route B (4 Dec)" in ask.LIVE_RULES["words"] and "40% under its high-water mark" in ask.LIVE_RULES["words"]
-    assert "Mon 21 Dec" in ask.go_live_facts({})["decision"] and "no live date" in ask.go_live_facts({})["decision"]
+    assert ask.next_read_words() in ask.go_live_facts({})["decision"] and "no live date" in ask.go_live_facts({})["decision"]
 
 
-def test_the_real_plan_on_file_says_no_live_date_and_the_21_dec_read():
+def test_the_real_plan_on_file_says_no_live_date_and_the_reads_own_day():
     p = RECORDS / "india" / "registrations" / "liveready_plan_v1.json"
     if not p.exists():
         pytest.skip("the records checkout is not on this machine")
     plan = json.loads(p.read_text())
-    assert plan["live_date"] is None and plan["next_read"]["date"] == "2026-12-21"
+    # 18 Dec 2026: the read moved from Mon 21 to Sun 20 Dec (Madhav, 17 Dec); the plan's own day for flag 400 is the one to agree with
+    assert plan["live_date"] is None
+    assert plan["next_read"]["date"] == [d["date"] for d in plan["days"] if 400 in d["flags"]][-1]
     assert all(isinstance(f, int) for d in plan["days"] for f in d["flags"])
     assert any(400 in d["flags"] for d in plan["days"]) and any(239 in d["flags"] for d in plan["days"])
 

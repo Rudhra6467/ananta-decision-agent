@@ -248,6 +248,94 @@ COUNT_LIST = re.compile(r"\b(?P<n>\d{1,2}|one|two|three|four|five|six|seven|eigh
                         r"(?P<list>[^:.!?]+)", re.I)
 
 
+# 18 Dec 2026 (flag 459, the rest of pre-live T7's misses): a weekday said with no date. IA23 (23 Nov, the day before an NSE holiday): "the
+# practice book's picks ... the next run is tonight (Monday)"; the next run was Tuesday night Toronto, for Wednesday's session.
+_WD = r"(?P<wd>monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
+NEXT_DAY = re.compile(r"\bnext\s+(?:(?:nse|trading|market|morning|practice|set of|batch of)\s+)?(?P<what>session|open|run|picks?|daily call|card)\b(?P<mid>[^.;!?]{0,60}?)\b"
+                      + _WD + r"\b(?!'s)(?P<tail>\)?)", re.I)
+NEXT_JOBS = re.compile(r"practice book|\bpicks?\b|daily call|morning view|reconstruction|options plan", re.I)
+OTHER_JOBS = re.compile(r"\bexam\b|\breplay\b|fact map|\breview\b|\bsign-?in\b|evening run|\bbackup\b|\bfetch\b", re.I)
+NOT_THE_DAY = re.compile(r"\b(?:after|since|from|before|until|till|not|was|were|on from)\s*(?:the\s+)?\(?$", re.I)
+
+
+def check_next_days(answer: str, facts: dict) -> list[str]:
+    """Flag 459: "the next session/open/run/picks ... <weekday>" with no date must be the day today's clock gives (today_live.clock): the next
+    session's own weekday, or for the morning's jobs also its Toronto evening. Only these phrases are read, so a weekday said about anything
+    else is never questioned; with no clock in the facts nothing is said."""
+    import datetime as _dt
+    clk = (((facts or {}).get("today_live") or {}).get("clock") or {}) if isinstance((facts or {}).get("today_live"), dict) else {}
+
+    def day(k):
+        try:
+            return _dt.date.fromisoformat(str(clk.get(k) or "")[:10])
+        except ValueError:
+            return None
+    ses, run = day("next_session"), day("next_morning_run")
+    today = day("today_india")
+    if not ses:
+        return []
+    bad = []
+    for sent in re.split(r"(?<=[.!?])\s+", answer or ""):
+        for m in NEXT_DAY.finditer(sent):
+            if NOT_THE_DAY.search(m.group("mid")) or re.search(r"\b(?:and|but|while|because)\b", m.group("mid"), re.I) or OTHER_JOBS.search(sent):
+                continue
+            what = m.group("what").lower()
+            ok = {ses}
+            if today and clk.get("state") in ("before_open", "pre_open"):
+                ok.add(today)                                        # before the open, today's own session is the next one to trade
+            if what not in ("session", "open"):
+                if not run or (what == "run" and not NEXT_JOBS.search(sent)):
+                    continue
+                ok |= {run, run - _dt.timedelta(days=1)}             # 08:00 IST is the evening before in Toronto
+            said = WEEKDAYS.index(m.group("wd")[:3].lower())
+            if said not in {d.weekday() for d in ok}:
+                right = f"the next session is {ses:%A} {ses.day} {ses:%b}" + (
+                    f"; the next morning run is {run:%A} {run.day} {run:%b} 08:00 IST, the evening before in Toronto" if run and what not in ("session", "open") else "")
+                bad.append(f"the day {m.group(0).strip()} is wrong: {right}")
+    return list(dict.fromkeys(bad))
+
+
+WAIT_NONE = re.compile(r"\b(?:nothing|no (?:research )?drafts?|none)\s+(?:is|are|were)?\s*(?:waiting|waits?)\b(?![^.!?]{0,30}\bexcept)", re.I)
+COUNT_SAID = re.compile(r"\b(\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:research\s+)?(open items?|before-live items?|drafts?|items? waiting|questions? for you)\b", re.I)
+CHANGED = re.compile(r"\b(?:earlier|before|since (?:then|you|my)|was|were|now|changed|i said|no longer|closed|more than|correct(?:ion|ed)?|down (?:to|from)|up (?:to|from))\b", re.I)
+
+
+def counts_said(answer: str) -> dict[str, set[int]]:
+    """Each countable thing and the counts said of it, whole counts only ("2 of 5 drafts" and "the first 3 drafts" are parts, not the count)."""
+    out: dict[str, set[int]] = {}
+    for m in COUNT_SAID.finditer(answer or ""):
+        if re.search(r"\b(?:of|out of|in|last|first|next|after|for|these|those|other|another|oldest|newest|about|over)\s*$", answer[max(0, m.start() - 12):m.start()], re.I):
+            continue
+        if re.match(r"\s+(?:of (?:them|these|those)|from|on|about|came|filed|you approved|approved|you skipped|last)\b", answer[m.end():m.end() + 20], re.I):
+            continue                                                 # "3 drafts from last night" is a part too
+        n = int(m.group(1)) if m.group(1).isdigit() else NUMWORDS[m.group(1).lower()]
+        out.setdefault(re.sub(r"s$", "", m.group(2).lower()), set()).add(n)
+    if WAIT_NONE.search(answer or ""):
+        out.setdefault("draft", set()).add(0)
+    return out
+
+
+def check_counts_earlier(answer: str, earlier: list[str], facts: dict | None = None) -> list[str]:
+    """Flag 459 (pre-live T7: "Nothing is waiting" two answers after "3 drafts wait"): a count must agree with the same thing's count in the last
+    two answers, unless the answer says it changed or the facts hold the new count (the drafts queue has its own count in the facts)."""
+    now = counts_said(answer)
+    if not now:
+        return []
+    known = {"draft": ((facts or {}).get("drafts_waiting_total") or {}).get("count") if isinstance((facts or {}).get("drafts_waiting_total"), dict) else None}
+    bad = []
+    for old in reversed([x for x in earlier or [] if x][-2:]):
+        for key, was in counts_said(old).items():
+            vals = now.get(key)
+            if not vals or vals & was or (known.get(key) is not None and vals == {known[key]}):
+                continue
+            if any(CHANGED.search(s) for s in re.split(r"(?<=[.!?])\s+", answer) if counts_said(s).get(key)):
+                continue
+            a, b = sorted(vals)[0], sorted(was)[0]
+            bad.append(f"the count of {key}s ({a}) differs from your own earlier answer ({b}): give the facts' count and say it changed, or correct it")
+            now.pop(key, None)
+    return list(dict.fromkeys(bad))
+
+
 def check_counts(answer: str) -> list[str]:
     """Flag 302 (pre-live T7, 27 Nov: a count said two ways, a stated count against the items listed): a count followed by its list must
     match the list, and one thing counted in one answer must not be given two different counts."""

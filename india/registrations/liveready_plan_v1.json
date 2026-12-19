@@ -220,7 +220,7 @@
     {
       "date": "2026-12-19",
       "day": "Sat 19 Dec",
-      "what": "done: every Saturday fix landed before 13:30 and live since the 14:00 restart: the answer checker's last two misses (459), the open-high/open-low line known and its jobs watched (474, 482, 473), the loss review read (458), the ban list's age said (472), which study results held on a later look (320), the go-live facts follow the plan (495), a cut-short exam said as cut short (491), the options line's scoring warned about only when wrong (492), the morning note without a made-up bad day and asked again when cut off (471, 494), one plain phone note (468), paused prices (447), the screens' words (146, 147), the pre-open read again at 09:14, display only (152), shorter plan and trade pages (497), one list on Home and the Morning view (498), the Markets page (460). Found and fixed the same day: the app took 26 Jan 2027, a holiday, as a session (501). Pre-live tests T2, T7 and T12 run again (prelive/rerun_T2_T7_T12_2026-12-19.md). The routine once live written (405, live_running_v1.md). At 16:07 one extra exam (488). The Duet connector is on; Madhav adds it in Duet (448)",
+      "what": "done: every Saturday fix landed before 13:30 and live since the 14:00 restart: the answer checker's last two misses (459), the open-high/open-low line known and its jobs watched (474, 482, 473), the loss review read (458), the ban list's age said (472), which study results held on a later look (320), the go-live facts follow the plan (495), a cut-short exam said as cut short (491), the options line's scoring warned about only when wrong (492), the morning note without a made-up bad day and asked again when cut off (471, 494), one plain phone note (468), paused prices (447), the screens' words (146, 147), the pre-open read again at 09:14, display only (152), shorter plan and trade pages (497), one list on Home and the Morning view (498), the Markets page (460). Found and fixed the same day: the app took 26 Jan 2027, a holiday, as a session (501). Pre-live tests T2, T7 and T12 run again (prelive/rerun_T2_T7_T12_2026-12-19.md). The routine once live written (405, live_running_v1.md). At 16:07 one extra exam (488). The Duet connector is on; Madhav adds it in Duet (448, his step, Mon 21)",
       "flags": [
         146,
         147,
@@ -229,7 +229,6 @@
         405,
         435,
         447,
-        448,
         458,
         459,
         460,
@@ -266,9 +265,10 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "Madhav decides, after the read: the go-live decision is his alone (238)",
+      "what": "Madhav decides, after the read: the go-live decision is his alone (238); his own step: the read-only connector added in Duet (448)",
       "flags": [
-        238
+        238,
+        448
       ]
     },
     {

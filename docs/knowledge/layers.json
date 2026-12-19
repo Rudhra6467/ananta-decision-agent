@@ -1690,6 +1690,7 @@
     "jarvis/india/indices.py",
     "jarvis/india/screenmap.py",
     "jarvis/india/watch.py",
+    "jarvis/india/jobsnow.py",
     "jarvis/india/livesession.py",
     "jarvis/india/neveragain.py",
     "jarvis/india/factmap.py",

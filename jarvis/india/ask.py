@@ -18,7 +18,7 @@ from pathlib import Path
 
 import requests
 
-from jarvis.india import answerguide, appmap, askwords, clarify, knowledgemap, lookup, marketcontext, mind, schedule, speaker, technicals, views, voiceid
+from jarvis.india import answerguide, appmap, askwords, clarify, jobsnow, knowledgemap, lookup, marketcontext, mind, schedule, speaker, technicals, views, voiceid
 from jarvis.service import requests_log
 
 # "my mom asks ...", "she wants to know ...": Madhav relaying for the guest, so his voice does not end the handover
@@ -295,6 +295,15 @@ def _today_live(rm: dict, now: dt.datetime | None = None) -> dict:
         return {"error": f"{type(exc).__name__}: {str(exc)[:120]}", "words": "Today's live block could not be read; say so before using older numbers."}
 
 
+def _jobs_facts(rm: dict) -> dict:
+    """The jobs' problems as they stand now (jobsnow.py). 19 Dec 2026 (flag 506): the morning build's error was told as current at 16:08,
+    though the job had run clean at 13:35."""
+    n = jobsnow.now_list(rm)
+    return {"signin": (rm.get("jobs") or {}).get("signin"), "problems": [{"job": x["label"], "problems": x["problems"]} for x in n["jobs"] if not x.get("ok")],
+            "cleared_since_the_morning_build": n["cleared"], "checked": n["checked"],
+            "how_to_say_it": "problems is what is wrong now; say the time in checked. A cleared line is over: never call it a current failure."}
+
+
 def facts(owner: bool = False) -> dict:
     """The read model, trimmed to what a question can use (about 3-4k tokens). The owner's facts also carry the account allocation plan."""
     rm = views.readmodel()
@@ -358,7 +367,7 @@ def facts(owner: bool = False) -> dict:
                                     "for Madhav: that is drafts_waiting_total"},
             "drafts_waiting_total": _drafts_total(),
             "research": {"studies": r.get("studies"), "gate_G02": r.get("gate"), "gate_counters": r.get("gate_counters"), "registry_verdicts": r.get("verdicts"), "exit_book_chosen": (r.get("exit_book") or {}).get("chosen")},
-            "jobs": {"signin": j.get("signin"), "problems": [{"job": x["label"], "problems": x["problems"]} for x in j.get("jobs", []) if not x.get("ok")]},
+            "jobs": _jobs_facts(rm),                                # 19 Dec 2026 (flag 506): read as they stand now, with the time
             "guardrails": guardrail_facts(rm), "missing_sections": rm.get("missing"),
             "allocation_rule": allocation_rule_facts(),
             "surveillance_lists": surveillance_facts(),             # 18 Dec 2026 (flag 472): an extra-watch list kept from the day before is said
@@ -1966,7 +1975,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                 or changed_flow(t) or fragment_flow(t) or health_flow(t) or readiness_flow(t) or morning_flow(t, who) or _not_a_repeat(technicals.technicals_flow(t), thread) or marketcontext.market_context_flow(t)
                 or (allocation_flow(t, who) if (commands and owner_here) else None) or (_and_question(draft_flow(t, who), t) if commands else None)
                 or (downtime_flow(t, who) if (commands and owner_here) else None)
-                or portfolio_flow(t, who) or mover_flow(t) or book_flow(t) or decide_flow(t))
+                or portfolio_flow(t, who) or mover_flow(t) or book_flow(t) or marked_flow(t) or decide_flow(t))
 
     # 29 Oct (one brain, code as its hands; jarvis/india/mind.py): a compound message is read whole by a small model first, which only says
     # which part is which; code still does every action. Commands are run on their own part, the questions go to the main model together with
@@ -2890,7 +2899,8 @@ def health_flow(text: str) -> dict | None:
     try:
         rm = views.readmodel()
         j = rm.get("jobs") or {}
-        jobs = j.get("jobs") or []
+        nl = jobsnow.now_list(rm)                        # 19 Dec 2026 (flag 506): as they stand now, not as they stood at the build
+        jobs = nl["jobs"]
         bad = [x for x in jobs if not x.get("ok")]
         try:
             from jarvis.india import selfparts
@@ -2906,13 +2916,16 @@ def health_flow(text: str) -> dict | None:
         when = b.strftime("%a %-d %b, %H:%M IST")
     except (TypeError, ValueError):
         when = "the last read-model build"
+    if nl["live"]:
+        when = f"{dt.datetime.now(jobsnow.TOR):%a %-d %b, %H:%M} Toronto; missed runs were last checked {when}"
     head = (f"Sir, {len(jobs) - len(bad)} of {len(jobs)} India jobs ran cleanly at their last run (as of {when})."
             if bad else f"Sir, yes: all {len(jobs)} India jobs ran cleanly at their last run (as of {when}).")
     lines = [f"{x['label']}: {'; '.join(x.get('problems') or ['failed'])}" for x in bad[:5]]
     lines += [s.get("what", "") for s in scan[:3] if s.get("what")]
+    over = (" Over since this morning: " + "; ".join(nl["cleared"][:3]) + ".") if nl["cleared"] else ""
     body = (" Off: " + " | ".join(lines) + "." if lines else " Nothing is off in my own scan either.")
     sign = f" Kite sign-in: {j['signin']}." if j.get("signin") else ""
-    return _reply((head + body + sign)[:1900], ["What does the morning review say?", "What is waiting for me?"],
+    return _reply((head + body + over + sign)[:1900], ["What does the morning review say?", "What is waiting for me?"],
                   ["readmodel jobs (india/morning.py)", "self-scan (jarvis/india/selfparts.py)"], {"route": "india", "show": []})
 
 
@@ -3190,6 +3203,41 @@ def call_state(rm: dict) -> dict:
                       + (f", for the {answerguide.day_words(nxt)} session" if nxt else ""))
                      + f"; so far {c.get('hits')} of {c.get('scored')} calls were right, against {c.get('null_hits')} for a coin flip"
                      + ("; that is worse than a coin flip, so don't act on it." if behind else ".")}
+
+
+# 19 Dec 2026 (flag 505): "Why are the latest stock picks marked?" was answered with a question back (also 12 and 30 Nov), though the facts held
+# the answer: none is marked. "Marked to market", "marked up" and the like are other questions and go to the model.
+MARKED_Q = re.compile(r"^\W*(?:(?:ananta|jarvis|sir|ok|okay|so|and)\W+)*(?:why|are|is|which|what)\b[^?.!]{0,60}\bpicks?\b[^?.!]{0,30}\bmarked\b(?!\s+(?:to|up|down|at|against)\b)[^?.!]{0,40}[?.!]?\s*$", re.I)
+_FAMILY_ONE = {"PULL": "pullback", "REV": "oversold reversal", "BRK": "breakout"}
+
+
+def marked_flow(text: str) -> dict | None:
+    """Whether the latest picks carry the old-data mark, and why, from the decision's own inputs. None (the model answers) when that is not on file."""
+    if not MARKED_Q.match(text or ""):
+        return None
+    try:
+        rm = views.readmodel()
+        d = rm.get("decisions_today") or {}
+        mark, ch = d.get("inputs") or {}, d.get("chosen") or []
+        if not isinstance(mark.get("marked"), bool) or not ch:
+            return None
+        day = f" for {dt.date.fromisoformat(rm['next_session']):%a %-d %b}" if rm.get("next_session") else ""
+    except Exception:  # noqa: BLE001  the model answers with the same facts
+        return None
+    if mark["marked"]:
+        old = "; ".join(str(x).split(":")[0] for x in mark.get("stale") or []) or "one of the inputs"
+        a = [f"Sir, the picks{day} are marked because some of the data behind them was old when they were decided: {old}.",
+             "Old data is marked, never used to stop or drop a pick, so you can weigh them with care."]
+    else:
+        a = [f"Sir, none of the picks{day} is marked: every input behind them was current when they were decided.",
+             "A mark would only mean some of the data was old; the pick would still go ahead."]
+        n = {c: sum(1 for x in ch if x.get("campaign") == c) for c in ("PULL", "REV", "BRK", "CTL")}
+        fam = [f"{n[c]} {w}{'' if n[c] == 1 else 's'}" for c, w in _FAMILY_ONE.items() if n[c]]
+        if fam:
+            a.append(f"If you mean the label on each pick, it names the rule that chose it ({', '.join(fam)}"
+                     + (f"; the other {n['CTL']} are random comparison picks" if n["CTL"] else "") + ").")
+    return _reply(" ".join(a), ["What did you decide for the next session?", "Why was each pick chosen?"],
+                  ["the decision's own inputs (read model, decisions_today.inputs)"], {"route": "india", "show": []})
 
 
 def decide_flow(text: str) -> dict | None:

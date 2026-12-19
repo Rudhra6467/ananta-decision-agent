@@ -30,3 +30,11 @@ def test_runway_under_30_days_is_named(tmp_path, monkeypatch):
     assert not ok and words.startswith("HIGH") and "2027-01-26" in words and nums["days_ahead"] == 29
     monkeypatch.setattr(dayplan, "ist_today", lambda: dt.date(2026, 11, 1))
     assert integrity.check_holiday_runway()[0]
+
+
+def test_the_2026_list_stands_after_nse_turns_to_2027(tmp_path, monkeypatch):
+    """19 Dec 2026 (flag 501): NSE's list holds one year; 25 Dec 2026 must not become a session the day it turns."""
+    _write(tmp_path, monkeypatch, ["15-Feb-2027"])
+    (tmp_path / "nse_holidays_2026.json").write_text(json.dumps({"CM": [{"tradingDate": "25-Dec-2026"}]}))
+    hol = dayplan.holidays(refresh=False)
+    assert dt.date(2026, 12, 25) in hol and dt.date(2027, 2, 15) in hol and dt.date(2027, 1, 26) not in hol

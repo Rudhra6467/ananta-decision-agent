@@ -1,0 +1,43 @@
+# The routine once live (v1, written Sat 19 Dec 2026, before the first live day)
+
+Flag 405; Madhav's yes of 4 Dec 2026 ("yes to all above and we will go with B"). It starts on the first live day. It switches nothing on and changes no rule.
+
+## Every session
+
+| When (Toronto) | What | Who | If it fails |
+|---|---|---|---|
+| 20:10 | The automatic Zerodha sign-in, three tries | Ananta | A phone note by two roads; sign in by hand 21:00-22:40 |
+| In the session (from 22:45) | The paper line decides; the live path follows it; the minute watch, the GTT backstop and the second Mac's alarm while a position is open | Ananta | No entry if its exit cannot be placed; an urgent note with the exact step |
+| After the close | The exit for the next open is placed at Zerodha; live orders, fills and positions are compared with Ananta's own record | Ananta | Any difference turns the kill switch on. Only Madhav turns it off, at the Mac's terminal |
+| 07:45 | The morning review: lost runs, the grades, live beside paper, Claude's call with its conviction | Claude | It is said in that day's note |
+| Morning | Two minutes: the note, and whether the position in Zerodha is the one Ananta names | Madhav | Ask Ananta, or use the kill switch |
+
+The real-time dry run stops when the first live day starts.
+
+## Every 10 live trades
+
+A written review: did live match paper (fills, stops, costs, alerts), and were the losses ordinary ups and downs or a fault? It is the only door to the one refill, and Madhav decides that in writing.
+
+## Every week
+
+- Friday evening: the loss review, by itself.
+- Saturday: fixes land before 13:30, the restart at 14:00, then the replay and the exam at night.
+- Sunday: the open list tidied; Madhav reads for about 20 minutes.
+
+## Every month (first round: Sat 13 Feb 2027)
+
+- India's kill switch, turned on and tested, then turned off by Madhav.
+- The second Mac's alarm, drilled as on 9 Dec.
+- A backup restored to a copy and read.
+- The random audit with the question bank.
+- What it all cost: Claude, data and Zerodha's fees.
+
+## Every three months (first round: Thu 1 Apr 2027)
+
+The live rules measured again on the newest data. A change goes only through the change door with Madhav's written yes.
+
+## When live goes back to paper
+
+- Rs 40,000 or less is left of the Rs 1,00,000. The kill switch goes on by itself.
+- The line does not beat its own costs and "always buy" after the number of live trades the live-ready read sets (flag 400).
+- New entries pause earlier when the Rs 75,000 is 40% under its high, until Madhav says resume.

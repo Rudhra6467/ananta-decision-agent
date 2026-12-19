@@ -40,6 +40,13 @@ def holidays(refresh: bool = True) -> set[dt.date]:
     d = json.loads(src.read_text())
     hol = {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in d.get("CM", [])}
     listed_years = {x.year for x in hol}
+    # 19 Dec 2026 (pre-live T2 run again, flag 501): NSE's list holds one year at a time. The day it turns to 2027, the rest of 2026 (25 Dec) and
+    # every count back across it must still be known, so the 2026 list on file stands for its own year.
+    old = paths.manifest_dir() / "nse_holidays_2026.json"
+    if old.exists():
+        past = {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in json.loads(old.read_text()).get("CM", [])}
+        hol |= {x for x in past if x.year not in listed_years}
+        listed_years |= {x.year for x in past}
     return hol | {x for x in KNOWN_AHEAD if x.year not in listed_years}
 
 

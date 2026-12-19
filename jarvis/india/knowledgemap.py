@@ -110,7 +110,37 @@ def _full_scale(results: list[dict]) -> str:
     return "thin"
 
 
-def _top(res: list[dict], n: int = 6) -> list[dict]:
+HELD_AGAIN, ONE_LOOK, NOT_HELD = "held on a later look", "not yet trusted (one look)", "not yet trusted (a later look did not hold)"
+
+
+def latest_main(ledger: list[dict]) -> dict:
+    """The newest result of each study and variant on the main rule (the seen-period and holdout looks are other rules)."""
+    return {(r.get("study"), r.get("variant")): r for r in ledger if r.get("kind") == "result" and (r.get("rule") or "standard") == "standard"}
+
+
+def later_look(sid: str, variant: str, main: dict) -> str | None:
+    """18 Dec 2026 (flag 320, pre-live T8's reading of the ledger): did a result that held up hold again on data its first look did not use? A
+    later look is the 500-stock re-test (W500) of the same version, or a teacher idea's follow-up study (its id plus F). None for a result that is
+    not VALIDATED, and for W500's own rows (they are the later looks)."""
+    r = main.get((sid, variant)) or {}
+    if r.get("verdict") != "VALIDATED" or sid == "W500":
+        return None
+    base, var = sid.replace("-ANY", ""), str(variant)
+    same = {var, var + "|vs_base", var.replace("|vs_base", "")}
+    looks = [x.get("verdict") for (s, v), x in main.items()
+             if (s == "W500" and str(v).startswith(base + "|") and str(v)[len(base) + 1:] in same) or s == sid + "F"]
+    return ONE_LOOK if not looks else HELD_AGAIN if "VALIDATED" in looks else NOT_HELD
+
+
+def later_look_counts(main: dict) -> dict:
+    c = Counter(later_look(s, v, main) for s, v in main)
+    held, one, bad = c.get(HELD_AGAIN, 0), c.get(ONE_LOOK, 0), c.get(NOT_HELD, 0)
+    return {"held_again": held, "one_look": one, "did_not_hold": bad,
+            "words": f"Of the {held + one + bad} versions that held up, {held} held again on other data, {one} rest on one look and are not yet trusted, "
+                     f"and {bad} did not hold on a later look."}
+
+
+def _top(res: list[dict], n: int = 6, main: dict | None = None) -> list[dict]:
     """The strongest variants (by verdict rank, then validation t), with their numbers, so the voice can say size and direction."""
     last = {}
     for r in res:                                           # the newest result per variant
@@ -119,7 +149,8 @@ def _top(res: list[dict], n: int = 6) -> list[dict]:
     out = []
     for r in rs[:n]:
         d, v = r.get("dev") or [None, None, 0], r.get("val") or [None, None, 0]
-        out.append({"variant": r.get("variant"), "verdict": r.get("verdict"), "dev_mean": d[0], "dev_t": d[1], "dev_blocks": d[2], "val_mean": v[0], "val_t": v[1], "val_blocks": v[2]})
+        out.append({"variant": r.get("variant"), "verdict": r.get("verdict"), "dev_mean": d[0], "dev_t": d[1], "dev_blocks": d[2], "val_mean": v[0], "val_t": v[1], "val_blocks": v[2],
+                    "later_look": later_look(r.get("study"), r.get("variant"), main or {})})
     return out
 
 
@@ -208,6 +239,7 @@ def build() -> dict:
         if r.get("kind") == "result":
             results[r["study"]].append(r)
     ids = sorted(set(regs) | set(results))
+    main = latest_main(ledger)
     facts = _facts_text()
     names = _plain_names()
     paper_refs, paper_text = _paper_refs()
@@ -248,7 +280,7 @@ def build() -> dict:
                "in_paper": sid in paper_ids or sid in paper_refs or base in paper_refs, "paper_role": paper_refs.get(sid) or paper_refs.get(base),
                "in_facts": sid in facts_ids, "plain_name": names.get(sid) or names.get(base) or names.get(sid.replace("T-", "", 1)),
                "in_readmodel": sid in rm_ids, "in_exam": sid in exam_ids, "in_lock": sid in lock_ids or base in lock_ids,
-               "top_variants": _top(res)}
+               "top_variants": _top(res, main=main)}
         rows.append(row)
 
     # ----------------------------------------------------------------------------------------------- the gaps
@@ -301,7 +333,8 @@ def build() -> dict:
     counts = Counter(g["class"] for g in gaps)
     summary = {"built_at": dt.datetime.now().isoformat(timespec="seconds"), "studies": len(rows), "variants": sum(r["variants"] for r in rows),
                "gap_counts": {f"{k} {GLOSS[k]}": counts.get(k, 0) for k in GLOSS}, "gaps_total": len(gaps),
-               "needs_yes": sum(1 for g in gaps if g["lane"] == "DECISION"), "seconds": round(time.time() - t0, 1)}
+               "needs_yes": sum(1 for g in gaps if g["lane"] == "DECISION"), "seconds": round(time.time() - t0, 1),
+               "later_looks": later_look_counts(main)}
     summary["words"] = (f"The map holds {len(rows)} studies and {summary['variants']} variants. {len(gaps)} mismatches between layers: "
                         + ", ".join(f"{counts.get(k, 0)} {GLOSS[k]}" for k in GLOSS if counts.get(k)) + f"; {summary['needs_yes']} need Madhav's yes.")
     return {"summary": summary, "rows": rows, "gaps": gaps}
@@ -348,7 +381,7 @@ def lookup(question: str, limit: int = 6) -> list[dict]:
     out.sort(key=lambda t: (-t[0], t[1]["id"]))
     return [{"id": r["id"], "name": r.get("plain_name") or r["id"], "title": r.get("title"), "verdict": r.get("best_verdict"), "scale": r.get("scale"),
              "in_paper_rules": r.get("in_paper"), "paper_role": r.get("paper_role"), "results_page": r.get("results_page"),
-             "numbers": [{"variant": t["variant"], "verdict": t["verdict"], "mean_2000_2017": t["dev_mean"], "mean_2018_2023": t["val_mean"], "t": [t["dev_t"], t["val_t"]]}
+             "numbers": [{"variant": t["variant"], "verdict": t["verdict"], "later_look": t.get("later_look"), "mean_2000_2017": t["dev_mean"], "mean_2018_2023": t["val_mean"], "t": [t["dev_t"], t["val_t"]]}
                          for t in (r.get("top_variants") or [])[:3]],
              "closest_to_passing": _closest(r.get("top_variants") or []),
              "numbers_meaning": "means are per event in return units (0.01 = 1%) unless the variant says otherwise; t beyond about 3.6 clears the bar"} for _, r in out[:limit]]

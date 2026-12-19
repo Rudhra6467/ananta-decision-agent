@@ -87,6 +87,14 @@ INTERNAL = [
     ("paper/shadow/sf1/rows.jsonl", "SF1's sealed forward rows: forecasts, not spoken before they are scored (flag 166)"),
     ("paper/shadow/sf1/score.json", "SF1's score: nothing is scored before the 20th session after 16 Nov and no verdict before 60 falling evenings; "
                                     "saying its clock in the Ask is an open item"),
+    ("paper/shadow/sf1/scores.jsonl", "SF1's score rows, one per evening: no verdict before 60 falling evenings; saying its clock is flag 204"),
+    # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
+    # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
+    ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),
+    ("paper/ohl1/DATE_signals.json", "the line's signals and quotes as read at 10:15 IST, hashed; the scored file carries what is said"),
+    ("paper/ohl1/*.sha256", "a fingerprint file"), ("paper/ohl1/hashes.jsonl", "the fingerprints of the line's files"),
+    ("paper/ohl1/bars/*", "the day's five-minute bars the line was scored from"), ("paper/ohl1/dry/*", "the dry run of 14 Dec, before the first session"),
+    ("paper/lossreview/lossreview_DATE.md", "the written loss review for Madhav; the Ask reads its JSON"),
     # 9 Dec 2026 (morning review): flag 306's fill check (records india/fillcheck.py, 8 Dec) wrote a file with no route, and the fact map
     # exited 1 from 8 Dec 13:35. It is a check only and never changes a score; records prelive/fillcheck_<date>.md is the report for Madhav.
     ("manifests/sp1_fillcheck.json", "a check only: the options line's paper fills beside the recorder's bid and ask (flag 306); "
@@ -112,6 +120,9 @@ READ_BY = [
     ("paper/preopen/DATE.json", "jarvis/india/preopen.py", '"preopen"'),
     # 9 Nov 2026 (Madhav: "yes, lets complete"): the options line's own plan for the open is said (livesession.options_plan -> records sp1plan)
     ("paper/sp1/plans/DATE.json", "jarvis/india/livesession.py", "def options_plan"),
+    # 18 Dec 2026 (flags 474, 458): read by date pattern
+    ("paper/ohl1/DATE_scored.json", "jarvis/india/ask.py", "def ohl1_facts"),
+    ("paper/lossreview/lossreview_DATE.json", "jarvis/india/ask.py", "def loss_review_facts"),
 ]
 # Study results whose findings are written into the Ask's words by hand (not read): a re-run must update the words. Reported, not failed.
 COPIED = [

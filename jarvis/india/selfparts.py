@@ -94,6 +94,20 @@ def _cards(n: int = 6) -> list[dict]:
     return out
 
 
+def _answered_since(built_at) -> int:
+    """How many research drafts Madhav answered after the card was built (0 when the card does not say when it was built)."""
+    import datetime as dt
+
+    try:
+        from jarvis.india import views
+
+        t0 = dt.datetime.fromisoformat(str(built_at))
+        ats = [r.get("decided_at") for r in views._queue_rows() if r.get("lane") == "DECISION" and r.get("state") in ("APPROVED", "SKIPPED")]
+        return sum(1 for a in ats if a and dt.datetime.fromisoformat(str(a)) > t0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def scan(now: float | None = None) -> list[dict]:
     items: list[dict] = []
     now = now or time.time()
@@ -117,7 +131,10 @@ def scan(now: float | None = None) -> list[dict]:
         head = str(card.get("headline") or "")
         m = re.search(r"(\d+) drafts? waits? for your yes", head)
         said = int(m.group(1)) if m else (0 if "nothing waits for you" in head else None)
-        if waiting is not None and said is not None and said != waiting:
+        # 20 Dec 2026: the card keeps the words of the night it was built. A draft Madhav answered after that (Sunday 07:31, the card of
+        # Saturday night) was still waiting when the card was written, so it counts as waiting then: his yes is not a disagreement
+        then = None if waiting is None else waiting + _answered_since(card.get("built_at"))
+        if waiting is not None and said is not None and said != then:
             items.append({"market": "india", "severity": "medium", "source": "self-scan",
                           "what": f"the reconstruction card of {_day(day)} says {said} draft{' waits' if said == 1 else 's wait'} for Madhav's yes, but {waiting if waiting else 'none'} {'is' if waiting in (0, 1) else 'are'} waiting"})
         # 3. a section that could not build (the card still writes, with status 'error' in that part)

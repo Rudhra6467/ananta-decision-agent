@@ -115,6 +115,25 @@ def _managed_mark() -> dict:
         return {"status": "error", "why": why}
 
 
+def _company_list(today: dt.date | None = None) -> dict | str:
+    """20 Dec 2026 (flag 500): the list of companies is rebuilt every Sunday, or on the next night once it is 8 days old (a missed Sunday heals).
+    A refusal or a failure keeps the old list, says so in the error file the run check reads, and never fails the data build."""
+    import os
+    from india import secmaster
+    today = today or dt.date.today()
+    f = secmaster.live_dir() / "names.parquet"
+    age = (today - dt.date.fromtimestamp(os.path.getmtime(f))).days if f.exists() else 999
+    if age < 1 or (today.weekday() != 6 and age < 8):
+        return f"not due ({age} days old)"
+    try:
+        r = secmaster.refresh()
+    except Exception as e:  # noqa: BLE001
+        r = {"swapped": False, "why": f"{type(e).__name__}: {str(e)[:160]}"}
+    if not r.get("swapped"):
+        print(f"india.nightly company_list FAILED {r.get('why')} (the old list stays)", file=sys.stderr, flush=True)
+    return r
+
+
 def last_published_day(now_utc: dt.datetime | None = None) -> dt.date:
     """The newest NSE session whose end-of-day files should be out: today in India once it is past 19:00 there (NSE posts the bhavcopy
     and the F&O files by about 18:30-19:30), else yesterday in India. Weekends and holidays come back as "no file" and are skipped.
@@ -145,6 +164,8 @@ def run(sync: bool = True) -> dict:
         # 29 Oct audit: the calendar is built from the cash manifest, so it is rebuilt right after the cash files land; before this it was only
         # rebuilt by the 22:00 paper job, and the integrity calendar check failed every afternoon with "a cash file on a non-trading day"
         ("calendar", silver.build_calendar),
+        # before the corporate actions, which carry a split to a company's older names through this list
+        ("company_list", _company_list),
         ("silver_delivery", lambda: delivery.build_year(today.year)),
         ("actions_build", lambda: (actions.build_b(), actions.build_a(), actions.build_factors())),
         ("catalog", catalog.build),

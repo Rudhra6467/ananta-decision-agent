@@ -1,8 +1,8 @@
-# The daily readiness run: proposed new instructions (20 Dec 2026, not in force)
+# The daily readiness run: its new instructions (in force since 20 Dec 2026, 10:38 Toronto)
 
-The saved instructions of the 08:37 run were written before Madhav's decisions of 20 Dec. They still work, because they say "the record wins for facts", but these changes wait for his yes. Nothing here widens what the run may do to Zerodha, to money or to a pinned file.
+The saved instructions of the 08:37 run were written before Madhav's decisions of 20 Dec. Madhav's yes in chat, 20 Dec: "Yes update everything that's needed . And make sure of everything that's needed". Nothing here widens what the run may do to Zerodha, to money or to a pinned file.
 
-| Part | Today's saved text | Proposed |
+| Part | Before | Now |
 |---|---|---|
 | The goal | the read of Sun 20 Dec | the check locked for Sun 10 Jan (238, 400), and the decisions of 20 Dec |
 | First thing every morning | the link check | the link check, then the pattern hunt (`scripts/pattern_check.py`), then Claude's connector compared with the open list |

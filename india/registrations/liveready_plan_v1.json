@@ -287,6 +287,14 @@
       ]
     },
     {
+      "date": "2026-12-25",
+      "day": "Fri 25 Dec",
+      "what": "Madhav's step: enough Claude API credit for the exams until 10 Jan, about US$30 (524); no session (Christmas); Saturday's branch made ready",
+      "flags": [
+        524
+      ]
+    },
+    {
       "date": "2026-12-26",
       "day": "Sat 26 Dec",
       "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523)",

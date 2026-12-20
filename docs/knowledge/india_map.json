@@ -1,6 +1,6 @@
 {
  "summary": {
-  "built_at": "2026-12-19T09:22:40",
+  "built_at": "2026-12-19T20:50:14",
   "studies": 178,
   "variants": 1551,
   "gap_counts": {
@@ -14,7 +14,7 @@
   },
   "gaps_total": 91,
   "needs_yes": 15,
-  "seconds": 4.3,
+  "seconds": 3.6,
   "later_looks": {
    "held_again": 11,
    "one_look": 23,

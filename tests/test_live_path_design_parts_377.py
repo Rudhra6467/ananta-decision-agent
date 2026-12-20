@@ -172,6 +172,7 @@ def test_the_dry_run_of_a_stop_shows_its_backstop_and_says_why_not():
 
 def test_the_dry_run_sees_the_kill_switch_nowhere_and_enter_still_does(monkeypatch):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     switches.turn_on("test")
     k = FakeKite()
     assert orders.dry_run(k, BN, [])["done"] and k.sent == []

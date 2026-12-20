@@ -28,6 +28,7 @@ def live_tmp(tmp_path, monkeypatch):
 def switched_on(monkeypatch):
     """Only for testing what would be sent: the master switch patched on, a fake Kite."""
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
 
 
 ENTRY = {"step": "after", "what": "entry", "ok": True, "qty": 30, "answer": {"order_id": "O1"}, "decision": {"tradingsymbol": SYM}}
@@ -91,7 +92,7 @@ def test_h2_lost_gtt_answer_is_settled_and_no_exit_follows(switched_on):
 
 
 def test_h2_two_amo_sells_for_one_decision_are_refused(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     assert orders.exit_next_open(k, BN, 1100.0, dt.time(16, 0))["done"]
     second = orders.exit_next_open(k, BN, 1100.0, dt.time(16, 5))
     assert not second["done"] and len(k.sent) == 1
@@ -139,7 +140,7 @@ def test_h3_half_filled_or_pending_means_no_resell_and_a_step(switched_on):
 
 
 def test_h3_cancelled_with_nothing_filled_is_repriced_once(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     sent_by_us(order_ids=["A1"])
     k._history["A1"] = [{"status": "CANCELLED", "filled_quantity": 0}]
     out = orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 20), new_ref=980.0)
@@ -162,12 +163,12 @@ def test_m2_a_rejected_entry_is_a_failure_and_may_be_tried_again(switched_on):
 
 
 def test_m2_a_rejected_exit_keeps_the_backstop_and_gives_the_step(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     k._history["O1"] = [{"status": "REJECTED", "filled_quantity": 0}]
     out = orders.exit_now(k, STOP, 1000.0, "index stop", trigger_id=905)
     assert not out["done"] and "Positions, exit" in out["alert"] and not out["backstop"]["done"]
     assert [m for m, *_ in k.sent] == ["POST"]                            # no GTT delete after a rejected exit
-    k2 = FakeKite()
+    k2 = FakeKite(held=30)
     k2._history["O1"] = [{"status": "REJECTED", "filled_quantity": 0}]
     other = Plan(**{**BN.__dict__, "point": "D3"})
     assert "after-market order" in orders.exit_next_open(k2, other, 1000.0, dt.time(16, 0))["alert"]

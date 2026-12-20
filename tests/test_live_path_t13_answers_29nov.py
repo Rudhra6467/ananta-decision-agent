@@ -22,12 +22,13 @@ def live_tmp(tmp_path, monkeypatch):
 @pytest.fixture
 def switched_on(monkeypatch):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     switches.turn_off(by="Madhav")
 
 
 def test_the_next_open_amo_is_priced_to_fill_on_a_gap_down(switched_on):
     assert orders.amo_sell_price(1000.0) == 700.0 and orders.amo_sell_price(0.10) == 0.05
-    k = FakeKite()
+    k = FakeKite(held=30)
     assert orders.exit_next_open(k, BN, 1000.0, dt.time(16, 0))["done"]
     method, url, data = k.sent[0]
     assert url.endswith("/orders/amo") and data["transaction_type"] == "SELL" and data["price"] == 700.0
@@ -35,12 +36,12 @@ def test_the_next_open_amo_is_priced_to_fill_on_a_gap_down(switched_on):
 
 
 def test_an_exit_deletes_the_backstop_so_it_cannot_sell_twice(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     sent_by_us(trigger_ids=[905])
     out = orders.exit_now(k, STOP, 1000.0, "the Mac saw the index stop", trigger_id=905)
     assert out["done"] and out["backstop"]["done"]
     assert [(m, u.rsplit("/", 1)[-1]) for m, u, _ in k.sent] == [("POST", "regular"), ("DELETE", "905")]
-    k2 = FakeKite()
+    k2 = FakeKite(held=30)
     k2.fail_sends = 0
     other = Plan(**{**STOP.__dict__, "point": "D2"})       # 2 Dec (review H2): a second exit for the same decision is refused, so another one
     out2 = orders.exit_now(k2, other, 1000.0, "time exit")                      # no backstop known: nothing else is sent
@@ -48,7 +49,7 @@ def test_an_exit_deletes_the_backstop_so_it_cannot_sell_twice(switched_on):
 
 
 def test_a_failed_backstop_delete_tells_madhav_and_the_exit_stands(switched_on, monkeypatch):
-    k = FakeKite()
+    k = FakeKite(held=30)
     k._gtts = [{"id": 905, "status": "active", "condition": {"tradingsymbol": STOP.tradingsymbol}}]   # 2 Dec (H2): still live, so truly failed
     real = orders._http
 

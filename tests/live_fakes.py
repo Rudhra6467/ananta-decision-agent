@@ -39,11 +39,13 @@ class FakeSession:
 
 
 class FakeKite:
-    def __init__(self, margin=30_000.0, fail_sends=0, lose_answers=0):
+    def __init__(self, margin=30_000.0, fail_sends=0, lose_answers=0, held=0):
         self.sent, self.calc, self.gets = [], [], []
         self.margin, self.fail_sends, self.lose_answers = margin, fail_sends, lose_answers
         self.s = FakeSession(self)
         self._trades, self._positions, self._gtts, self._orders = [], {"net": []}, [], []
+        if held:                                           # 20 Dec (flag 518): a test of an exit starts from a lot Zerodha shows held
+            self._positions = {"net": [{"tradingsymbol": "BANKNIFTY26DEC63400CE", "quantity": held, "exchange": "NFO"}]}
         self._history = {}                                 # order id -> its history; a cancelled AMO unless a test says otherwise
         self.reads_fail = False
         self.ask = 1000.0                                  # the book's best ask (the tests' plans are priced at 1000); None: an empty book

@@ -279,6 +279,35 @@ def _ours(req: dict) -> bool:
 
 
 REDUCING = ("exit", "exit_amo")
+SKIP_STOPS_OFF = "refused: the money stops are off (ENFORCE), so no live buy is sent"
+SKIP_NOT_HELD = "refused: Zerodha does not show that many units held, so nothing is sold"
+SKIP_HELD_UNREAD = "refused: what is held could not be read, so nothing is sold blind; the backstop at Zerodha stands"
+HELD_TRIES = 3
+HELD_PAUSE_S = 2
+
+
+class NotHeld(Refused):
+    """The lot is no longer held (its backstop fired, or Madhav sold it): there is nothing to sell."""
+
+
+class HeldUnread(Refused):
+    """Zerodha's positions could not be read three times in a row: Madhav gets the step."""
+
+
+def _stops_on() -> bool:
+    """The money stops act only while ENFORCE is on (enforce_block, capital_money). Read at call time."""
+    return bool(switches.ENFORCE)
+
+
+def _held_for_sell(kite, tradingsymbol: str, sleep=time.sleep) -> int | None:
+    """The units Zerodha shows held now, read up to HELD_TRIES times; None when it cannot be read (held_units' 0 cannot say which)."""
+    for i in range(HELD_TRIES):
+        net = positions_net(kite)
+        if net is not None:
+            return max(0, sum(int(p.get("quantity") or 0) for p in net if p.get("tradingsymbol") == tradingsymbol))
+        if i + 1 < HELD_TRIES:
+            sleep(HELD_PAUSE_S)
+    return None
 
 
 def held_units(kite, tradingsymbol: str) -> int:
@@ -367,6 +396,20 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
     except switches.OrdersOff as e:
         _ledger({"step": "after", "ok": False, "sent": False, "answer": f"refused at the gate: {e}", **line})
         raise
+    # 20 Dec 2026 (flag 511; Madhav in chat: "Yes, stops on"): no live buy while the money stops are off. The 40% stop, the second-entry stop
+    # and the Rs 40,000 stop act only while switches.ENFORCE is on, and the written join turned it on only with live stocks.
+    if req["what"] == "entry" and switches.LIVE_ORDERS and not _stops_on():
+        _ledger({"step": "after", "ok": False, "sent": False, "answer": SKIP_STOPS_OFF, **line})
+        raise switches.OrdersOff(SKIP_STOPS_OFF)
+    # 20 Dec 2026 (flag 518, found by reading this path again): a sell goes only for units Zerodha shows held now, kill switch or not. The
+    # GTT backstop may already have sold the lot (the Mac asleep or blind for a while); the watch's own exit or the evening's next-open
+    # sell would then have sold it a second time, a naked short option.
+    if req["what"] in REDUCING and switches.LIVE_ORDERS:
+        held = _held_for_sell(kite, plan.tradingsymbol)
+        if held is None or held < line["qty"]:
+            why_not = (SKIP_HELD_UNREAD if held is None else f"{SKIP_NOT_HELD} (held {held}, asked {line['qty']})")
+            _ledger({"step": "after", "ok": False, "sent": False, "answer": why_not, **line})
+            raise (HeldUnread if held is None else NotHeld)(why_not)
     if req["what"] in ("cancel", "gtt_delete") and not _ours(req):
         # 7 Dec 2026 (live-path review LOW, flag 379): a cancel or a GTT delete goes only for an order or trigger this ledger sent
         _ledger({"step": "after", "ok": False, "sent": False, "answer": "refused: not an order or trigger this ledger sent", **line})
@@ -625,7 +668,7 @@ def _trades_today(kite, plan: Plan, net: list[dict] | None) -> list[dict] | None
         return None
     from india.live import reconcile
     try:
-        rows = reconcile.fills(read_ledger(), kite.trades() or [])
+        rows = reconcile.fills(read_ledger(), kite.trades() or [], kite.get(GTT_PATH) or [])
     except Exception:  # noqa: BLE001
         sent = [r for r in read_ledger() if r.get("step") == "after" and r.get("ok") and r.get("what") == "entry"
                 and (r.get("decision") or {}).get("date") == plan.date]
@@ -646,7 +689,7 @@ def capital_money(net: list[dict] | None, kite=None, day: str | None = None) -> 
     from india.live import capital, reconcile
     ledger = read_ledger()
     try:
-        fresh = reconcile.fills(ledger, kite.trades() or []) if kite is not None else []
+        fresh = reconcile.fills(ledger, kite.trades() or [], kite.get(GTT_PATH) or []) if kite is not None else []
     except Exception:  # noqa: BLE001  what cannot be read is not trusted
         return 0.0, capital.SKIP_UNREAD
     st = capital.read_state(ledger, net, fresh=fresh, today=day)
@@ -821,6 +864,9 @@ def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | Non
         ans = send(kite, exit_request(plan, ref_price), plan, why)
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
+    except NotHeld as e:                                   # 20 Dec 2026 (flag 518): nothing is held any more; a backstop left must go too
+        return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
+                **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the exit failed ({type(e).__name__})", "alert": alert_step(plan)}
     why_rej = rejected(kite, plan, ans.get("order_id"), "exit")          # 2 Dec (review M2): a rejected exit leaves the position open
@@ -867,6 +913,9 @@ def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time, trigger_i
         ans = send(kite, exit_request(plan, ref_price, next_open=True), plan, "the next-open exit, as an AMO")
     except switches.OrdersOff as e:
         return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
+    except NotHeld as e:                                   # 20 Dec 2026 (flag 518): its backstop sold it during the day; nothing to sell tomorrow
+        return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
+                **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the AMO failed ({type(e).__name__})", "alert": alert_step(plan)}
     why_rej = rejected(kite, plan, ans.get("order_id"), "next-open exit")  # 2 Dec (review M2): e.g. the 30% floor outside the price band
@@ -947,13 +996,15 @@ def watch(kite, plan: Plan, trigger_id: int | None = None, now=None, sleep=time.
     now = now or (lambda: dt.datetime.now(dt.timezone.utc))
     poll_s = WATCH_POLL_S if poll_s is None else poll_s
     start, end, stop = ENTRY_BAR.get(plan.point, 1), WATCH_END.get(plan.exit, 360), watch_stop(plan)
-    nxt, polls, alerts = start, 0, []
+    judged, polls, alerts = set(), 0, []
     while True:
         m_now = _minute(ist_clock(now()))
         upto = min(m_now, end)
-        if stop is not None and upto > nxt:
+        # 20 Dec 2026 (flag 512): every completed minute that is there is judged. Before, the first minute missing from Kite's candles stopped
+        # the judging for the rest of the day. A missing minute is asked for again at every look and judged when it comes.
+        if stop is not None and any(m not in judged for m in range(start, upto)):
             bars = index_minutes(kite, plan.date)
-            while nxt < upto and nxt in bars:
+            for nxt in (m for m in range(start, upto) if m in bars and m not in judged):
                 if index_stop_touched(plan.tradingsymbol[-2:], bars[nxt], stop):
                     why = f"the index touched {stop} in minute {nxt} (paper's stop)"
                     if dry:
@@ -963,9 +1014,10 @@ def watch(kite, plan: Plan, trigger_id: int | None = None, now=None, sleep=time.
                         return {"done": False, "minute": nxt, "why": why + "; the option's price could not be read",
                                 "alert": alert_step(plan), "alerts": alerts}
                     return {"done": True, "minute": nxt, "why": why, "exit": exit_now(kite, plan, ref, why, trigger_id), "alerts": alerts}
-                nxt += 1
-            if upto - nxt >= WATCH_BLIND_MIN and not alerts:
-                alerts.append(f"The Mac cannot read Bank Nifty's minutes since minute {nxt}; the GTT backstop at Zerodha stands. " + alert_step(plan))
+                judged.add(nxt)
+            seen_to = max(judged, default=start - 1) + 1                       # the first minute after the newest one judged
+            if upto - seen_to >= WATCH_BLIND_MIN and not alerts:
+                alerts.append(f"The Mac cannot read Bank Nifty's minutes since minute {seen_to}; the GTT backstop at Zerodha stands. " + alert_step(plan))
                 note(plan, "watch_blind", alerts[-1])
         if m_now >= end:
             if plan.exit == rules.OVERNIGHT_EXIT:

@@ -82,6 +82,7 @@ def test_the_india_time_from_the_toronto_clock_across_both_clock_changes():
 
 def test_orders_off_inside_http_is_written_as_not_sent(monkeypatch):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     calls = {"n": 0}
     real = switches.require_send
 
@@ -100,6 +101,7 @@ def test_orders_off_inside_http_is_written_as_not_sent(monkeypatch):
 
 def test_a_cancel_or_delete_of_something_we_did_not_send_is_refused(monkeypatch):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     k = FakeKite()
     with pytest.raises(orders.Refused):
         orders.send(k, orders.cancel_request("X9"), BN, "test")

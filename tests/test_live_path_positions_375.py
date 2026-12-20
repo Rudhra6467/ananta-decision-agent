@@ -23,6 +23,7 @@ def live_tmp(tmp_path, monkeypatch):
 @pytest.fixture
 def switched_on(monkeypatch):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
 
 
 def test_dates_alone_would_let_a_second_overnight_through():

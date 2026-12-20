@@ -20,7 +20,7 @@ def _sent(ledger: list[dict], what: tuple[str, ...]) -> list[dict]:
 
 
 def differences(ledger: list[dict], trades: list[dict], positions: dict | list, gtts: list[dict], orders: list[dict] | None = None) -> list[str]:
-    order_ids = {str((r.get("answer") or {}).get("order_id")) for r in _sent(ledger, ("entry", "exit", "exit_amo"))}
+    order_ids = {str((r.get("answer") or {}).get("order_id")) for r in _sent(ledger, ("entry", "exit", "exit_amo"))} | set(fired(ledger, gtts))
     entered = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, ("entry",))}
     placed = {int((r.get("answer") or {}).get("trigger_id")): (r.get("decision") or {}).get("tradingsymbol")
               for r in _sent(ledger, ("gtt",)) if (r.get("answer") or {}).get("trigger_id") is not None}
@@ -96,10 +96,26 @@ def order_differences(ledger: list[dict], orders: list[dict]) -> list[str]:
     return out
 
 
-def fills(ledger: list[dict], trades: list[dict]) -> list[dict]:
+def fired(ledger: list[dict], gtts: list[dict] | None) -> dict[str, dict]:
+    """20 Dec 2026 (flag 513): {order id: the ledger's GTT line} for each backstop of ours that Zerodha has fired. GET /gtt/triggers keeps a
+    trigger for seven days after it fires, with the order it made (orders[].result.order_result.order_id)."""
+    ours = {int((r.get("answer") or {}).get("trigger_id")): r for r in _sent(ledger, ("gtt",)) if (r.get("answer") or {}).get("trigger_id") is not None}
+    out = {}
+    for g in gtts or []:
+        if str(g.get("status") or "").lower() != "triggered" or int(g.get("id") or 0) not in ours:
+            continue
+        for o in g.get("orders") or []:
+            oid = (((o.get("result") or {}).get("order_result")) or {}).get("order_id")
+            if oid:
+                out[str(oid)] = {**ours[int(g["id"])], "what": "backstop"}
+    return out
+
+
+def fills(ledger: list[dict], trades: list[dict], gtts: list[dict] | None = None) -> list[dict]:
     """8 Dec 2026 (flag 241): the live fills for the yardstick, one row per order the ledger sent that Zerodha shows traded: the decision it
     belongs to, buy or sell, the units and their average price. A pure function; run() keeps them in the live folder (fills.jsonl)."""
     mine = {str((r.get("answer") or {}).get("order_id")): r for r in _sent(ledger, ("entry", "exit", "exit_amo"))}
+    mine.update(fired(ledger, gtts))                       # 20 Dec 2026 (flag 513): a backstop's own sell closes its trade in the record
     agg: dict[str, dict] = {}
     for t in trades or []:
         oid = str(t.get("order_id"))
@@ -187,7 +203,7 @@ def run(kite, ledger: list[dict]) -> dict:
         switches.turn_on(why)
         return {"ok": False, "differences": [why]}
     try:
-        keep_fills(fills(ledger, trades or []))            # flag 241: the live yardstick's fills; a record, never a reason to stop
+        keep_fills(fills(ledger, trades or [], gtts or []))            # flag 241: the live yardstick's fills; a record, never a reason to stop
     except Exception:  # noqa: BLE001
         pass
     diffs = differences(ledger, trades or [], positions or {}, gtts or [], orders or [])

@@ -57,6 +57,7 @@ def test_switched_off_nothing_is_ever_written_to_the_worker(worker):
 
 def test_a_live_entry_marks_the_position_open_with_the_exact_step(monkeypatch, worker):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     out = orders.enter(FakeKite(), BN, [])
     assert out["done"] and out["watch"] == "written"
     assert worker[-1]["open"] is True and worker[-1]["step"] == orders.alert_step(BN)
@@ -64,11 +65,12 @@ def test_a_live_entry_marks_the_position_open_with_the_exact_step(monkeypatch, w
 
 def test_the_alarm_stays_armed_until_zerodha_shows_the_exit_filled(monkeypatch, worker):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
-    k = FakeKite()
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
+    k = FakeKite(held=30)
     k._history["O1"] = [{"status": "OPEN", "filled_quantity": 0}]
     out = orders.exit_now(k, BN, 1000.0, "index stop")
     assert out["done"] and "watch" not in out and worker == []                 # sent, not filled: still open at the worker
-    k2 = FakeKite()
+    k2 = FakeKite(held=30)
     k2._history["O1"] = [{"status": "COMPLETE", "filled_quantity": 30}]
     other = Plan(**{**BN.__dict__, "point": "D3"})                              # its own decision: the ledger never sends one exit twice
     out = orders.exit_now(k2, other, 1000.0, "index stop")
@@ -77,6 +79,7 @@ def test_the_alarm_stays_armed_until_zerodha_shows_the_exit_filled(monkeypatch, 
 
 def test_the_next_open_exit_that_filled_marks_it_closed(monkeypatch, worker):
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     out = orders.morning_check(FakeKite(), BN, "A1", True, dt.time(9, 16))
     assert out["done"] and out["watch"] == "written" and worker[-1]["open"] is False
 

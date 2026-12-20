@@ -23,6 +23,7 @@ def live_tmp(tmp_path, monkeypatch):
 def switched_on(monkeypatch):
     """Only for testing the shapes that would be sent: the master switch patched on, the kill switch off by Madhav, a fake Kite."""
     monkeypatch.setattr(switches, "LIVE_ORDERS", True)
+    monkeypatch.setattr(orders, "_stops_on", lambda: True)          # 20 Dec (flag 511): a live buy needs the money stops on
     switches.turn_off(by="Madhav")
 
 
@@ -124,7 +125,7 @@ def test_amo_window_for_fno():
 
 
 def test_next_open_exit_is_an_amo_limit_sell(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     assert not orders.exit_next_open(k, BN, 1100.0, dt.time(15, 30))["done"]
     out = orders.exit_next_open(k, BN, 1100.0, dt.time(15, 50))
     assert out["done"]
@@ -148,7 +149,7 @@ def test_gtt_backstop_sits_wider_than_the_index_stop(switched_on):
 
 
 def test_failed_backstop_exits_now_and_gives_madhav_the_step(switched_on):
-    k = FakeKite(fail_sends=1)
+    k = FakeKite(held=30, fail_sends=1)
     out = orders.after_fill(k, STOP, 1000.0)
     assert not out["done"] and out["exit"]["done"] and "Positions, exit BANKNIFTY26DEC63400CE, 1 lot" in out["alert"]
     assert [u.rsplit("/", 2)[-2:] for _, u, _ in k.sent] == [["gtt", "triggers"], ["orders", "regular"]]
@@ -160,7 +161,7 @@ def test_index_stop_watch():
 
 
 def test_morning_check_reprices_once_then_alerts(switched_on):
-    k = FakeKite()
+    k = FakeKite(held=30)
     sent_by_us(order_ids=["A1"])
     assert orders.morning_check(k, BN, "A1", filled=True, t_ist=dt.time(9, 16))["done"]
     assert "waiting" in orders.morning_check(k, BN, "A1", filled=False, t_ist=dt.time(9, 17))["why"]
@@ -171,9 +172,10 @@ def test_morning_check_reprices_once_then_alerts(switched_on):
 
 
 def test_two_failed_sends_turn_the_kill_switch_on(switched_on):
-    k = FakeKite(fail_sends=2)
+    k = FakeKite(held=30, fail_sends=2)
     assert not orders.exit_now(k, BN, 1000.0, "test")["done"]
     assert not switches.kill_on()
     assert not orders.exit_now(k, BN, 1000.0, "test")["done"]
     assert switches.kill_on()
+    k._positions = {"net": []}                             # nothing held: while the switch is on no sell passes (what is held may still go, 381)
     assert "kill switch is on" in orders.exit_now(k, BN, 1000.0, "test")["why"] and len(k.sent) == 2

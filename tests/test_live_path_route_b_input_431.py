@@ -50,6 +50,9 @@ class _K:
     def positions(self):
         return {"net": [{"exchange": "NFO", "tradingsymbol": SYM, "quantity": 0, "last_price": 400.0}]}
 
+    def get(self, path, params=None, raw=False):      # 20 Dec (flag 513): the fired backstops are read beside the trades
+        return []
+
     def trades(self):
         if self._fail:
             raise RuntimeError("read failed")

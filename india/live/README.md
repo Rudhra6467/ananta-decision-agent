@@ -96,3 +96,12 @@ Tests: `tests/test_live_path_same_day_stop_449_450_480.py`; the rehearsal again 
 - **The expiry-day refusal (450, Madhav's yes 15 Dec).** `rules.verdict` refuses a next-open trade in an option that expires that day (or earlier): "skip: the option expires today and would be held overnight". The paper line never chooses one (the nearest expiry after the day); this is the live code's own guard. The rehearsal's day 20 now passes on it.
 - **The older tests' next-open plans** carry the same-day stop's inputs, as every real decision does.
 
+## Changes of 20 Dec 2026: never a second sell, the stops first, a gap never blinds, a fired backstop is ours (flags 518, 511, 512, 513; still switched off)
+
+Found by reading the finished path again for the live-ready check. Tests: `tests/test_live_path_never_twice_511_512_513_518.py`; seven deliberate breaks each turn one red; the rehearsal again 78 PASS, 0 FAIL.
+
+- **518, the most serious: a sell asks what is held.** `send` refuses any exit (now or next-open) of more units than Zerodha shows held, kill switch or not (`_held_for_sell`, three tries). Before, if the GTT backstop had already sold the lot, the watch's own exit or the evening's AMO sold it again: a naked short option. Not held (`NotHeld`): the trade is closed, its old trigger is deleted, the old MacBook's alarm is told, and no step tells Madhav to sell. Unreadable (`HeldUnread`): nothing is sold blind, and he gets the step.
+- **511: no live buy while the money stops are off.** `send` refuses an entry unless `ENFORCE` is on (`SKIP_STOPS_OFF`). The join's order is corrected in `live_path_design_v1.md` part 7.
+- **512: a missing minute never blinds the watch.** Every completed minute that is there is judged; a missing one is asked for at each look and judged when it comes. "Cannot read" is said only when nothing new has been judged for three minutes.
+- **513: a backstop that fired closes its trade.** `reconcile.fired` joins our trigger to the order it made (GET /gtt/triggers), so the fills, route B's second stop, the capital plan and the differences see it as our own exit at its real price.
+- **Not here (520, 510):** an exit that does not fill is not re-priced yet, and its backstop is already gone; it comes with the runner.

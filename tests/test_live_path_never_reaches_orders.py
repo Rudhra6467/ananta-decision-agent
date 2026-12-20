@@ -122,6 +122,7 @@ SAMPLES = {
     "reconcile.differences": lambda k, p: reconcile.differences([], [], {}, []),
     "reconcile.run": lambda k, p: reconcile.run(k, []),
     "reconcile.fills": lambda k, p: reconcile.fills([], []),                                  # flag 241
+    "reconcile.fired": lambda k, p: reconcile.fired([], []),
     "reconcile.trades_today": lambda k, p: reconcile.trades_today([], "2026-12-14", []),      # flag 431
     "rules.stop_inputs": lambda k, p: rules.stop_inputs({"choice": {"exit": "ATRSTOP", "dir": 1}, "entry_estimate": 63000.0,
                                                         "state": {"atr14_prev": 1200.0}}),     # flag 430

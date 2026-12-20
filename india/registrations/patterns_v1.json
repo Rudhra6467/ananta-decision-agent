@@ -1,0 +1,110 @@
+{
+ "name": "patterns_v1",
+ "what": "The pattern book: the kinds of mistake that came back, each with its past cases and the check that hunts for it every morning (scripts/pattern_check.py). A finding is closed only when (1) its own case is fixed, (2) the same pattern was looked for everywhere and the result is written, and (3) the morning check would catch the next one.",
+ "approved": "Madhav in chat, 20 Dec 2026: 'What bothers me is that we keep finding similar and same simple patterns of things again and again. How to avoid that going forward ... keep a check and fix it before hand. Like attack it before it attacks us. Like a good driver who knows his car'",
+ "patterns": [
+  {
+   "id": "P1",
+   "name": "One fact written in two places",
+   "plain": "One copy is updated and the other is not, so two parts of Ananta say different things.",
+   "cases": [
+    428,
+    432,
+    495,
+    504,
+    505,
+    519
+   ],
+   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results"
+  },
+  {
+   "id": "P2",
+   "name": "Built but not connected",
+   "plain": "A part exists and passes its own test, but nothing calls it or feeds it.",
+   "cases": [
+    339,
+    430,
+    431,
+    437,
+    480,
+    510,
+    511
+   ],
+   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order"
+  },
+  {
+   "id": "P3",
+   "name": "Parts tested, the whole journey never driven",
+   "plain": "Each part is right alone, and the fault sits between two of them.",
+   "cases": [
+    441,
+    449,
+    477,
+    486,
+    512,
+    513,
+    518,
+    520
+   ],
+   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit"
+  },
+  {
+   "id": "P4",
+   "name": "Old news told as if it were now",
+   "plain": "A fact is read from a file nobody has refreshed, and its age is not said.",
+   "cases": [
+    351,
+    429,
+    472,
+    506,
+    508,
+    509
+   ],
+   "hunt": "each file Ananta speaks from has an age limit"
+  },
+  {
+   "id": "P5",
+   "name": "Marked done without proof",
+   "plain": "An item is closed while its work, or the test that failed, was never shown to pass.",
+   "cases": [
+    511,
+    514,
+    515
+   ],
+   "hunt": "an item closed with no proof named; a question closed by a Done tap; a pre-live test that still reads FAIL with no open item naming it"
+  },
+  {
+   "id": "P6",
+   "name": "Dropped or cut off in silence",
+   "plain": "Something is cut, skipped or overwritten, and nothing says so.",
+   "cases": [
+    209,
+    466,
+    487,
+    491
+   ],
+   "hunt": "Claude is shown as many open items as the list holds; Madhav's own words on an item are still on it"
+  }
+ ],
+ "ages_hours": {
+  "readmodel/latest.json": 30,
+  "manifests/firewall.json": 30,
+  "manifests/r2_verify.json": 30,
+  "manifests/nse_holidays.json": 72,
+  "manifests/exam_latest.json": 204
+ },
+ "live_steps": [
+  "enter",
+  "cancel_if_unfilled",
+  "after_fill",
+  "watch",
+  "exit_next_open",
+  "amo_deadline",
+  "morning_check"
+ ],
+ "known": {
+  "P1:days": 519,
+  "P2:steps": 510,
+  "P3:storms": 510
+ }
+}

@@ -39,5 +39,5 @@ The live rules measured again on the newest data. A change goes only through the
 ## When live goes back to paper
 
 - Rs 40,000 or less is left of the Rs 1,00,000. The kill switch goes on by itself.
-- The line does not beat its own costs and "always buy" after the number of live trades the live-ready read sets (flag 400).
+- At **30 live trades** (Madhav's yes, 20 Dec) the line is below zero after costs, or behind "always buy" on the same trades.
 - New entries pause earlier when the Rs 75,000 is 40% under its high, until Madhav says resume.

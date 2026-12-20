@@ -260,6 +260,20 @@ Madhav, Tue 15 Dec ~17:34 Toronto, in chat: "Yes to all your recommendations" (t
 | An option that expires that day, held overnight (flag 450) | **yes**: the live code itself refuses it, as a rule of its own, not only through the paper line's contract choice; built switched off on Thu 17 with its own test, then the back-run and the rehearsal again | records live-path |
 | The capital plan's rules in the live code (flag 461) | built **Wed 16** instead of Thu 17, to lighten Thursday; nothing else changes | the open list |
 
+### Decisions of 20 Dec: the check on 10 January, and the money stops
+
+Madhav, Sun 20 Dec 2026. In the app, 08:59 Toronto: yes to flag 238 with its advice. In chat, ~10:05: "Set the date jan 10 . Lock it . Do what all needed for us to get ready for Indian market this time without fail." Then, asked about flag 511: "Yes, stops on"; and about the sync fixes: "Today, once tested".
+
+| Item | Decision | Where |
+|---|---|---|
+| The live-ready check | **Locked for Sun 10 Jan 2027** (no session that day). No live date before it. A live day can follow from about Thu 14 Jan, if every line is met, with his written yes on that day (Rule A) | flags 238, 400 |
+| The money stops | **On before the first live options order**: the 40% stop, the no-second-entry stop and the Rs 40,000 stop. The live day's steps are corrected, and the live code refuses a buy while they are off | flag 511; `live_path_design_v1.md` part 7 |
+| The cost rule | Judges the line at **30 live trades**: total after costs below zero, or behind "always buy" on the same trades, and it goes back to paper. At 10 and 20 the review asks only whether live matched paper | flag 400; `live_running_v1.md` |
+| Five clean days | Going live waits for **five clean days in a row** of the morning note and Ananta's answers, counted from Mon 21 Dec; a slip starts the count again | flag 444 |
+| Two test limits, accepted in writing | **T7:** the answer checker cannot see a wrong meaning; the weekly exam and replay do. **T12:** decisions up to 75 seconds late against a mark of 60; the trading limit stays 180 | `prelive/rerun_T2_T7_T12_2026-12-19.md` |
+| The stocks | Sold **only after the check of 10 Jan says ready** (12 Dec said early January) | flag 462 |
+| The pattern book | A finding closes only when its case is fixed, the same pattern was looked for everywhere, and the morning hunt would catch the next one | flag 521; `patterns_v1.json` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

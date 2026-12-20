@@ -1,0 +1,212 @@
+"""The morning hunt for mistakes of a kind we have already met (Madhav, 20 Dec 2026: "we keep finding similar and same simple patterns of things
+again and again ... keep a check and fix it before hand. Like attack it before it attacks us. Like a good driver who knows his car").
+
+The kinds, their past cases and the limits live in india/registrations/patterns_v1.json. This reads only, and speaks only of what it finds:
+each line names its pattern. Something an open item already covers is said as known, with its flag; when that item closes while the thing is
+still there, the line turns into a finding by itself, so an item can never be closed over a fault this can see.
+
+    python3 scripts/pattern_check.py      exit 0: nothing new; 1: something to look at; 2: it could not read (never a pass)
+
+What it cannot do: it hunts for the kinds written down. A new kind of mistake goes into the pattern book the day it is found."""
+from __future__ import annotations
+
+import ast
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REG = ROOT / "india" / "registrations"
+APP = Path.home() / "code" / "ananta-agent-research"
+DATA = Path.home() / "ananta_data" / "india"
+ENV_RUN = Path.home() / "ananta_runs" / "svc_env_run.py"
+CLOSED = ("DONE", "WONT")
+DAY = r"(?:\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|(?:early|late|mid)[- ](?:January|February|March|April))"
+AIM = re.compile(rf"(?:go(?:ing)? live|live day|live money|live-ready read|live date)[^.]{{0,80}}\b{DAY}|\b{DAY}\b[^.]{{0,40}}(?:is an aim|the live day|live money)", re.I)
+LIVE_REF = "origin/live-path"
+# what the app itself says, read through its own code in the service's environment (the same functions the app and Claude are served by)
+SAID = """
+import json
+from jarvis.service import connector, core, openlist, requests_log
+from jarvis.india import ask
+j = core.from_env()
+rows = [{'flag': r['num'] - 81, 'status': r['status'], 'kind': r.get('waits'), 'line': r.get('line') or '', 'text': r['text'][:400], 'note': r.get('note') or '',
+         'closed_by': r.get('closed_by') or '', 'updated': r.get('updated_t') or 0} for r in requests_log._select(j)]
+try:
+    answers = [list(x) for x in j.db.execute('SELECT t, key, answer FROM owner_answers').fetchall()]
+except Exception:
+    answers = []
+w = connector.what_needs_me({})['open_list']
+g = connector.golive_checklist({})
+prelive = connector.records() / 'india' / 'registrations' / 'prelive'
+print('SAID' + json.dumps({'rows': rows, 'answers': answers, 'shown': len(w['you']) + len(w['work']) + len(w['dated']),
+      'held': sum(1 for r in openlist._board(j, j.now()) + openlist._due(j) if r['kind'] != 'PARKED'),
+      'read': (g.get('latest_read') or {}).get('source', ''), 'claude_tests': sorted(connector._prelive_tests()['failed']),
+      'ananta_tests': sorted(ask.latest_tests(prelive)['failed'])}))
+"""
+
+
+def hand_written_days(sources: dict[str, str]) -> list[str]:
+    """P1: a day or an aim for going live written by hand in a sentence the app says. Docstrings and comments are the record, not speech."""
+    out = []
+    for name, src in sorted(sources.items()):
+        tree = ast.parse(src)
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and (m := AIM.search(n.value)):
+                out.append(f"{name}:{n.lineno} says a go-live day by hand: \"{' '.join(m.group(0).split())[:90]}\"; read it from the plan")
+    return out
+
+
+def newest_read(names: list[str]) -> str:
+    found = [(m.group(1), n) for n in names if (m := re.fullmatch(r"(?:golive|liveready)_read_(\d{4}-\d{2}-\d{2})\.md", n))]
+    return max(found)[1] if found else ""
+
+
+def one_voice(said: dict, reads: list[str]) -> list[str]:
+    """P1: the app, Claude's connector and the files must agree."""
+    out = []
+    if (want := newest_read(reads)) and not said["read"].endswith(want):
+        out.append(f"Claude is handed {said['read'].rsplit('/', 1)[-1] or 'no read'} as the newest go-live read; the newest is {want}")
+    if said["claude_tests"] != said["ananta_tests"]:
+        out.append(f"Claude is told these tests fail: {', '.join(said['claude_tests'])}; Ananta says {', '.join(said['ananta_tests'])}")
+    return out
+
+
+def callers(files: dict[str, str], steps: list[str]) -> list[str]:
+    """P2: the live steps nobody runs. files: {path: source} of the live path, without its tests; a rehearsal or a dry run is not a caller."""
+    used = set()
+    for name, src in files.items():
+        if re.search(r"(^|/)(tests|rehearsal|live_dry_run|live_back_run|storm)", name) or name.endswith("india/orders.py"):
+            continue
+        used |= {c.func.attr for c in ast.walk(ast.parse(src)) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)}
+    return [s for s in steps if s not in used]
+
+
+def join_order(design: str) -> list[str]:
+    """P2: the live day's written steps must turn the money stops on before the first order can go."""
+    m = re.search(r"^## Part 7\b.*?(?=^## |\Z)", design, re.M | re.S)
+    steps = m.group(0) if m else ""
+    stops, orders = re.search(r"`ENFORCE` on", steps), re.search(r"`LIVE_ORDERS` on", steps)
+    if not (stops and orders):
+        return ["the live day's steps do not name both switches (the money stops and the orders)"]
+    return [] if stops.start() < orders.start() else ["the live day's steps turn the orders on before the money stops"]
+
+
+def storms(result: dict | None, head: str) -> list[str]:
+    """P3: whole made-up live nights, with trouble put in, on the code as it stands."""
+    if not result:
+        return ["the whole live night has never been driven from end to end with trouble put in (no storm drive on file)"]
+    if result.get("failed"):
+        return [f"the last storm drive failed: {', '.join(map(str, result['failed']))[:200]}"]
+    return [] if head.startswith(str(result.get("commit") or "-")) else [f"the live path has changed since its last storm drive ({result.get('commit')} then, {head[:8]} now)"]
+
+
+def ages(limits: dict[str, float], mtimes: dict[str, float | None], now: float) -> list[str]:
+    """P4: a file Ananta speaks from that nobody has refreshed."""
+    out = []
+    for f, h in sorted(limits.items()):
+        t = mtimes.get(f)
+        if t is None:
+            out.append(f"{f} is missing")
+        elif now - t > h * 3600:
+            out.append(f"{f} is {(now - t) / 3600:.0f} hours old (its limit is {h:g})")
+    return out
+
+
+def proofs(rows: list[dict], answers: list, since: float) -> list[str]:
+    """P5: closed without proof, lately."""
+    done = {int(k.split(":")[1]) - 81 for t, k, a in answers if a == "done" and str(k).startswith("ask:") and k.split(":")[1].isdigit()}
+    out = []
+    for r in rows:
+        if r["status"] != "DONE" or r["updated"] < since:
+            continue
+        if r["flag"] in done and "?" in r["line"]:
+            out.append(f"flag {r['flag']} was a question and was closed by a Done tap: was its work done?")
+        elif not r["closed_by"]:
+            out.append(f"flag {r['flag']} was closed with no proof named")
+    return out
+
+
+def failing_tests(failed: list[str], rows: list[dict]) -> list[str]:
+    """P5: a pre-live test that still reads FAIL, and no open item that names it."""
+    words = " ".join(r["text"] + " " + r["note"] + " " + r["line"] for r in rows if r["status"] not in CLOSED)
+    return [f"pre-live test {t} reads FAIL and no open item names it" for t in failed if not re.search(rf"\b{t}\b", words)]
+
+
+def dropped(said: dict) -> list[str]:
+    """P6: cut or overwritten in silence."""
+    out = []
+    if said["shown"] < said["held"]:
+        out.append(f"Claude is shown {said['shown']} of {said['held']} open items")
+    by = {r["flag"]: r for r in said["rows"]}
+    last = {}
+    for t, k, a in sorted(said["answers"]):
+        last[str(k)] = a
+    for k, a in sorted(last.items()):
+        kind, _, n = k.partition(":")
+        r = by.get(int(n) - 81) if n.isdigit() else None
+        if r and r["status"] not in CLOSED and ((kind == "item" and a == "first") or (kind == "ask" and a == "yes")):
+            if not re.search(r"\byou (?:asked|said yes|wanted)|\byes\b|first", r["note"], re.I):
+                out.append(f"flag {r['flag']}: Madhav answered '{a}' in the app, and his words are no longer on it")
+    return out
+
+
+def sort_out(found: dict[str, list[str]], known: dict[str, int], open_flags: set[int]) -> tuple[list[str], list[str]]:
+    """(findings, known): a thing an open item covers is known; once that item is closed it is a finding again."""
+    new, old = [], []
+    for key, xs in found.items():
+        f = known.get(key)
+        for x in xs:
+            (old if f in open_flags else new).append(f"{key.split(':')[0]} {x}" + (f" (flag {f})" if f in open_flags else f" (flag {f} is closed, and it is still so)" if f else ""))
+    return new, old
+
+
+def _git(*a) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, check=True).stdout
+
+
+def look(now: float | None = None) -> tuple[list[str], list[str]]:
+    now = now or time.time()
+    book = json.loads((REG / "patterns_v1.json").read_text())
+    r = subprocess.run([sys.executable, str(ENV_RUN), SAID], cwd=APP, capture_output=True, text=True, timeout=55)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("SAID")), None)
+    if line is None:
+        raise RuntimeError("what the app says could not be read: " + (r.stderr.strip().splitlines() or ["no answer"])[-1][:160])
+    said = json.loads(line[4:])
+    live = [f for f in _git("ls-tree", "-r", "--name-only", LIVE_REF, "--", "india", "scripts").splitlines() if f.endswith(".py")]
+    files = {f: src for f in live if "orders" in (src := _git("show", f"{LIVE_REF}:{f}"))}
+    storm = REG / "prelive" / "storms_latest.json"
+    found = {
+        "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
+        "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
+        "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
+        "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
+        "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip()),
+        "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
+        "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
+        "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
+        "P6:dropped": dropped(said)}
+    return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
+
+
+def main() -> int:
+    try:
+        new, old = look()
+    except Exception as e:  # noqa: BLE001  a check that could not read must never sound like a pass
+        print(f"PATTERN CHECK: NOT DONE, {type(e).__name__}: {str(e)[:200]}")
+        return 2
+    print(f"PATTERN CHECK: {len(new)} to look at, {len(old)} known and on the list")
+    for x in new:
+        print(f"- {x}")
+    for x in old:
+        print(f"  known: {x}")
+    return 1 if new else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

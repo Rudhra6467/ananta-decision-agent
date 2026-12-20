@@ -96,3 +96,21 @@ The live-path branch still merges with today's records without a conflict. The m
 ## The live-day sheet
 
 Not written: the rule was "if everything is done". It comes with the read of 10 Jan.
+
+## The same day, afterwards: Madhav's answers, and what was fixed
+
+His words are in `docs/INDIA_LOCK.md`, Decisions of 20 Dec. In short: the next check is **locked for Sun 10 Jan**; the money stops go on before the first live order; the cost rule at 30 live trades, five clean days, T7 and T12 accepted, and the stocks sold only after that check.
+
+**Found while fixing 512 and 513, the most serious fault so far (518):** a sell was sent without asking whether the lot was still held. With the backup stop already fired, the live code sold the lot a second time: a naked short option. Proven with a stand-in Zerodha, fixed the same day.
+
+| Flag | State on the live path, switched off |
+|---|---|
+| 511 | Fixed: a live buy is refused while the money stops are off |
+| 512 | Fixed: every minute that is there is judged; a late one when it comes |
+| 513 | Fixed: the backup stop's own sell closes the trade at its real result |
+| 518 | Fixed: every sell asks Zerodha what is held, three tries |
+| 520 | Open, with the runner: an exit that does not fill is not re-priced, and its backup stop is already gone |
+
+Tests: `tests/test_live_path_never_twice_511_512_513_518.py`; seven deliberate breaks each turned a test red; the 30-day rehearsal again 78 PASS, 0 FAIL.
+
+**Why the same kinds of fault keep coming back** is answered by the pattern book (`../patterns_v1.json`, flag 521) and its morning hunt.

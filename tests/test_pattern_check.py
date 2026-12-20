@@ -1,0 +1,82 @@
+"""The morning hunt for the kinds of mistake that came back (Madhav, 20 Dec 2026). Each hunt is shown its own past case, and the clean state."""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import pattern_check as P  # noqa: E402
+
+SAID = {"rows": [], "answers": [], "shown": 5, "held": 5, "read": "prelive/liveready_read_2026-12-20.md", "claude_tests": ["T2"], "ananta_tests": ["T2"]}
+
+
+def _r(flag, status="PLANNED", line="", note="", closed_by="commit", updated=100):
+    return {"flag": flag, "status": status, "kind": "WORK", "line": line, "text": "", "note": note, "closed_by": closed_by, "updated": updated}
+
+
+def test_p1_a_go_live_day_written_by_hand_in_what_ananta_says():
+    bad = {"a.py": 'X = "There is no live date yet: first live money is aimed at early January."'}
+    assert len(P.hand_written_days(bad)) == 1
+    ok = {"a.py": '"""The live-ready read moved to 20 Dec."""\ndef f():\n    """going live on 12 Jan"""\n    # live day 12 Jan\n    return "the go-live decision is yours"'}
+    assert P.hand_written_days(ok) == [], "the record in docstrings and comments is not speech"
+
+
+def test_p1_claude_and_ananta_speak_with_one_voice():
+    reads = ["golive_read_2026-12-04.md", "liveready_read_2026-12-20.md", "exam_read_2026-12-30.md"]
+    assert P.one_voice(SAID, reads) == []
+    assert "newest is liveready_read" in P.one_voice({**SAID, "read": "prelive/golive_read_2026-12-04.md"}, reads)[0]
+    assert "T14" in P.one_voice({**SAID, "claude_tests": ["T14", "T2"]}, reads)[0]
+
+
+def test_p2_a_step_with_only_a_rehearsal_behind_it_is_not_connected():
+    files = {"india/orders.py": "orders.enter(1)", "scripts/rehearsal_30.py": "orders.watch(1)", "india/live/runner.py": "orders.enter(1)"}
+    assert P.callers(files, ["enter", "watch"]) == ["watch"]
+
+
+def test_p2_the_money_stops_come_before_the_first_order():
+    good = "## Part 7. The join\n6. `ENFORCE` on.\n7. `LIVE_ORDERS` on.\n## Part 8\n"
+    assert P.join_order(good) == []
+    assert P.join_order("## Part 7. The join\n6. `LIVE_ORDERS` on.\n7. stocks, `ENFORCE` on.\n")
+    assert P.join_order("## Part 7. The join\n6. `LIVE_ORDERS` on for options only\n7. the survival rules on enforce\n"), "20 Dec's own page"
+    assert P.join_order((ROOT / "india/registrations/live_path_design_v1.md").read_text()) == []
+
+
+def test_p3_the_storms_are_driven_again_when_the_live_path_changes():
+    assert P.storms(None, "abc1234") and P.storms({"commit": "abc1234", "failed": ["asleep"]}, "abc1234ff")
+    assert P.storms({"commit": "old1234"}, "abc1234ff") and P.storms({"commit": "abc1234"}, "abc1234ff") == []
+
+
+def test_p4_an_old_file_is_said():
+    assert P.ages({"a": 30, "b": 30, "c": 30}, {"a": 0.0, "b": 100 * 3600.0, "c": None}, 100 * 3600.0) == ["a is 100 hours old (its limit is 30)", "c is missing"]
+
+
+def test_p5_closed_without_proof():
+    rows = [_r(511, "DONE", "Shall I correct the steps?"), _r(448, "DONE", "Your step: add it."), _r(7, "DONE", closed_by=""), _r(8, "DONE", closed_by="", updated=1)]
+    got = P.proofs(rows, [[90, "ask:592", "done"], [90, "ask:529", "done"]], since=50)
+    assert len(got) == 2 and "flag 511" in got[0] and "flag 7 " in got[1]
+
+
+def test_p5_a_failing_test_needs_an_open_item():
+    assert P.failing_tests(["T3", "T13"], [_r(515, note="T13 again"), _r(9, "DONE", note="T3")]) == ["pre-live test T3 reads FAIL and no open item names it"]
+
+
+def test_p6_nothing_is_cut_or_written_over_in_silence():
+    assert P.dropped(SAID) == []
+    assert "shown 50 of 68" in P.dropped({**SAID, "shown": 50, "held": 68})[0]
+    ans = [[1, "item:290", "first"]]
+    assert P.dropped({**SAID, "answers": ans, "rows": [_r(209, note="20 Dec: no gap since 26 Nov.")]}), "20 Dec, 08:44: his 'do this first' was written over"
+    assert P.dropped({**SAID, "answers": ans, "rows": [_r(209, note="Do this first: you asked for it in the app.")]}) == []
+
+
+def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
+    found = {"P2:steps": ["no job runs x"]}
+    assert P.sort_out(found, {"P2:steps": 510}, {510}) == ([], ["P2 no job runs x (flag 510)"])
+    new, old = P.sort_out(found, {"P2:steps": 510}, set())
+    assert old == [] and "flag 510 is closed, and it is still so" in new[0]
+
+
+def test_the_book_is_whole():
+    b = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
+    assert [p["id"] for p in b["patterns"]] == ["P1", "P2", "P3", "P4", "P5", "P6"]
+    assert all(p["cases"] and p["hunt"] and p["plain"] for p in b["patterns"])
+    assert {k.split(":")[0] for k in b["known"]} <= {p["id"] for p in b["patterns"]}

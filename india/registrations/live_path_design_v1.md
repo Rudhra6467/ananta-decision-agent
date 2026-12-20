@@ -69,8 +69,41 @@ In this order, each step only after the one before is confirmed, and none on a s
 3. Through the repair door, with his words in the pin history: the leak check's `no_order_rule` is changed to allow the order and GTT endpoints in `india/orders.py` only (still none in `kite.py`), and its test is updated to match.
 4. The `live-path` branch is merged into records.
 5. T1 re-run on the live rules; the kill switch tested on, then off by Madhav.
-6. `LIVE_ORDERS` on for options only; the first session as a dry run (built and logged, not sent) if Madhav wants one.
-7. One week later, the same steps for stocks, with the survival rules on enforce.
+6. **The money stops first (corrected 20 Dec 2026, flag 511; Madhav in chat: "Yes, stops on"):** the survival rows written and read for the last session, then `ENFORCE` on. With it the 40% stop, the no-second-entry stop and the Rs 40,000 stop act. Before 20 Dec this page turned it on only with live stocks, a week later.
+7. Only when step 6 is confirmed: `LIVE_ORDERS` on, for options only. The live code itself refuses a buy while the money stops are off (`orders.SKIP_STOPS_OFF`).
+8. Live stocks wait until the options test is settled (12 Dec); the stops are already on by then.
+
+## Part 8. The runner (flag 510, written 20 Dec 2026, before it is built)
+
+**Why.** Parts 1 to 6 are steps. Until 20 Dec nothing called them in order, and every fault found since 10 Dec (441, 449, 486, 512, 513, 518, 520) sat between two steps that were right alone. The runner is one program for one live night. It makes no decision of its own: it follows the paper line's.
+
+**What it does, in order.**
+1. **Before the open:** the money stops on, the kill switch off, the survival rows there for the last session, today a session, positions, orders and triggers at Zerodha read and compared with its own record, the old MacBook answering. Any "no" means no entry tonight, and Madhav is told once.
+2. **Each decision of the paper line** (within its 180 seconds): the entry, its fill watched for 60 seconds, a part fill handled, and after the fill the backup stop and the old MacBook's alarm.
+3. **The watch** to the exit, every minute that is there judged.
+4. **The exit until it is filled (520).** One sell order. If it does not fill, the same order is changed to a lower price, never a second order. Not filled in a minute: Madhav is paged with the step.
+5. **After the close:** the next-open order from 15:45 IST, the 18:00 IST deadline note, the 09:15 check and one re-price at 09:20.
+6. **Every night:** the comparison with Zerodha, the fills kept, the survival rows for the next session.
+
+**It can be stopped at any point and started again.** At each start it reads its own record and Zerodha, and goes on from the step that is really next. A step already sent is never sent again. Only one runner can run at a time.
+
+**The storm drives (its test, before any dry session).** Whole made-up nights through the real runner with a stand-in Zerodha, each with one trouble put in, and then pairs of them:
+
+| Trouble | Must show |
+|---|---|
+| The Mac asleep for 5, 30 and 200 minutes, with the stop touched meanwhile; asleep through the close and the next open | at most one sell; nothing left open without a stop or a page |
+| The runner killed between any two steps, and started again | the next step, once |
+| An answer lost on each kind of send | settled by reading, never sent twice |
+| One minute missing; ten missing; none readable | the stop still judged, or the backup stop stands and one page |
+| The backup stop fires while the Mac is away | no second sell; the trade closed at its real result |
+| The exit does not fill; fills in part | re-priced until sold; the rest never forgotten |
+| The sign-in dies in the session; positions, orders or triggers unreadable | no entry; a page with the step |
+| The Wi-Fi gone 40 seconds every 10 minutes (seen 15 to 20 Dec) | the same night as without it |
+| Two runners at once; a late decision; a second decision after a bad first; a holiday; a clock change | refused, each with its reason |
+
+After every storm four things must be true: never short, never more than one lot, never an open lot without a stop at Zerodha or a page to Madhav, and the record equal to Zerodha. The result is written to `prelive/storms_latest.json` with the commit it ran on, and `scripts/pattern_check.py` asks for a new drive whenever the live path changes.
+
+**Then** ten sessions dry in real time (Mon 28 Dec to Fri 8 Jan), and the second outside review on the finished code (514).
 
 ## What waits for Madhav
 

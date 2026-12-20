@@ -96,7 +96,7 @@ def test_health_calls_the_worker_quiet_only_after_2_hours(tmp_path, monkeypatch)
     assert health.checks(j, get=get, now=t0 + 38 * 60)["worker"]["ok"] is True       # this morning's longest gap: no alarm
     assert health.checks(j, get=get, now=t0 + 119 * 60)["worker"]["ok"] is True
     w = health.checks(j, get=get, now=t0 + 121 * 60)["worker"]
-    assert w["ok"] is False and "unreachable for" in w["detail"]
+    assert w["ok"] is False and "has not answered for" in w["detail"]            # 20 Dec 2026: plain words, no ssh line
     health.STATE.pop("worker_bad_t", None)
 
 

@@ -13,7 +13,9 @@ checks them against the levels the slower sections ARM (docs/knowledge/watches.j
 
 Bar-close rules are NOT checked here: a 15-minute rule cannot change between closes. The Explorer keeps its own execution on
 5-minute candles (so live and history replay stay the same engine). If the ticker cannot be reached, the eye falls back to
-the Explorer's last 5-minute prices and says so.
+the Explorer's last 5-minute prices and says so, but only while they are fresh (20 minutes): from 5 to 20 Dec 2026 they were frozen at 5 Dec
+10:30 with the rest of crypto, and every missed read of the ticker rang Madhav's phone with a fall to $42,904 that never happened. A sudden drop
+is judged on live prices only. While crypto is frozen, the eye's own crypto news (a sudden drop, the 50-day line) goes to the feed, not the phone.
 
 Paper only. Runs as one thread inside the Jarvis service (start()); tick() is plain and testable.
 """
@@ -63,6 +65,17 @@ def fetch_kraken(get=None) -> dict[str, float]:
     if len(out) < 8:
         raise RuntimeError(f"kraken returned {len(out)} of 10 prices")
     return out
+
+
+def saved_prices(j) -> dict[str, float]:
+    """The Explorer's last 5-minute closes for when the ticker is down: only those young enough to act on (trade_guard.BAR_PRICE_S). A price
+    whose time is old or unknown is left out, so an old price is never taken for a fall."""
+    from jarvis.service import trade_guard as tg
+
+    px = j.prices() or {}
+    seen, now = tg.times(px) or {}, float(j.now())
+    ok = {c: p for c, p in px.items() if now - float(seen.get(c) or 0) <= tg.BAR_PRICE_S}
+    return tg.Prices(ok, {c: seen[c] for c in ok})
 
 
 # ---------------------------------------------------------------------------
@@ -143,8 +156,8 @@ def _cool_ok(key: str, gap: float, now: float) -> bool:
 # one look
 # ---------------------------------------------------------------------------
 def tick(j, px: dict[str, float], push: Callable | None = None, armed: dict | None = None, source: str = "kraken") -> list[dict]:
+    from jarvis.service import crypto_hold, watch_engine
     from jarvis.service import trade_guard as tg
-    from jarvis.service import watch_engine
     from jarvis.service.alerts import Alerts
     from jarvis.service.manual import Manual
 
@@ -157,8 +170,10 @@ def tick(j, px: dict[str, float], push: Callable | None = None, armed: dict | No
     seen = tg.times(px)                   # the Explorer's 5-minute closes (Kraken down) carry their time; a Kraken look is now
     px_t = {c: (seen.get(c, 0) if seen is not None else now) for c in px}
     px_lim = tg.BAR_PRICE_S if seen is not None else tg.LIVE_PRICE_S
-    for c, p in px.items():
-        _hist.setdefault(c, deque(maxlen=200)).append((now, p))
+    news = None if crypto_hold.frozen() else push    # frozen: no crypto news on the phone (his own stops and price alerts still ring)
+    if seen is None:                      # live looks only: a saved close beside a live price would look like a sudden move
+        for c, p in px.items():
+            _hist.setdefault(c, deque(maxlen=200)).append((now, p))
 
     # MY_STOPS: your own book, on the live price
     try:
@@ -177,14 +192,14 @@ def tick(j, px: dict[str, float], push: Callable | None = None, armed: dict | No
 
     # BTC_SHOCK: Bitcoin down 2% or more within 15 minutes
     h = [x for x in _hist.get("BTC", []) if now - x[0] <= SHOCK_WINDOW]
-    if h and "BTC" in px:
+    if h and "BTC" in px and seen is None:
         top = max(x[1] for x in h)
         drop = 100 * (px["BTC"] / top - 1)
         if drop <= SHOCK_PCT and _cool_ok("shock", SHOCK_COOLDOWN, now):
             mins = int((now - max(x for x in h if x[1] == top)[0]) / 60) or 1
-            events.append(_event(j, "BTC_SHOCK", "BTC", px["BTC"], f"Bitcoin fell {abs(drop):.1f}% in {mins} minutes",
+            events.append(_event(j, "BTC_SHOCK", "BTC", px["BTC"], f"Bitcoin fell {abs(drop):.1f}% in {mins} minute{'' if mins == 1 else 's'}",
                                  f"From about ${top:,.0f} to ${px['BTC']:,.0f}. Open paper trades may hit their stops; nothing needs you unless you want to act.",
-                                 push, {"drop_pct": round(drop, 2), "minutes": mins}))
+                                 news, {"drop_pct": round(drop, 2), "minutes": mins}))
 
     # ZONE_ENTRY and ZONE_TOUCH: the live price comes down into a support zone
     for c, zones in (armed.get("zones") or {}).items():
@@ -255,7 +270,7 @@ def tick(j, px: dict[str, float], push: Callable | None = None, armed: dict | No
     try:
         from jarvis.service import market_shift
 
-        events += market_shift.live(j, px, armed, push)
+        events += market_shift.live(j, px, armed, news)
     except Exception as exc:  # noqa: BLE001
         STATE["last_error"] = f"market shift: {str(exc)[:100]}"
 
@@ -287,7 +302,7 @@ def start(get_j: Callable[[], Any], push: Callable | None = None, interval: floa
                 except Exception as exc:  # noqa: BLE001  the ticker is down: the Explorer's last 5-minute prices, and say so
                     fails += 1
                     STATE["last_error"] = f"ticker: {str(exc)[:100]}"
-                    px, src = (j.prices() if fails % 6 == 1 else {}), "explorer 5m (ticker down)"
+                    px, src = (saved_prices(j) if fails % 6 == 1 else {}), "explorer 5m (ticker down)"
                 if px:
                     tick(j, px, push=push, source=src)
             except Exception as exc:  # noqa: BLE001  never let the eye die

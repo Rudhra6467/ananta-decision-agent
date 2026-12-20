@@ -752,6 +752,13 @@ def next_read_words(path: Path | None = None) -> str:
     return str((p.get("next_read") or {}).get("words") or "").split(":")[0].strip() or "its day is not on file"
 
 
+def live_date_words(path: Path | None = None) -> str:
+    """20 Dec 2026 (flag 519, found by the pattern check: one fact written in two places): what is said about the live day, from the plan on file.
+    It stood here by hand as "aimed at early January" while the plan had moved on."""
+    p = _json_file(path or RECORDS / "india" / "registrations" / "liveready_plan_v1.json") or {}
+    return str(p.get("live_date_words") or "").strip() or "There is no live date on file."
+
+
 def go_live_facts(rm: dict) -> dict:
     """3 Dec 2026 (pre-live T6, flags 297 and 295): the go-live line, apart from the open list (which reaches the Ask cut to its first items):
     the gate's clean-session count, what the decision waits for, and the live rules decided but not live."""
@@ -760,8 +767,9 @@ def go_live_facts(rm: dict) -> dict:
             "decision": ("Live-ready first (Madhav, 4 Dec: 'it's not about going live right away. It's about making the system live ready'): "
                          "every before-live item of the live-ready plan done (fixed, tested, landed, live after a restart), not accepted as a limit; "
                          f"then the live-ready read ({next_read_words()}; flag 400) checks every line of the go-live checklist again (records "
-                         "india/registrations/pass_marks_v1.md, Going live), and Madhav alone decides the day (flag 238). There is no live date "
-                         "yet: first live money is aimed at early January. Options first; live stocks wait until the options test is settled. Nothing switches on without his "
+                         "india/registrations/pass_marks_v1.md, Going live), and Madhav alone decides the day (flag 238). "
+                         f"{live_date_words()} "
+                         "Options first; live stocks wait until the options test is settled. Nothing switches on without his "
                          "written yes on the day. What is still open, by day, is live_ready (read live from the open list); the latest test "
                          "results are live_ready.tests"),
             "live_rules": LIVE_RULES, "yardstick": yardstick_facts()}
@@ -2161,7 +2169,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         f["live_ready"] = {**wait["open"]["live_ready"], "tests": tests,
                            "use": ("the ONLY source for live-readiness: say whether every before-live item is done, what is still open by day (by flag "
                                    "number and in plain words), the next read's day, and that there is no live date until Madhav decides it; for "
-                                   "the tests, say each one's latest PASS or FAIL as written. Never give a day for going live: early January is an aim, not a date. "
+                                   "the tests, say each one's latest PASS or FAIL as written. Never give a day for going live as decided: a day the plan names is the earliest, until his written yes. "
                                    "abilities (5 Dec): what Ananta can and cannot do and the changes Madhav said yes to; today's figures are "
                                    "go_live.yardstick")}
     if wait is not None and wait.get("open"):                 # 10 Nov 2026 (Madhav: "comprehend this into a single set"): the one open list

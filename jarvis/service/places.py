@@ -225,6 +225,13 @@ def _sheet_title(line: str, short: str) -> tuple[str, str]:
     return "A question for you", s
 
 
+def own_step(it: dict) -> bool:
+    """Is this his own step (Done), or a question for him (Yes, No)? Only its plain line says so ("your step"). 20 Dec 2026: the word
+    "steps" anywhere in the advice also counted, so a question about the live day's steps (flag 511) offered Done and no Yes; he tapped it,
+    and the item closed with nothing corrected."""
+    return bool(re.search(r"\byour (?:own )?step\b", str(it.get("line") or ""), re.I))
+
+
 def you_rows(col: dict, market: str = "crypto") -> list[dict]:
     """The open list's "needs your yes" as rows; a tap opens a bottom sheet with the whole line, the advice and his answers (Yes, No, Not
     now, Postpone: 11 and 14 Nov 2026). What he cleared from his notifications is left out here (the bell, Home, Notices) and stays on the
@@ -241,7 +248,7 @@ def you_rows(col: dict, market: str = "crypto") -> list[dict]:
             continue
         t, sub = K.title_sub(it.get("line") or "")
         adv = str(it.get("advice") or "")
-        step = "step" in adv.lower() or "your step" in str(it.get("line") or "").lower()
+        step = own_step(it)
         ans = openlist.answer_rows(it.get("key"), step, it.get("on_yes"))
         parts = item_sheet_parts(it)
         st, text = _sheet_title(it.get("line") or "", t)

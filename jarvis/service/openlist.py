@@ -294,7 +294,9 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
             if rows and rows[0].get("status") in ("DONE", "WONT"):
                 closed.append(f)
             else:
-                still.append({"flag": f, "line": (whole_clip(plain(rows[0].get("text") or "", 140), 140) if rows else "not on the list")})
+                # 20 Dec 2026: his own plain line first. The record's first sentence is its source ("Found 20 Dec by ..."), so "what is left?"
+                # named five items without saying what any of them is
+                still.append({"flag": f, "line": (whole_clip(rows[0].get("line") or plain(rows[0].get("text") or "", 140), 220) if rows else "not on the list")})
         done_n += len(closed)
         open_n += len(still)
         if still:

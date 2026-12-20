@@ -225,7 +225,8 @@ def checks(j, get: Callable = _get, now: float | None = None) -> dict[str, dict]
         # 24 Nov 2026 (Madhav: "Both"): the worker keeps recording while the main Mac cannot reach it, and the pull takes the missed
         # days later, so a short gap loses nothing. It counts as down after 2 hours (was 15 minutes: three phone notes in one morning).
         out["worker"] = {"ok": w["ok"] or quiet < WORKER_QUIET_S,
-                         "detail": w["line"][:120] if w["ok"] else worker_words(w, quiet)}
+                         "detail": w["line"][:120] if w["ok"] else worker_words(w, quiet),
+                         "answered": bool(w["ok"])}
     if crypto_frozen():                 # 5 Dec 2026: crypto is switched off on purpose; its parts are not checked, so nothing calls them down
         for part in CRYPTO_PARTS:
             out.pop(part, None)
@@ -289,7 +290,9 @@ def watch(j, push: Callable | None = None, get: Callable = _get, now: float | No
         row = j.db.execute("SELECT ok, fails, down_t, last_push FROM health_state WHERE part=?", (part,)).fetchone()
         ok0, fails, down_t, last_push = row if row else (1, 0, None, None)
         name = NAMES.get(part, part)
-        if r["ok"]:
+        # 20 Dec 2026 (flag 509): since when the old MacBook is silent is kept in memory, so a restart started its 2 hours of patience again and
+        # "Back" was sent two minutes later, though it had not answered. A part already down is back only when it has answered.
+        if r["ok"] and not (down_t and r.get("answered") is False):
             if down_t:                                                     # it was DOWN and is back
                 mins = (now - down_t) / 60
                 j.db.execute("UPDATE health_log SET up_t=? WHERE part=? AND up_t IS NULL", (int(now), part))

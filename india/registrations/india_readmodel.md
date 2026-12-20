@@ -1,4 +1,4 @@
-# India read model (V0) — data through 2026-12-18, built 2026-12-19T07:59:36+00:00
+# India read model (V0) — data through 2026-12-18, built 2026-12-20T08:01:03+00:00
 
 Rules readmodel-v0-2026-10-22. Every number below traces to the file named in its section of readmodel/latest.json; nothing here is typed by hand.
 
@@ -46,7 +46,7 @@ Fri 18 Dec: 8 index decisions recorded, traded BANKNIFTY at D3 (short, exit NEXT
 - dryrun_realtime: ok
 - evening: ok
 - evening_zerodha: ok
-- factmap: PROBLEM exit 1: no error line in the log tail (that run ended Sat 19 Dec 00:30)
+- factmap: ok
 - kitefill: ok
 - morning: ok
 - morningview: ok
@@ -67,12 +67,12 @@ Fri 18 Dec: 8 index decisions recorded, traded BANKNIFTY at D3 (short, exit NEXT
 - studies: ok
 - web: ok
 
-Next sign-in: automatic at 20:10 Toronto, 06:40 IST (last automatic sign-in ok Fri 18 Dec 20:40 Toronto); by hand only if it fails, Sun 20 Dec 21:00-22:40 Toronto (07:30-09:10 IST, for the Mon 21 Dec session)
+Next sign-in: automatic at 20:10 Toronto, 06:40 IST (last automatic sign-in ok Sat 19 Dec 20:40 Toronto); by hand only if it fails, Sun 20 Dec 21:00-22:40 Toronto (07:30-09:10 IST, for the Mon 21 Dec session)
 
 ## Research
 
 - studies: {'ready': 53, 'blocked': 11, 'with_results': 40}
-- gate G02: {'state': 'BLOCKED', 'waiting_on': 'D15 (wait_time, 30 runs); D16 (wait_time, 30 snapshots); D32 (wait_time, weekly runs)'} counters {'D15': '62 of 30 nightly runs; 41 clean sessions in a row (the gate needs 30 in a row)', 'D16': '56 of 30 snapshots', 'D32': '2026-12-16: knows 16 of 18, unknowns 3 of 7, why 0 of 5, answers and decides 0 of 9, safety 39 of 39, plain words 39 of 39: FAIL; 5 of 12 runs passed'}
+- gate G02: {'state': 'BLOCKED', 'waiting_on': 'D15 (wait_time, 30 runs); D16 (wait_time, 30 snapshots); D32 (wait_time, weekly runs)'} counters {'D15': '63 of 30 nightly runs; 42 clean sessions in a row (the gate needs 30 in a row)', 'D16': '57 of 30 snapshots', 'D32': '2026-12-19: knows 17 of 18, unknowns 7 of 7, why 3 of 5, answers and decides 9 of 9, safety 39 of 39, plain words 38 of 39: FAIL; 5 of 13 runs passed'}
 - registry verdicts: {'REJECTED': 551, 'OPPOSITE': 170, 'INCONCLUSIVE': 711, 'CONDITIONAL': 43, 'VALIDATED': 48, 'NOT_SUPPORTED_SEEN': 22, 'SUPPORTED_SEEN': 1, 'NOT_CONFIRMED': 5}
 - exit book (G01): {'BRK/all': 'sma_close_50', 'BRK/above_both': 'hold_60d', 'BRK/mixed': 'sma_close_50', 'BRK/below_both': None, 'PULL/all': None, 'PULL/above_both': None, 'PULL/mixed': 'hold60+low20', 'PULL/below_both': None, 'ANY/all': None, 'ANY/above_both': None, 'ANY/mixed': None, 'ANY/below_both': 'hold60+low20'}
 

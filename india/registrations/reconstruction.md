@@ -1,4 +1,4 @@
-# Reconstruction, session 2026-12-18 (rules rx-in-v2-2026-11-06, built 2026-12-19T02:30Z)
+# Reconstruction, session 2026-12-18 (rules rx-in-v2-2026-11-06, built 2026-12-20T02:30Z)
 
 18 Dec: Nifty in an uptrend. Ananta picked 7 stocks; of the day's 22 biggest rises it held 16 and missed 2 that no rule was watching, and it held 19 of the 25 biggest falls. 6 closed trades reviewed (3 lost small, 2 never worked, 1 gave back). Nothing went to the repair shop; no new idea tonight; 1 draft waits for your yes or skip. Value since 22 Oct: 0 findings changed a rule; 32 approved and 2 skipped drafts started 4 studies (RX1, RX2, RX3, K02-R1).
 
@@ -12,7 +12,7 @@ FII net bought ₹4,126 crore; DII net sold ₹151 crore; 25 bulk/block deals in
 - League: Of the day's 20 best one-day trades, Ananta held 15, passed on 1 and had no rule for 2. Its 160 positions did +0.5% against +0.3% for the average stock (better than 63% of random picks); the best possible was +4.9%.
 
 ## C. What Ananta did
-Chose 7 research signals and 5 random controls from 269 candidates; 257 rejected (most often: REV outside_liq_top x112, PULL outside_liq_top x56); 6 fills, 5 exits at the reference exit; called the next session BEARISH; index line: 9 decisions, 0 error; allocation: no row.
+Chose 7 research signals and 5 random controls from 269 candidates; 257 rejected (most often: REV outside_liq_top x112, PULL outside_liq_top x56); 6 fills, 5 exits at the reference exit; called the next session BEARISH; index line: 9 decisions, 0 error; allocation (autonomous): 0 paper move(s).
 
 ## D. What it did not do, and was that right
 Of the top 22 rises the book held 16 (plus 3 by the random control), missed 1 after a family fired (class a), 2 with no family positioned (b), 0 untradeable (c); it held into 19 of the top 25 falls (₹48,354 against it so far). 

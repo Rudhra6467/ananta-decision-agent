@@ -42,9 +42,16 @@ except Exception:
 w = connector.what_needs_me({})['open_list']
 g = connector.golive_checklist({})
 prelive = connector.records() / 'india' / 'registrations' / 'prelive'
+lost = {}
+for n, t in connector.TOOLS.items():
+    if n != 'read_record':
+        try:
+            lost[n] = connector.lost_in_the_cut(t['fn']({}))
+        except Exception as e:
+            lost[n] = ['it failed: ' + type(e).__name__]
 print('SAID' + json.dumps({'rows': rows, 'answers': answers, 'shown': len(w['you']) + len(w['work']) + len(w['dated']),
       'held': sum(1 for r in openlist._board(j, j.now()) + openlist._due(j) if r['kind'] != 'PARKED'),
-      'read': (g.get('latest_read') or {}).get('source', ''), 'claude_tests': sorted(connector._prelive_tests()['failed']),
+      'lost': lost, 'read': (g.get('latest_read') or {}).get('source', ''), 'claude_tests': sorted(connector._prelive_tests()['failed']),
       'ananta_tests': sorted(ask.latest_tests(prelive)['failed'])}))
 """
 
@@ -138,9 +145,10 @@ def failing_tests(failed: list[str], rows: list[dict]) -> list[str]:
     return [f"pre-live test {t} reads FAIL and no open item names it" for t in failed if not re.search(rf"\b{t}\b", words)]
 
 
-def dropped(said: dict) -> list[str]:
+def dropped(said: dict, may_be_cut: dict | None = None) -> list[str]:
     """P6: cut or overwritten in silence."""
-    out = []
+    out = [f"Claude's '{tool}' loses {', '.join(gone)} at its size limit" for tool, ks in sorted((said.get("lost") or {}).items())
+           if (gone := [k for k in ks if k not in (may_be_cut or {}).get(tool, [])])]
     if said["shown"] < said["held"]:
         out.append(f"Claude is shown {said['shown']} of {said['held']} open items")
     by = {r["flag"]: r for r in said["rows"]}
@@ -190,7 +198,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
         "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
         "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
-        "P6:dropped": dropped(said)}
+        "P6:dropped": dropped(said, book.get("may_be_cut"))}
     return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
 
 

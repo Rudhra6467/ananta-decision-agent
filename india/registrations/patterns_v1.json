@@ -12,7 +12,6 @@
     432,
     495,
     504,
-    505,
     519
    ],
    "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results"
@@ -83,7 +82,7 @@
     487,
     491
    ],
-   "hunt": "Claude is shown as many open items as the list holds; Madhav's own words on an item are still on it"
+   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it"
   }
  ],
  "ages_hours": {
@@ -106,5 +105,14 @@
   "P1:days": 519,
   "P2:steps": 510,
   "P3:storms": 510
+ },
+ "may_be_cut": {
+  "evidence": [
+   "notable_results"
+  ],
+  "golive_checklist": [
+   "plan",
+   "checklist"
+  ]
  }
 }

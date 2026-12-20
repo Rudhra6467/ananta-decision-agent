@@ -63,6 +63,8 @@ def test_p5_a_failing_test_needs_an_open_item():
 def test_p6_nothing_is_cut_or_written_over_in_silence():
     assert P.dropped(SAID) == []
     assert "shown 50 of 68" in P.dropped({**SAID, "shown": 50, "held": 68})[0]
+    cut = {**SAID, "lost": {"golive_checklist": ["plan", "latest_read"], "overview": []}}
+    assert P.dropped(cut, {"golive_checklist": ["plan"]}) == ["Claude's 'golive_checklist' loses latest_read at its size limit"]
     ans = [[1, "item:290", "first"]]
     assert P.dropped({**SAID, "answers": ans, "rows": [_r(209, note="20 Dec: no gap since 26 Nov.")]}), "20 Dec, 08:44: his 'do this first' was written over"
     assert P.dropped({**SAID, "answers": ans, "rows": [_r(209, note="Do this first: you asked for it in the app.")]}) == []

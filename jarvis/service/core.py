@@ -173,6 +173,14 @@ def gmail_key(email: str) -> str:
     return e
 
 
+
+def notes_phone() -> str:
+    """The one phone that rings, by the model name it signs in with. Another phone one day: ANANTA_NOTES_PHONE, or this line."""
+    import os
+
+    return os.getenv("ANANTA_NOTES_PHONE") or "iPhone 17 Pro"
+
+
 # ---------------------------------------------------------------------------
 class Jarvis:
     def __init__(self, agent_dir: Path | str, *, owner_email: str, password_hash: str, secret: str,
@@ -713,12 +721,16 @@ class Jarvis:
         return res
 
     def register_push(self, who: str, token: str, device: str) -> None:
+        """Every phone that opens the app signed in as the owner calls this. It is written down, and only the note phone gets notes
+        (push_tokens)."""
         if not (token or "").startswith("ExponentPushToken["):
             raise ValueError("not an Expo push token")
+        if self.sandbox:                                 # a guest's phone: the phone list is the owner's one file, and a guest is never on it
+            return
         self.db.execute("INSERT OR REPLACE INTO push_tokens VALUES (?,?,?)", (token, device[:80], int(self.now())))
         self.db.commit()
         self.save_push_file()
-        self.audit(who, "push.register", device, "OK")
+        self.audit(who, "push.register", device, "OK" if device == notes_phone() else "seen; notes go only to the note phone")
 
     def save_push_file(self) -> None:
         """The owner's phone tokens for the phone path (paper_watch.apple_push): ~/.ananta/expo_push_tokens.json, owner-only."""
@@ -735,7 +747,10 @@ class Jarvis:
             pass
 
     def push_tokens(self) -> list[str]:
-        return [t for (t,) in self.db.execute("SELECT token FROM push_tokens")]
+        """20 Dec 2026 (Madhav in chat: "the notifications ... just needs on my phone. No other phone needs it. 17 Pro ... only that one gets the
+        notifications and stuff. Remaining people only get to see when they open the app"): one phone, the newest sign-in of that model (a new
+        install gives it a new token). Until then every phone signed in as the owner got every note: two from 17 Nov, three from 19 Dec."""
+        return [t for (t,) in self.db.execute("SELECT token FROM push_tokens WHERE device=? ORDER BY t DESC, rowid DESC LIMIT 1", (notes_phone(),))]
 
 
 def from_env(db_file: str = "jarvis.sqlite") -> Jarvis:

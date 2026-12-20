@@ -2,7 +2,8 @@
 
   web push   the website (and the iPhone Home Screen app) can show notifications. Each device that says yes is stored with its
              account; a fired watch, an approval waiting or a warning reaches every device of that account. The keys (VAPID) are made
-             once and kept outside the code folder (~/.ananta/vapid_*), never in git.
+             once and kept outside the code folder (~/.ananta/vapid_*), never in git. Closed since 20 Dec 2026: notes ring only on
+             Madhav's iPhone (subscribe refuses; none was on).
   email      optional: when an SMTP address is set in the service's .env (JARVIS_SMTP_URL, e.g. smtps://user:app-password@smtp.gmail.com:465)
              and the person turns "Email me" on, the same notes go by email. Without it, the switch says email is not set up yet.
 Madhav's phone keeps its own push (paper_watch.push_phone) as well.
@@ -44,13 +45,12 @@ def public_key() -> str:
     return PUB.read_text().strip()
 
 
+ONE_PHONE = "Notes ring only on Madhav's iPhone. Everyone else sees what is new when they open Ananta."
+
+
 def subscribe(j, sub: dict, device: str = "") -> dict:
-    if not isinstance(sub, dict) or not str(sub.get("endpoint", "")).startswith("https://") or not (sub.get("keys") or {}).get("p256dh"):
-        raise ValueError("not a push subscription")
-    _table(j.db)
-    j.db.execute("INSERT OR REPLACE INTO web_push_subs VALUES (?,?,?,?)", (sub["endpoint"], json.dumps(sub), int(j.now()), device[:80]))
-    j.db.commit()
-    return {"devices": devices(j)}
+    """20 Dec 2026 (Madhav: "No other phone needs it"): a browser or a Home Screen app can no longer turn notes on; none had."""
+    raise ValueError(ONE_PHONE)
 
 
 def devices(j) -> int:

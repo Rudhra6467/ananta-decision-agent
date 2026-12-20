@@ -88,3 +88,17 @@ def test_the_old_macbook_is_back_only_when_it_answers(tmp_path, monkeypatch):
     r["answered"] = True
     health.watch(J, now=1300.0)
     assert said[-1].startswith("Back")
+
+
+def test_the_newest_stands_first_and_only_the_old_text_can_be_cut(tmp_path, monkeypatch):
+    reg = tmp_path / "india" / "registrations"
+    (reg / "prelive").mkdir(parents=True)
+    (reg / "pass_marks_v1.md").write_text("# x\n## Going live\n" + "line. " * 5000)
+    (reg / "golive_plan_v1.md").write_text("plan " * 9000)
+    (reg / "prelive" / "liveready_read_2026-12-20.md").write_text("read " * 3000 + "HIS ANSWERS")
+    monkeypatch.setattr(connector, "records", lambda: tmp_path)
+    monkeypatch.setattr(connector, "_ro", lambda: (_ for _ in ()).throw(RuntimeError("no database in this test")))
+    g = connector.golive_checklist({})
+    assert list(g)[:2] == ["rule", "latest_read"] and list(g)[-1] == "plan"
+    assert "HIS ANSWERS" in connector._capped(g) and connector.lost_in_the_cut(g) == ["plan"]
+    assert connector.lost_in_the_cut({"a": 1}) == []

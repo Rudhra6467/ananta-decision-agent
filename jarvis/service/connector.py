@@ -351,12 +351,14 @@ def golive_checklist(args: dict) -> dict:
         finally:
             j.close()
 
-    return {"checklist": ({"text": _section(pm.read_text(), "Going live"), "source": _where(pm)} if pm.exists() else _missing(pm)),
-            "plan": ({"text": (reg / "golive_plan_v1.md").read_text()[:20000], "source": _where(reg / "golive_plan_v1.md")}
-                     if (reg / "golive_plan_v1.md").exists() else _missing(reg / "golive_plan_v1.md")),
-            "live_ready": _safe(live_ready),
+    # 20 Dec 2026: what is newest stands first. The answer is cut at MAX_CHARS, and the newest read stood last, so its end (Madhav's own
+    # answers) and the rule were what fell off; now only the old plan's text can be cut
+    return {"rule": "Nothing switches on without Madhav's written yes on the day (INDIA_LOCK.md Rule A). This connector cannot switch anything.",
             "latest_read": ({"text": read.read_text()[:20000], "source": _where(read)} if read else None),
-            "rule": "Nothing switches on without Madhav's written yes on the day (INDIA_LOCK.md Rule A). This connector cannot switch anything."}
+            "live_ready": _safe(live_ready),
+            "checklist": ({"text": _section(pm.read_text(), "Going live"), "source": _where(pm)} if pm.exists() else _missing(pm)),
+            "plan": ({"text": (reg / "golive_plan_v1.md").read_text()[:20000], "source": _where(reg / "golive_plan_v1.md")}
+                     if (reg / "golive_plan_v1.md").exists() else _missing(reg / "golive_plan_v1.md"))}
 
 
 def read_record(args: dict) -> dict:
@@ -476,6 +478,14 @@ def _capped(data: Any) -> str:
     if len(text) <= MAX_CHARS:
         return text
     return text[:MAX_CHARS] + f"\n... [cut: the record is {len(text):,} characters; ask for one part, or read the file with read_record]"
+
+
+def lost_in_the_cut(data: Any) -> list[str]:
+    """The top-level parts of an answer that MAX_CHARS cuts into or off, so the morning hunt can say it (records scripts/pattern_check.py)."""
+    if not isinstance(data, dict) or len(json.dumps(_clean(data), ensure_ascii=False, default=str, indent=1)) <= MAX_CHARS:
+        return []
+    keys = list(data)
+    return [k for n, k in enumerate(keys) if len(json.dumps(_clean({x: data[x] for x in keys[:n + 1]}), ensure_ascii=False, default=str, indent=1)) > MAX_CHARS]
 
 
 def _call(params: dict) -> dict:

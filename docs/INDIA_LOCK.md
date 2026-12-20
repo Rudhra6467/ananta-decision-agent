@@ -272,6 +272,7 @@ Madhav, Sun 20 Dec 2026. In the app, 08:59 Toronto: yes to flag 238 with its adv
 | Five clean days | Going live waits for **five clean days in a row** of the morning note and Ananta's answers, counted from Mon 21 Dec; a slip starts the count again | flag 444 |
 | Two test limits, accepted in writing | **T7:** the answer checker cannot see a wrong meaning; the weekly exam and replay do. **T12:** decisions up to 75 seconds late against a mark of 60; the trading limit stays 180 | `prelive/rerun_T2_T7_T12_2026-12-19.md` |
 | The stocks | Sold **only after the check of 10 Jan says ready** (12 Dec said early January) | flag 462 |
+| Who the phone notes reach | **Only Madhav's iPhone 17 Pro rings** ("No other phone needs it ... Remaining people only get to see when they open the app") | flag 525 |
 | The pattern book | A finding closes only when its case is fixed, the same pattern was looked for everywhere, and the morning hunt would catch the next one | flag 521; `patterns_v1.json` |
 
 ## 9. After the window

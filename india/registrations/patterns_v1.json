@@ -85,6 +85,15 @@
     524
    ],
    "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it"
+  },
+  {
+   "id": "P7",
+   "name": "Reaches someone it was not meant for",
+   "plain": "A note, a number or a button goes to more people or places than Madhav thinks.",
+   "cases": [
+    525
+   ],
+   "hunt": "the last phone note went to one phone, and the phone list holds one"
   }
  ],
  "ages_hours": {

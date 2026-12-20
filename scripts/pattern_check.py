@@ -164,6 +164,18 @@ def dropped(said: dict, may_be_cut: dict | None = None) -> list[str]:
     return out
 
 
+def too_many(last_note: dict | None, listed: int) -> list[str]:
+    """P7: only Madhav's own phone rings (20 Dec: two phones from 17 Nov, three from 19 Dec, and nothing said so)."""
+    out = []
+    if listed > 1:
+        out.append(f"{listed} phones are on the note list; only Madhav's should ring")
+    elif not listed:
+        out.append("no phone is on the note list: Madhav's own phone gets nothing through the app until he opens it")
+    if last_note and int(last_note.get("phones") or 0) > 1 and last_note.get("ts", "") > "2026-12-20T16:30":
+        out.append(f"the last phone note went to {last_note['phones']} phones")
+    return out
+
+
 def sort_out(found: dict[str, list[str]], known: dict[str, int], open_flags: set[int]) -> tuple[list[str], list[str]]:
     """(findings, known): a thing an open item covers is known; once that item is closed it is a finding again."""
     new, old = [], []
@@ -189,6 +201,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     live = [f for f in _git("ls-tree", "-r", "--name-only", LIVE_REF, "--", "india", "scripts").splitlines() if f.endswith(".py")]
     files = {f: src for f in live if "orders" in (src := _git("show", f"{LIVE_REF}:{f}"))}
     storm = REG / "prelive" / "storms_latest.json"
+    phones, notes = Path.home() / ".ananta" / "expo_push_tokens.json", Path.home() / "ananta_runs" / "apple_push.jsonl"     # counted, never shown
     found = {
         "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
@@ -198,7 +211,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
         "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
         "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
-        "P6:dropped": dropped(said, book.get("may_be_cut"))}
+        "P6:dropped": dropped(said, book.get("may_be_cut")),
+        "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
     return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
 
 

@@ -79,6 +79,13 @@ def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
 
 def test_the_book_is_whole():
     b = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
-    assert [p["id"] for p in b["patterns"]] == ["P1", "P2", "P3", "P4", "P5", "P6"]
+    assert [p["id"] for p in b["patterns"]] == ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
     assert all(p["cases"] and p["hunt"] and p["plain"] for p in b["patterns"])
     assert {k.split(":")[0] for k in b["known"]} <= {p["id"] for p in b["patterns"]}
+
+
+def test_p7_only_one_phone_rings():
+    assert P.too_many({"ts": "2026-12-20T18:00", "phones": 1}, 1) == []
+    assert "3 phones" in P.too_many(None, 3)[0] and "no phone" in P.too_many(None, 0)[0]
+    assert "went to 3 phones" in P.too_many({"ts": "2026-12-21T09:00", "phones": 3}, 1)[0]
+    assert P.too_many({"ts": "2026-12-20T15:06", "phones": 3}, 1) == [], "before the fix is history"

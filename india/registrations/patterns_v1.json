@@ -80,7 +80,8 @@
     209,
     466,
     487,
-    491
+    491,
+    523
    ],
    "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it"
   }
@@ -104,7 +105,8 @@
  "known": {
   "P1:days": 519,
   "P2:steps": 510,
-  "P3:storms": 510
+  "P3:storms": 510,
+  "P6:dropped": 523
  },
  "may_be_cut": {
   "evidence": [

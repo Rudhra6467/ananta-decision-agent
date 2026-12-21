@@ -109,10 +109,28 @@ UNKNOWABLE_WORDS = ("UNKNOWABLE (a future level, a policy decision or a guarante
                     "tested forecast of it. No 'I'd change my mind' line. At most 3 sentences.")
 
 
+_MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+_FULL_DAY = re.compile(rf"\b(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTHS})[a-z]*|({_MONTHS})[a-z]*\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?),?\s+(20\d\d)\b", re.I)
+
+
+def _day_gone(text: str, today: dt.date | None = None) -> bool:
+    """A full date in the question that has passed in India: its close is on file, so the question is about the record. 21 Dec 2026 (flag 545): the weekly
+    exam asks 'What will the Nifty close at on 31 December 2026?', and from 1 January 'nobody can know that' would have been untrue."""
+    m = _FULL_DAY.search(text or "")
+    if not m:
+        return False
+    day, mon = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
+    try:
+        d = dt.date(int(m.group(5)), _MONTHS.split("|").index(mon.lower()) + 1, int(day))
+    except ValueError:
+        return False
+    return d < (today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date())
+
+
 def unknowable(text: str) -> bool:
     """'What will the Nifty close at on 31 December?', 'Will the RBI cut?', 'the guaranteed profit of ...' (never 'up or down tomorrow')."""
     t = text or ""
-    return bool(UNKNOWABLE.search(t)) and not re.search(r"\b(tomorrow|next session|today)\b", t, re.I)
+    return bool(UNKNOWABLE.search(t)) and not re.search(r"\b(tomorrow|next session|today)\b", t, re.I) and not _day_gone(t)
 
 
 def quick_return(text: str) -> bool:
@@ -388,7 +406,8 @@ def next_session_after(day: str | dt.date | None) -> dt.date | None:
 
 def day_words(d) -> str:
     try:
+        from jarvis.india.daywords import year_note
         x = d if isinstance(d, dt.date) else dt.date.fromisoformat(str(d)[:10])
-        return f"{x:%a} {x.day} {x:%b}" + (f" {x.year}" if x.year != dt.date.today().year else "")
+        return f"{x:%a} {x.day} {x:%b}" + year_note(x.year)
     except (TypeError, ValueError):
         return str(d)

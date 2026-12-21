@@ -1691,6 +1691,7 @@
     "jarvis/india/screenmap.py",
     "jarvis/india/watch.py",
     "jarvis/india/livesession.py",
+    "jarvis/india/daywords.py",
     "jarvis/india/neveragain.py",
     "jarvis/india/factmap.py",
     "jarvis/india/schedule.py",

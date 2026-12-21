@@ -128,7 +128,7 @@ def test_the_weekly_due_lines_list_every_scheduled_study_and_the_due_list(tmp_pa
 
     (tmp_path / "docs" / "knowledge").mkdir(parents=True)
     (tmp_path / "docs" / "repair_shop").mkdir(parents=True)
-    studies = [{"id": "R2", "title": "Other traders", "schedule": {"every": "quarter", "next_due": "2027-01-01"}},
+    studies = [{"id": "R2", "title": "Other traders", "schedule": {"every": "quarter", "next_due": "2099-01-01"}},
                {"id": "X9", "title": "A second study", "schedule": {"every": "month", "next_due": "2026-10-01"}}, {"id": "NOSCHED", "title": "never"}]
     (tmp_path / "docs" / "repair_shop" / "ledger.json").write_text(json.dumps({"studies": studies}))
     items = [{"id": "A-OVERDUE", "what": "check the first Sunday review", "how": "open docs/repair_shop/weekly", "due": "2026-10-10"},
@@ -142,7 +142,7 @@ def test_the_weekly_due_lines_list_every_scheduled_study_and_the_due_list(tmp_pa
     j = J(tmp_path, now=calendar.timegm(time.strptime("2026-10-20", "%Y-%m-%d")) + 3600)
     lines = L._due(j)
     text = "\n".join(lines)
-    assert "Study R2 (Other traders), every quarter: next due 2027-01-01" in text and "DUE NOW" in text.split("Study X9")[1].split("\n")[0]
+    assert "Study R2 (Other traders), every quarter: next due 2099-01-01" in text and "DUE NOW" in text.split("Study X9")[1].split("\n")[0]
     assert "NOSCHED" not in text and "R2" in lines[0] and "DUE NOW" not in lines[0]
     assert any(x.startswith("OVERDUE A-OVERDUE (was due 2026-10-10)") for x in lines)
     assert "decisions waiting for Madhav: OD-X" in lines and "waiting for evidence: E-1" in lines

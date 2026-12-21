@@ -63,6 +63,17 @@ os.environ["ANANTA_EXPO_TOKENS"] = os.path.join(__import__("tempfile").mkdtemp(p
 
 
 @pytest.fixture(autouse=True)
+def _the_tests_live_in_2026(monkeypatch):
+    """21 Dec 2026 (flag 544): most tests' days are days of 2026, some are counted from today, and Ananta says the year beside a day of another year.
+    Without this, about 50 of them would fail from 1 January for no fault. A test about January sets the year itself (tests/test_turn_of_year_544.py)."""
+    import datetime
+
+    from jarvis.india import daywords
+
+    monkeypatch.setattr(daywords, "quiet_years", lambda: {2026, datetime.date.today().year})
+
+
+@pytest.fixture(autouse=True)
 def _no_live_web(tmp_path, monkeypatch):
     """Oct 15: a test that reached the brain's web veto made real requests (with fake keys) and counted against the LIVE paid-search
     cap in ~/ananta_runs/web_paid.json: the brain's 8 background searches for Oct 15 were used up by 04:32, partly by test runs.

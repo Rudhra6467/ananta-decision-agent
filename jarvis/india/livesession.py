@@ -60,7 +60,8 @@ def prev_session(d: dt.date, hol: set | None = None) -> dt.date:
 
 
 def _dw(d: dt.date) -> str:
-    return d.strftime("%A %-d %b") + (f" {d.year}" if d.year != dt.date.today().year else "")
+    from jarvis.india.daywords import year_note
+    return d.strftime("%A %-d %b") + year_note(d.year)
 
 
 def clock(data_through: str | None, now: dt.datetime | None = None) -> dict:

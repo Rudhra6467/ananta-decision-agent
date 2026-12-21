@@ -706,10 +706,16 @@ def model_fallbacks(now: float | None = None, hours: float = 6.0) -> list[dict]:
              "detail": why}]
 
 
+PROBE_MODEL = "claude-haiku-5-5"          # the small model India's own answers use (mind.SPLIT_MODEL), so the probe and the answers stand or fall together
+
+
 def credit_probe(key: str, post=None) -> list[dict]:
+    """21 Dec 2026 (flag 535): it asked Claude Haiku 4.5, which Anthropic may retire with 60 days' notice, and it read every refusal but an empty
+    credit as nothing to say. A retired model would have switched this alarm off without a word (the empty credit of 17 Dec cost five minutes of
+    answers and an exam). It asks the current small model now, and a refusal of the question itself is said."""
     if not key:
         return []
-    body = {"model": os.getenv("ASK_HAIKU_MODEL", "claude-haiku-4-5-20251001"), "max_tokens": 1, "messages": [{"role": "user", "content": "ok"}]}
+    body = {"model": PROBE_MODEL, "max_tokens": 1, "messages": [{"role": "user", "content": "ok"}]}
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(), method="POST",
                                  headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
     try:
@@ -717,13 +723,17 @@ def credit_probe(key: str, post=None) -> list[dict]:
             r.read(200)
         return []
     except urllib.error.HTTPError as e:
-        why = e.read(600).decode(errors="replace").lower()
+        code, why = e.code, e.read(600).decode(errors="replace").lower()
     except Exception:  # noqa: BLE001  no network or a timeout: not a finding about the credit
         return []
     if "credit balance" in why:
         return [{"market": "both", "severity": "high", "source": "Claude credit",
                  "what": ("Claude's API credit has run out, so India answers from its rules only and crypto says it cannot answer; "
                           "it is topped up in the Anthropic Console under Plans & Billing")}]
+    if 400 <= code < 500 and code not in (408, 409, 429):              # refused, and not for being busy: the alarm itself cannot see
+        kind = "the key" if code in (401, 403) else f"the model {PROBE_MODEL}" if code == 404 else "the question"
+        return [{"market": "both", "severity": "high" if code in (401, 403) else "medium", "source": "Claude credit",
+                 "what": f"the check of Claude's API credit was refused ({code}, {kind}), so an empty credit would not be seen until this is put right"}]
     return []
 
 

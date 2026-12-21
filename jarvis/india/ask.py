@@ -996,8 +996,9 @@ def _not_a_repeat(r: dict | None, thread: str) -> dict | None:
 
 def _day_words_safe(d) -> str:
     try:
+        from jarvis.india.daywords import year_note
         x = dt.date.fromisoformat(str(d))
-        return x.strftime("%A %-d %b") + (f" {x.year}" if x.year != dt.date.today().year else "")
+        return x.strftime("%A %-d %b") + year_note(x.year)
     except (TypeError, ValueError):
         return "the next session"
 

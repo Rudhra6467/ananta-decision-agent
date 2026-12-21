@@ -32,7 +32,7 @@ def test_every_line_is_well_formed_and_in_date_order():
             for x in r["before_after"]:
                 assert set(x) == {"label", "before", "after"} and all(isinstance(v, str) and 1 <= len(v.split()) <= 14 for v in x.values()), r
                 assert len(x["label"].split()) <= 8, r
-        assert re.fullmatch(r"2026-\d\d-\d\d", r["date"]), r
+        assert re.fullmatch(r"20\d\d-\d\d-\d\d", r["date"]), r                      # 21 Dec 2026 (flag 544): it took only 2026, so January's first line would have failed
         assert r["market"] in selfknow.MARKETS and r["area"] in selfknow.AREAS and r["status"] in selfknow.STATUSES, r
         assert 20 <= len(r["words"]) <= 600 and isinstance(r["commits"], list), r
         assert not SECRET.search(json.dumps(r)), r

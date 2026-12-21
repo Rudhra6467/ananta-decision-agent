@@ -1370,7 +1370,8 @@ def _clocks() -> list[str]:
             out.append(f"{r['name']}: complete.")
         else:
             fin = r.get("expected_finish")
-            when = (_day_words(fin) + (f" {fin[:4]}" if fin[:4] != str(dt.date.today().year) else "")) if fin else "unknown"
+            from jarvis.india.daywords import year_note
+            when = (_day_words(fin) + year_note(fin[:4])) if fin else "unknown"
             out.append(f"{r['name']}: {r['done']} of {r['need']} {r['unit']}, about {when}.")
     return out
 

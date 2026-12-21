@@ -30,8 +30,9 @@ def _json(p: Path, default=None):
 
 def _dw(d: str | None) -> str:
     try:
+        from jarvis.india.daywords import year_note
         x = dt.date.fromisoformat(str(d)[:10])
-        return x.strftime("%a %-d %b") + (f" {x.year}" if x.year != dt.date.today().year else "")
+        return x.strftime("%a %-d %b") + year_note(x.year)
     except (TypeError, ValueError):
         return str(d or "")
 

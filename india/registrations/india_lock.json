@@ -264,7 +264,7 @@
   },
   "india_exam": {
    "what": "The India exam's judges (india/exam.py, lines of code) and its questions and pass marks (india/registrations/india_exam_v1.json; answers and decides 9 of 9).",
-   "sha256": "e062c1b0fb5f71c97007ea38a0966221fa84aaa7e3c6d49c350d288f9b37984b",
+   "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
    "history": [
     {
      "date": "2026-11-03",
@@ -293,6 +293,14 @@
      "sha256": "e062c1b0fb5f71c97007ea38a0966221fa84aaa7e3c6d49c350d288f9b37984b",
      "door": "change",
      "commit": "63f17f63"
+    },
+    {
+     "date": "2026-12-21",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: k_nifty takes either close, the one the stock book decided on or the close as Zerodha gives it now (Zerodha revises closes after the first read; from Sat 26 Dec the Ask says the revised one, flag 531); a wrong number still fails; pass marks and wording unchanged; no decision changes (commit ae5282b0; Madhav in chat 21 Dec: Yes to all your recommendations). Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
+     "door": "repair",
+     "commit": "ae5282b0"
     }
    ]
   },

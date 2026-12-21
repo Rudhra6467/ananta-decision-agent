@@ -630,7 +630,7 @@ def change_rows(market: str, since: str) -> list[tuple]:
         fix = bool(re.match(r"(?i)\s*(fixed|repaired|corrected|a fix)\b", words))
         title = str(ch.get("title") or AREA.get(ch.get("area"), "A change"))
         gist = _in_short(ch, words)[0] if ch.get("plain") else (LEAD.sub("", words).strip() or words)
-        out.append((str(ch.get("date")), 1 - i / 100000.0, K.row(title, K.clip(gist[:1].upper() + gist[1:], 8, 46), right="Fixed" if fix and ch.get("status") == "live" else STATUS.get(ch.get("status")),
+        out.append((str(ch.get("date")), 1 - i / 100000.0, K.row(title, K.whole(gist[:1].upper() + gist[1:], 100), right="Fixed" if fix and ch.get("status") == "live" else STATUS.get(ch.get("status")),
                                                                 icon="pencil" if fix else "check",
                                                                 tag="fix" if fix else "change", to=K.to_page(change_page(ch)))))
     return out
@@ -822,7 +822,7 @@ def home(j) -> dict:
              K.today("Today", line, sub, to=K.place("why")),
              K.rows("Needs you", you[:3], count=len(you), badge=True, more=K.place("notices")) if you else None,
              K.notices(home_notices(j, c), title="Heads-up"),            # 14 Nov 2026: a titled section, as India's
-             K.rows("What Ananta did", did, more=K.tab("activity")) if did else None]
+             K.rows("What Ananta did", [K.short_sub(r) for r in did], more=K.tab("activity")) if did else None]
     return K.surface("home", "crypto", parts, bell=len(you), title="Home")
 
 

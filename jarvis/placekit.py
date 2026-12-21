@@ -19,8 +19,8 @@ OVERVIEWS = ("home", "markets", "more")          # rules 3 and 4 are for these f
 TONES = (None, "good", "bad", "warn")
 PART_TYPES = ("hero", "today", "boxes", "peek", "rows", "chips", "tiles", "pill", "heading", "line", "points", "trust", "kv", "notices",
               "bars", "split", "chart", "link", "identity", "counts", "needs", "pricechart", "ba", "watchmanage", "watchadd", "watchnew")     # needs: the app fills it from /v3/place/needs (the open list)
-# word budgets (rule 2 to 4 and 8); the app's row is cut at one line anyway, the budget keeps the words whole
-MAX = {"row_title": 6, "row_sub": 9, "row_right": 4, "today_line": 9, "today_sub": 13, "notice": 11, "point_overview": 10, "points_overview": 3,
+# word budgets (rule 2 to 4 and 8). row_sub: an overview's grey label; row_sub_page (flag 533): on any other page it may be a whole short sentence
+MAX = {"row_title": 6, "row_sub": 9, "row_sub_page": 24, "row_right": 4, "today_line": 9, "today_sub": 13, "notice": 11, "point_overview": 10, "points_overview": 3,
        "rows_overview": 3, "tile_label": 3, "tile_value": 4, "chip": 4, "box_label": 3, "box_caption": 6, "foot": 16, "page_line": 22,
        "home_words": 150, "markets_words": 200, "more_words": 110, "ba_label": 8, "ba_value": 14, "ba_rows": 4}
 
@@ -45,6 +45,38 @@ def clip(s, words: int = 8, chars: int = 46) -> str:
         out.pop()
     t = " ".join(out).rstrip(",;:·(—-")
     return t + ("…" if len(t) < len(first) else "")
+
+
+# 21 Dec 2026 (flag 533; Madhav's photo of words run off the screen, "Some places  has these type of issues in wordings here and there"): from app
+# build 31 a row's grey line takes up to three lines, so the server sends it whole instead of cutting it to 46 letters
+_LEAD_CLAUSE = re.compile(r"(?i)(when|if|while|after|before|once|only|on|asked|unless|since|with|though|although|until|from|as)\b")
+_BREAK = re.compile(r"; |: | \(|, (?=(?:and|so|instead|which|with|to|in build)\b)")
+
+_BAD_NEWS = re.compile(r"(?i)\b(fail\w*|lost|loses?|losing|loss(?:es)?|worse|wrong|broke\w*|missed|too few|trail\w*|(?:did|does|do|could|can|was|were|is|are|would) ?n[o']t|cannot|nothing)\b")
+
+
+def whole(s, chars: int = 76) -> str:
+    """The first sentence, whole when it is at most `chars` letters (about two lines of a row; 100 is under three). A longer one stops where a
+    whole thought ends (a semicolon, a colon, a bracket, ", so ...", ", and ..."): never inside a leading "When ..." or "If ...", never inside
+    a list, never before a "but", and never so that a failure or a loss is left out in silence. Failing that it is cut between words with "…",
+    as clip does, so the reader sees there is more."""
+    s = re.sub(r"\s+", " ", str(s or "")).strip()
+    first = re.split(r"(?<=[^0-9])\.\s|(?<=\d)\.\s(?=[A-Z])", s, maxsplit=1)[0].rstrip(".")
+    if len(first) <= chars:
+        return first
+    lead = first.find(", ") if _LEAD_CLAUSE.match(first) else -1
+    for m in reversed(list(_BREAK.finditer(first))):
+        t = first[:m.start()]
+        listed = first.startswith(", and", m.start()) and ", " in t[max(lead + 2, len(t) - 45):]
+        if 12 <= len(t) <= chars and t.count("(") == t.count(")") and m.start() > lead and (lead >= 0 or not _LEAD_CLAUSE.match(first)) and not listed \
+                and ", but " not in first[m.start():] and not _BAD_NEWS.search(first[m.start():]):
+            return t
+    return clip(first, 40, chars)
+
+
+def short_sub(r: dict) -> dict:
+    """A row of Activity shown on an overview: its grey line short again (rule 2)."""
+    return {**r, "sub": clip(r["sub"], 8, 46)} if r.get("sub") and nwords(r["sub"]) > 9 else r
 
 
 def title_sub(line: str, title_words: int = 6, sub_words: int = 8) -> tuple[str, str]:
@@ -362,7 +394,7 @@ def problems(name: str, payload: dict, _depth: int = 0) -> list[str]:
             for r in rs:
                 if nwords(r.get("title")) > MAX["row_title"]:
                     say("a row's name is too long (rule 2)", r.get("title"))
-                if nwords(r.get("sub")) > MAX["row_sub"] or re.search(r"[a-z]\. [A-Z]", str(r.get("sub") or "")):
+                if nwords(r.get("sub")) > MAX["row_sub" if over else "row_sub_page"] or re.search(r"[a-z]\. [A-Z]", str(r.get("sub") or "")):
                     say("a row's grey label is a sentence (rule 2)", r.get("sub"))
                 if nwords(r.get("right")) > MAX["row_right"]:
                     say("a row's right side is not a number or a word (rule 2)", r.get("right"))

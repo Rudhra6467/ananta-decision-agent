@@ -342,6 +342,10 @@ def option_trade_page(r: dict) -> dict:
                  ask_q=f"Tell me about the options trade on {name} on {IS._dw(day)}: why, how it ended, and what it taught.")
 
 
+def _cap(t: str) -> str:
+    return t[:1].upper() + t[1:]
+
+
 def _events(full: bool = True) -> list[tuple]:
     since = (dt.date.today() - dt.timedelta(days=DAYS_BACK)).isoformat()
     out = []
@@ -352,11 +356,11 @@ def _events(full: bool = True) -> list[tuple]:
         nm = _name(r.get("symbol"))
         if r.get("filled"):
             side = "Bought" if r.get("side") == "BUY" else "Sold"
-            sub = f"For the {_name(r.get('for_cut'))} cut" if r.get("for_cut") else K.clip(IS._tidy(r.get("why")), 6, 40)
+            sub = f"For the {_name(r.get('for_cut'))} cut" if r.get("for_cut") else _cap(K.whole(IS._tidy(r.get("why"))))
             to = _page_or(managed_trade_page, r, None) or _no_page(f"{side} {nm}")         # 12 Dec (flag 457): one odd record never empties Activity
             out.append((day, 2, K.row(f"{side} {nm}", sub, right=_rs(r.get("value_inr")), icon="up" if r.get("side") == "BUY" else "down", tag="trade", to=to) | {"kind": "stocks"}))
         else:
-            out.append((day, 2, K.row(f"Skipped {nm}", K.clip(IS._tidy(r.get("skipped") or "Not filled"), 7, 44), icon="pause", tag="trade")))
+            out.append((day, 2, K.row(f"Skipped {nm}", K.whole(IS._tidy(r.get("skipped") or "Not filled")), icon="pause", tag="trade")))
     for r in IS._safe(IS._sp1_outcomes) or []:              # 12 Nov (G-01): one row per trade, a late score marked
         day = str(r.get("date") or "")
         opt = (r.get("legs") or {}).get("option") or {}
@@ -955,7 +959,13 @@ def _move_why(why) -> str:
     w = str(why or "").strip()
     if w.lower().startswith("no company filing found"):
         return "No filing found"
-    return K.clip(w or "No reason on file", 6, 36)
+    # 21 Dec 2026 (flag 533): a filing reads "<what it is>: <the company> has informed the Exchange about ...". The row already names the
+    # company, so what it is stands alone, whole ("Credit Rating", not "Credit Rating: Belrise Industries…")
+    f = re.match(r"([^:]{3,70}):\s.*?\b(?:has|have|had)\b", w)
+    if f:
+        t = f.group(1).strip()
+        return {"updates": "A company update"}.get(t.lower(), "Investor meeting or call" if re.match(r"(?i)analysts?/", t) else K.whole(t, 44))
+    return K.whole(w or "No reason on file", 44)
 
 
 def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] | None = None, desk: dict | None = None, tech: dict | None = None,
@@ -998,7 +1008,7 @@ def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] 
                                          right_tone="good" if c["direction"] == "up" else "bad", to=K.place(f"stock:{s}"))))
     crosses = [r for _n, r in sorted(crosses, key=lambda x: x[0])][:8]
     by = ((mv.get("options_line") or {}).get("plan") or {}).get("by_index") or {}
-    opts = [K.row({"NIFTY": "Nifty 50", "BANKNIFTY": "Bank Nifty"}.get(k, k), K.clip(str(v), 8, 44), to=K.place({"NIFTY": "nifty", "BANKNIFTY": "banknifty"}.get(k, "nifty")))
+    opts = [K.row({"NIFTY": "Nifty 50", "BANKNIFTY": "Bank Nifty"}.get(k, k), _cap(K.whole(re.sub(r"^(Bank )?Nifty( 50)?:\s*", "", str(v)))), to=K.place({"NIFTY": "nifty", "BANKNIFTY": "banknifty"}.get(k, "nifty")))
             for k, v in by.items() if k in ("NIFTY", "BANKNIFTY")]
     return {"moves": moves, "picks": picks, "crosses": crosses, "options": opts, "as_of": m.get("as_of"), "picks_day": tech.get("picks_day")}
 

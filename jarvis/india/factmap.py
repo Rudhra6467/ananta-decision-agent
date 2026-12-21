@@ -93,6 +93,9 @@ INTERNAL = [
     ("paper/shadow/ls1/rows.jsonl", "LS1's sealed rows: each member's standing on the evening, the basket and the control; read through the read model"),
     ("paper/shadow/ls1/scores.jsonl", "LS1's score rows: basket vs control vs Nifty over 20 sessions; no reading before 20 rows, no claim before 240"),
     ("paper/shadow/ls1/score.json", "LS1's summary (the read model's lifesci_watch section carries the same words)"),
+    ("paper/shadow/ls1/events.json", "LS1-E: the watched companies' exchange announcements since 16 Oct sorted into kinds (records india/ls1events.py); "
+                                      "the read model's lifesci_watch.events carries the totals and the newest"),
+    ("paper/shadow/ls1/ai_evidence.jsonl", "LS1-E: each announcement in which a watched company names AI, appended once with the time Ananta first saw it"),
     # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
     # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
     ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),

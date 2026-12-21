@@ -522,10 +522,12 @@ def lifesci_facts(rm: dict) -> dict:
     lw = rm.get("lifesci_watch") or {}
     if lw.get("status") != "ok":
         return {"status": lw.get("status") or "missing", "why": lw.get("why")}
-    return {"status": "ok", **{k: lw.get(k) for k in ("title", "rows", "scored", "min_read", "claim_rows", "last_row", "reading", "members", "buckets", "words")},
+    return {"status": "ok", **{k: lw.get(k) for k in ("title", "rows", "scored", "min_read", "claim_rows", "last_row", "reading", "members", "buckets", "events", "words")},
             "say_rule": "LS1 is a watch, not a buy list: never call a member a buy or a pick. Being on it means the company works in the theme, not that "
                         "its stock will rise. The members move together, so they are one shared exposure. Say 'no reading yet' until scored reaches "
-                        "min_read, and 'a reading, not a claim' until claim_rows. The NEURO bucket is empty because India has no listed pure play.",
+                        "min_read, and 'a reading, not a claim' until claim_rows. The NEURO bucket is empty because India has no listed pure play. "
+                        "The events are the companies' own exchange announcements since the paper's first day, sorted by words into kinds "
+                        "(results, regulatory, deal, AI, policy): say what the company disclosed and when, never whether it is good or bad news.",
             "not_advice": lw.get("not_advice")}
 
 def surveillance_facts(path: Path | None = None) -> dict:

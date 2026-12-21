@@ -20,7 +20,7 @@ TONES = (None, "good", "bad", "warn")
 PART_TYPES = ("hero", "today", "boxes", "peek", "rows", "chips", "tiles", "pill", "heading", "line", "points", "trust", "kv", "notices",
               "bars", "split", "chart", "link", "identity", "counts", "needs", "pricechart", "ba", "watchmanage", "watchadd", "watchnew")     # needs: the app fills it from /v3/place/needs (the open list)
 # word budgets (rule 2 to 4 and 8). row_sub: an overview's grey label; row_sub_page (flag 533): on any other page it may be a whole short sentence
-MAX = {"row_title": 6, "row_sub": 9, "row_sub_page": 24, "row_right": 4, "today_line": 9, "today_sub": 13, "notice": 11, "point_overview": 10, "points_overview": 3,
+MAX = {"row_title": 6, "row_sub": 9, "row_sub_page": 24, "row_sub_letters": 110, "row_title_letters": 60, "row_right": 4, "today_line": 9, "today_sub": 13, "notice": 11, "point_overview": 10, "points_overview": 3,
        "rows_overview": 3, "tile_label": 3, "tile_value": 4, "chip": 4, "box_label": 3, "box_caption": 6, "foot": 16, "page_line": 22,
        "home_words": 150, "markets_words": 200, "more_words": 110, "ba_label": 8, "ba_value": 14, "ba_rows": 4}
 
@@ -396,6 +396,9 @@ def problems(name: str, payload: dict, _depth: int = 0) -> list[str]:
                     say("a row's name is too long (rule 2)", r.get("title"))
                 if nwords(r.get("sub")) > MAX["row_sub" if over else "row_sub_page"] or re.search(r"[a-z]\. [A-Z]", str(r.get("sub") or "")):
                     say("a row's grey label is a sentence (rule 2)", r.get("sub"))
+                for k, most in (("title", MAX["row_title_letters"]), ("sub", MAX["row_sub_letters"])):       # flag 533: more than the lines the phone gives it
+                    if len(str(r.get(k) or "")) > most:
+                        say("a row's words are longer than the phone shows", r.get(k))
                 if nwords(r.get("right")) > MAX["row_right"]:
                     say("a row's right side is not a number or a word (rule 2)", r.get("right"))
                 for k in ("tone", "right_tone"):

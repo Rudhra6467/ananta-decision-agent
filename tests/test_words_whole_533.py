@@ -58,3 +58,11 @@ def test_an_overview_keeps_its_short_labels():
     long = "Every morning the plan and the open list are checked against each other and you hear only of a mismatch"
     assert any("grey label" in x for x in K.problems("markets", K.surface("markets", "india", [K.rows("A", [K.row("B", long)])])))
     assert not any("grey label" in x for x in K.problems("activity", K.surface("activity", "india", [K.rows("A", [K.row("B", long)])])))
+
+
+def test_a_line_longer_than_the_phone_shows_is_named():
+    """So the next one is found by the tests and by the tap check on real data, not by his photo."""
+    page = lambda sub, title="B": K.surface("activity", "india", [K.rows("A", [K.row(title, sub)])])        # noqa: E731
+    assert any("longer than the phone shows" in x for x in K.problems("activity", page("x" * 111)))
+    assert any("longer than the phone shows" in x for x in K.problems("activity", page(None, "Y" * 61)))
+    assert K.problems("activity", page("x" * 100)) == []

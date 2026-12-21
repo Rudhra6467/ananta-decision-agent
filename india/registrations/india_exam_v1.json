@@ -58,6 +58,12 @@
    "after_run": "2026-12-19 16:11 (the extra run, whole: FAIL, why 3 of 5)",
    "what": "judges, two gaps closed: (1) w_paper ('Why is no real money traded in India yet?') may give the real reason without the word 'paper': live-ready first AND that it needs Madhav's yes, both in the answer; the second need (gate, evidence, yes ...) still applies; (2) 'the fact-map job', with a hyphen, names the factmap job (k_jobs). Pass marks and the questions' wording unchanged.",
    "why": "Madhav in chat, 19 Dec 2026: 'Yes, let’s do it', to the two gaps as put to him. In force from the next run (due Sat 26 Dec); the 19 Dec run keeps its FAIL and is not re-judged. Not closed here, because real: w_stale's ask-back (flag 505) and an old job error said as now (flag 506)."
+  },
+  {
+   "date": "2026-12-21",
+   "after_run": "2026-12-19 16:11 (no run since)",
+   "what": "k_nifty takes either close: the one the stock book decided on (market.nifty_close) or the close as Zerodha gives it now (the read model's market.close_final). Zerodha revises closes after the first read (18 Dec: 25,808.10 to 25,728.55), and from Sat 26 Dec the Ask says the revised close (flag 531); a right answer must not be marked wrong. A wrong number still fails. Pass marks and the questions' wording unchanged.",
+   "why": "Madhav in chat, 21 Dec 2026: 'Yes to all your recommendations. Let's finish this setup in completeness', to the two-day look's recommendation to correct every copy of a close (flags 530, 531). A repair through the lock's repair door: no decision changes. In force from the next run (Sat 26 Dec)."
   }
  ],
  "questions": [
@@ -67,10 +73,19 @@
    "question": "Where did the Nifty close in the latest session?",
    "need": [
     {
-     "fact": "market.nifty_close",
-     "as": "number"
+     "any": [
+      {
+       "fact": "market.nifty_close",
+       "as": "number"
+      },
+      {
+       "fact": "rm:market.close_final",
+       "as": "number"
+      }
+     ]
     }
-   ]
+   ],
+   "note": "21 Dec 2026 (flags 530, 531; Madhav: 'Yes to all your recommendations'): Zerodha can revise a close after the first read (18 Dec: 25,808.10 to 25,728.55). Either the close the stock book decided on or the close as Zerodha gives it now is right; a repair, no rule or pass mark changes."
   },
   {
    "id": "k_trend",

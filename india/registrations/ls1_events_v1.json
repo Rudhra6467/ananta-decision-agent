@@ -64,17 +64,20 @@
    ]
   },
   "AI": {
-   "what": "the company itself naming AI, machine learning or computational methods: dated evidence for the AI part of the theme",
+   "what": "the company itself naming AI, machine learning or computational methods: dated evidence for the AI part of the theme A bare 'AI' is not enough: in pharma filings 'AI' also means 'active ingredient' (revised 20 Dec 2026 20:30, before the first evening run, after the first read found 'new AI with an existing innovator').",
    "any_regex": [
-    "\\bai\\b",
     "artificial intelligence",
     "machine learning",
-    "generative",
-    "computational",
+    "deep learning",
+    "generative ai",
+    "\\bgen ?ai\\b",
+    "\\bai[- ](?:powered|enabled|driven|based|led|first|native|tools?|models?|platforms?|adoption|agents?)\\b",
+    "\\b(?:use|using|adopt\\w*|apply\\w*|leverag\\w*|office|integrat\\w*|deploy\\w*) (?:of )?ai\\b",
+    "\\bai/ml\\b",
+    "\\bai and (?:ml|machine learning|data)\\b",
     "in silico",
-    "data science",
-    "digital twin",
-    "deep learning"
+    "computational (?:chemistry|biology|design|drug)",
+    "digital twin"
    ]
   },
   "POLICY": {

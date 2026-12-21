@@ -1,0 +1,84 @@
+{
+ "study": "LS1-R",
+ "family": "theme_watch",
+ "version": 1,
+ "written": "2026-12-20",
+ "frozen_at": "2026-12-20",
+ "asked_by": "Madhav, 20 Dec 2026 20:22 Toronto: \"Yes, that should be great to watch out for. And also tell Ananta what to do with results, how to see them, what to understand from them. What would be its possible actions and suggestions.\"",
+ "what_it_is": "How Ananta reads a quarterly result of a LifeSci-AI watch company (registrations/ls1_v1.json), what it takes from it, and the suggestions it may put to Madhav. Suggestions are words to Madhav, recorded and later scored so Ananta learns whether its reads mean anything. No decision reads them, the stock book's rules are unchanged, and Rule B of docs/INDIA_LOCK.md holds: a read that should change a trade is a proposal with a pre-registered test, after the window, on Madhav's yes.",
+ "how_to_see": {
+  "source": "the company's own integrated results filing at NSE (its XBRL data file), read by india/filingnumbers.py through sealed.read_filings purpose ls1_results; consolidated before standalone",
+  "figures": [
+   "revenue from operations",
+   "EBITDA = revenue - (total expenses - finance costs - depreciation): the business's own earning power before financing and accounting",
+   "EBITDA margin = EBITDA / revenue",
+   "profit for the period",
+   "other income (interest, treasury gains)",
+   "exceptional items (one-offs)"
+  ],
+  "compare_with": "the SAME quarter a year before only (seasonality and one-off licence income make the previous quarter misleading). A year-ago figure that is not a quarter (a half-year filing) is NOT_COMPARABLE, never a percentage",
+  "beside_it": [
+   "what the company told the exchange in the quarter (LS1-E: USFDA inspections, approvals, warning letters, deals)",
+   "what management said in its investor presentation and call transcript (outlook, R&D spend, any mention of AI)",
+   "how the stock and the Nifty Pharma moved after the filing (the market's own reading)"
+  ],
+  "not_on_file": "analyst estimates (paid), so Ananta never says 'beat' or 'miss'; it says better or worse than the company's own year-ago quarter"
+ },
+ "what_to_understand": {
+  "growth": "revenue against the same quarter a year before: +10% or more is growth, 0 to +10% slow, below 0 shrinking",
+  "quality": "profit should come from the business: margin change in percentage points; profit growing much faster than revenue usually means a one-off, lower tax, other income or a weak base, and is flagged",
+  "one_offs": "exceptional items not zero, or profit moving more than 50% while revenue moves under 15%: ONE_OFF, read the business without it",
+  "other_income": "other income above 25% of profit before tax: OTHER_INCOME_HEAVY, the business earns less than the profit line says",
+  "base_effect": "revenue changing more than 40% either way: LARGE_CHANGE, check the year-ago quarter for a one-time licence fee, an acquisition or a plant shutdown before reading it as a trend",
+  "regulatory": "for drug makers the plant's standing with the USFDA can matter more than the quarter: a warning letter, import alert or OAI is RED; an EIR, NAI, zero observations or an approval is GREEN; a Form 483 with observations is AMBER",
+  "bucket_lens": {
+   "CRDMO": "revenue growth and margin show whether outsourced discovery and manufacturing work is growing; management's outlook and new customer words matter",
+   "BIOTECH": "margins move with biosimilar launches and plant utilisation; USFDA standing of biologics plants matters most",
+   "MOLECULES": "volume against price: revenue up with margin down can be price cuts; pharma CDMO share rising is the theme",
+   "INNOVATION": "R&D spend as a share of revenue and pipeline news (licences, approvals, trial starts); one-off licence income makes the year-ago quarter a high base"
+  },
+  "market_reading": "the stock's move against the Nifty Pharma over 1, 5 and 20 sessions after the filing: AGREES when it moves the way the tone points, DISAGREES otherwise. A disagreement is a study case, not a mistake by either"
+ },
+ "tone": {
+  "STRONGER": "revenue +10% or more, margin down less than 1 point, and profit +10% or more (or a profit after a loss)",
+  "WEAKER": "revenue below the year-ago quarter, or profit down 15% or more, or margin down 3 points or more",
+  "MIXED": "anything between",
+  "NOT_COMPARABLE": "no same-quarter year-ago figure on file"
+ },
+ "possible_suggestions": {
+  "REVIEW_HOLDING": "the paper book holds it and the quarter read WEAKER or the plant read RED: look at its stop and lot plan (sell the newer trading lot first, keep the core, his own rule)",
+  "KEEP_WATCHING": "the paper book holds it and the quarter read STRONGER: no change",
+  "WATCH_FOR_SETUP": "not held, STRONGER, above its 200-day average: watch for the book's own setup (breakout or pullback); results are context, the setup is the trigger",
+  "NOTE_RISK": "not held and WEAKER or RED: nothing to do; a reason to look twice if a setup appears",
+  "LAST_LOOK_FLAG": "the paper book picked it for the next session while its latest quarter read WEAKER or its plant RED: his 'last look for blunders' (the Yes Bank lesson); said, never a block",
+  "STUDY_CASE": "the tone and the market's reading DISAGREE over 5 sessions: kept for the study list",
+  "NO_ACTION": "MIXED or NOT_COMPARABLE with nothing else"
+ },
+ "suggestion_rules": "One suggestion per company per quarter, written once to paper/shadow/ls1/suggestions.jsonl with the close and the Nifty Pharma at the time. Each is scored 20 sessions later: REVIEW_HOLDING and NOTE_RISK fit when the stock trails the Nifty Pharma; KEEP_WATCHING and WATCH_FOR_SETUP fit when it leads. No reading of the fit before 20 scored suggestions; never a rule.",
+ "judged": "The suggestions' fit is a record of whether Ananta's reads of results carry information, judged only after 20 scored suggestions and never used to trade without a registered test and Madhav's yes.",
+ "regulatory_words": {
+  "RED": [
+   "warning letter",
+   "import alert",
+   "\\boai\\b",
+   "official action indicated"
+  ],
+  "GREEN": [
+   "\\beir\\b",
+   "establishment inspection report",
+   "\\bnai\\b",
+   "no action indicated",
+   "zero observation",
+   "no observation",
+   "nil observation",
+   "study may proceed",
+   "\\bapproval\\b",
+   "\\bapproved\\b"
+  ],
+  "AMBER": [
+   "\\b483\\b",
+   "\\bobservations?\\b"
+  ],
+  "order": "RED before GREEN before AMBER: an announcement carrying a RED word reads RED; 'zero observations' reads GREEN, not AMBER"
+ }
+}

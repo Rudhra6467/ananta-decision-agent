@@ -19,6 +19,10 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   holdings_results  the results-filing index rows (no figures) of the stocks named, for filings made on live paper days, and for each the same
                   company's filing for the same quarter a year before (Madhav, 9 Nov 2026: "Yes to all your recommendations"); the
                   holdings' lines of the morning view say the filing's headline figures; india/filingnumbers.py is the only caller; no rule is scored
+  ls1_results     the same reader and the same limits as holdings_results (read_filings: index rows of new results filings on live paper
+                  days and each one's year-ago filing, no figure read there) for the LifeSci-AI watch's registered members (Madhav, 20 Dec
+                  2026 20:22 Toronto: "Yes, that should be great to watch out for. And also tell Ananta what to do with results"); the
+                  figures are read by india/filingnumbers.py for india/ls1results.py; display and suggestion only, no rule is scored
   paper_review    live paper days only (Madhav, 20 Oct 2026): cash-market series-EQ rows dated on or after PAPER_REVIEW_START (the stock paper's
                   first decision day), for the missed-movers review of the paper book (india/missed.py, the only caller india/leakcheck.py allows,
                   with a constant start). An earlier start is refused, never clipped; nothing on history is computed from these rows
@@ -285,7 +289,8 @@ LS1_MAX = 60
 def read_announcements(purpose: str, since: str, symbols: list[str]) -> pd.DataFrame:
     """Live paper days of corporate announcements for the LifeSci-AI watch (purpose ls1_events; Madhav 20 Dec 2026 in chat, see the module
     docstring): for at most LS1_MAX named companies, each announcement disseminated on or after `since`, which must be on or after
-    PAPER_REVIEW_START (an earlier start is refused, never clipped). Columns: symbol, category, text, exchdisstime, tradable_from; no price,
+    PAPER_REVIEW_START (an earlier start is refused, never clipped). Columns: symbol, category, text, exchdisstime, tradable_from and the
+    link to the announcement's attached document (attchmntFile; from 20 Dec 20:22, Madhav: "Yes, that should be great to watch out for"); no price,
     volume or return, so nothing on history can be computed from it. india/ls1events.py is the only caller india/leakcheck.py allows,
     with a constant start. Display only: no rule is scored or changed. Logged."""
     if purpose not in ALLOWED_ANNOUNCE:
@@ -298,12 +303,12 @@ def read_announcements(purpose: str, since: str, symbols: list[str]) -> pd.DataF
         raise PermissionError(f"sealed announcements read refused: {len(syms)} companies named (1 to {LS1_MAX})")
     root = paths.data_dir()
     files = [str(p) for p in (root / "silver/announce/announcements.parquet", root / "sealed/silver/announce/announcements.parquet") if p.exists()]
-    cols = ["symbol", "category", "text", "exchdisstime", "tradable_from"]
+    cols = ["symbol", "category", "text", "exchdisstime", "tradable_from", "attchmntFile"]
     if not files:
         _log(purpose, "announcements live paper days (no files)", str(since_d), 0)
         return pd.DataFrame(columns=cols)
     con = duckdb.connect()
-    df = con.execute("select symbol, category, text, exchdisstime, tradable_from from read_parquet(" + repr(files) + ", union_by_name=true) "
+    df = con.execute("select symbol, category, text, exchdisstime, tradable_from, attchmntFile from read_parquet(" + repr(files) + ", union_by_name=true) "
                      "where list_contains(?, symbol) and cast(exchdisstime as date) >= ?", [syms, since_d]).df()
     con.close()
     if len(df) and pd.to_datetime(df["exchdisstime"]).min().date() < PAPER_REVIEW_START:   # never reached: the query bounds it; the second lock
@@ -696,7 +701,7 @@ def read_flows(purpose: str, since: str) -> pd.DataFrame:
     return df
 
 
-ALLOWED_HOLDINGS = {"holdings_results"}
+ALLOWED_HOLDINGS = {"holdings_results", "ls1_results"}   # ls1_results: the LifeSci-AI watch's members (Madhav, 20 Dec 2026 20:22 Toronto, in chat)
 HOLDINGS_RESULTS_APPROVAL = ("Madhav, 9 Nov 2026 19:51 Toronto, to recommendation 3 of claude/progress-2026-11-09-readiness-fixes.md (headline numbers "
                              "from results filings: a logged, display-only read for the holdings): 'Yes to all your recommendations.'")
 HOLDINGS_MAX = 60
@@ -720,7 +725,12 @@ def read_filings(purpose: str, symbols: list[str], since: str) -> list[dict]:
         raise PermissionError(f"sealed filings read refused: {len(syms)} symbols is more than a portfolio ({HOLDINGS_MAX})")
     root = paths.data_dir()
     new: dict[tuple, dict] = {}
-    for f in sorted(glob.glob(str(root / "bronze" / "results_index_integrated" / "*" / "IF_*.json")))[-21:]:
+    idx_files = sorted(glob.glob(str(root / "bronze" / "results_index_integrated" / "*" / "IF_*.json")))
+    if purpose == "ls1_results":   # the watch reads every daily index file from `since` on (a quarter's results season), not the last three weeks
+        idx_files = [f for f in idx_files if Path(f).stem[3:] >= (since_t - pd.Timedelta(days=1)).date().isoformat()]
+    else:
+        idx_files = idx_files[-21:]
+    for f in idx_files:
         try:
             rows = json.loads(Path(f).read_text())
         except (OSError, ValueError):

@@ -256,8 +256,35 @@ def summarise(rows: list[dict], scores: list[dict]) -> dict:
                         "by_regime": {g: round(float(np.mean([x["excess_bps"] for x in live if x["regime"] == g])), 1)
                                       for g in sorted({x["regime"] for x in live})}}
     o["events"] = _events()
+    o["documents"] = _docs()
+    o["results"] = _results()
     o["words"] = words(o)
     return o
+
+
+def _docs() -> dict:
+    """The documents' lines (india/ls1events.py docs): how many were read and which companies name AI in their own words."""
+    d = _readjson("docs.json")
+    if not d:
+        return {"status": "not built yet"}
+    return {"status": "ok", "read": d.get("read"), "documents": d.get("documents"), "companies_naming_ai": d.get("companies_naming_ai"), "words": d.get("words")}
+
+
+def _results() -> dict:
+    """The results read (india/ls1results.py): the tones, the suggestions to Madhav and each company's one line."""
+    r = _readjson("results.json")
+    if not r:
+        return {"status": "not built yet"}
+    sc = _readjson("suggestion_score.json") or {}
+    return {"status": "ok", "asof": r.get("asof"), "tones": r.get("tones"), "suggestions_now": r.get("suggestions_now"),
+            "lines": {k: v.get("words") for k, v in (r.get("companies") or {}).items() if v.get("words")}, "score": sc.get("words"), "words": r.get("words")}
+
+
+def _readjson(name: str):
+    try:
+        return json.loads((_dir() / name).read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def _events() -> dict:
@@ -279,7 +306,7 @@ def words(o: dict) -> str:
     w += (f"{b['members']} companies watched, {b['with_bar']} with a bar on the last evening; {b['above_200d']} above their 200-day average and "
           f"{b['above_50d']} above their 50-day. The paper book holds {b['held_by_paper_book']}" + (f" ({', '.join(lr['held'])})" if lr["held"] else "")
           + f" and picked {b['picked_next_session']} for the next session. ")
-    ev = (o.get("events") or {}).get("words")
+    ev = " ".join(x for x in ((o.get("results") or {}).get("words"), (o.get("events") or {}).get("words"), (o.get("documents") or {}).get("words")) if x)
     if "reading" not in o:
         return w + f"{o['scored']} of {o['min_read']} rows scored: nothing is read into the group's returns yet." + (f" {ev}" if ev else "")
     r = o["reading"]

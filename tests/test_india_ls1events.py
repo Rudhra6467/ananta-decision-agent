@@ -77,3 +77,21 @@ def test_no_module_imports_ls1events():
             names = [a.name for a in n.names] if isinstance(n, (ast.Import, ast.ImportFrom)) else []
             mod = (n.module or "") if isinstance(n, ast.ImportFrom) else ""
             assert "ls1events" not in mod and not any(x.endswith("ls1events") for x in names), f"{f} imports ls1events"
+
+
+def test_ai_words_are_not_active_ingredients():
+    k = ls1events.kinds_of
+    assert "AI" not in k("Con. Call", "Registration progress for new AI with an existing innovator")      # 'AI' = active ingredient
+    assert "AI" in k("Press Release", "leveraging AI to strengthen our research capabilities")
+    assert "AI" in k("Press Release", "an AI-driven discovery platform")
+
+
+def test_document_snippets():
+    rx = "|".join(ls1events.spec()["kinds"]["AI"]["any_regex"])
+    t = ("We are leveraging AI to speed up route design. How do you see AI adoption changing the cycle for CRDMOs? "
+         "Anything said which is a forward-looking statement is subject to risks. Our R&D spend was 6% of revenues. Call R&D on +91 98200 00000.")
+    ai = ls1events.snippets(t, rx)
+    assert [x["asked"] for x in ai] == [False, True]
+    rnd = ls1events.snippets(t, ls1events.RND, need_number=True)
+    assert len(rnd) == 1 and "6%" in rnd[0]["text"]                                            # the phone line is not an amount
+    assert ls1events.snippets(t, ls1events.OUTLOOK) == []                                       # the disclaimer is left out

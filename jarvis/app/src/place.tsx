@@ -332,7 +332,7 @@ function BoxBody({ b, w }: { b: any; w: number }) {
         </View>
       ) : null}
       {b.change ? <Text style={[T.meta, { color: toneColor(b.tone) ?? C.dim }]} numberOfLines={1}>{m(b.change)} <Text style={{ color: C.dim, fontWeight: "500" }}>{b.since || ""}</Text></Text> : null}
-      {b.caption ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{m(b.caption)}</Text> : null}
+      {b.caption ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={b.spark || b.bar ? 1 : 2} adjustsFontSizeToFit={!!(b.spark || b.bar)} minimumFontScale={0.85}>{m(b.caption)}</Text> : null}
     </>
   );
 }
@@ -412,8 +412,9 @@ export function Row({ r, last }: { r: any; last?: boolean }) {
     <>
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[T.row, { color: C.text }]} numberOfLines={1}>{m(cap(r.title))}</Text>
-        {r.sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{m(r.sub)}</Text> : null}
+        {/* flag 533: whole words. The server writes a grey line for two lines; the third is room for a larger text size */}
+        <Text style={[T.row, { color: C.text }]} numberOfLines={2}>{m(cap(r.title))}</Text>
+        {r.sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={3}>{m(r.sub)}</Text> : null}
       </View>
       {r.chip ? <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: C.line }}><Text style={[T.small, { color: C.dim, fontWeight: "600" }]}>{r.chip}</Text></View> : null}
       {/* 16 Dec 2026 (flag 460; Madhav, 12 Dec): Markets' Indian indices, each row with its level, the day's change and a small line */}
@@ -454,10 +455,17 @@ function Section({ p, rows, needs }: { p: any; rows?: any[]; needs?: number }) {
     <View style={{ gap: 4 }}>
       {p.title ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 }}>
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, flexShrink: 1 }}>
-            <Text style={[T.section, { color: C.text }]}>{p.title}</Text>
-            {p.badge && n ? <Badge n={n} /> : p.sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{p.sub}</Text> : null}
-          </View>
+          {/* 21 Dec 2026 (flag 533; Madhav's photo of "stocks you watch · last 5 sessi", run off the screen): a heading's note goes under it and may wrap */}
+          {p.badge && n ? (
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, flexShrink: 1 }}>
+              <Text style={[T.section, { color: C.text, flexShrink: 1 }]}>{p.title}</Text><Badge n={n} />
+            </View>
+          ) : (
+            <View style={{ flex: 1, minWidth: 0, paddingTop: p.sub ? 6 : 0, paddingBottom: p.sub ? 6 : 0 }}>
+              <Text style={[T.section, { color: C.text }]}>{p.title}</Text>
+              {p.sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{p.sub}</Text> : null}
+            </View>
+          )}
           {p.more ? (
             <Pressable onPress={() => go(p.more)} accessibilityRole="button" accessibilityLabel={`All of ${p.title}`} style={{ width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" }}><Chev /></Pressable>
           ) : null}
@@ -520,7 +528,7 @@ function Tiles({ p, needs }: { p: any; needs?: any }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {items.map((x: any) => (
           <Pressable key={x.label} onPress={() => go(x.to)} accessibilityRole="button" accessibilityLabel={`${x.label}${x.value ? ", " + x.value : ""}`}
-            style={[{ width: "31%", flexGrow: 1, height: 120, padding: 12, borderRadius: 20, justifyContent: "space-between" },
+            style={[{ width: "31%", flexGrow: 1, minHeight: 120, gap: 8, padding: 12, borderRadius: 20, justifyContent: "space-between" },
               x.quiet ? { borderWidth: 1, borderStyle: "dashed", borderColor: C.faint } : { backgroundColor: C.card, borderWidth: 1, borderColor: C.line }]}>
             <View>
               {x.quiet ? (
@@ -531,8 +539,8 @@ function Tiles({ p, needs }: { p: any; needs?: any }) {
               ) : hasArt(x.icon) ? <TileArt name={x.icon} size={36} /> : <IconTile name={x.icon} tint={x.tint} size={36} />}
             </View>
             <View>
-              <Text style={[T.meta, { color: C.text }]} numberOfLines={1}>{x.label}</Text>
-              {x.value ? <Text style={[T.small, { color: C.dim }]} numberOfLines={1}>{m(x.value)}</Text> : null}
+              <Text style={[T.meta, { color: C.text }]} numberOfLines={2}>{x.label}</Text>
+              {x.value ? <Text style={[T.small, { color: C.dim }]} numberOfLines={2}>{m(x.value)}</Text> : null}
             </View>
           </Pressable>
         ))}
@@ -574,11 +582,12 @@ function KV2({ p }: { p: any }) {
   const rs: any[] = p.rows || [];
   const pairs: any[][] = [];
   for (let i = 0; i < rs.length; i += 2) pairs.push(rs.slice(i, i + 2));
-  const cell = (r: any) => (
+  // flag 533: a label may take two lines; its cell's label grows and an empty line stands in for a missing third one, so the two numbers stay in line
+  const cell = (r: any, third: boolean) => (
     <View style={{ flex: 1, minWidth: 0, gap: 2 }} accessibilityLabel={`${r.k}: ${r.v}${r.v_sub ? ", " + r.v_sub : ""}`}>
-      <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{cap(r.k)}</Text>
+      <Text style={[T.meta, { color: C.dim, fontWeight: "500", flexGrow: 1 }]} numberOfLines={2}>{cap(r.k)}</Text>
       <Text style={{ fontSize: 16, fontWeight: "600", color: toneColor(r.tone) ?? C.text, ...NUM }} numberOfLines={1} adjustsFontSizeToFit>{m(r.v)}</Text>
-      {r.v_sub ? <Text style={[T.small, { color: C.dim }]} numberOfLines={1}>{m(r.v_sub)}</Text> : null}
+      {third ? <Text style={[T.small, { color: C.dim }]} numberOfLines={1}>{r.v_sub ? m(r.v_sub) : " "}</Text> : null}
     </View>
   );
   return (
@@ -587,8 +596,8 @@ function KV2({ p }: { p: any }) {
       <View style={[card(), { paddingHorizontal: 16 }]}>
         {pairs.map((two, i) => (
           <View key={i} style={{ flexDirection: "row", gap: 16, paddingVertical: 14, borderBottomWidth: i === pairs.length - 1 ? 0 : 1, borderBottomColor: C.line2 }}>
-            {cell(two[0])}
-            {two[1] ? cell(two[1]) : <View style={{ flex: 1 }} />}
+            {cell(two[0], two.some((x) => x.v_sub))}
+            {two[1] ? cell(two[1], two.some((x) => x.v_sub)) : <View style={{ flex: 1 }} />}
           </View>
         ))}
       </View>

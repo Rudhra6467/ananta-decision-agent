@@ -52,6 +52,32 @@ def _pct(x) -> str:
 
 # ---------------------------------------------------------------------------------------------------------------- sections
 
+TREND_WORDS = {"above_both": "Nifty is above both its 50- and 200-day averages: an uptrend", "below_both": "Nifty is below both its 50- and 200-day averages: a downtrend",
+               "mixed": "Nifty is between its 50- and 200-day averages: no clear trend", "unknown": "Nifty's trend could not be read"}
+
+
+def gap_on(gap: float | None, decided: float | None, now: float | None, n: int) -> float | None:
+    """The distance from an n-day average (which holds the day itself) once that day's close moved from `decided` to `now`. 21 Dec 2026 (flag
+    531): the revised close was said beside the distance worked out from the first read (25,729 with +5.1%; on 25,729 it is +4.8%)."""
+    if gap is None or not decided or not now:
+        return gap
+    if now == decided:
+        return gap
+    avg = decided / (1 + gap)
+    return now / (avg + (now - decided) / n) - 1
+
+
+def trend_of(v50: float | None, v200: float | None) -> str:
+    if v50 is None or v200 is None:
+        return "unknown"
+    return "above_both" if v50 > 0 and v200 > 0 else ("below_both" if v50 < 0 and v200 < 0 else "mixed")
+
+
+def market_words(v50: float | None, v200: float | None, breadth200: float | None) -> str:
+    return (f"{TREND_WORDS[trend_of(v50, v200)]}; {_pct(v50)} from the 50-day, {_pct(v200)} from the 200-day; "
+            f"{round((breadth200 or 0) * 100)}% of the liquid 250 are above their 200-day")
+
+
 def market(day: str) -> dict:
     src = paths.data_dir() / "paper" / "decisions" / f"{day}.json"
     j = _load(src)
@@ -88,26 +114,19 @@ def market(day: str) -> dict:
         except Exception:  # noqa: BLE001
             pass
     v50, v200 = c.get("nifty_vs_sma50"), c.get("nifty_vs_sma200")
-    if v50 is None or v200 is None:
-        state = "unknown"
-    elif v50 > 0 and v200 > 0:
-        state = "above_both"
-    elif v50 < 0 and v200 < 0:
-        state = "below_both"
-    else:
-        state = "mixed"
-    words = {"above_both": "Nifty is above both its 50- and 200-day averages: an uptrend", "below_both": "Nifty is below both its 50- and 200-day averages: a downtrend",
-             "mixed": "Nifty is between its 50- and 200-day averages: no clear trend", "unknown": "Nifty's trend could not be read"}[state]
+    state = trend_of(v50, v200)
     nc = newer_closes(day)
     fin = final_close(day, c.get("nifty_close"))
+    f50, f200 = (gap_on(v, c.get("nifty_close"), fin["close"], n) for v, n in ((v50, 50), (v200, 200)))
     return {"status": "ok", "source": str(src), "data_through": j.get("data_through", day), "nifty_close": c.get("nifty_close"), "nifty_vs_sma50": v50, "nifty_vs_sma200": v200,
             "trend_state": state, "vix_close": c.get("vix_close"), "vix_vs_sma50": c.get("vix_vs_sma50"),
             "breadth_200d_liquid": c.get("breadth200_liq"), "breadth_50d_liquid": c.get("breadth50_liq"),
             "newer_closes": nc,
             # flag 530/531 (21 Dec 2026): the day's close as Zerodha gives it now; nifty_close above stays as decided (the money split reads
             # the trend numbers made from it), and close_revised says when the two differ. Screens and words say close_final.
-            "close_final": fin["close"], "close_revised": fin["revised"],
-            "words": f"{words}; {_pct(v50)} from the 50-day, {_pct(v200)} from the 200-day; {round((c.get('breadth200_liq') or 0) * 100)}% of the liquid 250 are above their 200-day"}
+            # the distances on close_final too: nifty_vs_sma50/200 above stay as decided, vs_sma50_final/vs_sma200_final and the words go with it
+            "close_final": fin["close"], "close_revised": fin["revised"], "vs_sma50_final": f50, "vs_sma200_final": f200,
+            "words": market_words(f50, f200, c.get("breadth200_liq"))}
 
 
 REVISED_MIN = 0.0001            # a close that moved by more than 1 bp after the decision is called revised (flag 530)

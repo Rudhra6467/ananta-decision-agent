@@ -183,6 +183,7 @@ def day_candle(out: dict, session: str | None, read=None) -> None:
     the file, 25,728.55 in the candle). Over a weekend no fetch replaces it, so Monday's note said 25,808 while the options line, which reads
     the day candle at 07:31 IST, used 25,728.55. The note now gives the close the options line used for the same day, says when the file
     differed, and marks it final (the day candle is the exchange's own close). One close, the same in the note and the line."""
+    from india.readmodel import gap_on
     sp1, made_at = (read or sp1_overnight)(session)
     for key, name in (("NIFTY", "Nifty"), ("BANKNIFTY", "Bank Nifty")):
         o, have = sp1.get(key) or {}, out.get("india", {}).get(name)
@@ -195,7 +196,7 @@ def day_candle(out: dict, session: str | None, read=None) -> None:
             continue
         prev2 = old / (1 + have["d1"]) if have.get("d1") is not None else None
         have.update({"close": new, "d1": (new / prev2 - 1) if prev2 else None, "file_close": old,
-                     **{k: (1 + have[k]) * new / old - 1 for k in ("vs_sma50", "vs_sma200") if have.get(k) is not None}})
+                     **{k: gap_on(have[k], old, new, n) for k, n in (("vs_sma50", 50), ("vs_sma200", 200)) if have.get(k) is not None}})
         out.setdefault("notes", []).append(f"{name}: the {have.get('date')} close in the daily file was {old:,.2f} (the last trade, fetched that "
                                            f"afternoon); Zerodha's day candle, read by the options line at {made_at}, says {new:,.2f}; the note "
                                            f"uses the day candle")
@@ -267,12 +268,27 @@ def since_last_session(session: str | None, last: str | None, hol: set | None = 
     return {"last_session": str(d0), "holidays": holidays_, "missing_sessions": missing, "complete": not missing, "words": words}
 
 
+def gaps_on_prev(m: dict, o: dict) -> tuple[float | None, float | None, str | None]:
+    """21 Dec 2026 (flag 531, Madhav: 'make sure to check for dependencies'): the setup gave the revised close beside the distances, and the
+    market's words, worked out from the first read. They go with the close the options line read for the same day; else with the read model's
+    revised close; else they stay as decided. The read model's own nifty_vs_sma50/200 are not touched (the money split reads them)."""
+    from india.readmodel import gap_on, market_words
+    v50, v200, old = m.get("nifty_vs_sma50"), m.get("nifty_vs_sma200"), m.get("nifty_close")
+    same = o.get("prev_close") is not None and str(o.get("prev_date")) == str(m.get("data_through"))
+    now = float(o["prev_close"]) if same else m.get("close_final")
+    if old is None or now is None or abs(float(now) - float(old)) < 0.005:
+        return v50, v200, m.get("words")
+    v50, v200 = gap_on(v50, float(old), float(now), 50), gap_on(v200, float(old), float(now), 200)
+    return v50, v200, market_words(v50, v200, m.get("breadth_200d_liquid"))
+
+
 def setup(session: str, plan: dict, rm: dict) -> dict:
     m = rm.get("market") or {}
     fc = plan.get("forecast") or {}
     # flag 528 (21 Dec 2026): the day label is set from the same close the options line used (its day-candle read at 07:31 IST)
     prev = ((sp1_overnight(session)[0].get("NIFTY") or {}).get("prev_close")
             or (plan.get("overnight") or {}).get("NIFTY 50", {}).get("close") or m.get("nifty_close"))
+    v50, v200, m_words = gaps_on_prev(m, (sp1_overnight(session)[0].get("NIFTY") or {}))
     band = 0.003
     exp = live_expiries(session)
     try:
@@ -313,14 +329,14 @@ def setup(session: str, plan: dict, rm: dict) -> dict:
         events["calendar"] = calendar_ahead.for_session(session)
     except Exception:  # noqa: BLE001
         pass
-    return {"status": "ok" if m else "missing", "trend_state": m.get("trend_state"), "nifty_prev_close": prev, "nifty_vs_sma50": m.get("nifty_vs_sma50"), "nifty_vs_sma200": m.get("nifty_vs_sma200"),
+    return {"status": "ok" if m else "missing", "trend_state": m.get("trend_state"), "nifty_prev_close": prev, "nifty_vs_sma50": v50, "nifty_vs_sma200": v200,
             "breadth_200d": m.get("breadth_200d_liquid"), "breadth_50d": m.get("breadth_50d_liquid"), "vix": m.get("vix_close"), "vix_vs_sma50": m.get("vix_vs_sma50"),
             "scenarios": {"bull": fc.get("bull"), "bear": fc.get("bear"), "neutral": fc.get("neutral")}, "scenario_text": plan.get("scenarios_text") or {},
             "scenario_levels": {"up_above": round(prev * (1 + band), 0) if prev else None, "down_below": round(prev * (1 - band), 0) if prev else None,
                                 # the day's forecast was written with these lines, so they stay; the close they came from is named (26 Oct)
                                 "set_from_date": (plan.get("overnight") or {}).get("NIFTY 50", {}).get("date"), "set_from_close": prev},
             "forecast_basis": "climatology: how often Nifty closed up, down or flat on 2005-2023 sessions (no skill claimed)", "forecast_id": plan.get("forecast_id"),
-            "limits": plan.get("limits") or [], "expiry": exp, "events": events, "market_words": m.get("words")}
+            "limits": plan.get("limits") or [], "expiry": exp, "events": events, "market_words": m_words}
 
 
 def _today_ist() -> str:

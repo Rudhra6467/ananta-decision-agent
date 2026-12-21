@@ -97,6 +97,20 @@ def closes(view: dict | None, sp1: dict | None) -> list[str]:
             f"{float(o['prev_close']):,.2f}"]
 
 
+def gaps(m: dict | None) -> list[str]:
+    """P1 (flag 531, 21 Dec 2026): a revised close goes with distances worked out from it. The read model said 25,729 (revised) beside +5.1%
+    from the 50-day, which was the first read's 25,808; on 25,729 it is +4.8%."""
+    m = m or {}
+    old, now, gap = m.get("nifty_close"), m.get("close_final"), m.get("nifty_vs_sma50")
+    if not old or not now or gap is None or not m.get("close_revised"):
+        return []
+    want = f"{100 * (now / (old / (1 + gap) + (now - old) / 50) - 1):+.1f}% from the 50-day"
+    if want in str(m.get("words")):
+        return []
+    return [f"the read model says the {m.get('data_through')} Nifty close as revised ({now:,.2f}) beside a distance from its average that is not "
+            f"worked out from it (it should say {want})"]
+
+
 LAKE = Path.home() / "ananta_venvs" / "lake" / "bin" / "python"
 PENDING_DAYS = 5                # a revision this new may still be written by tonight's scoring run (the evening job, 20:42 Toronto)
 # the scorecards read again in the records' own environment (pandas and the sealed reader live there, not in this script's python)
@@ -300,6 +314,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
         "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
                             _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
+        "P1:gaps": gaps((_load(DATA / "readmodel" / "latest.json") or {}).get("market")),
         "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),

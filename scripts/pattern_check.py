@@ -84,6 +84,26 @@ def one_voice(said: dict, reads: list[str]) -> list[str]:
     return out
 
 
+def closes(view: dict | None, sp1: dict | None) -> list[str]:
+    """P1 (flag 528, 21 Dec 2026): the morning note's previous close is the one the options line used (its read of Zerodha's day candle
+    before the open). On 21 Dec the note said 25,808.10 (the last trade in the daily file) and the line used 25,728.55."""
+    n = (((view or {}).get("overnight") or {}).get("india") or {}).get("Nifty") or {}
+    o = ((sp1 or {}).get("overnight") or {}).get("NIFTY") or {}
+    if n.get("close") is None or o.get("prev_close") is None or str(n.get("date")) != str(o.get("prev_date")):
+        return []
+    if abs(float(n["close"]) - float(o["prev_close"])) < 0.01:
+        return []
+    return [f"the morning note of {view.get('session')} gives the {n['date']} Nifty close as {float(n['close']):,.2f}; the options line used "
+            f"{float(o['prev_close']):,.2f}"]
+
+
+def _load(p: Path):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def callers(files: dict[str, str], steps: list[str]) -> list[str]:
     """P2: the live steps nobody runs. files: {path: source} of the live path, without its tests; a rehearsal or a dry run is not a caller."""
     used = set()
@@ -205,6 +225,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     found = {
         "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
+        "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
+                            _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
         "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip()),

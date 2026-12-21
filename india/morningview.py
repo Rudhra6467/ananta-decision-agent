@@ -138,6 +138,7 @@ def overnight(plan: dict, session: str | None = None) -> dict:
             # flag 429 (14 Dec 2026): the plan's row for the same day never carried flag 351's mark, so the note said a same-afternoon close
             # as final four mornings running (8, 9, 10 and 11 Dec closes). The mark now comes from the fresh read of the same day.
             have["provisional"] = bool(f.get("provisional"))
+    day_candle(out, session)                     # flag 528 (21 Dec 2026)
     try:    # flag 351 (8 Dec 2026): a close Zerodha changed after it was first read is named, not silently replaced
         from india import technicals
         ch = technicals.close_changes()
@@ -165,6 +166,39 @@ def overnight(plan: dict, session: str | None = None) -> dict:
     if gap:
         out["since_last_session"] = gap
     return out
+
+
+def sp1_overnight(session: str | None) -> tuple[dict, str | None]:
+    """The options line's own reading of the previous close for `session` (paper/sp1/plans/<session>.json, written about 07:31 IST from
+    Zerodha's day candle, before this view is built): ({'NIFTY': {...}, 'BANKNIFTY': {...}}, made_at), or ({}, None)."""
+    if not session:
+        return {}, None
+    pl = _load(_paper() / "sp1" / "plans" / f"{session}.json", {}) or {}
+    return (pl.get("overnight") or {}), pl.get("made_at")
+
+
+def day_candle(out: dict, session: str | None, read=None) -> None:
+    """21 Dec 2026 (flag 528; Madhav in chat 21 Dec: 'Yes to all, we will use that and do that'). The daily index file is fetched at 15:50 IST,
+    and its close for that day is the last trade; Zerodha's day candle carries the exchange's close, which can differ (18 Dec: 25,808.10 in
+    the file, 25,728.55 in the candle). Over a weekend no fetch replaces it, so Monday's note said 25,808 while the options line, which reads
+    the day candle at 07:31 IST, used 25,728.55. The note now gives the close the options line used for the same day, says when the file
+    differed, and marks it final (the day candle is the exchange's own close). One close, the same in the note and the line."""
+    sp1, made_at = (read or sp1_overnight)(session)
+    for key, name in (("NIFTY", "Nifty"), ("BANKNIFTY", "Bank Nifty")):
+        o, have = sp1.get(key) or {}, out.get("india", {}).get(name)
+        if not have or o.get("prev_close") is None or str(o.get("prev_date")) != str(have.get("date")):
+            continue
+        new, old = float(o["prev_close"]), float(have.get("close") or 0)
+        have["provisional"] = False
+        have["close_source"] = f"Zerodha's day candle, as the options line read it at {made_at}"
+        if old <= 0 or abs(new - old) < 0.005:
+            continue
+        prev2 = old / (1 + have["d1"]) if have.get("d1") is not None else None
+        have.update({"close": new, "d1": (new / prev2 - 1) if prev2 else None, "file_close": old,
+                     **{k: (1 + have[k]) * new / old - 1 for k in ("vs_sma50", "vs_sma200") if have.get(k) is not None}})
+        out.setdefault("notes", []).append(f"{name}: the {have.get('date')} close in the daily file was {old:,.2f} (the last trade, fetched that "
+                                           f"afternoon); Zerodha's day candle, read by the options line at {made_at}, says {new:,.2f}; the note "
+                                           f"uses the day candle")
 
 
 OPTION_INDICES = (("NIFTY", "Nifty"), ("BANKNIFTY", "Bank Nifty"))     # the two the options line trades
@@ -236,7 +270,9 @@ def since_last_session(session: str | None, last: str | None, hol: set | None = 
 def setup(session: str, plan: dict, rm: dict) -> dict:
     m = rm.get("market") or {}
     fc = plan.get("forecast") or {}
-    prev = (plan.get("overnight") or {}).get("NIFTY 50", {}).get("close") or m.get("nifty_close")
+    # flag 528 (21 Dec 2026): the day label is set from the same close the options line used (its day-candle read at 07:31 IST)
+    prev = ((sp1_overnight(session)[0].get("NIFTY") or {}).get("prev_close")
+            or (plan.get("overnight") or {}).get("NIFTY 50", {}).get("close") or m.get("nifty_close"))
     band = 0.003
     exp = live_expiries(session)
     try:

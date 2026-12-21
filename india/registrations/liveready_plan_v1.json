@@ -272,7 +272,7 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "the first of the five clean days (444); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); the live runner begun (510)",
+      "what": "not a clean day: the morning note gave Friday's Nifty close as 25,808, the options line used 25,728.55 (528, fixed the same day; 444's count starts again on Tue 22 Dec); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); the live runner begun (510)",
       "flags": [
         489,
         504
@@ -324,11 +324,18 @@
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the first of ten dry sessions (to Fri 8 Jan); the fifth clean day at the earliest (444); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
+      "what": "the first of ten dry sessions (to Fri 8 Jan); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
       "flags": [
-        444,
         507,
         515
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "day": "Tue 29 Dec",
+      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528)",
+      "flags": [
+        444
       ]
     },
     {

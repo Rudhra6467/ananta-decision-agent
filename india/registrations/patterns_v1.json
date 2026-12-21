@@ -12,9 +12,10 @@
     432,
     495,
     504,
-    519
+    519,
+    528
    ],
-   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results"
+   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528)"
   },
   {
    "id": "P2",
@@ -43,7 +44,8 @@
     512,
     513,
     518,
-    520
+    520,
+    510
    ],
    "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit"
   },
@@ -110,10 +112,14 @@
   "watch",
   "exit_next_open",
   "amo_deadline",
-  "morning_check"
+  "morning_check",
+  "exit_until_filled",
+  "settle",
+  "delete_backstop"
  ],
  "known": {
   "P1:days": 519,
+  "P1:closes": 528,
   "P2:steps": 510,
   "P3:storms": 510,
   "P6:dropped": 523

@@ -28,9 +28,30 @@ def test_p1_claude_and_ananta_speak_with_one_voice():
     assert "T14" in P.one_voice({**SAID, "claude_tests": ["T14", "T2"]}, reads)[0]
 
 
+def test_p1_the_morning_note_and_the_options_line_give_one_close_528():
+    view = {"session": "2026-12-21", "overnight": {"india": {"Nifty": {"date": "2026-12-18", "close": 25808.10}}}}
+    sp1 = {"overnight": {"NIFTY": {"prev_date": "2026-12-18", "prev_close": 25728.55}}}
+    assert "25,808.10" in P.closes(view, sp1)[0] and "25,728.55" in P.closes(view, sp1)[0], "21 Dec's own case"
+    view["overnight"]["india"]["Nifty"]["close"] = 25728.55
+    assert P.closes(view, sp1) == []
+    assert P.closes(None, sp1) == [] and P.closes(view, None) == []
+    assert P.closes(view, {"overnight": {"NIFTY": {"prev_date": "2026-12-17", "prev_close": 1.0}}}) == [], "another day is not compared"
+
+
 def test_p2_a_step_with_only_a_rehearsal_behind_it_is_not_connected():
     files = {"india/orders.py": "orders.enter(1)", "scripts/rehearsal_30.py": "orders.watch(1)", "india/live/runner.py": "orders.enter(1)"}
     assert P.callers(files, ["enter", "watch"]) == ["watch"]
+
+
+def test_p2_an_exit_left_resting_is_a_step_nobody_runs_520():
+    """21 Dec 2026 (flag 520, its past case): the exit was sent and nothing lowered it until it sold. The book's live steps name the loop
+    that does, the restart's settling and the backstop's delete, so a runner that stops calling one of them is caught the next morning."""
+    book = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
+    assert {"exit_until_filled", "settle", "delete_backstop"} <= set(book["live_steps"])
+    runner_before = {"india/live/runner.py": "orders.enter(1)\norders.watch(1)\norders.exit_now(1)"}
+    assert P.callers(runner_before, ["exit_until_filled", "settle"]) == ["exit_until_filled", "settle"]
+    runner_now = {"india/live/runner.py": "orders.exit_until_filled(1)\norders.settle(1)"}
+    assert P.callers(runner_now, ["exit_until_filled", "settle"]) == []
 
 
 def test_p2_the_money_stops_come_before_the_first_order():

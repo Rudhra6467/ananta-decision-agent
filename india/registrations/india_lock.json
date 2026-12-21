@@ -154,7 +154,7 @@
   },
   "no_order_rule": {
    "what": "The leak check that forbids every order call until the gate (india/leakcheck.py, lines of code).",
-   "sha256": "4782fd7e1d0806dc951ff09a2e9d2df346f1e1bc9a6f6cd33bd019484df14d77",
+   "sha256": "f60fa2d97ba7c8ffd618481fe6ae1a7f8682e430f3eb9ddc7065aeb740b0b4cb",
    "history": [
     {
      "date": "2026-10-23",
@@ -189,6 +189,14 @@
      "sha256": "4782fd7e1d0806dc951ff09a2e9d2df346f1e1bc9a6f6cd33bd019484df14d77",
      "door": "repair",
      "commit": "1bc2cb8c"
+    },
+    {
+     "date": "2026-12-20",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: One live-paper reader row for the LifeSci-AI watch, on Madhav's own yes in chat of 20 Dec 2026 20:12 Toronto ('Yes, let's add what all needed to have a complete understanding for ananta'): india/ls1events.py may read the watched companies' exchange announcements (text only, at most 60 companies) through sealed.read_announcements (purpose ls1_events) with a constant start on or after 2026-10-16, for display and record only. Stricter-or-equal: no order path added, no rule reads it, no decision changes. Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "f60fa2d97ba7c8ffd618481fe6ae1a7f8682e430f3eb9ddc7065aeb740b0b4cb",
+     "door": "repair",
+     "commit": "1441f0c5"
     }
    ]
   },

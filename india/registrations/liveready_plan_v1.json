@@ -307,14 +307,15 @@
     {
       "date": "2026-12-26",
       "day": "Sat 26 Dec",
-      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records)",
+      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records); the grey lines on Activity and Markets are sent as whole sentences (533, app branch words-fit-1221; the app's half went out in build 31 on 21 Dec)",
       "flags": [
         505,
         506,
         519,
         523,
         529,
-        531
+        531,
+        533
       ]
     },
     {

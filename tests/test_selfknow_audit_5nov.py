@@ -139,7 +139,9 @@ def test_the_saturday_kite_fill_is_on_the_watch_list():
 def test_the_india_side_gets_the_book_in_short_on_every_turn(tmp_path, monkeypatch):
     monkeypatch.setattr(selfcheck, "FILE", tmp_path / "selfcheck.json")
     (tmp_path / "selfcheck.json").write_text(json.dumps({"at": time.time(), "at_words": "now", "items": []}))
-    b = selfknow.brief("india")
+    # 21 Dec 2026 (flag 544): on the newest change's own day, so three quiet days (a holiday, or a calm week once live) never turn this red
+    newest = max(json.loads(x)["date"] for x in selfknow.CHANGES.read_text().splitlines() if x.strip())
+    b = selfknow.brief("india", now=time.mktime(time.strptime(newest, "%Y-%m-%d")) + 43200)
     assert set(b) == {"how", "changes_last_3_days", "not_right", "checked_fine", "parts_in_one_line", "audits_and_reviews_last_7_days", "morning_review"}
     assert b["changes_last_3_days"] and all(len(x) <= 160 for x in b["changes_last_3_days"])
     assert "Nothing is wrong" in b["not_right"][0] and set(b["parts_in_one_line"]) == {"voice", "voice_print", "watchdog", "database"}

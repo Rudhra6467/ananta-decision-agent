@@ -31,7 +31,9 @@ CLOSED = ("DONE", "WONT")
 BRANCH = re.compile(r"\bbranch(?:es)? `?([a-z][a-z0-9]*(?:-[a-z0-9]+)+)", re.I)
 ROWS = ("import json; from jarvis.service import core, openlist, requests_log; j = core.from_env(); "
         "print('ROWS' + json.dumps([{'flag': r['num'] - 81, 'status': r['status'], 'kind': r.get('waits'), 'due': r.get('due'), "
-        "'market': openlist.market_of(r), 'text': (r.get('line') or r['text'])[:160], 'note': r.get('note') or ''} for r in requests_log._select(j)]))")
+        "'market': openlist.market_of(r), 'text': (r.get('line') or r['text'])[:160], 'note': r.get('note') or '', "
+        "'words': (r.get('line') or '') + ' ' + r['text']} for r in requests_log._select(j)]))")
+AFTER_LIVE = re.compile(r"(?:after|until) the first live (?:step|day|week)|once the scope freeze lifts|after the scope freeze", re.I)
 LOOK_AHEAD = 30                 # days: an item nobody will be running for is said this long before its day
 
 
@@ -85,6 +87,27 @@ def check_plan(rows: dict[int, dict], plan: dict, md: str, cards: dict, today: d
             elif miss := [f for f in x.get("flags", []) if f not in named(row)]:
                 out.append(f"the plan's page does not name {', '.join(f'flag {f}' for f in miss)} on {x['day']}")
     return out
+
+
+def check_waiting(rows: dict[int, dict], plan: dict) -> list[str]:
+    """An item that waits for the first live step cannot be due before that step can happen. 21 Dec 2026: eight of them stood on Mon 11 Jan,
+    dated when the live day was expected in early January; the earliest live day had moved to Thu 14 Jan, and nothing moved them with it. The
+    plan's first_live_step holds the one date they all wait for: when the live day moves, it moves there, and this names every item behind it."""
+    first = d((plan.get("first_live_step") or {}).get("earliest"))
+    if first is None:
+        return ["the plan has no earliest day for the first live step (first_live_step), so what waits for it cannot be checked"]
+    return [f"{name(r)} waits for the first live step and is due {due:%a %-d %b}, before that can have happened (earliest {first:%a %-d %b})"
+            for f, r in sorted(rows.items()) if r["status"] not in CLOSED and r["kind"] != "PARKED" and r["market"] in ("india", "both")
+            and AFTER_LIVE.search(r.get("words") or r["text"]) and (due := d(r["due"])) and due <= first]
+
+
+def check_order(rows: dict[int, dict], plan: dict) -> list[str]:
+    """What has to come before what (Madhav, 21 Dec 2026: "Look out for dependencies"): the order of the work after the first live step, and what one item
+    needs from another before it can start. Read on the list's own due days, so a date that is moved alone is said."""
+    due = {f: d(r["due"]) for f, r in rows.items() if r["status"] not in CLOSED and d(r["due"])}
+    order = [f for f in (plan.get("after_first_live_step") or {}).get("order", []) if f in due]
+    pairs = list(zip(order, order[1:])) + [(a, int(b)) for b, need in (plan.get("needs") or {}).items() for a in need if a in due and int(b) in due]
+    return [f"{name(rows[b])} is due {due[b]:%a %-d %b}, before {name(rows[a])}, which has to come first (due {due[a]:%a %-d %b})" for a, b in pairs if due[b] < due[a]]
 
 
 def check_branches(rows: dict[int, dict], branches: dict[str, dict], today: dt.date) -> list[str]:
@@ -191,7 +214,8 @@ def main(argv: list[str] | None = None) -> int:
         cards = json.loads((REG / "scheduled_tasks_v1.json").read_text())
         rows, branches = read_rows(), read_branches()
         seen = json.loads(Path(a.tasks).read_text()) if a.tasks else None
-        bad = (check_plan(rows, plan, (REG / "liveready_plan_v1.md").read_text(), cards, today) + check_branches(rows, branches, today)
+        bad = (check_plan(rows, plan, (REG / "liveready_plan_v1.md").read_text(), cards, today) + check_waiting(rows, plan) + check_order(rows, plan)
+               + check_branches(rows, branches, today)
                + check_tasks(rows, cards, today, seen))
     except Exception as e:  # noqa: BLE001  a check that could not read must never sound like a pass
         print(f"LINK CHECK {today}: NOT DONE, {type(e).__name__}: {str(e)[:200]}")

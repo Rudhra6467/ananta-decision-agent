@@ -11,6 +11,7 @@ What it cannot do: it hunts for the kinds written down. A new kind of mistake go
 from __future__ import annotations
 
 import ast
+import datetime as dt
 import json
 import re
 import subprocess
@@ -211,6 +212,100 @@ def ages(limits: dict[str, float], mtimes: dict[str, float | None], now: float) 
     return out
 
 
+ACCOUNT_AGE_H = 102             # the evening job reads the account every day; a long weekend without a sign-in is about four days
+
+
+def account(acc: dict | None, decided: dict | None, now: float | None = None) -> dict[str, list[str]]:
+    """P2 (flags 536 to 539, 21 Dec 2026): every part of the live path was built and tested against a stand-in Zerodha, and nobody had asked the real one
+    whether this account may place the order. It could not: futures and options were switched off, no address was on file for a program's
+    orders, and whose account it would be was open (the connected one is his father's, and only its owner may sign in). Most of it had been written down
+    in October and had reached no list. acc: the "account" part of the evening's ledger snapshot (india/ledger.py: the kind and the switched-on markets, nothing else)."""
+    k, out = decided or {}, {"P2:fno": [], "P2:kind": [], "P2:address": [], "P2:signin": []}
+    if not (acc or {}).get("read_at"):
+        out["P2:fno"].append("what the Zerodha account may trade has not been read (the account part of the evening's ledger snapshot)")
+    else:
+        age = (now - dt.datetime.fromisoformat(acc["read_at"]).timestamp()) / 3600 if now else 0
+        if age > ACCOUNT_AGE_H:
+            out["P2:fno"].append(f"what the Zerodha account may trade was last read {age:.0f} hours ago")
+        if "NFO" not in (acc.get("exchanges") or []):
+            out["P2:fno"].append("futures and options are switched off on the Zerodha account: a Bank Nifty option order would be refused")
+        resident = bool(re.search(r"(?:^|/)res", str(acc.get("kind") or "")))
+        if k.get("kind") in ("NRO", "resident") and resident != (k["kind"] == "resident"):
+            out["P2:kind"].append(f"Zerodha calls the account {'a resident one' if resident else 'not a resident one'}; the decision on file is {'an NRO' if k['kind'] == 'NRO' else 'a resident'} "
+                                  "account before any real money")
+    if k.get("kind") not in ("NRO", "resident"):
+        out["P2:kind"].append("no decision on file says whose account makes the first real trade, and which kind it is")
+    if not k.get("address_registered"):
+        out["P2:address"].append("no internet address is on file as registered with Zerodha for a program's orders; without one it would refuse every one of Ananta's")
+    if k.get("live_sign_in") not in ("by hand", "automatic"):
+        out["P2:signin"].append("Zerodha asks for one sign-in by hand a day and Ananta signs in by itself; no decision on file says which it is on live days")
+    return out
+
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+EVENT_KINDS = ("rbi_policy", "union_budget", "election")     # what the options line's model was taught as a scheduled event (india/scenario.py SCHEDULED)
+SAY_AHEAD = 10                  # days: an event day still marked "expected" is said this long before it
+
+
+def model_year(model: dict | None, day: dt.date, kept: dict | None) -> list[str]:
+    """P4 (flag 534, 21 Dec 2026): the options line's model is fitted for one year, and its playbook refits it each January. The refit stood in
+    INDIA_LOCK and on no list, and nothing in the code looks at the year: from 1 Jan 2027 the 2026 model would have gone on unsaid. A later
+    year needs Madhav's decision on file, and that decision has an end."""
+    y = (model or {}).get("year")
+    if not y:
+        return ["the year of the options line's model could not be read (manifests/sp1paper_model.json)"]
+    if day.year <= int(y):
+        return []
+    k = kept or {}
+    if int(k.get("year") or 0) == int(y) and day <= dt.date.fromisoformat(k["until"]):
+        return []
+    return [f"the options line decides with its {y} model in {day.year}" + (f"; the decision to keep it ran out on {k['until']}" if k.get("until") else ", and no decision on file says so")]
+
+
+def open_events(rows: list[dict] | None, day: dt.date) -> list[str]:
+    """P4 (flag 541, 21 Dec 2026): the options line's event flag reads only "official" days. The Budget of Mon 1 Feb 2027 stood as "expected"
+    until the government names the day, and no item said to change it: the line would have decided on Budget day as on any other."""
+    if not rows:
+        return ["the calendar of dated events could not be read (india/registrations/calendar_ahead.json)"]
+    out = []
+    for r in rows:
+        if r.get("kind") in EVENT_KINDS and r.get("status") != "official":
+            on = dt.date.fromisoformat(r["date"])
+            if 0 <= (on - day).days <= SAY_AHEAD:
+                out.append(f"{r['what']} on {on:%a %-d %b} is still '{r.get('status')}' in the calendar, so the options line would decide on it as on any other "
+                           "day: mark it official, with its source, once the day is named")
+    return out
+
+
+def runs_out(files: dict[str, object], day: dt.date) -> list[str]:
+    """P4 (flag 546, 21 Dec 2026): a rule or a decision written with an end ("until") that comes in the next SAY_AHEAD days. Eleven answered situations were to come
+    back to Madhav together on 27 Jan, in the first live weeks, and nothing said so beforehand."""
+    ends: dict[tuple, int] = {}
+
+    def walk(name, x):
+        if isinstance(x, dict):
+            try:
+                on = dt.date.fromisoformat(str(x.get("until") or ""))
+                if 0 <= (on - day).days <= SAY_AHEAD:
+                    ends[(name, on)] = ends.get((name, on), 0) + 1
+            except ValueError:
+                pass
+            x = list(x.values())
+        for y in x if isinstance(x, list) else []:
+            walk(name, y)
+    for name, x in files.items():
+        walk(name, x)
+    return [f"{name}: {n} {'entry runs' if n == 1 else 'entries run'} out on {on:%a %-d %b}; decide before then what follows" for (name, on), n in sorted(ends.items())]
+
+
+def answer_models(costs: list[dict], decided: list[str] | None, since: float) -> list[str]:
+    """P5 (21 Dec 2026): the exam, the replay and the clean days prove Ananta's answers on one model; another model's answers are not proven by them."""
+    if not decided:
+        return ["no decided model for Ananta's answers is on file (patterns_v1.json, decided)"]
+    other = sorted({str(r.get("model")) for r in costs if r.get("t", 0) >= since and r.get("model")} - set(decided))
+    return [f"India answered or was checked with {', '.join(other)}, and the exam and the clean days are proof only for {', '.join(decided)}"] if other else []
+
+
 def proofs(rows: list[dict], answers: list, since: float) -> list[str]:
     """P5: closed without proof, lately."""
     done = {int(k.split(":")[1]) - 81 for t, k, a in answers if a == "done" and str(k).startswith("ask:") and k.split(":")[1].isdigit()}
@@ -309,6 +404,9 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     storm = REG / "prelive" / "storms_latest.json"
     phones, notes = Path.home() / ".ananta" / "expo_push_tokens.json", Path.home() / "ananta_runs" / "apple_push.jsonl"     # counted, never shown
     sc_found, sc_err = _scores_now()
+    day = dt.datetime.fromtimestamp(now, IST).date()                                 # the day in India, where the sessions are
+    decided = book.get("decided") or {}
+    costs = DATA / "reports" / "ai_costs.jsonl"
     found = {
         "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
@@ -320,6 +418,12 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
         "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip()),
         "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
+        **account((_load(snaps[-1]) or {}).get("account") if (snaps := sorted((DATA / "bronze" / "ledger").glob("2*.json"))) else None, decided.get("live_account"), now),
+        "P4:model": model_year(_load(DATA / "manifests" / "sp1paper_model.json"), day, decided.get("options_model")),
+        "P4:events": open_events((_load(REG / "calendar_ahead.json") or {}).get("rows"), day),
+        "P4:until": runs_out({p.name: _load(p) for p in sorted(REG.glob("*.json"))}, day),
+        "P5:model": answer_models([json.loads(x) for x in costs.read_text().splitlines()[-4000:] if x.strip()] if costs.exists() else [],
+                                  (decided.get("answer_models") or {}).get("models"), now - 3 * 86400),
         "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
         "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
         "P5:book": red_book(*_book_test()),

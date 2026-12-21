@@ -14,6 +14,10 @@ Flag 405; Madhav's yes of 4 Dec 2026 ("yes to all above and we will go with B").
 
 The real-time dry run stops when the first live day starts.
 
+**Added 21 Dec 2026.** Before every entry the live code checks the account itself: futures and options on, the decided kind of account, the registered address (flag 540). Only the account's owner may sign in, and the exchange wants it done by hand once a day: whether that starts with the first live day is flag 538, and the first row follows the answer.
+
+**The model that decides (Madhav, 21 Dec 2026, flag 534).** The options line keeps its 2026 model until the read at 30 live trades, so the whole first test is one model. The 2027 refit runs beside it on paper and decides nothing. A switch goes only through the change door, with a flat book and the record split that day.
+
 ## Every 10 live trades
 
 A written review: did live match paper (fills, stops, costs, alerts), and were the losses ordinary ups and downs or a fault? It is the only door to the one refill, and Madhav decides that in writing.
@@ -31,6 +35,8 @@ A written review: did live match paper (fills, stops, costs, alerts), and were t
 - A backup restored to a copy and read.
 - The random audit with the question bank.
 - What it all cost: Claude, data and Zerodha's fees.
+- The rules around us, read again at their source: Zerodha's rules for orders by a program, and whether Anthropic has named an end date for a Claude model Ananta uses (21 Dec 2026).
+- After the Budget (expected Mon 1 Feb) and before 1 April: did a tax or a charge on options change? The cost table is by date and gets its new row before the day it starts.
 
 ## Every three months (first round: Thu 1 Apr 2027)
 

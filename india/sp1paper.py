@@ -1,6 +1,6 @@
 """SP1 paper: the frozen index playbook (registrations/sp1_v2.json) traded on paper from Wed 21 Oct 2026 (Madhav, 19 Oct: "2. yes": a futures
 shadow book of 1 lot and a 1-lot option line, written before the fill, scored at night). Nothing here can place an order: Kite is read with
-GET only (india/kite.py has no order method) and the files stay on the Mac (paper/ is not in the R2 sync).
+GET only (india/kite.py has no order method); the files are on the Mac and, since 29 Nov 2026, in the private off-site backup (india/r2sync.py).
 
   python -m india.sp1paper export            the live model = the spec's fold for the current year (2026: refitted on 2015-2025 with the frozen
                                               rules, the margin c by the same nested CV), checked against the completed holdout run's own 2026

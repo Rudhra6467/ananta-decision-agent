@@ -34,8 +34,8 @@
 | D24 | Calls ledger (1,001 dated calls + daily scored call) | BUILD |  |  | daily scored call running from 18 Oct (india/dailycall.py); the teachers' calls carry only relative dates ("1 year ago"), so scoring them needs a dating pass first |
 | D25 | Madhav's trade history | READY |  |  | closed: not available; review starts from holdings, history builds from now |
 | D26 | Historical option bid-ask and intraday option prices before 18 Oct 2026 | DECISION |  |  | not available free; stand-ins: synthetic from D13 plus a labelled spread estimate; paid source only if a study proves it matters |
-| D27 | External SSD and UPS | WAIT_MADHAV |  |  | data moves to the SSD when it arrives |
-| D28 | Residential-status answer (Zerodha, accountant) | WAIT_MADHAV | before live |  | decides NRO conversion timing; not needed for research |
+| D27 | External SSD and UPS | WAIT_MADHAV |  |  | data moves to the SSD when it arrives; the road for live orders when the home line fails is flag 537 on the open list |
+| D28 | Residential-status answer (Zerodha, accountant) | WAIT_MADHAV | before live |  | on the open list as flag 547 since 21 Dec 2026: whose account makes the first real trade (the connected one is his father's) |
 
 ## Studies
 

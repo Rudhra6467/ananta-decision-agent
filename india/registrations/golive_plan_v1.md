@@ -74,7 +74,8 @@ Cost: **free** means code on the Mac; **plan** means a scheduled Claude session 
 | Rule A, the live rules (options first: Rs 75,000, Rs 37,500 cap, one position overnight; stocks a week later: broker stops and survival rules on enforce) | on the live days | - |
 | Stress test (benchmark and run 2) | twice | free |
 | New: T13 the missed exit, T15 survival rules rehearsal, T14 alerts | before go-live | free |
-| **The live path itself (flag 239)** | **not built yet** | - |
+| **The live path itself (flag 239)** | **not built yet** (25 Nov; built switched off since, driven by the runner, flag 510) | - |
+| **The account itself (21 Dec, flags 537 to 540):** futures and options on, the decided account, a registered address, who signs in (`golive_requirements_v1.md`) | read every evening, said by the morning hunt; before every live entry | free |
 
 Underneath all six: 903 automated tests in records and 1,847 in the app; the lock tests run before every commit.
 

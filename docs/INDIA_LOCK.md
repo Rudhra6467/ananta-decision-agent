@@ -288,6 +288,29 @@ Madhav, Mon 21 Dec 2026, in chat, to the two-day look (project doc `claude/revie
 | A second look at the order code (flag 532) | **Sat 9 Jan:** someone who did not build it reads every change to the live path made after the review of Wed 30 Dec (514), against Rule A | the plan |
 | The morning review's shell | when no folder is linked to its session, the Mac's Desktop Commander, under the same rules | the scheduled task's text; `india/registrations/scheduled_tasks_v1.json` |
 
+### Decisions of 21 Dec, afternoon: what Ananta decides with, and the order after the first live step
+
+Madhav, Mon 21 Dec 2026, in chat, to the review of a web article on Claude models (project doc `claude/research-2026-12-21-claude-news-and-better-decisions.md`): "Yes to all your recommendations, let's add them right away while making sure of integration and compatibility. Look out for dependencies and other possible patterns of errors we might encounter." In the app, 16:08 Toronto: yes to flag 534.
+
+| Item | Decision | Where |
+|---|---|---|
+| The options line's model (flag 534) | **the 2026 model stays through the whole first live options test** (the read at 30 live trades); the 2027 refit is built after the first live step and runs on paper beside it, deciding nothing; a switch only through the change door. The decision has an end, 31 Mar 2027, and the morning hunt says so when it runs out | `patterns_v1.json` (decided); `live_running_v1.md`; the plan |
+| The order of work after the first live step | **the refit (534), then a call and a put together on days likely to be big (470), then the reaction to results (343), then reversals only in falling, fearful markets (455), and selling options on quiet days last (415).** One at a time, none in the week of the Budget and the RBI (1 to 5 Feb), each written down first, tested against random and "always buy", then paper, then his yes | `liveready_plan_v1.json` (after_first_live_step, needs), read by `scripts/link_check.py` |
+| The model that answers (flag 543) | **Claude Sonnet 5.5 stays until the check of 10 Jan**; after it, the newest Sonnet sits the same exam once, beside it | `patterns_v1.json` (decided) |
+| The alarm for an empty Claude credit (flag 535) | asks the current small model, and says so when a model itself is refused; lands Sat 26 Dec | app branch `year-turn-1226` |
+| A name used twice | the call-and-put study is **BD2**, not TS1 (the trailing-stop study of 26 Oct) | `bigday_results_v1.md` |
+
+**Found the same afternoon:** the real Zerodha account could not have placed the first order: futures and options are switched off on it (539), and Zerodha takes a program's orders only from a registered address (537). Every requirement ever written is now on one page, `golive_requirements_v1.md`. His answers, in the app at 16:39 Toronto and in chat about 16:50:
+
+| Item | Decision | Where |
+|---|---|---|
+| Whose account makes the first real trade (flags 536, 547) | **open.** 536 took the connected account for his own and asked about an NRO change (his no). In chat: "my plan was to start with my fathers account in this trail 1,00,000 and move to my account. If it is getting hard to start in my father account, with his consent sign if needed, We can change to my account in next few days ... Let's check all the best alternatives and possibilities here." So the connected account is **his father's** (as on 20 Oct; `I0_document.md` had it as his). The possibilities are compared on the requirements page; the choice is his (547) | `golive_requirements_v1.md` "Whose account"; `patterns_v1.json` (decided) |
+| A fixed address for Ananta's orders (flag 537) | **yes: a small server in his name, about US$5 a month**, that only passes orders on; the home address is registered as the spare. Set up with him on Sun 27 Dec | `live_path_design_v1.md` part 9 |
+| Who signs in on live days (flag 538) | waits for his answer | - |
+| The exam's question of 31 December 2026 (flag 545) | it has an answer from 1 January; a day that is always ahead, through the repair door. Waits for his answer | `india_exam_v1.json` u_dec |
+
+**What ends inside the first live weeks (found the same afternoon, on the open list):** every pin of this lock, with the managed book's 60-session judgement about Wed 27 Jan 2027 (548: he is asked by 22 Jan whether they stay on until the read at 30 live trades); that judgement itself and the twin's, about 19 Jan (549); eleven answered situations, on 27 Jan (546).
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

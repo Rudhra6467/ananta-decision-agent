@@ -63,7 +63,7 @@ The paper line's exits are: the next open (19 of 23 decisions), a stop on the in
 
 ## Part 7. The join on the live day
 
-In this order, each step only after the one before is confirmed, and none on a session night:
+Before step 1 the account itself is ready: flags 537 to 540 are closed (part 9; `golive_requirements_v1.md`). Then in this order, each step only after the one before is confirmed, and none on a session night:
 1. Madhav's written yes in chat, confirming the figures (Rs 75,000, Rs 37,500 cap, one overnight position) and that options go first.
 2. The separate review of this code (Rule A: the order module reviewed) has no open finding at the top two severities.
 3. Through the repair door, with his words in the pin history: the leak check's `no_order_rule` is changed to allow the order and GTT endpoints in `india/orders.py` only (still none in `kite.py`), and its test is updated to match.
@@ -105,8 +105,27 @@ After every storm four things must be true: never short, never more than one lot
 
 **Then** ten sessions dry in real time (Mon 28 Dec to Fri 8 Jan), and the second outside review on the finished code (514).
 
+## Part 9. The account itself (flag 540, written 21 Dec 2026, before it is built)
+
+**Why.** Parts 1 to 8 were built and driven against a stand-in Zerodha. On 21 Dec the real one was asked, read only, what the connected account may do: a resident account (his father's), no futures and options, and no address on file for a program's orders. The first live order would have been refused, and no storm could show it (`golive_requirements_v1.md`, rows 11 to 17).
+
+**Before every entry**, after the money stops and before the margin check, four questions. Any "no", or no answer, is no entry, and one note to Madhav with the step:
+1. Zerodha's profile answer lists NFO for this account.
+2. The account is of the decided kind (`patterns_v1.json`, decided, live_account).
+3. The sign-in was made as decided for live days (538).
+4. The address the order will leave from is the registered one, read over the same road the order will take. The address is kept on the Mac (`~/.ananta/order_address.json`), never in git; the record holds only the day it was registered.
+
+**While a lot is held**, question 4 again every five minutes. If it changed: one page to Madhav with the hand step in the Kite app, where his own orders are not bound to the address. The backup stop and the next-open order already stand at Zerodha and need neither.
+
+**One road for one order.** Only order calls (place, change, cancel, triggers) go through the small server (537, his yes on 21 Dec); reads go as now. The road is chosen before an order is sent and stays for that order's life. An answer lost on the way is settled by reading the order book, which works from any address, and never by sending again on the other road: that would buy or sell twice, the fault of 518 by another door. Zerodha allows one change of address a calendar week, so the spare (the home address) is registered from the start.
+
+**Storms to add to part 8's table:** futures and options off; the wrong kind of account; the address changed before the entry, and while a lot is held; the server gone before the entry, while holding, and after it passed an order on but before its answer came back; the stand-in refusing an order from an unknown address the way Zerodha does.
+
+**What only the live day can prove.** Zerodha looks at the address only when an order arrives. So the live day's sheet (400) puts one small order far below the market before the first entry, placed and cancelled, with Madhav's yes that day: it passes the address or shows Zerodha's refusal while nothing is at stake.
+
 ## What waits for Madhav
 
+- **The account itself (21 Dec):** whose account makes the first real trade (547; the connected one is his father's), futures and options switched on in it (539), and its owner's sign-in on live days (538). Answered the same afternoon: a small server gives Ananta's orders one fixed address (537).
 - His yes to this design before it is built (the open list item "live-path-design").
 - On the live day: his written yes (step 1) and the leak check's change (step 3).
 - To name in that yes: which stock book goes live a week later, and with how much.

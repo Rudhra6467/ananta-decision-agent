@@ -321,7 +321,7 @@ def report(r: dict) -> str:
           "## What follows", "",
           "- Part A passed, so by the registration BD1's odds become a regime-map label (big-day odds high / low) and part C, the forward check on the paper line's own decisions, is built after the first live step (a recording change; the scope freeze). Nothing changes in what Ananta trades.",
           "- B1 and B2 failed: neither skipping quiet days nor holding winners overnight is proposed.",
-          "- For TS1 (flag 470): part A is the condition it was waiting for (the size of the day can be ranked; its direction cannot). TS1 still needs its own registration with costs, after the first live step.",
+          "- For BD2 (flag 470; it was called TS1 here until 21 Dec, which is the trailing-stop study's name): part A is the condition it was waiting for (the size of the day can be ranked; its direction cannot). BD2 still needs its own registration with costs, after the first live step.",
           "- Read with Madhav at the live-ready read, Mon 21 Dec (flag 400)."]
     return "\n".join(L) + "\n"
 

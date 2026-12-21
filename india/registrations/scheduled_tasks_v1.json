@@ -62,6 +62,15 @@
     },
     {
      "date": "2026-12-26",
+     "do": "land",
+     "branch": "year-turn-1226",
+     "flags": [
+      535,
+      544
+     ]
+    },
+    {
+     "date": "2026-12-26",
      "do": "restart",
      "flags": [
       279

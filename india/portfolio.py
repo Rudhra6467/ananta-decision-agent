@@ -1,5 +1,5 @@
 """Portfolio review (V06, first version): the father's holdings read through the engine's lens. SUGGESTIONS FOR MADHAV ONLY: nothing here places,
-modifies or cancels an order, and nothing leaves this Mac (the ledger is not synced; the review file is written under reports/, which is not synced).
+modifies or cancels an order, and nothing is sent to anyone (the ledger and the review file under reports/ go only to the private off-site backup, since 29 Nov 2026).
 
   python -m india.portfolio            reports/portfolio_<date>.md from the latest ledger snapshot
 

@@ -4,7 +4,7 @@
   python -m india.forecast score [date]  scores the forecasts whose horizon has ended (appends score rows; forecasts are never edited)
 
 Rules
-- Append-only file paper/forecasts.jsonl (stays on the Mac). Each row carries prev_hash and hash = sha256(prev_hash + canonical JSON of the
+- Append-only file paper/forecasts.jsonl (backed up to the private bucket since 29 Nov 2026). Each row carries prev_hash and hash = sha256(prev_hash + canonical JSON of the
   row without its hash): editing or deleting any earlier row breaks every hash after it, and verify() reports where.
 - kind "pre_open" must be written before 09:15 IST of its session (made_at is checked against the IST open); "intraday" before its
   decision time; "event" before the event's public time.

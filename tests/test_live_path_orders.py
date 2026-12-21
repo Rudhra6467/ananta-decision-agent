@@ -149,10 +149,16 @@ def test_gtt_backstop_sits_wider_than_the_index_stop(switched_on):
 
 
 def test_failed_backstop_exits_now_and_gives_madhav_the_step(switched_on):
-    k = FakeKite(held=30, fail_sends=1)
+    # 21 Dec 2026 (the storm drives): a backstop that did not reach Zerodha is sent again (GTT_TRIES); only when every try fails is it exited
+    # (two failed tries turn the kill switch on, so the third backstop is refused at the gate and the exit goes as reduce-only)
+    k = FakeKite(held=30, fail_sends=2)
     out = orders.after_fill(k, STOP, 1000.0)
     assert not out["done"] and out["exit"]["done"] and "Positions, exit BANKNIFTY26DEC63400CE, 1 lot" in out["alert"]
-    assert [u.rsplit("/", 2)[-2:] for _, u, _ in k.sent] == [["gtt", "triggers"], ["orders", "regular"]]
+    assert [u.rsplit("/", 2)[-2:] for _, u, _ in k.sent] == [["gtt", "triggers"]] * 2 + [["orders", "regular"]]
+    switches.turn_off(by="Madhav")
+    k2 = FakeKite(held=30, fail_sends=1)
+    out2 = orders.after_fill(k2, STOP, 1000.0)
+    assert out2["done"] and [u.rsplit("/", 2)[-2:] for _, u, _ in k2.sent] == [["gtt", "triggers"]] * 2, "one miss, then the backstop stands"
 
 
 def test_index_stop_watch():
@@ -171,7 +177,8 @@ def test_morning_check_reprices_once_then_alerts(switched_on):
     assert not again["done"] and "alert" in again and len(k.sent) == 2
 
 
-def test_two_failed_sends_turn_the_kill_switch_on(switched_on):
+def test_two_failed_sends_turn_the_kill_switch_on(switched_on, monkeypatch):
+    monkeypatch.setattr(orders, "EXIT_TRIES", 1)           # 21 Dec: one try a call, so each call is one failed send
     k = FakeKite(held=30, fail_sends=2)
     assert not orders.exit_now(k, BN, 1000.0, "test")["done"]
     assert not switches.kill_on()
@@ -179,3 +186,17 @@ def test_two_failed_sends_turn_the_kill_switch_on(switched_on):
     assert switches.kill_on()
     k._positions = {"net": []}                             # nothing held: while the switch is on no sell passes (what is held may still go, 381)
     assert "kill switch is on" in orders.exit_now(k, BN, 1000.0, "test")["why"] and len(k.sent) == 2
+
+
+def test_a_sell_that_did_not_reach_zerodha_is_sent_again_before_madhav_is_paged(switched_on):
+    """21 Dec 2026 (the storm drives): a 40-second Wi-Fi drop at the exit no longer pages Madhav at once; the sell goes again."""
+    k = FakeKite(held=30, fail_sends=1)
+    out = orders.exit_now(k, BN, 1000.0, "test")
+    assert out["done"] and "alert" not in out and len([s for s in k.sent if s[0] == "POST"]) == 2
+
+
+def test_a_backstop_that_failed_until_the_kill_switch_went_on_still_exits(switched_on):
+    """21 Dec 2026: the backstop's tries turn the kill switch on (two failures); the exit after them still goes, as reduce-only (381)."""
+    k = FakeKite(held=30, fail_sends=2)
+    out = orders.after_fill(k, STOP, 1000.0)
+    assert switches.kill_on() and not out["done"] and out["exit"]["done"] and "Positions, exit" in out["alert"]

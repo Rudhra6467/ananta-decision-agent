@@ -29,6 +29,7 @@ from india.live.rules import Plan
 
 DECIDE_WINDOW_S = 180         # a decision older than this when the runner sees it is refused as late (the paper line's 180 seconds)
 FILL_POLL_S = 5               # how often an entry's fill is looked at inside its 60 seconds
+ENTRY_RETRY_S = 15            # an entry that did not reach Zerodha is sent again this often, inside the decision's 180 seconds
 EXIT_SLICE_S = 300            # the exit loop is looked at again every five minutes (orders.exit_until_filled's give_up_s)
 WATCH_RETRY_S = 60            # the watch could not price its sell: the backstop stands, it looks again a minute later
 NEXT_OPEN_FROM = orders.AMO_FNO_FROM
@@ -106,6 +107,12 @@ class Lock:
 def sent(plan: Plan, what: str) -> dict | None:
     """The ok (or unsettled) 'after' line of a send-once step for this decision, or None (orders._prior)."""
     return orders._prior({"what": what}, plan)
+
+
+def answer(r: dict | None) -> dict:
+    """The answer of a ledger line as a dict (a failed or unsettled send keeps its error words there: never a dict)."""
+    a = (r or {}).get("answer")
+    return a if isinstance(a, dict) else {}
 
 
 def _sent_price(plan: Plan, what: str) -> float | None:
@@ -244,6 +251,12 @@ def run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Pl
         if age > DECIDE_WINDOW_S:
             return _write(clock, plan, "entry", {"done": False, "why": LATE})
         out = orders.enter(kite, plan, held or [])
+        # 21 Dec 2026 (found by the storm drives): an entry whose send did not reach Zerodha (settled as absent: a short Wi-Fi drop) is sent
+        # again while the decision's 180 seconds last; the ledger refuses it if the first one turns out to be at Zerodha after all
+        while (not out.get("done") and str(out.get("why", "")).startswith("the entry was not placed")
+               and (clock.now() - decided_at).total_seconds() + ENTRY_RETRY_S <= DECIDE_WINDOW_S):
+            clock.sleep(ENTRY_RETRY_S)
+            out = orders.enter(kite, plan, held or [])
         _write(clock, plan, "entry", {**out, "placed_at": clock.now().isoformat()})
         if out.get("alert"):
             page(out["alert"])
@@ -252,7 +265,7 @@ def run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Pl
         order_id = out["order_id"]
         placed = clock.now()
     else:
-        order_id = (ent.get("answer") or {}).get("order_id")
+        order_id = answer(ent).get("order_id")
         p = done.get("entry", {}).get("placed_at")
         placed = dt.datetime.fromisoformat(p) if p else clock.now() - dt.timedelta(seconds=orders.FILL_WAIT_S)
         if order_id is None:                               # sent, but its outcome is unknown: the kill switch is on; Madhav has the step
@@ -284,7 +297,7 @@ def run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Pl
     if trig is None:
         g = sent(plan, "gtt")
         if g is not None:
-            trig = {"done": True, "trigger_id": (g.get("answer") or {}).get("trigger_id")}
+            trig = {"done": True, "trigger_id": answer(g).get("trigger_id")}
         else:
             trig = orders.after_fill(kite, plan, float(fill["price"]))
             if trig.get("alert"):
@@ -318,9 +331,9 @@ def run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Pl
                 return _write(clock, plan, "closed", {"done": False, "why": "the session ended with the exit not sent; Madhav has the step"})
     # 4. the exit until it is filled
     ex = sent(plan, "exit")
-    if ex is not None and (ex.get("answer") or {}).get("order_id"):
+    if ex is not None and answer(ex).get("order_id"):
         backstop_gone(kite, plan, trigger_id, page)
-        return _write(clock, plan, "closed", _until_filled(kite, plan, str(ex["answer"]["order_id"]), _sent_price(plan, "exit"), clock, page))
+        return _write(clock, plan, "closed", _until_filled(kite, plan, str(answer(ex)["order_id"]), _sent_price(plan, "exit"), clock, page))
     # 5. the next open
     return _next_open(kite, plan, trigger_id, clock, page, is_session)
 
@@ -390,7 +403,7 @@ def _next_open(kite, plan: Plan, trigger_id, clock, page, is_session=None) -> di
             clock.sleep(60)
         amo = sent(plan, "exit_amo")
     backstop_gone(kite, plan, trigger_id, page)
-    order_id = str((amo.get("answer") or {}).get("order_id"))
+    order_id = str(answer(amo).get("order_id"))
     # the next session's morning: the 09:15 check and one re-price at 09:20
     nxt = plan.extra.get("next_session") or next_session(day, is_session)
     _wait_until(clock, nxt, MORNING_AT)
@@ -406,8 +419,8 @@ def _next_open(kite, plan: Plan, trigger_id, clock, page, is_session=None) -> di
     if out.get("alert"):
         page(out["alert"])
     ex = sent(plan, "exit")
-    if ex is not None and (ex.get("answer") or {}).get("order_id"):
-        return _write(clock, plan, "closed", _until_filled(kite, plan, str(ex["answer"]["order_id"]), _sent_price(plan, "exit"), clock, page))
+    if ex is not None and answer(ex).get("order_id"):
+        return _write(clock, plan, "closed", _until_filled(kite, plan, str(answer(ex)["order_id"]), _sent_price(plan, "exit"), clock, page))
     return _write(clock, plan, "closed", out)
 
 
@@ -417,6 +430,7 @@ def night(kite, day: str, decisions, clock=None, page=None, survival_file=None, 
     """One live night. decisions: (decided_at, Plan) pairs in their order, as the paper line writes them. Returns what each became."""
     clock = clock or RealClock()
     told: set[str] = set()
+    orders.PAUSE = clock.sleep                             # a send settled after a lost answer waits on this night's clock
 
     def tell(text: str) -> None:                           # Madhav is told each thing once
         if text and text not in told:

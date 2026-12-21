@@ -105,3 +105,16 @@ def _person_at_the_terminal(monkeypatch):
     except Exception:  # noqa: BLE001  a checkout without the live path
         return
     monkeypatch.setattr(switches, "PRESENCE", lambda: (True, "test"))
+
+
+
+@pytest.fixture(autouse=True)
+def _settle_waits_on_no_clock(monkeypatch):
+    """21 Dec 2026 (the runner's storm drives): a lost answer is settled by reading Zerodha again for up to two minutes (orders.PAUSE). In a
+    test the stand-in answers at once or never, so the pauses take no time."""
+    try:
+        from india import orders
+    except Exception:  # noqa: BLE001  a checkout without the live path
+        return
+    if hasattr(orders, "PAUSE"):
+        monkeypatch.setattr(orders, "PAUSE", lambda s: None)

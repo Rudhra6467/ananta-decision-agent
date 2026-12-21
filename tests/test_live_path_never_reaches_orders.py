@@ -168,6 +168,7 @@ SAMPLES = {
     "capital.record_refill": lambda k, p: pytest.raises(capital.Refused, capital.record_refill, "", "", ""),
     # 21 Dec 2026 (flag 510, the runner): with the switch off a whole night sends nothing
     "runner.journal_path": lambda k, p: runner.journal_path(),
+    "runner.answer": lambda k, p: runner.answer({"answer": "an error, not a dict"}),
     "runner.read_journal": lambda k, p: runner.read_journal(),
     "runner.sent": lambda k, p: runner.sent(BN, "entry"),
     "runner.order_fill": lambda k, p: runner.order_fill(k, "O1"),

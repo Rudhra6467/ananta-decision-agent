@@ -179,3 +179,13 @@ def test_510_a_fired_backstop_whose_sell_rests_is_lowered_never_sold_beside():
     sells = [o for o in z.book.values() if o["transaction_type"] == "SELL"]
     assert len(sells) == 1 and sells[0]["status"] == "COMPLETE" and sells[0]["tag"] is None, "only the backstop's own sell"
     assert z.pos == 0 and truths(z, pages) == []
+
+
+def test_510_an_exit_that_cannot_fill_for_half_an_hour_pages_madhav_once():
+    """Found 21 Dec by the first storm drive: the exit's page carried its price, so each five-minute look paged again (39 pages in one
+    night). Madhav is told each thing once."""
+    def setup(z, c):
+        z.no_bid_until = at(DAY, 11, 50)               # the stop is touched near 10:30 IST; no bid until 11:50
+    z, c, out, pages = drive(setup=setup)
+    assert sum("has not filled" in p for p in pages) == 1, pages
+    assert z.pos == 0 and truths(z, pages) == []

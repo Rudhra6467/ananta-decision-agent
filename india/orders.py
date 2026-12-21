@@ -407,9 +407,27 @@ def order_status(kite, order_id: str) -> dict:
         return {"status": "UNKNOWN", "filled": 0, "why": type(e).__name__}
 
 
+# 21 Dec 2026 (found by the runner's storm drives): the Wi-Fi went for about 40 seconds every 11 minutes (15 to 20 Dec). A send whose answer
+# was lost in such a drop was settled by one read made in the same drop: 'unknown', so the kill switch went on and the night stopped with a
+# lot held. Zerodha is now read again for up to two minutes before the outcome is called unknown.
+SETTLE_TRIES = 12
+SETTLE_PAUSE_S = 10.0
+PAUSE = time.sleep            # the runner sets its own clock's sleep here for the night (the same time.sleep on the real Mac)
+
+
 def settle(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
-    """After a send that raised (a timeout, a dropped line, an error status): did Zerodha take it anyway? Read by GET only.
-    Returns ('placed', answer), ('absent', None) or ('unknown', None)."""
+    """After a send that raised (a timeout, a dropped line, an error status): did Zerodha take it anyway? Read by GET only, again for up to
+    SETTLE_TRIES x SETTLE_PAUSE_S while Zerodha cannot be read. Returns ('placed', answer), ('absent', None) or ('unknown', None)."""
+    for i in range(SETTLE_TRIES):
+        state, found = _settle_once(kite, req, plan)
+        if state != "unknown":
+            return state, found
+        if i + 1 < SETTLE_TRIES:
+            PAUSE(SETTLE_PAUSE_S)
+    return "unknown", None
+
+
+def _settle_once(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
     try:
         if req["what"] == "gtt":
             known = {int((r.get("answer") or {}).get("trigger_id")) for r in read_ledger()
@@ -929,13 +947,27 @@ def after_fill(kite, plan: Plan, fill_price: float) -> dict:
     trig = backstop_for(plan, fill_price)                  # 17 Dec 2026: also the next-open same-day stop (449) and the time exits (480)
     if trig is None:
         return {"done": False, "why": "no backstop for this exit: its inputs are missing"}
-    try:
-        ans = send(kite, gtt_request(plan, trig, fill_price), plan, f"GTT backstop at {trig} under the index level {backstop_index(plan)}")
-    except switches.OrdersOff as e:
-        return {"done": False, "why": f"refused at the gate: {e}"}
-    except Refused as e:
-        return {"done": False, "why": str(e)}
-    except Exception as e:  # noqa: BLE001  the backstop failed (settled as absent, or unknown): get out, and tell Madhav
+    # 21 Dec 2026 (found by the storm drives): a backstop whose send did not reach Zerodha (settled as absent: a 40-second Wi-Fi drop) is
+    # sent again, up to GTT_TRIES times GTT_RETRY_S apart, before the position is sold for want of it; an unknown outcome is not retried.
+    ans, err = None, None
+    for attempt in range(GTT_TRIES):
+        try:
+            ans = send(kite, gtt_request(plan, trig, fill_price), plan, f"GTT backstop at {trig} under the index level {backstop_index(plan)}")
+            break
+        except switches.OrdersOff as e:
+            if err is None:
+                return {"done": False, "why": f"refused at the gate: {e}"}
+            break                                          # two failed tries turned the kill switch on: the exit below still goes (381)
+        except Refused as e:
+            return {"done": False, "why": str(e)}
+        except Exception as e:  # noqa: BLE001  absent: tried again after a pause; unknown, or the last try: handled below
+            err = e
+            if isinstance(e, Unknown) or attempt + 1 >= GTT_TRIES:
+                break
+            PAUSE(GTT_RETRY_S)
+    if ans is None:
+        e = err
+        # the backstop failed (settled as absent every time, or unknown): get out, and tell Madhav
         out = exit_now(kite, plan, fill_price, f"the GTT backstop failed ({type(e).__name__})")
         alert = alert_step(plan)
         if isinstance(e, Unknown):                         # 2 Dec (review H2): a GTT may exist after all; it must not outlive the exit
@@ -944,21 +976,40 @@ def after_fill(kite, plan: Plan, fill_price: float) -> dict:
     return {"done": True, "trigger_id": ans.get("trigger_id"), "trigger": trig}
 
 
+GTT_TRIES = 4
+GTT_RETRY_S = 15.0
+EXIT_TRIES = 4
+EXIT_RETRY_S = 15.0
+
+
 def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | None = None) -> dict:
     """A LIMIT sell now (an index stop the Mac saw, a time exit, a failed backstop). 29 Nov 2026 (the T13 walk): once the exit is sent,
     the position's GTT backstop is deleted, or a later trigger would sell an option Ananta no longer holds (a short position). If the
-    delete fails, Madhav is told to delete it by hand; the exit stands."""
-    try:
-        ans = send(kite, exit_request(plan, ref_price), plan, why)
-    except switches.OrdersOff as e:
-        return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
-    except NotHeld as e:                                   # 20 Dec 2026 (flag 518): nothing is held any more; a backstop left must go too
-        return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
-                **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
-    except SellWorking as e:                               # 21 Dec 2026: the backstop fired and its sell rests: that order is lowered instead
-        return {"done": False, "working": e.order_ids, "why": str(e)}
-    except Exception as e:  # noqa: BLE001
-        return {"done": False, "why": f"the exit failed ({type(e).__name__})", "alert": alert_step(plan)}
+    delete fails, Madhav is told to delete it by hand; the exit stands.
+    21 Dec 2026 (found by the storm drives): a sell that did not reach Zerodha (settled as absent: a short Wi-Fi drop) is sent again, up to
+    EXIT_TRIES times EXIT_RETRY_S apart, before Madhav is given the step; a refusal or an unknown outcome is never sent again."""
+    ans, err = None, None
+    for attempt in range(EXIT_TRIES):
+        try:
+            ans = send(kite, exit_request(plan, ref_price), plan, why)
+            break
+        except switches.OrdersOff as e:
+            return {"done": False, "why": f"refused at the gate: {e}", "alert": alert_step(plan)}
+        except NotHeld as e:                               # 20 Dec 2026 (flag 518): nothing is held any more; a backstop left must go too
+            return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
+                    **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
+        except SellWorking as e:                           # 21 Dec 2026: the backstop fired and its sell rests: that order is lowered instead
+            return {"done": False, "working": e.order_ids, "why": str(e)}
+        except (Refused, Unknown) as e:                    # never tried again
+            err = e
+            break
+        except Exception as e:  # noqa: BLE001  absent: tried again after a pause
+            err = e
+            if attempt + 1 >= EXIT_TRIES:
+                break
+            PAUSE(EXIT_RETRY_S)
+    if ans is None:
+        return {"done": False, "why": f"the exit failed ({type(err).__name__})", "alert": alert_step(plan)}
     why_rej = rejected(kite, plan, ans.get("order_id"), "exit")          # 2 Dec (review M2): a rejected exit leaves the position open
     if why_rej:
         out = {"done": False, "why": why_rej, "alert": alert_step(plan)}
@@ -1025,7 +1076,7 @@ def exit_until_filled(kite, plan: Plan, order_id: str, first_price: float, now=t
             return {"done": False, "why": SKIP_EXIT_GONE, "alert": step, "price": price, "modifies": modifies, "alerts": alerts}
         waited = now() - t0
         if waited >= page_s and not any("has not filled" in a for a in alerts):
-            alerts.append(f"The exit of {plan.tradingsymbol} has not filled in {int(page_s)} seconds; it is being lowered (now {price}). "
+            alerts.append(f"The exit of {plan.tradingsymbol} has not filled in {int(page_s)} seconds; it is being lowered until it sells. "
                           + alert_step(plan))
             note(plan, "exit_unfilled_page", alerts[-1], order_id=str(order_id))
         if give_up_s is not None and waited >= give_up_s:
@@ -1053,8 +1104,8 @@ def exit_until_filled(kite, plan: Plan, order_id: str, first_price: float, now=t
                     pass
             if not at_floor_said and price <= deep:
                 at_floor_said = True
-                alerts.append(f"The exit of {plan.tradingsymbol} is now more than 30% under its first price ({price}, first {first_price}) and "
-                              f"has not filled; it goes on being lowered until it sells. " + alert_step(plan))
+                alerts.append(f"The exit of {plan.tradingsymbol} is now more than 30% under its first price ({first_price}) and has not "
+                              f"filled; it goes on being lowered until it sells. " + alert_step(plan))
                 note(plan, "exit_deep", alerts[-1], order_id=str(order_id))
         sleep(every_s)
 

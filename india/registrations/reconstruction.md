@@ -1,6 +1,6 @@
-# Reconstruction, session 2026-12-18 (rules rx-in-v2-2026-11-06, built 2026-12-20T02:30Z)
+# Reconstruction, session 2026-12-18 (rules rx-in-v2-2026-11-06, built 2026-12-21T02:30Z)
 
-18 Dec: Nifty in an uptrend. Ananta picked 7 stocks; of the day's 22 biggest rises it held 16 and missed 2 that no rule was watching, and it held 19 of the 25 biggest falls. 6 closed trades reviewed (3 lost small, 2 never worked, 1 gave back). Nothing went to the repair shop; no new idea tonight; 1 draft waits for your yes or skip. Value since 22 Oct: 0 findings changed a rule; 32 approved and 2 skipped drafts started 4 studies (RX1, RX2, RX3, K02-R1).
+18 Dec: Nifty in an uptrend. Ananta picked 7 stocks; of the day's 22 biggest rises it held 16 and missed 2 that no rule was watching, and it held 19 of the 25 biggest falls. 6 closed trades reviewed (3 lost small, 2 never worked, 1 gave back). Nothing went to the repair shop; no new idea tonight; nothing waits for you. Value since 22 Oct: 0 findings changed a rule; 33 approved and 2 skipped drafts started 4 studies (RX1, RX2, RX3, K02-R1).
 
 ## A. The market
 Nifty 25,808, uptrend: above its 50- and 200-day averages (+5.1% vs 50-day, +7.5% vs 200-day); 63% of the liquid 250 above their 200-day; VIX 13.38.
@@ -34,4 +34,4 @@ No rule has proved itself yet. The stock rules have 42 of 20 trial sessions; the
 - stock:PULL: SHADOW · shadow 27/20 sessions · beats RANDOM and MARKET on 21/10 independent sessions
 - stock:REV: SHADOW · shadow 22/20 sessions · beats RANDOM and MARKET on 21/10 independent sessions
 - options:SP1: SHADOW · shadow 37/20 sessions · beats RANDOM and MARKET on 0/10 independent sessions
-- queue: {'to_file': 15, 'APPROVED': 32, 'SKIPPED': 2, 'NOTE': 1, 'DRAFT': 1}
+- queue: {'to_file': 15, 'APPROVED': 33, 'SKIPPED': 2, 'NOTE': 1}

@@ -99,11 +99,40 @@ def market(day: str) -> dict:
     words = {"above_both": "Nifty is above both its 50- and 200-day averages: an uptrend", "below_both": "Nifty is below both its 50- and 200-day averages: a downtrend",
              "mixed": "Nifty is between its 50- and 200-day averages: no clear trend", "unknown": "Nifty's trend could not be read"}[state]
     nc = newer_closes(day)
+    fin = final_close(day, c.get("nifty_close"))
     return {"status": "ok", "source": str(src), "data_through": j.get("data_through", day), "nifty_close": c.get("nifty_close"), "nifty_vs_sma50": v50, "nifty_vs_sma200": v200,
             "trend_state": state, "vix_close": c.get("vix_close"), "vix_vs_sma50": c.get("vix_vs_sma50"),
             "breadth_200d_liquid": c.get("breadth200_liq"), "breadth_50d_liquid": c.get("breadth50_liq"),
             "newer_closes": nc,
+            # flag 530/531 (21 Dec 2026): the day's close as Zerodha gives it now; nifty_close above stays as decided (the money split reads
+            # the trend numbers made from it), and close_revised says when the two differ. Screens and words say close_final.
+            "close_final": fin["close"], "close_revised": fin["revised"],
             "words": f"{words}; {_pct(v50)} from the 50-day, {_pct(v200)} from the 200-day; {round((c.get('breadth200_liq') or 0) * 100)}% of the liquid 250 are above their 200-day"}
+
+
+REVISED_MIN = 0.0001            # a close that moved by more than 1 bp after the decision is called revised (flag 530)
+
+
+def final_close(day: str, decided: float | None) -> dict:
+    """21 Dec 2026 (flags 530, 531): Zerodha can revise an index close days after the first read (18 Dec: 25,808.10 to 25,728.55), after the
+    stock book has decided on it. The decided close stays in the record; this gives the close as the index file has it now, and the revision
+    when the two differ. The same reader as the section above (sealed purpose paper_context); nothing decides on it."""
+    out = {"close": decided, "revised": None}
+    try:
+        from india import sealed
+        import datetime as _dt
+        ix = sealed.read_index("paper_context", (_dt.date.fromisoformat(day) - _dt.timedelta(days=10)).isoformat(), ["NIFTY 50"])
+        row = ix[ix["date"].astype(str).str[:10] == day]
+        if not len(row):
+            return out
+        now = float(row["close"].iloc[-1])
+    except Exception:  # noqa: BLE001  no index file: the decided close stands, said as such
+        return out
+    out["close"] = now
+    if decided is not None and abs(now / float(decided) - 1) > REVISED_MIN:
+        out["revised"] = {"decided": float(decided), "final": now,
+                          "words": f"Zerodha revised Nifty's {day} close after the stock book decided on it: {now:,.2f}, not {float(decided):,.2f} as first read"}
+    return out
 
 
 def newer_closes(day: str) -> dict:
@@ -133,9 +162,9 @@ def call(day: str) -> dict:
     # 27 Oct second review: the record jumped from 1 of 6 to 1 of 8 overnight because the 5-session scores (dailycall.HORIZONS = 1, 5, 20) were
     # counted with the next-session ones. The call is for the next session: count horizon 1 only, once per call; the 5-session record apart.
     by_h: dict[int, dict] = {}
-    for s in rows:
-        if s.get("kind") == "score":
-            by_h.setdefault(int(s.get("horizon") or 1), {}).setdefault(s.get("data_through"), s)
+    from india import dailycall           # flag 530 (21 Dec 2026): the score that stands, after any revision of the close behind it
+    for (d_thr, h), s in dailycall.latest_scores(rows).items():
+        by_h.setdefault(h, {})[d_thr] = s
     scores = list((by_h.get(1) or {}).values())
     s5 = list((by_h.get(5) or {}).values())
     today = next((r for r in reversed(calls) if r.get("data_through") == day), calls[-1] if calls else None)
@@ -551,7 +580,11 @@ def brief(rm: dict) -> list[str]:
     if m.get("status") == "ok":
         # request 85 (24-25 Oct): with the Kite sign-in lost there is no Nifty close for the day, and formatting None crashed the whole
         # read model (the app, the Ask and the voice then read a stale day). Say it is missing instead.
-        close = f"Nifty {m['nifty_close']:,.0f}" if m.get("nifty_close") is not None else "no Nifty close for the day (the index download did not run)"
+        # flag 530/531 (21 Dec 2026): the close as Zerodha gives it now, and the first read named when it was revised
+        cl = m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close")
+        close = f"Nifty {cl:,.0f}" if cl is not None else "no Nifty close for the day (the index download did not run)"
+        if m.get("close_revised"):
+            close += f" (revised by Zerodha; first read {m['close_revised']['decided']:,.0f}, which the stock book decided on)"
         out.append(f"Through {m['data_through']}: {close}. {m['words']}.")
     # 24 Nov 2026 (Madhav, in the app, flag 236): the daily call is off the screens and the brief; rm["call"] keeps it recorded and scored
     if sb.get("status") == "ok":

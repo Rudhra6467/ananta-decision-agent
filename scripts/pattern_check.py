@@ -97,6 +97,58 @@ def closes(view: dict | None, sp1: dict | None) -> list[str]:
             f"{float(o['prev_close']):,.2f}"]
 
 
+LAKE = Path.home() / "ananta_venvs" / "lake" / "bin" / "python"
+PENDING_DAYS = 5                # a revision this new may still be written by tonight's scoring run (the evening job, 20:42 Toronto)
+# the scorecards read again in the records' own environment (pandas and the sealed reader live there, not in this script's python)
+SCORES = """
+import json, datetime as dt
+from india import dailycall, forecast, sealed
+fr = [json.loads(x) for x in forecast.LEDGER.read_text().splitlines() if x.strip()] if forecast.LEDGER.exists() else []
+fcs = {r['forecast_id']: r for r in fr if r.get('kind') == 'forecast'}
+refs = [r for r in forecast.latest_scores(fr) if r in fcs]
+fx = []
+if refs:
+    since = min(fcs[r]['session'] for r in refs)
+    ix = sealed.read_index('forecast_score', (dt.date.fromisoformat(since) - dt.timedelta(days=10)).isoformat(), sorted({fcs[r]['subject'] for r in refs}))
+    fx = forecast.revisions(fr, ix)
+cr = dailycall._rows()
+cx = dailycall.revisions(cr, dailycall._nifty()) if cr else []
+print('SCORES' + json.dumps({'forecasts': [[fcs[x['ref']]['session'], x['was']['outcome'], x['outcome']] for x in fx],
+                             'calls': [[x['data_through'], x['horizon'], x['was']['score'], x['score']] for x in cx]}))
+"""
+
+
+def scores(found: dict | None, today: str, err: str | None = None) -> list[str]:
+    """P1 (flag 530, 21 Dec 2026): every standing score agrees with the index closes as Zerodha gives them now. On 21 Dec, 30 forecast scores
+    and 29 daily-call scores did not (18 Dec's forecasts were right on the first-read close and wrong on the revised one). A day newer than
+    PENDING_DAYS is left to tonight's scoring run, so only a revision the scorers failed to write is a finding."""
+    if err:
+        return [f"the scorecards could not be checked against today's closes: {err}"]
+    import datetime as _dt
+    edge = (_dt.date.fromisoformat(today) - _dt.timedelta(days=PENDING_DAYS)).isoformat()
+    f = [x for x in (found or {}).get("forecasts") or [] if str(x[0]) <= edge]
+    c = [x for x in (found or {}).get("calls") or [] if str(x[0]) <= edge]
+    out = []
+    if f:
+        out.append(f"{len(f)} forecast score(s) no longer match the index closes as Zerodha gives them now (first: the forecast for {f[0][0]}, "
+                   f"scored {f[0][1]}, now {f[0][2]}); the scoring run's revisions did not write them")
+    if c:
+        out.append(f"{len(c)} daily-call score(s) no longer match the closes (first: the call on {c[0][0]} at {c[0][1]} session(s), "
+                   f"scored {c[0][2]}, now {c[0][3]}); the call's revisions did not write them")
+    return out
+
+
+def _scores_now() -> tuple[dict | None, str | None]:
+    try:
+        r = subprocess.run([str(LAKE), "-c", SCORES], cwd=ROOT, capture_output=True, text=True, timeout=55)
+    except Exception as e:  # noqa: BLE001  said as a finding, never a pass
+        return None, f"{type(e).__name__}"
+    line = next((x for x in r.stdout.splitlines() if x.startswith("SCORES")), None)
+    if line is None:
+        return None, (r.stderr.strip().splitlines() or ["no answer"])[-1][:160]
+    return json.loads(line[6:]), None
+
+
 def _load(p: Path):
     try:
         return json.loads(p.read_text())
@@ -242,11 +294,13 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     files = {f: src for f in live if "orders" in (src := _git("show", f"{LIVE_REF}:{f}"))}
     storm = REG / "prelive" / "storms_latest.json"
     phones, notes = Path.home() / ".ananta" / "expo_push_tokens.json", Path.home() / "ananta_runs" / "apple_push.jsonl"     # counted, never shown
+    sc_found, sc_err = _scores_now()
     found = {
         "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
         "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
                             _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
+        "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
         "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip()),

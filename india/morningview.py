@@ -412,7 +412,9 @@ def scorecard(rm: dict) -> dict:
     first day; the options line. The honest 'our chances'."""
     rows = _jsonl(_paper() / "forecasts.jsonl")
     fcs = {r["forecast_id"]: r for r in rows if r.get("kind") == "forecast"}
-    scores = [r for r in rows if r.get("kind") == "score"]
+    from india import forecast as _fc     # flag 530 (21 Dec 2026): each score as it stands after any revision of the close behind it
+    scores = list(_fc.latest_scores(rows).values())
+    revised = sum(1 for s in scores if s.get("kind") == "score_revision")
     rec = {"rule": {"n": 0, "hits": 0, "brier": []}, "reviewer": {"n": 0, "hits": 0, "brier": []}, "chronos": {"n": 0, "hits": 0, "brier": []},
            "shadow": {"n": 0, "hits": 0, "brier": []}, "coin_flip_brier": []}
     for s in scores:
@@ -450,6 +452,9 @@ def scorecard(rm: dict) -> dict:
     except Exception:  # noqa: BLE001
         pass
     return {"forecasts": rec, "daily_call": call, "stock_book": book, "stock_book_note": note, "options_sessions": sp1.get("sessions") or 0, "staircase_words": st.get("words"),
+            # flag 530: how many of these scores stand corrected because Zerodha revised the close behind them (said, so a count that fell is explained)
+            "scores_revised": revised,
+            "scores_revised_words": (f"{revised} of these forecast scores were corrected after Zerodha revised an index close" if revised else None),
             "words": _chances_words(rec, call, book, sp1.get("sessions") or 0)}
 
 
@@ -479,7 +484,8 @@ def yesterday(rm: dict) -> dict:
     day = rm.get("data_through")
     rows = _jsonl(_paper() / "forecasts.jsonl")
     fcs = [r for r in rows if r.get("kind") == "forecast" and r.get("session") == day]
-    scores = {s.get("ref"): s for s in rows if s.get("kind") == "score"}
+    from india import forecast as _fc     # flag 530 (21 Dec 2026): the score as it stands after any revision of the close behind it
+    scores = _fc.latest_scores(rows)
     preds = []
     for f in fcs:
         s = scores.get(f["forecast_id"]) or {}
@@ -488,8 +494,8 @@ def yesterday(rm: dict) -> dict:
                       "outcome": s.get("outcome"), "hit": s.get("hit"), "basis": str(f.get("basis", ""))[:120]})
     m = rm.get("market") or {}
     c = rm.get("call") or {}
-    call_score = next((x for x in reversed(_jsonl(_paper() / "calls.jsonl")) if x.get("kind") == "score" and x.get("data_through") == day
-                       and int(x.get("horizon") or 1) == 1), None)
+    from india import dailycall as _dc    # flag 530: the call's score as it stands after any revision
+    call_score = _dc.latest_scores(_jsonl(_paper() / "calls.jsonl")).get((day, 1))
     st = _load(_paper() / "state.json", {}) or {}
     first_day = []
     for t in (st.get("trades") or {}).values():

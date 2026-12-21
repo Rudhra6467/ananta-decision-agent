@@ -26,3 +26,10 @@ def test_510_a_drop_at_a_send_is_the_same_night_as_without_it():
     switch on and the lot held. A lost answer is now settled by reading again for up to two minutes."""
     res = S.drive_all(seeds=4, only=[[S.drop_at_send]])
     assert res["failed"] == [], res["failed"][:5]
+
+
+def test_510_the_wifi_flapping_is_the_same_night_as_without_it():
+    """Found 21 Dec by the full storm drive (seed 106016): a time exit inside a 40-second drop could not read the option's price and paged
+    Madhav, though a minute later all was well. The price is now read again for up to a minute first."""
+    res = S.drive_all(seeds=20, only=[[S.wifi_flaps]])
+    assert res["failed"] == [], res["failed"][:5]

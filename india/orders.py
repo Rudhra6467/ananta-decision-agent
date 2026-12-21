@@ -1196,6 +1196,24 @@ def option_ref(kite, plan: Plan) -> float | None:
     return last if last > 0 else None
 
 
+# 21 Dec 2026 (found by the storm drives): with the Wi-Fi gone 40 s every 10 minutes, a time exit that fell inside a drop could not read the
+# option's price, and Madhav was paged though a minute later all was well. The price is read again for up to a minute before he is.
+REF_TRIES = 6
+REF_PAUSE_S = 10.0
+
+
+def option_ref_patient(kite, plan: Plan, sleep=None) -> float | None:
+    """option_ref, read again up to REF_TRIES times REF_PAUSE_S apart while it cannot be read (sleep: the watch's own)."""
+    sleep = sleep or PAUSE
+    for i in range(REF_TRIES):
+        ref = option_ref(kite, plan)
+        if ref is not None:
+            return ref
+        if i + 1 < REF_TRIES:
+            sleep(REF_PAUSE_S)
+    return None
+
+
 def _minute(t_ist: dt.time) -> int:
     return t_ist.hour * 60 + t_ist.minute - 555            # minutes from 09:15 IST, as index_minutes counts them
 
@@ -1228,7 +1246,7 @@ def watch(kite, plan: Plan, trigger_id: int | None = None, now=None, sleep=time.
                     why = f"the index touched {stop} in minute {nxt} (paper's stop)"
                     if dry:
                         return {"done": True, "dry_run": True, "minute": nxt, "why": why, "would": "sell now", "alerts": alerts}
-                    ref = option_ref(kite, plan)
+                    ref = option_ref_patient(kite, plan, sleep)
                     if ref is None:
                         return {"done": False, "minute": nxt, "why": why + "; the option's price could not be read",
                                 "alert": alert_step(plan), "alerts": alerts}
@@ -1245,7 +1263,7 @@ def watch(kite, plan: Plan, trigger_id: int | None = None, now=None, sleep=time.
             why = f"the time exit ({plan.exit}, minute {end})"
             if dry:
                 return {"done": True, "dry_run": True, "minute": end, "why": why, "would": "sell now", "alerts": alerts}
-            ref = option_ref(kite, plan)
+            ref = option_ref_patient(kite, plan, sleep)
             if ref is None:
                 return {"done": False, "minute": end, "why": why + "; the option's price could not be read", "alert": alert_step(plan),
                         "alerts": alerts}

@@ -94,6 +94,7 @@ SAMPLES = {
     # 21 Dec 2026 (flag 520): the exit lowered until it sells; with the switch off its re-price is refused at the gate
     "orders.reprice_request": lambda k, p: orders.reprice_request(BN, "O1", 990.0, 30),
     "orders.working_sells": lambda k, p: orders.working_sells(k, BN.tradingsymbol),        # 21 Dec: GET /orders only
+    "orders.option_ref_patient": lambda k, p: orders.option_ref_patient(k, BN, sleep=lambda s: None),   # 21 Dec: GET /quote only
     "orders.exit_until_filled": lambda k, p: orders.exit_until_filled(k, BN, "O1", 1000.0, now=lambda: 0.0, sleep=lambda s: None, give_up_s=0),
     # 29 Nov 2026 (T13 and flag 305's answers, Madhav's yes in chat)
     "orders.amo_sell_price": lambda k, p: orders.amo_sell_price(1000.0),

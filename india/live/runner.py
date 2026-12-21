@@ -186,8 +186,23 @@ def settle_unfinished(kite) -> list[dict]:
 
 
 # ---------------------------------------------------------------- 1. before the open
+PREFLIGHT_TRIES = 6           # 21 Dec (the storm drives): a preflight inside a 40-second Wi-Fi drop reads again, 10 seconds apart
+PREFLIGHT_PAUSE_S = 10
+UNREAD = "could not be read"
+
+
 def preflight(kite, day: str, clock, survival_file=None, last_session: str | None = None, is_session=None, macbook=None) -> dict:
-    """Every 'no' that means no entry tonight, each with its reason. Reads only."""
+    """Every 'no' that means no entry tonight, each with its reason. Reads only. A 'no' that is only Zerodha unreadable is read again, up to
+    PREFLIGHT_TRIES times PREFLIGHT_PAUSE_S apart (found 21 Dec: a preflight inside a short Wi-Fi drop cost the whole night)."""
+    for i in range(PREFLIGHT_TRIES):
+        out = _preflight_once(kite, day, clock, survival_file, last_session, is_session, macbook)
+        if out["ok"] or not all(UNREAD in w for w in out["why"]) or i + 1 == PREFLIGHT_TRIES:
+            return out
+        clock.sleep(PREFLIGHT_PAUSE_S)
+    return out
+
+
+def _preflight_once(kite, day: str, clock, survival_file=None, last_session: str | None = None, is_session=None, macbook=None) -> dict:
     why = []
     try:
         if is_session is not None and not is_session(dt.date.fromisoformat(day)):

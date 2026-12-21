@@ -351,9 +351,10 @@
     {
       "date": "2026-12-31",
       "day": "Thu 31 Dec",
-      "what": "NSE's 2027 holidays on file, or said to be still missing",
+      "what": "NSE's 2027 holidays on file, or said to be still missing; before the first session of 2027 (Fri 1 Jan), Madhav's answer on the options line's model: keep the 2026 model through the first live test and refit right after on paper (recommended), or refit before it (534)",
       "flags": [
-        516
+        516,
+        534
       ]
     },
     {

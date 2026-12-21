@@ -43,7 +43,7 @@ Madhav in chat, 4 Dec ~13:35 Toronto: "it's not about going live right away. It'
 | Mon 28 Dec | The dry sessions go on to Fri 8 Jan (the first of ten, if the job waited for Sun 27); seven pre-live tests run again; one rule book for the scheduled tasks, its texts to Madhav first | 507, 515 |
 | Tue 29 Dec | The fifth clean day at the earliest (Tue 22, Wed 23, Thu 24, Mon 28, Tue 29), after Mon 21's slip | 444 |
 | Wed 30 Dec | The second outside review of the finished live code (Rule A) | 514 |
-| Thu 31 Dec | NSE's 2027 holidays on file, or said to be missing | 516 |
+| Thu 31 Dec | NSE's 2027 holidays on file, or said to be missing; before the first session of 2027 (Fri 1 Jan), Madhav's answer: keep the options line's 2026 model through the first live test and refit right after on paper (recommended), or refit before it | 516, 534 |
 | Sat 9 Jan | Markets shut: a second, shorter outside look at every change to the live order code after the review of Wed 30 Dec (Rule A; Madhav, 21 Dec), read only | 532 |
 | Sun 10 Jan | **Locked by Madhav, 20 Dec:** the live-ready check again, with the live-day sheet; then his decision. Before it, everyone but Madhav signed out and his password changed, then checked (526) | 238, 400, 526 |
 | After the check of 10 Jan, Madhav's day | Only if it says ready: from Mon 11 Jan he sells the stocks (462); from about Thu 14 Jan, on his written yes that day, live options | 239, 462 |

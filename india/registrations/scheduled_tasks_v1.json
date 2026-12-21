@@ -38,6 +38,14 @@
     },
     {
      "date": "2026-12-26",
+     "do": "land",
+     "branch": "connector-523-1226",
+     "flags": [
+      523
+     ]
+    },
+    {
+     "date": "2026-12-26",
      "do": "restart",
      "flags": [
       279

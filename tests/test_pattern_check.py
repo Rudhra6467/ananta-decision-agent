@@ -38,6 +38,14 @@ def test_p1_the_morning_note_and_the_options_line_give_one_close_528():
     assert P.closes(view, {"overnight": {"NIFTY": {"prev_date": "2026-12-17", "prev_close": 1.0}}}) == [], "another day is not compared"
 
 
+def test_p5_a_red_change_book_test_on_the_app_is_said():
+    """21 Dec 2026: three change-book lines of 20 Dec over the 600-character limit kept test_changebook red on jarvis-4."""
+    assert P.red_book(0, "3 passed") == [] and P.red_book(None, "") == []
+    out = "F..\n1 failed, 2 passed in 0.3s"
+    assert "1 failed" in P.red_book(1, out)[0]
+    assert P.red_book(2, "could not run: TimeoutExpired"), "a test that cannot run is never a pass"
+
+
 def test_p2_a_step_with_only_a_rehearsal_behind_it_is_not_connected():
     files = {"india/orders.py": "orders.enter(1)", "scripts/rehearsal_30.py": "orders.watch(1)", "india/live/runner.py": "orders.enter(1)"}
     assert P.callers(files, ["enter", "watch"]) == ["watch"]

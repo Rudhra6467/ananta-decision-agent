@@ -159,6 +159,15 @@ def proofs(rows: list[dict], answers: list, since: float) -> list[str]:
     return out
 
 
+def red_book(rc: int | None, out: str) -> list[str]:
+    """P5 (21 Dec 2026): a change landed while the app's own change-book test went red (three lines of 20 Dec over its 600-character limit
+    kept the app suite red on jarvis-4 into the next morning; their 'checked' named only the tests near them). rc: that test's exit code."""
+    if rc in (0, None):
+        return []
+    last = [x for x in (out or "").splitlines() if x.strip()]
+    return [f"the app's change-book test is red on jarvis-4 ({(last[-1] if last else 'no output')[:120]}); a landing left it so"]
+
+
 def failing_tests(failed: list[str], rows: list[dict]) -> list[str]:
     """P5: a pre-live test that still reads FAIL, and no open item that names it."""
     words = " ".join(r["text"] + " " + r["note"] + " " + r["line"] for r in rows if r["status"] not in CLOSED)
@@ -206,6 +215,17 @@ def sort_out(found: dict[str, list[str]], known: dict[str, int], open_flags: set
     return new, old
 
 
+def _book_test() -> tuple[int | None, str]:
+    """The app's own change-book test, run on its checkout (reads only; about a second)."""
+    py = Path.home() / "ananta_venvs" / "jarvis" / "bin" / "python"
+    try:
+        r = subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_changebook.py"], cwd=APP,
+                           capture_output=True, text=True, timeout=50)
+    except Exception as e:  # noqa: BLE001  could not run: said, never a pass
+        return 2, f"could not run: {type(e).__name__}"
+    return r.returncode, r.stdout
+
+
 def _git(*a) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, check=True).stdout
 
@@ -233,6 +253,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
         "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
         "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
+        "P5:book": red_book(*_book_test()),
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
     return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})

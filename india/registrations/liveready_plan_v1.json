@@ -272,10 +272,11 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "not a clean day: the morning note gave Friday's Nifty close as 25,808, the options line used 25,728.55 (528, fixed the same day; 444's count starts again on Tue 22 Dec); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); the live runner begun (510)",
+      "what": "not a clean day: the morning note gave Friday's Nifty close as 25,808, the options line used 25,728.55 (528, fixed the same day; 444's count starts again on Tue 22 Dec); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); done, switched off: an exit that does not fill is lowered until it sells, the same order, never a second (520); the live runner built and its first drives against a stand-in Zerodha, which found and fixed two faults (510 begun)",
       "flags": [
         489,
-        504
+        504,
+        520
       ]
     },
     {
@@ -289,10 +290,9 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the live runner built, switched off (510; design: live_path_design_v1.md part 8): one program for a whole live night, tested by storm drives with trouble put in on purpose; an exit that does not fill is lowered in price until it sells, never sold twice (520)",
+      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page",
       "flags": [
-        510,
-        520
+        510
       ]
     },
     {

@@ -331,6 +331,11 @@ PARTS: list[dict] = [
      "severity": "low", "since": "2026-11-16", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
      "min_work": 1,
      "proof": {"log": "{india}/paper/shadow/sf1/rows.jsonl", "regex": r'"entry_session": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
+    # 20 Dec 2026: LS1, the LifeSci-AI theme watch (records india/ls1.py), one sealed row per entry session from the evening run, after SF1
+    {"id": "india_ls1", "name": "India LS1 LifeSci-AI watch: the next session's row recorded (evening run)", "job": "com.ananta.india.evening", "area": "india",
+     "severity": "low", "since": "2026-12-21", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
+     "min_work": 1,
+     "proof": {"log": "{india}/paper/shadow/ls1/rows.jsonl", "regex": r'"entry_session": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
     # 10 Dec 2026 (flag 437): the live dry run's real-time job (flag 424, installed 9 Dec): its file for each session, named by the Indian
     # date (records scripts/live_dry_run.py reads today's Indian date since 10 Dec). Read-only; a missed run is seen the same morning.
     {"id": "india_dryrun_realtime", "name": "India live dry run, real-time form (09:17-10:17 IST, nothing sent)", "job": "com.ananta.india.dryrun_realtime",

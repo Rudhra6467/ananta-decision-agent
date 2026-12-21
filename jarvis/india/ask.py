@@ -362,6 +362,9 @@ def facts(owner: bool = False) -> dict:
             "guardrails": guardrail_facts(rm), "missing_sections": rm.get("missing"),
             "allocation_rule": allocation_rule_facts(),
             "surveillance_lists": surveillance_facts(),             # 18 Dec 2026 (flag 472): an extra-watch list kept from the day before is said
+            # 20 Dec 2026 (Madhav: "Let's teach Ananta these and make sure everything is connected well"): the LifeSci-AI theme watch
+            # (records india/ls1.py), a shadow read from the read model's own section
+            "lifesci_watch": lifesci_facts(rm),
             "open_high_low_paper_line": ohl1_facts(),               # 18 Dec 2026 (flags 474, 482): Madhav's open-high / open-low line on paper
             "weekly_loss_review": loss_review_facts(),              # 18 Dec 2026 (flag 458): which losses followed the plan
             "morning_view": {k: _fresh_words(v) for k, v in views.morning().items() if k in ("session_words", "headline", "view", "plan", "chances", "watch", "yesterday", "words", "review", "reviewer_scenarios", "scenarios", "opening", "lessons", "read")},
@@ -511,6 +514,19 @@ def _rx1_trial() -> dict:
         return {"words": "The RX1 paper trial starts with the 28 Oct close; its first scored session is 29 Oct."}
     return {k: d.get(k) for k in ("words", "scored", "need", "complete", "mean_diff", "history")}
 
+
+
+def lifesci_facts(rm: dict) -> dict:
+    """The LifeSci-AI theme watch (LS1) as the read model carries it: the members and buckets, the last evening's standing, and the rules
+    for saying it. A watch, not a buy list."""
+    lw = rm.get("lifesci_watch") or {}
+    if lw.get("status") != "ok":
+        return {"status": lw.get("status") or "missing", "why": lw.get("why")}
+    return {"status": "ok", **{k: lw.get(k) for k in ("title", "rows", "scored", "min_read", "claim_rows", "last_row", "reading", "members", "buckets", "words")},
+            "say_rule": "LS1 is a watch, not a buy list: never call a member a buy or a pick. Being on it means the company works in the theme, not that "
+                        "its stock will rise. The members move together, so they are one shared exposure. Say 'no reading yet' until scored reaches "
+                        "min_read, and 'a reading, not a claim' until claim_rows. The NEURO bucket is empty because India has no listed pure play.",
+            "not_advice": lw.get("not_advice")}
 
 def surveillance_facts(path: Path | None = None) -> dict:
     """Flag 472 (from flag 427, 13 Dec 2026): the exchange's extra-watch lists (ASM and GSM), recorded each night for study; no book

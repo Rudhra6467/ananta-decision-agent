@@ -88,6 +88,11 @@ INTERNAL = [
     ("paper/shadow/sf1/score.json", "SF1's score: nothing is scored before the 20th session after 16 Nov and no verdict before 60 falling evenings; "
                                     "saying its clock in the Ask is an open item"),
     ("paper/shadow/sf1/scores.jsonl", "SF1's score rows, one per evening: no verdict before 60 falling evenings; saying its clock is flag 204"),
+    # 20 Dec 2026: LS1, the LifeSci-AI theme watch (records india/ls1.py), a shadow; the Ask reads it through the read model (ask.lifesci_facts)
+    ("paper/shadow/ls1/.lock", "LS1's file lock (one writer at a time)"),
+    ("paper/shadow/ls1/rows.jsonl", "LS1's sealed rows: each member's standing on the evening, the basket and the control; read through the read model"),
+    ("paper/shadow/ls1/scores.jsonl", "LS1's score rows: basket vs control vs Nifty over 20 sessions; no reading before 20 rows, no claim before 240"),
+    ("paper/shadow/ls1/score.json", "LS1's summary (the read model's lifesci_watch section carries the same words)"),
     # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
     # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
     ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),

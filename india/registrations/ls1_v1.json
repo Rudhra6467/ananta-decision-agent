@@ -1,0 +1,169 @@
+{
+ "study": "LS1",
+ "family": "theme_watch",
+ "version": 1,
+ "written": "2026-12-20",
+ "asked_by": "Madhav, 20 Dec 2026 19:56 Toronto: \"going forward to keep investing in Indian market from Ananta, I would like to pick stocks related to bio chem and biological engineering, sciences especially from companies which are integrating AI into their systems, process. Neural sciences companies, bio techs, companies working on molecules\" ... \"what to do to increase focus and keep them under radar for more studies and future prospects\"; to the proposal (a tag-only theme watch run as a paper shadow, changing no decision): 20 Dec 2026 19:58 Toronto: \"Yes please. Let's teach Ananta these and make sure everything is connected well.\"",
+ "status": "FROZEN 2026-12-20: forward shadow; the first row is the evening before the 2026-12-21 session",
+ "frozen_at": "2026-12-20",
+ "title": "LS1: the LifeSci-AI theme watch (India): life-science companies where AI and engineering shorten the science",
+ "what_it_is": "A watch, not a rule. Ananta's stock book picks from the liquid 250 by price pattern alone and never looks at the sector; this keeps a named group of life-science companies under radar every session, records where each one stands, and measures over months whether the group behaves differently from random liquid stocks bought the same day. It changes no decision: no decision module imports india/ls1.py (tests/test_india_ls1.py checks), and Rule B of docs/INDIA_LOCK.md holds: anything that would trade differently is a proposal with a pre-registered test against random, after the window, on Madhav's yes.",
+ "what_it_is_not": "Not a buy list and not advice. Being on the list says a company works in the theme, not that its stock will do well. Themes are crowded and often expensive; the members move together, so by the decision chain's Exposure rule they are one shared exposure, never several independent bets.",
+ "honest_limits": [
+  "India has almost no listed pure-play neuroscience or AI-drug-discovery company; most of those are private. The listed exposure runs through CRDMOs, biotech and biologics, molecule chemistry and innovation-led pharma, so the neuroscience part of the ask has no member of its own (bucket NEURO is empty by design and says so).",
+  "The list is chosen today, 20 Dec 2026, by name. It is a later classification for any earlier date, so LS1 is forward only: no backtest of the list over 2018-2023 is a test of it, because the list was picked knowing how those companies turned out.",
+  "Members below the stock book's liquidity floors are watched, never tradable by the book; each row says which."
+ ],
+ "buckets": {
+  "CRDMO": "contract research, development and manufacturing for global drug makers: where outsourced discovery and AI-assisted chemistry show up first",
+  "BIOTECH": "biologics, biosimilars, fermentation and injectables",
+  "MOLECULES": "specialty and fluorine chemistry, intermediates and custom synthesis feeding drug and crop-science pipelines",
+  "INNOVATION": "drug makers with in-house discovery units or novel molecules, beyond generics",
+  "NEURO": "empty: no listed Indian pure play (see honest_limits)"
+ },
+ "members": [
+  {
+   "symbol": "SYNGENE",
+   "bucket": "CRDMO",
+   "why": "discovery and development services (Biocon group)",
+   "ai_evidence": "Feb 2026: partnership with VivaMed BioPharma linking computational drug hypotheses to Syngene's preclinical work (Indian Pharma Post, 23 Feb 2026)"
+  },
+  {
+   "symbol": "SAILIFE",
+   "bucket": "CRDMO",
+   "why": "end-to-end CRDMO for small-molecule new chemical entities",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "ANTHEM",
+   "bucket": "CRDMO",
+   "why": "CRDMO including fermentation-based biology work (listed 2025)",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "DIVISLAB",
+   "bucket": "CRDMO",
+   "why": "APIs and custom synthesis for innovator companies",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "JUBLPHARMA",
+   "bucket": "CRDMO",
+   "why": "Jubilant Biosys: discovery services and CDMO",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "COHANCE",
+   "bucket": "CRDMO",
+   "why": "CDMO (Suven and Cohance merged)",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "PPLPHARMA",
+   "bucket": "CRDMO",
+   "why": "Piramal Pharma Solutions: CDMO",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "NEULANDLAB",
+   "bucket": "CRDMO",
+   "why": "APIs and custom manufacturing for innovator molecules",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "BIOCON",
+   "bucket": "BIOTECH",
+   "why": "biosimilars and biologics",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "CONCORDBIO",
+   "bucket": "BIOTECH",
+   "why": "fermentation-based APIs",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "GLAND",
+   "bucket": "BIOTECH",
+   "why": "injectables and biologics manufacturing",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "LAURUSLABS",
+   "bucket": "MOLECULES",
+   "why": "CDMO chemistry plus Laurus Bio (synthetic biology)",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "NAVINFLUOR",
+   "bucket": "MOLECULES",
+   "why": "fluorine chemistry and a pharma CDMO arm",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "ACUTAAS",
+   "bucket": "MOLECULES",
+   "why": "advanced pharma intermediates and specialty chemicals (formerly Ami Organics)",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "BLUEJET",
+   "bucket": "MOLECULES",
+   "why": "pharma intermediates and specialty chemistry",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "PIIND",
+   "bucket": "MOLECULES",
+   "why": "custom synthesis for crop-science and pharma molecules",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "SRF",
+   "bucket": "MOLECULES",
+   "why": "fluorochemicals including pharma and agro intermediates",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "DRREDDY",
+   "bucket": "INNOVATION",
+   "why": "Aurigene discovery unit and novel programmes",
+   "ai_evidence": "Jun 2026: Aurigene's CEO on investing about $100 million in infrastructure, biologics and AI-driven drug discovery and an AI-powered discovery platform (Indian Pharma Post, 16 Jun 2026)"
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "bucket": "INNOVATION",
+   "why": "specialty and innovative medicines alongside generics",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "GLENMARK",
+   "bucket": "INNOVATION",
+   "why": "innovation unit (Ichnos Glenmark) and novel molecules",
+   "ai_evidence": "not yet sourced"
+  },
+  {
+   "symbol": "ZYDUSLIFE",
+   "bucket": "INNOVATION",
+   "why": "novel molecules and biologics",
+   "ai_evidence": "not yet sourced"
+  }
+ ],
+ "membership_rule": "The list changes only as a new version (ls1_v2.json) on Madhav's yes, dated, with the old version's rows kept; every version tried is counted. A member that leaves NSE's lists or loses its bars stays on the list and reads MISSING on that row, never dropped.",
+ "definitions": {
+  "row": "one sealed row per entry session, written the evening before (refused on or after 09:15 IST of the entry session): for each member its bar, close against its 50- and 200-day averages, 20-session return, whether it clears the managed book's price and turnover floors, whether it is in the Nifty 500, whether the stock paper book holds it and whether it is among the next session's paper decisions; the Nifty 50 regime as SF1 reads it; the basket; the control",
+  "basket": "members with a bar on the evening and clearing the managed book's floors (india/paper_config.json, books.managed)",
+  "control": "the same number of stocks drawn from that evening's Nifty 500 universe (same floors) excluding every member, by a sha256 seed of symbol, date and 'LS1', so a rerun draws the same names",
+  "score": "equal-weight, entry session's open to the close of the 20th session counting it, for the basket, the control and the Nifty 50; before costs (one round trip per name is stated beside it); scored once, never rewritten"
+ },
+ "judged": "No reading before 20 scored rows, and no claim before 12 months of rows (about 240), in each Nifty regime separately and on overlapping 20-session windows (Newey-West, 19 lags, as SF1). The question is descriptive: does the theme basket behave differently from random liquid stocks? A difference is a lead for a registered study, never a rule.",
+ "connected_to": [
+  "the evening job (com.ananta.india.evening): ls1 score, then ls1 record, after SF1",
+  "the read model (india/readmodel.py section lifesci_watch) and so the morning note, the app and Ask Ananta",
+  "the lost-runs check (agent repo jarvis/service/runcheck_parts.py, id india_ls1) and the fact map (jarvis/india/factmap.py)"
+ ],
+ "next_steps_waiting": [
+  "Event watch for members (results dates, USFDA inspection outcomes, approvals, Biosecure Act news) from the announcements feed: the 2024+ announcements sit under sealed/silver, so it needs a new sealed purpose (live paper days only), which is Madhav's call",
+  "AI-adoption evidence per member from filings and investor calls, dated when public (fills ai_evidence point in time)"
+ ]
+}

@@ -507,6 +507,13 @@ def build(day: str | None = None) -> dict:
         rm["shadow_trader"] = {"status": "ok", **_shadow.summary()}
     except Exception as e:   # noqa: BLE001
         rm["shadow_trader"] = {"status": "unavailable", "why": f"{type(e).__name__}: {e}"[:160]}
+    try:   # 20 Dec 2026 (Madhav: "Let's teach Ananta these and make sure everything is connected well"): the LifeSci-AI theme watch (LS1),
+        # a shadow; a reader's section only, no decision reads it (tests/test_india_ls1.py)
+        from india import ls1 as _ls1
+
+        rm["lifesci_watch"] = {"status": "ok", **_ls1.show()}
+    except Exception as e:   # noqa: BLE001
+        rm["lifesci_watch"] = {"status": "unavailable", "why": f"{type(e).__name__}: {e}"[:160]}
     try:   # 26 Oct: the market-context feed (rupee, dollar, crude, US yields and indices, the fear gauges, institutions' flows): explanation only
         from india import marketcontext
 
@@ -580,6 +587,8 @@ def markdown(rm: dict) -> str:
     if sb.get("status") == "ok":
         L += ["| campaign | what | open | closed | realised Rs | unrealised Rs | win rate | expectancy R |", "|---|---|---|---|---|---|---|---|"]
         L += [f"| {k} | {v['what']} | {v['open']} | {v['closed']} | {(v['realised_inr'] or 0):+,.0f} | {(v['open_unrealised_inr'] or 0):+,.0f} | {v['win_rate']} | {v['expectancy_R']} |" for k, v in sb["by_campaign"].items()]
+    lw = rm.get("lifesci_watch") or {}                 # 20 Dec 2026: the LifeSci-AI theme watch (LS1), a shadow; no decision reads it
+    L += ["", "## LifeSci-AI watch (LS1, shadow)", "", lw.get("words") or lw.get("why") or "(not available)"]
     L += ["", "## SP1 index line", "", rm["sp1"].get("words", ""), "", "## Jobs", ""]
     j = rm["jobs"]
     if j.get("status") == "ok":

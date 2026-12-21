@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from india import leakcheck, orders
-from india.live import capital, reconcile, rules, survival, switches
+from india.live import capital, reconcile, rules, runner, survival, switches
 from india.live.rules import Plan
 from live_fakes import FakeKite
 
@@ -91,6 +91,10 @@ SAMPLES = {
     "orders.exit_now": lambda k, p: orders.exit_now(k, BN, 1000.0, "test"),
     "orders.exit_next_open": lambda k, p: orders.exit_next_open(k, BN, 1000.0, dt.time(16, 0)),
     "orders.morning_check": lambda k, p: orders.morning_check(k, BN, "A1", False, dt.time(9, 21), new_ref=990.0),
+    # 21 Dec 2026 (flag 520): the exit lowered until it sells; with the switch off its re-price is refused at the gate
+    "orders.reprice_request": lambda k, p: orders.reprice_request(BN, "O1", 990.0, 30),
+    "orders.working_sells": lambda k, p: orders.working_sells(k, BN.tradingsymbol),        # 21 Dec: GET /orders only
+    "orders.exit_until_filled": lambda k, p: orders.exit_until_filled(k, BN, "O1", 1000.0, now=lambda: 0.0, sleep=lambda s: None, give_up_s=0),
     # 29 Nov 2026 (T13 and flag 305's answers, Madhav's yes in chat)
     "orders.amo_sell_price": lambda k, p: orders.amo_sell_price(1000.0),
     "orders.entry_reference": lambda k, p: orders.entry_reference(BN),
@@ -162,7 +166,28 @@ SAMPLES = {
     "capital.read_state": lambda k, p: capital.read_state([], []),
     "capital.record_review": lambda k, p: pytest.raises(capital.Refused, capital.record_review, 3, "ordinary", "x"),
     "capital.record_refill": lambda k, p: pytest.raises(capital.Refused, capital.record_refill, "", "", ""),
+    # 21 Dec 2026 (flag 510, the runner): with the switch off a whole night sends nothing
+    "runner.journal_path": lambda k, p: runner.journal_path(),
+    "runner.read_journal": lambda k, p: runner.read_journal(),
+    "runner.sent": lambda k, p: runner.sent(BN, "entry"),
+    "runner.order_fill": lambda k, p: runner.order_fill(k, "O1"),
+    "runner.ist": lambda k, p: runner.ist(_Still()),
+    "runner.next_session": lambda k, p: runner.next_session("2026-12-18"),
+    "runner.preflight": lambda k, p: runner.preflight(k, "2026-12-07", _Still()),
+    "runner.settle_unfinished": lambda k, p: runner.settle_unfinished(k),
+    "runner.backstop_gone": lambda k, p: runner.backstop_gone(k, ST, 901, lambda t: None),
+    "runner.run_decision": lambda k, p: runner.run_decision(k, ST, _Still().now(), _Still()),
+    "runner.night": lambda k, p: runner.night(k, "2026-12-07", [(_Still().now(), ST)], clock=_Still()),
 }
+
+
+class _Still:
+    """A clock that never moves (the runner's samples must not wait)."""
+    def now(self):
+        return dt.datetime(2026, 12, 7, 4, 0, 10, tzinfo=dt.timezone.utc)
+
+    def sleep(self, s):
+        raise AssertionError("a runner sample slept")
 
 
 def _public(mod, name):
@@ -175,7 +200,7 @@ def test_every_public_function_called_with_the_switch_off_sends_nothing(tmp_path
     assert switches.LIVE_ORDERS is False
     public = set()
     for mod, name in ((orders, "orders"), (rules, "rules"), (reconcile, "reconcile"), (survival, "survival"), (switches, "switches"),
-                      (capital, "capital")):
+                      (capital, "capital"), (runner, "runner")):
         public |= _public(mod, name)
     assert public == set(SAMPLES), f"a public function without a sample here: {sorted(public ^ set(SAMPLES))}"
     series = tmp_path / "book.jsonl"

@@ -183,13 +183,27 @@ def gtt_delete_request(trigger_id: int) -> dict:
     return {"what": "gtt_delete", "method": "DELETE", "path": f"{GTT_PATH}/{int(trigger_id)}", "data": {}}
 
 
+def reprice_request(plan: Plan, order_id: str, price: float, pending: int, variety: str = "regular") -> dict:
+    """21 Dec 2026 (flag 520): the exit that has not filled is changed in place to a lower LIMIT price (PUT /orders/<variety>/<id>), the
+    same order and the same quantity, never a second order. `pending` is the units still to sell (the held check reads that many)."""
+    if variety not in ("regular", "amo"):
+        raise Refused(f"unknown variety {variety!r}")
+    o = _order(plan, "SELL", price)
+    data = {"order_type": "LIMIT", "price": price, "quantity": o["quantity"], "validity": "DAY"}
+    return {"what": "modify", "method": "PUT", "path": f"/orders/{variety}/{order_id}", "data": data, "order": o, "pending": int(pending)}
+
+
 def validate(req: dict, plan: Plan) -> None:
     """The refusals that hold whatever the switches say. Raises Refused."""
     p = str(req.get("path") or "")
     if not (p in (ENTRY_PATH, AMO_PATH, GTT_PATH) or p.startswith(("/orders/regular/", "/orders/amo/", GTT_PATH + "/"))):
         raise Refused(f"not an order path this module may use: {p}")
-    if req.get("method") not in ("POST", "DELETE"):
+    if req.get("method") not in ("POST", "DELETE", "PUT"):
         raise Refused(f"method {req.get('method')} is not used by this module")
+    if (req["method"] == "PUT") != (req.get("what") == "modify"):              # 21 Dec (flag 520): PUT is only the exit's re-price
+        raise Refused("PUT is used only to re-price an exit, and an exit is re-priced only by PUT")
+    if req["method"] == "PUT" and not p.startswith(("/orders/regular/", "/orders/amo/")):
+        raise Refused(f"a re-price must name its order: {p}")
     if req["method"] == "DELETE":
         return
     o = req.get("order") or req.get("data") or {}
@@ -205,7 +219,7 @@ def validate(req: dict, plan: Plan) -> None:
     price = float(o.get("price") or 0)
     if price <= 0 or abs(round(price / TICK) * TICK - price) > 1e-6:
         raise Refused(f"price {price} is not on the 0.05 step")
-    want = "BUY" if req["what"] == "entry" else "SELL"
+    want = "BUY" if req["what"] == "entry" else "SELL"             # an exit, a next-open exit, a GTT's sell and a re-price (520)
     if o.get("transaction_type") != want:
         raise Refused(f"{req['what']} must be a {want}")
 
@@ -278,16 +292,45 @@ def _ours(req: dict) -> bool:
     return False
 
 
-REDUCING = ("exit", "exit_amo")
+def _our_exit(req: dict, kite=None) -> bool:
+    """21 Dec 2026 (flag 520): the order id at the end of a re-price's path came back from an ok exit or next-open exit of this ledger, or
+    is the sell one of this ledger's own GTT backstops made when it fired (read from Zerodha's triggers, as reconciliation reads them)."""
+    target = str(req["path"]).rstrip("/").rsplit("/", 1)[-1]
+    if kite is not None:
+        from india.live import reconcile
+        try:
+            if target in reconcile.fired(read_ledger(), kite.get(GTT_PATH) or []):
+                return True
+        except Exception:  # noqa: BLE001  unreadable: only the ledger's own exits count
+            pass
+    for r in read_ledger():
+        a = r.get("answer")
+        if r.get("step") == "after" and r.get("ok") and r.get("what") in ("exit", "exit_amo") and isinstance(a, dict) \
+                and str(a.get("order_id")) == target:
+            return True
+    return False
+
+
+REDUCING = ("exit", "exit_amo", "modify")                 # 21 Dec (flag 520): a re-price only lowers an exit's price
 SKIP_STOPS_OFF = "refused: the money stops are off (ENFORCE), so no live buy is sent"
 SKIP_NOT_HELD = "refused: Zerodha does not show that many units held, so nothing is sold"
 SKIP_HELD_UNREAD = "refused: what is held could not be read, so nothing is sold blind; the backstop at Zerodha stands"
+SKIP_SELL_WORKING = "refused: a sell of this contract is already working at Zerodha; it is lowered instead of a second sell"
 HELD_TRIES = 3
 HELD_PAUSE_S = 2
 
 
 class NotHeld(Refused):
     """The lot is no longer held (its backstop fired, or Madhav sold it): there is nothing to sell."""
+
+
+class SellWorking(Refused):
+    """21 Dec 2026: a sell of this contract is already working at Zerodha (most often the fired backstop's own LIMIT sell, resting above the
+    bid). A second sell beside it could sell the lot twice (a naked short) once both fill. The caller lowers that order instead."""
+
+    def __init__(self, why: str, order_ids: list[str]):
+        super().__init__(why)
+        self.order_ids = order_ids
 
 
 class HeldUnread(Refused):
@@ -308,6 +351,29 @@ def _held_for_sell(kite, tradingsymbol: str, sleep=time.sleep) -> int | None:
         if i + 1 < HELD_TRIES:
             sleep(HELD_PAUSE_S)
     return None
+
+
+WORKING_DONE = ("COMPLETE", "CANCELLED", "REJECTED")
+
+
+def working_sells(kite, tradingsymbol: str, except_id: str | None = None) -> tuple[int, list[str]] | None:
+    """21 Dec 2026: the units of this contract that working SELL orders at Zerodha still have to sell (GET /orders), and their order ids,
+    leaving out `except_id` (the order being re-priced); None when the order book cannot be read."""
+    try:
+        book = kite.orders() or []
+    except Exception:  # noqa: BLE001
+        return None
+    units, ids = 0, []
+    for o in book:
+        if o.get("tradingsymbol") != tradingsymbol or str(o.get("transaction_type") or "").upper() != "SELL":
+            continue
+        if str(o.get("status") or "").upper() in WORKING_DONE or (except_id is not None and str(o.get("order_id")) == str(except_id)):
+            continue
+        left = int(o.get("quantity") or 0) - int(o.get("filled_quantity") or 0)
+        if left > 0:
+            units += left
+            ids.append(str(o.get("order_id")))
+    return units, ids
 
 
 def held_units(kite, tradingsymbol: str) -> int:
@@ -357,6 +423,13 @@ def settle(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
             tid = int(str(req["path"]).rsplit("/", 1)[-1])
             live = {int(g["id"]) for g in kite.get(GTT_PATH) or [] if str(g.get("status", "active")) == "active"}
             return ("absent", None) if tid in live else ("placed", {"trigger_id": tid})
+        if req["what"] == "modify":                         # 21 Dec (flag 520): did the order take the new price?
+            hist = kite.get(f"/orders/{str(req['path']).rsplit('/', 1)[-1]}") or []
+            last = hist[-1] if hist else {}
+            if not last:
+                return "unknown", None
+            took = abs(float(last.get("price") or 0) - float(req["data"]["price"])) < 1e-6 or str(last.get("status", "")).upper() == "COMPLETE"
+            return ("placed", {"order_id": str(req["path"]).rsplit("/", 1)[-1]}) if took else ("absent", None)
         if req["what"] == "cancel":
             st = order_status(kite, str(req["path"]).rsplit("/", 1)[-1])
             if st["status"] == "UNKNOWN":
@@ -384,7 +457,7 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
         note(plan, "refused_twice", f"{req['what']} was already sent (or is unsettled) for this decision; never twice")
         raise Refused(f"{req['what']} was already sent for this decision; never twice")
     o = req.get("order") or req.get("data") or {}
-    line = {"what": req["what"], "path": req["path"], "qty": int(o.get("quantity") or 0), "decision": _ref(plan)}
+    line = {"what": req["what"], "path": req["path"], "qty": int(req.get("pending", o.get("quantity")) or 0), "decision": _ref(plan)}
     _ledger({"step": "before", "method": req["method"], "data": req["data"], "why": why, **line})
     # 2 Dec 2026 (Madhav: 'Yes to all', flag 381 (1)): while the kill switch is on, an exit may still go if it only shrinks a position:
     # a LIMIT sell (validate() has checked that) of no more than the units Zerodha shows held now. Nothing else passes.
@@ -410,6 +483,21 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
             why_not = (SKIP_HELD_UNREAD if held is None else f"{SKIP_NOT_HELD} (held {held}, asked {line['qty']})")
             _ledger({"step": "after", "ok": False, "sent": False, "answer": why_not, **line})
             raise (HeldUnread if held is None else NotHeld)(why_not)
+        # 21 Dec 2026 (found by the runner's first storm drive): what is held may already be on sale. A fired backstop's own LIMIT sell can
+        # rest above the bid; a second sell beside it would sell the lot twice once both fill. Only units no working sell covers may go.
+        own = str(req["path"]).rstrip("/").rsplit("/", 1)[-1] if req["what"] == "modify" else None
+        work = working_sells(kite, plan.tradingsymbol, except_id=own)
+        if work is None:
+            _ledger({"step": "after", "ok": False, "sent": False, "answer": SKIP_HELD_UNREAD + " (the order book)", **line})
+            raise HeldUnread(SKIP_HELD_UNREAD + " (the order book)")
+        if held - work[0] < line["qty"]:
+            why_not = f"{SKIP_SELL_WORKING} ({', '.join(work[1])}: {work[0]} units still to sell, held {held})"
+            _ledger({"step": "after", "ok": False, "sent": False, "answer": why_not, "working": work[1], **line})
+            raise SellWorking(why_not, work[1])
+    if req["what"] == "modify" and not _our_exit(req, kite):
+        # 21 Dec 2026 (flag 520): only an exit (now or next open) this ledger sent may be re-priced
+        _ledger({"step": "after", "ok": False, "sent": False, "answer": "refused: not an exit this ledger sent", **line})
+        raise Refused(f"modify {req['path']}: not an exit this ledger sent")
     if req["what"] in ("cancel", "gtt_delete") and not _ours(req):
         # 7 Dec 2026 (live-path review LOW, flag 379): a cancel or a GTT delete goes only for an order or trigger this ledger sent
         _ledger({"step": "after", "ok": False, "sent": False, "answer": "refused: not an order or trigger this ledger sent", **line})
@@ -867,6 +955,8 @@ def exit_now(kite, plan: Plan, ref_price: float, why: str, trigger_id: int | Non
     except NotHeld as e:                                   # 20 Dec 2026 (flag 518): nothing is held any more; a backstop left must go too
         return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
                 **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
+    except SellWorking as e:                               # 21 Dec 2026: the backstop fired and its sell rests: that order is lowered instead
+        return {"done": False, "working": e.order_ids, "why": str(e)}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the exit failed ({type(e).__name__})", "alert": alert_step(plan)}
     why_rej = rejected(kite, plan, ans.get("order_id"), "exit")          # 2 Dec (review M2): a rejected exit leaves the position open
@@ -893,6 +983,82 @@ def delete_backstop(kite, plan: Plan, trigger_id: int) -> dict:
     return {"done": True}
 
 
+# 21 Dec 2026 (flag 520; live_path_design_v1.md part 8, step 4): an exit that does not fill at once is lowered until it sells. The GTT backstop
+# is gone once the exit is sent (exit_now), so an exit left resting above the bid would leave the lot with no stop at all.
+REPRICE_EVERY_S = 10          # how often the order is looked at and, if still open, lowered
+EXIT_PAGE_S = 60              # not filled in a minute: Madhav is paged once, with the step; the lowering goes on
+EXIT_FLOOR_PCT = AMO_FLOOR_PCT  # 30% under the first limit: Madhav is told once (a crash); the lowering goes on, as flag 520 says, until it sells
+SKIP_EXIT_GONE = "the exit order is no longer open at Zerodha and units are still held: Madhav sells the rest"
+
+
+def exit_until_filled(kite, plan: Plan, order_id: str, first_price: float, now=time.time, sleep=time.sleep,
+                      every_s: float | None = None, page_s: float | None = None, give_up_s: float | None = None,
+                      variety: str = "regular", price_now: float | None = None) -> dict:
+    """21 Dec 2026 (flag 520): watch one exit order until Zerodha shows it COMPLETE. While it is open it is lowered, every REPRICE_EVERY_S
+    seconds, to the band under the option's bid now (at least two price steps each time), by changing the same order
+    (reprice_request through send, which checks the units held). Never a second order. A part fill keeps the same order working for the rest.
+    Not filled in EXIT_PAGE_S: one page to Madhav, and the lowering goes on; past 30% under the first limit he is told once more (a crash),
+    and it still goes on: a stop that does not sell is no stop. Cancelled or rejected with units still held: Madhav gets the step
+    for the rest. Nothing held any more (the backstop or Madhav sold it): closed. give_up_s bounds the loop (the runner calls it again)."""
+    every_s = REPRICE_EVERY_S if every_s is None else every_s
+    page_s = EXIT_PAGE_S if page_s is None else page_s
+    # the floor is set from the exit's first limit once; a caller that looks again (the runner, every five minutes) passes the order's
+    # price now, so the floor never drifts lower with each look and the price is never raised
+    price, t0, alerts, modifies = float(price_now or first_price), now(), [], 0
+    deep = _tick_down(float(first_price) * (1 - EXIT_FLOOR_PCT))
+    qty = int(plan.lot) * rules.LOTS
+    at_floor_said = False
+    while True:
+        st = order_status(kite, str(order_id))
+        if st["status"] == "COMPLETE":
+            note(plan, "exit_filled", f"the exit filled at Zerodha after {modifies} re-price(s); last limit {price}", order_id=str(order_id))
+            return {"done": True, "filled": True, "price": price, "modifies": modifies, "alerts": alerts, "watch": _watch(False, plan)}
+        if st["status"] in ("CANCELLED", "REJECTED"):
+            held = _held_for_sell(kite, plan.tradingsymbol, sleep)
+            if held == 0:
+                note(plan, "exit_closed_otherwise", f"the exit is {st['status'].lower()} and nothing is held", order_id=str(order_id))
+                return {"done": True, "closed": True, "price": price, "modifies": modifies, "alerts": alerts, "watch": _watch(False, plan)}
+            left = held if held is not None else qty - st["filled"]
+            step = (f"Open Kite, Positions: {left} units of {plan.tradingsymbol} are still held and the exit order is {st['status'].lower()}; "
+                    f"sell them as a LIMIT near the bid.")
+            note(plan, "exit_gone_held", SKIP_EXIT_GONE, order_id=str(order_id), held=held)
+            return {"done": False, "why": SKIP_EXIT_GONE, "alert": step, "price": price, "modifies": modifies, "alerts": alerts}
+        waited = now() - t0
+        if waited >= page_s and not any("has not filled" in a for a in alerts):
+            alerts.append(f"The exit of {plan.tradingsymbol} has not filled in {int(page_s)} seconds; it is being lowered (now {price}). "
+                          + alert_step(plan))
+            note(plan, "exit_unfilled_page", alerts[-1], order_id=str(order_id))
+        if give_up_s is not None and waited >= give_up_s:
+            return {"done": False, "pending": True, "why": "the exit is still open; the runner goes on lowering it", "price": price,
+                    "modifies": modifies, "alerts": alerts}
+        if st["status"] not in ("UNKNOWN", "MODIFY PENDING", "MODIFY VALIDATION PENDING", "PUT ORDER REQ RECEIVED"):
+            bid = option_ref(kite, plan)
+            target = limit_price("SELL", bid) if bid else price
+            new = max(TICK, min(target, _tick_down(price - BAND_TICKS * TICK)))
+            if new < price:
+                try:
+                    send(kite, reprice_request(plan, str(order_id), new, qty - st["filled"], variety),
+                         plan, f"the exit had not filled: lowered from {price} to {new} (flag 520)")
+                    price, modifies = new, modifies + 1
+                except NotHeld as e:                     # the lot went some other way (its backstop, Madhav): nothing left to sell
+                    return {"done": True, "closed": True, "why": str(e), "price": price, "modifies": modifies, "alerts": alerts,
+                            "watch": _watch(False, plan)}
+                except Unknown:
+                    return {"done": False, "why": "the re-price's outcome is unknown; the kill switch is on", "alert": alert_step(plan),
+                            "price": price, "modifies": modifies, "alerts": alerts}
+                except (switches.OrdersOff, Refused) as e:
+                    return {"done": False, "why": f"the re-price was refused: {e}", "alert": alert_step(plan), "price": price,
+                            "modifies": modifies, "alerts": alerts}
+                except Exception:  # noqa: BLE001  settled as not taken: looked at again next time
+                    pass
+            if not at_floor_said and price <= deep:
+                at_floor_said = True
+                alerts.append(f"The exit of {plan.tradingsymbol} is now more than 30% under its first price ({price}, first {first_price}) and "
+                              f"has not filled; it goes on being lowered until it sells. " + alert_step(plan))
+                note(plan, "exit_deep", alerts[-1], order_id=str(order_id))
+        sleep(every_s)
+
+
 def amo_deadline(plan: Plan, amo_placed: bool, t_ist: dt.time) -> dict:
     """29 Nov 2026 (T13): the evening after an overnight entry, the next-open AMO must be at Zerodha by AMO_DEADLINE_IST (about 07:30
     Toronto in winter), while Madhav can still act; if it is not, he gets the exact step. Asked by the Mac's evening check."""
@@ -916,6 +1082,8 @@ def exit_next_open(kite, plan: Plan, ref_price: float, t_ist: dt.time, trigger_i
     except NotHeld as e:                                   # 20 Dec 2026 (flag 518): its backstop sold it during the day; nothing to sell tomorrow
         return {"done": False, "closed": True, "why": str(e), "watch": _watch(False, plan),
                 **({"backstop": delete_backstop(kite, plan, trigger_id)} if trigger_id is not None else {})}
+    except SellWorking as e:                               # 21 Dec 2026: its backstop fired and its sell still rests: lowered instead
+        return {"done": False, "working": e.order_ids, "why": str(e)}
     except Exception as e:  # noqa: BLE001
         return {"done": False, "why": f"the AMO failed ({type(e).__name__})", "alert": alert_step(plan)}
     why_rej = rejected(kite, plan, ans.get("order_id"), "next-open exit")  # 2 Dec (review M2): e.g. the 30% floor outside the price band

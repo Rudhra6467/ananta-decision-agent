@@ -8,6 +8,7 @@
     "Options first: Bank Nifty only, exactly 1 lot, Rs 75,000 of options money, a trade whose 1-lot premium is over Rs 37,500 is skipped, at most one options position overnight; the paper line stays Rs 50,000 and runs beside it.",
     "Route B (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops: no new options entry once the sleeve is 40% under its high-water mark, until Madhav says resume; no second entry on a day the first trade lost more than half its premium (flag 401: confirmed 4 Dec, built switched off on Wed 9 Dec).",
     "Scope freeze (Madhav's yes, 9 Dec): from Sat 19 Dec until the first live step, only fixes of findings and the dated reads land; anything new waits until after (flag 435).",
+    "Scope freeze confirmed (Madhav, 21 Dec: 'Yes to all your recommendations'): the freeze of 19 Dec (flag 435) holds with no more exceptions until the first live step; only fixes of findings, the dated reads and the before-live items of this plan land. The LifeSci-AI watch (20 Dec, his own yes) was the last exception; it runs as built and gets nothing new.",
     "Capital plan (12 Dec, Madhav: 'lock this'): the first live step is a learning test of the plumbing with accepted-risk money, not a profit bet; it is judged first on whether live matches paper (fills, stops, costs, alerts).",
     "Capital plan (12 Dec): Rs 1,00,000 in all, hard, from the stocks Madhav sells himself, only after the check of 10 Jan says ready (20 Dec): the Rs 75,000 sleeve under route B and a Rs 25,000 reserve kept in the bank, outside Zerodha, so the live code can never trade it.",
     "Capital plan (12 Dec): a written review after every 10 live trades; the reserve refills the sleeve once, only by Madhav's written decision after a review shows the losses were ordinary ups and downs with the system working (not a bug, bad fill or broken stop), never automatically; live options go back to paper when what is left of the Rs 1,00,000 falls to Rs 40,000 (flag 461, built switched off Wed 16 Dec, live-path cc7643fe).",
@@ -23,7 +24,7 @@
   "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar.",
   "next_read": {
     "date": "2027-01-10",
-    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten dry sessions (510), the second outside review (514), the exam line, the five clean days (444). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
+    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten or eleven dry sessions (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
   },
   "days": [
     {
@@ -272,25 +273,27 @@
     {
       "date": "2026-12-21",
       "day": "Mon 21 Dec",
-      "what": "not a clean day: the morning note gave Friday's Nifty close as 25,808, the options line used 25,728.55 (528, fixed the same day; 444's count starts again on Tue 22 Dec); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); done, switched off: an exit that does not fill is lowered until it sells, the same order, never a second (520); the live runner built and its first drives against a stand-in Zerodha, which found and fixed two faults (510 begun)",
+      "what": "not a clean day: the morning note gave Friday's Nifty close as 25,808, the options line used 25,728.55 (528, fixed the same day; 444's count starts again on Tue 22 Dec); done: the main Mac's Wi-Fi held through the night after the router's restart (no tunnel drop from 20 Dec 15:05 UTC to 21 Dec morning, against about one every 11 minutes before; 504, and the phone's link 489 with it); done, switched off: an exit that does not fill is lowered until it sells, the same order, never a second (520); the live runner built and its first drives against a stand-in Zerodha, which found and fixed two faults (510 begun); done: the scorecards re-scored on Zerodha's revised closes and kept so every evening, and the morning hunt watches it (530; 30 forecast scores and 29 daily-call scores corrected, 18 Dec's three forecasts from right to wrong); the scope freeze confirmed with no more exceptions (Madhav, 21 Dec)",
       "flags": [
         489,
         504,
-        520
+        520,
+        530
       ]
     },
     {
       "date": "2026-12-23",
       "day": "Wed 23 Dec",
-      "what": "the morning note and the read model give the previous close from the same revised day candle the options line uses, not the last minute (528)",
+      "what": "the morning note and the read model give the previous close from the same revised day candle the options line uses (528); if the runner's dry mode has passed its tests by noon: with Madhav, about 10 minutes in chat before 19:30 Toronto, the nightly job that drives the runner dry (522), so the first dry session is Thu 24 Dec and eleven run to Fri 8 Jan, one spare (Madhav, 21 Dec); if it has not, 522 moves to Sun 27 Dec and the ten sessions have no spare, said to Madhav that day",
       "flags": [
+        522,
         528
       ]
     },
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page",
+      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the first of eleven dry sessions, if 522 was done on Wed 23",
       "flags": [
         510
       ]
@@ -304,27 +307,26 @@
     {
       "date": "2026-12-26",
       "day": "Sat 26 Dec",
-      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529)",
+      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records)",
       "flags": [
         505,
         506,
         519,
         523,
-        529
+        529,
+        531
       ]
     },
     {
       "date": "2026-12-27",
       "day": "Sun 27 Dec",
-      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 10 minutes in chat: the nightly job that drives the runner dry, ten sessions from that night (522)",
-      "flags": [
-        522
-      ]
+      "what": "the exam of Sat 26 Dec read (is its line met?); only if 522 could not be done on Wed 23: with Madhav, about 10 minutes in chat, the nightly job that drives the runner dry, ten sessions from that night",
+      "flags": []
     },
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the first of ten dry sessions (to Fri 8 Jan); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
+      "what": "the dry sessions go on to Fri 8 Jan (the first of ten, if 522 waited for Sun 27); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
       "flags": [
         507,
         515
@@ -352,6 +354,14 @@
       "what": "NSE's 2027 holidays on file, or said to be still missing",
       "flags": [
         516
+      ]
+    },
+    {
+      "date": "2027-01-09",
+      "day": "Sat 9 Jan",
+      "what": "markets shut: someone who did not build it reads every change to the live order code made after the second outside review of Wed 30 Dec (514), against Rule A, and says pass or what is wrong (532; Madhav, 21 Dec); read only, beside the Saturday exam",
+      "flags": [
+        532
       ]
     },
     {

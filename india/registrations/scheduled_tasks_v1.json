@@ -46,6 +46,14 @@
     },
     {
      "date": "2026-12-26",
+     "do": "land",
+     "branch": "close-final-1226",
+     "flags": [
+      531
+     ]
+    },
+    {
+     "date": "2026-12-26",
      "do": "restart",
      "flags": [
       279
@@ -64,8 +72,9 @@
    "id": "trig_01CACfrK459FFGoaf4ZswoMy",
    "name": "daily review",
    "when": "daily 07:45 Toronto",
-   "updated_at": "2026-12-13T02:46:52",
-   "duties": []
+   "updated_at": "2026-12-21T14:51:22",
+   "duties": [],
+   "changed": "21 Dec 2026: when no folder is linked to the session, the Mac's Desktop Commander is the shell, under the same rules (Madhav's yes)"
   },
   {
    "id": "trig_01Mjut5kef6A9mKeM99pohnD",

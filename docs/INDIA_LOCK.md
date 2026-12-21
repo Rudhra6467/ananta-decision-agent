@@ -275,6 +275,19 @@ Madhav, Sun 20 Dec 2026. In the app, 08:59 Toronto: yes to flag 238 with its adv
 | Who the phone notes reach | **Only Madhav's iPhone 17 Pro rings** ("No other phone needs it ... Remaining people only get to see when they open the app") | flag 525 |
 | The pattern book | A finding closes only when its case is fixed, the same pattern was looked for everywhere, and the morning hunt would catch the next one | flag 521; `patterns_v1.json` |
 
+### Decisions of 21 Dec: the two-day look
+
+Madhav, Mon 21 Dec 2026, in chat, to the two-day look (project doc `claude/review-2026-12-21-two-day-look.md`): "Yes to all your recommendations. Let's finish this setup in completeness", then "When you add your recommendations, make sure to check for dependencies and" (read as: and clashes).
+
+| Item | Decision | Where |
+|---|---|---|
+| The scope freeze (flag 435) | **confirmed, with no more exceptions** until the first live step: only fixes of findings, the dated reads and the plan's before-live items land. The LifeSci-AI watch of 20 Dec (his own yes) was the last exception; it runs as built and gets nothing new | the live-ready plan's "decided" list |
+| The scorecards (flag 530) | **a score stands corrected when Zerodha revises the close behind it**: a revision row, never an edit (the forecast ledger stays one hash chain); every reader takes the standing score; the evening run re-reads the closes each night, and the morning hunt says when it did not (P1:scores). 21 Dec: 30 forecast and 29 daily-call scores corrected; 18 Dec's three forecasts were wrong, not right | `india/forecast.py`, `india/dailycall.py`, `scripts/pattern_check.py` |
+| The revised close in what Ananta shows and says (flag 531) | **the decided close stays in the record** (the money split reads the trend numbers made from it) and the close as Zerodha gives it now is carried beside it; the brief says it now, the app, the Ask and Claude's connector from Sat 26 Dec; the exam's close question takes either figure (pin `india_exam`, through the repair door: no decision changes) | `india/readmodel.py`; app branch `close-final-1226` |
+| The practice nights (flag 522) | **Madhav's 10 minutes move to Wed 23 Dec before 19:30 Toronto**, if the runner's dry mode has passed its tests by noon: eleven dry sessions from Thu 24 Dec to Fri 8 Jan, one spare. If not, Sun 27 Dec as before, with no spare | the plan, the open list |
+| A second look at the order code (flag 532) | **Sat 9 Jan:** someone who did not build it reads every change to the live path made after the review of Wed 30 Dec (514), against Rule A | the plan |
+| The morning review's shell | when no folder is linked to its session, the Mac's Desktop Commander, under the same rules | the scheduled task's text; `india/registrations/scheduled_tasks_v1.json` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

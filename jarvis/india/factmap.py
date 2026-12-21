@@ -96,6 +96,13 @@ INTERNAL = [
     ("paper/shadow/ls1/events.json", "LS1-E: the watched companies' exchange announcements since 16 Oct sorted into kinds (records india/ls1events.py); "
                                       "the read model's lifesci_watch.events carries the totals and the newest"),
     ("paper/shadow/ls1/ai_evidence.jsonl", "LS1-E: each announcement in which a watched company names AI, appended once with the time Ananta first saw it"),
+    # 20 Dec 2026 20:22 (Madhav: "tell Ananta what to do with results"): the documents, the results read and its suggestions (records india/ls1events.py
+    # docs, india/ls1results.py); the Ask reads them through the read model's lifesci_watch section
+    ("paper/shadow/ls1/docs.json", "LS1-E docs: the watched companies' investor presentations, press releases and call transcripts read since 16 Oct (AI, R&D and outlook lines)"),
+    ("paper/shadow/ls1/results.json", "LS1-R: each watched company's latest quarter read by the results playbook, with its suggestion to Madhav (words, never orders)"),
+    ("paper/shadow/ls1/suggestions.jsonl", "LS1-R: one suggestion per company per quarter, written once with the close and the Nifty Pharma at the time"),
+    ("paper/shadow/ls1/suggestion_scores.jsonl", "LS1-R: each suggestion scored 20 sessions on against the Nifty Pharma"),
+    ("paper/shadow/ls1/suggestion_score.json", "LS1-R: the suggestions' record; nothing read before 20 are scored"),
     # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
     # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
     ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),

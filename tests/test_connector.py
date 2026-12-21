@@ -300,3 +300,23 @@ def test_the_read_only_stand_in_has_no_dir():
 
 def test_the_filter_is_on_uvicorns_access_logger():
     assert any(isinstance(f, connector._HideKey) for f in logging.getLogger("uvicorn.access").filters)
+
+
+def test_523_a_long_last_session_reaches_claude_whole_with_its_largest_part_outlined(world):
+    """21 Dec 2026 (flag 523, P6): the answer was cut at MAX_CHARS and its last two parts (learning, shadow trader) never arrived."""
+    p = world["data"] / "readmodel" / "latest.json"
+    rm = json.loads(p.read_text())
+    rm["reconstruction"] = {"words": "a busy day", "trips": [{"symbol": f"S{i}", "why": "x" * 400} for i in range(300)]}
+    rm["learning"] = [{"note": "the learning note stands"}]
+    rm["shadow_trader"] = {"words": "the shadow trader's record stands"}
+    p.write_text(json.dumps(rm))
+    out = connector.last_session({})
+    assert connector.lost_in_the_cut(out) == []
+    assert out["learning"] == rm["learning"] and out["shadow_trader"] == rm["shadow_trader"]
+    assert out["reconstruction"]["outline_only"] and out["reconstruction"]["words"] == "a busy day"
+    assert "part='reconstruction'" in out["reconstruction"]["whole"]
+    whole = connector.last_session({"part": "reconstruction"})
+    assert whole["reconstruction"] == rm["reconstruction"] and "learning" not in whole
+    assert "error" in connector.last_session({"part": "nothing"})
+    _, s = call(world["client"], "last_session", {"part": "learning"})
+    assert s["learning"] == rm["learning"]

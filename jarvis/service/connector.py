@@ -187,12 +187,49 @@ def last_session(args: dict) -> dict:
     if rm.get("status") == "missing":
         return {"read_model": rm}
     sp1 = rm.get("sp1") or {}
-    return {"data_through": rm.get("data_through"), "next_session": rm.get("next_session"), "built_at": rm.get("built_at"), "source": rm.get("source"),
-            "options_line": _pick(sp1, "status", "date", "words", "decisions", "book", "inputs", "errors", "left_out", "capital_inr", "source"),
-            "stock_decisions": _pick(rm.get("decisions_today"), "decided_at", "data_through", "chosen", "candidates", "inputs", "sha256", "source"),
-            "reconstruction": rm.get("reconstruction"),
-            "learning": rm.get("learning"),
-            "shadow_trader": rm.get("shadow_trader")}
+    head = {"data_through": rm.get("data_through"), "next_session": rm.get("next_session"), "built_at": rm.get("built_at"), "source": rm.get("source")}
+    parts = {"options_line": _pick(sp1, "status", "date", "words", "decisions", "book", "inputs", "errors", "left_out", "capital_inr", "source"),
+             "stock_decisions": _pick(rm.get("decisions_today"), "decided_at", "data_through", "chosen", "candidates", "inputs", "sha256", "source"),
+             "reconstruction": rm.get("reconstruction"),
+             "learning": rm.get("learning"),
+             "shadow_trader": rm.get("shadow_trader")}
+    part = str((args or {}).get("part") or "")
+    if part:
+        if part not in parts:
+            return {**head, "error": f"no part {part!r}; the parts are {', '.join(parts)}"}
+        return {**head, part: parts[part]}
+    return fit({**head, **parts}, list(parts), "last_session")
+
+
+# 21 Dec 2026 (flag 523, the pattern book's P6: cut or dropped in silence). An answer longer than MAX_CHARS was cut at its end, and the parts
+# that stood last (the learning notes, the shadow trader) never reached Claude. Now the largest part is outlined first (its short fields
+# whole, each long list or table by its length, and how to ask for it whole) until the answer fits, so every part arrives.
+FIT_CHARS = MAX_CHARS - 4_000
+
+
+def _size(x: Any) -> int:
+    return len(json.dumps(_clean(x), ensure_ascii=False, default=str, indent=1))
+
+
+def _outline(tool: str, name: str, x: Any) -> dict:
+    ask = f"{tool} with part='{name}'"
+    if isinstance(x, dict):
+        keep = {k: (f"{len(v)} entries: ask {ask}" if isinstance(v, (list, dict)) and _size(v) > 1_500 else v) for k, v in x.items()}
+        if _size(keep) > 6_000:
+            keep = {k: v for k, v in keep.items() if not isinstance(v, (list, dict))}
+        return {"outline_only": True, "whole": ask, **keep}
+    return {"outline_only": True, "whole": ask, "entries": len(x) if isinstance(x, (list, str)) else None}
+
+
+def fit(out: dict, parts: list[str], tool: str) -> dict:
+    """The answer with its largest parts outlined, one by one, until it fits under MAX_CHARS; the order of the parts is kept."""
+    while _size(out) > FIT_CHARS:
+        whole = [k for k in parts if not (isinstance(out.get(k), dict) and out[k].get("outline_only"))]
+        if not whole:
+            break
+        big = max(whole, key=lambda k: _size(out.get(k)))
+        out[big] = _outline(tool, big, out[big])
+    return out
 
 
 def dry_run(args: dict) -> dict:
@@ -420,7 +457,12 @@ TOOLS: dict[str, dict] = {
     "last_session": {"fn": last_session, "title": "Last session (as recorded)",
                      "description": "The last Indian session as Ananta recorded it: the options line's decisions, book and stale inputs, the stock "
                                     "decisions for the next session, the nightly reconstruction (what the market and others did, what Ananta did and "
-                                    "did not do), the learning notes and the shadow trader's record.", "input": NOARGS},
+                                    "did not do), the learning notes and the shadow trader's record. A part too long to send whole is outlined "
+                                    "and named; ask for it whole with part.",
+                     "input": {"type": "object", "properties": {"part": {"type": "string", "enum": ["options_line", "stock_decisions",
+                                                                                                     "reconstruction", "learning", "shadow_trader"],
+                                                                         "description": "one part, whole; default all of them"}},
+                               "additionalProperties": False}},
     "dry_run": {"fn": dry_run, "title": "Live dry run records",
                 "description": "The 10-session live dry run: for a day (default the latest), what the live path would have sent for each paper "
                                "decision, in the morning-after and real-time forms, any back-run, and whether nothing was sent. Lists the days on record.",

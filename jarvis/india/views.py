@@ -217,13 +217,19 @@ def sparks() -> dict[str, list[float]]:
 
 # ---------------------------------------------------------------------------------------------------------------- Home: /v3/home
 
+def _close(m: dict):
+    """21 Dec 2026 (flag 531): the day's Nifty close as Zerodha gives it now (the read model's close_final); the close the stock book decided
+    on (nifty_close) only when no final one is on file. Zerodha revises closes after the first read (18 Dec: 25,808.10 to 25,728.55)."""
+    return m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close")
+
+
 def plain_brief(rm: dict) -> list[str]:
     """Ananta's day in three short sentences a person reads in ten seconds: the market, what it picked, the options line and the account."""
     out = []
     m = rm.get("market") or {}
-    if m.get("nifty_close"):
+    if _close(m):
         tr = {"above_both": "in an uptrend", "below_both": "in a downtrend", "mixed": "with no clear trend"}.get(m.get("trend_state"), "")
-        out.append(f"Nifty closed at {m['nifty_close']:,.0f} on {_day_words(m.get('data_through'))}, {tr}.")
+        out.append(f"Nifty closed at {_close(m):,.0f} on {_day_words(m.get('data_through'))}, {tr}.")
     d = rm.get("decisions_today") or {}
     chosen = [x for x in d.get("chosen", []) if x.get("campaign") != "CTL"]
     if chosen:
@@ -326,7 +332,7 @@ def _account_sp1(rm: dict) -> dict:
     m = rm.get("market") or {}
     trend = {"above_both": "an uptrend (above its ten-week and long-term averages)", "below_both": "a downtrend (below its ten-week and long-term averages)",
              "mixed": "no clear trend"}.get(m.get("trend_state"), "trend unknown")
-    why = [f"Nifty {m.get('nifty_close'):,.0f} on {_day_words(m.get('data_through'))}: {trend}" if m.get("nifty_close") else "no market reading yet",
+    why = [f"Nifty {_close(m):,.0f} on {_day_words(m.get('data_through'))}: {trend}" if _close(m) else "no market reading yet",
            # 24 Nov 2026 (flag 236): the daily call is off the screens; it is still recorded and scored in the background
            (f"Guardrails: a {g['daily_loss_limit_pct']:.0f}% loss stops the day; {g['pause_drawdown_pct']:.0f}% below the peak pauses new buys"
             if g.get("daily_loss_limit_pct") is not None and g.get("pause_drawdown_pct") is not None else "Guardrails: not in the daily summary yet")]
@@ -420,6 +426,11 @@ def feed(limit: int = 40) -> list[dict]:
         elif c.get("kind") == "score":
             rows.append({"t": _ts(c.get("scored_at")), "kind": "watch", "coin": "NIFTY", "title": f"Yesterday's call was {'right' if c.get('score') == 1 else 'wrong'}",
                          "body": f"Nifty moved {100 * (c.get('move') or 0):+.2f}%", "time": _when(c.get("scored_at"))})
+        elif c.get("kind") == "score_revision":         # flag 530 (21 Dec 2026): a score corrected after Zerodha revised the close behind it
+            rows.append({"t": _ts(c.get("revised_at")), "kind": "watch", "coin": "NIFTY",
+                         "title": f"The call on {_day_words(c.get('data_through'))} was {'right' if c.get('score') == 1 else 'wrong'}, on the corrected close",
+                         "body": f"Zerodha revised the close: Nifty moved {100 * (c.get('move') or 0):+.2f}%, not {100 * ((c.get('was') or {}).get('move') or 0):+.2f}%",
+                         "time": _when(c.get("revised_at"))})
     for day in _rm_days()[-3:]:
         o = _json(DATA / "manifests" / f"others_{day}.json", {}) or {}
         h1 = (o.get("by_h") or {}).get("1") or {}
@@ -458,8 +469,8 @@ def day_summary(rm: dict) -> dict:
     chosen = [x for x in d.get("chosen", []) if x.get("campaign") != "CTL"]
     m = rm.get("market") or {}
     tr = {"above_both": "in an uptrend, above its ten-week and long-term averages", "below_both": "in a downtrend, below its ten-week and long-term averages", "mixed": "between its ten-week and long-term averages"}.get(m.get("trend_state"), "trend unknown")
-    sentence = (f"Nifty {m['nifty_close']:,.0f} on {_day_words(m.get('data_through'))}, {tr}; {100 * (m.get('breadth_200d_liquid') or 0):.0f}% of the 250 most-traded stocks are above their long-term average."
-                if m.get("nifty_close") else "No market reading yet.") + " Paper only: no real money is at risk."
+    sentence = (f"Nifty {_close(m):,.0f} on {_day_words(m.get('data_through'))}, {tr}; {100 * (m.get('breadth_200d_liquid') or 0):.0f}% of the 250 most-traded stocks are above their long-term average."
+                if _close(m) else "No market reading yet.") + " Paper only: no real money is at risk."
     return {"date": dt.datetime.now(TOR).strftime("%A, %b %-d"), "paper_value": round(a["value_cad"] + lab_val, 2), "start_value": ACCOUNT_START + lab_start(), "today_change": 0.0,
             "explorer": {"value": round(lab_val, 2), "open": len(pos), "opened_today": len(chosen), "closed_today": 0},
             "portfolio": {"value": a["value_cad"], "return_pct": a["return_pct"], "mode": "PAPER", "holding": 0, "pending": 0},
@@ -474,7 +485,7 @@ def market_block(rm: dict) -> dict:
             closes.append(float(c["close"]))
             ema.append(round(float(c["close"]) / (1 + (c.get("nifty_vs_sma50") or 0)), 2))
     v50 = m.get("nifty_vs_sma50")
-    return {"regime": {"above_both": "UPTREND", "below_both": "DOWNTREND", "mixed": "MIXED"}.get(m.get("trend_state"), "UNKNOWN"), "btc": m.get("nifty_close"),
+    return {"regime": {"above_both": "UPTREND", "below_both": "DOWNTREND", "mixed": "MIXED"}.get(m.get("trend_state"), "UNKNOWN"), "btc": _close(m),
             "ema50": round(m["nifty_close"] / (1 + v50), 2) if m.get("nifty_close") and v50 is not None else None, "vs_pct": round(100 * v50, 2) if v50 is not None else None,
             "closes": closes, "ema": ema, "live_side": "above" if (v50 or 0) > 0 else "below", "index": "NIFTY 50"}
 
@@ -578,7 +589,7 @@ def holdings(full: bool = False) -> dict:
 def history(days: int = 30) -> dict:
     series = lab_value_series()
     m = (readmodel().get("market") or {})
-    nifty = m.get("nifty_close")
+    nifty = _close(m)
     return {"points": [{"t": t, "explorer": v, "main": ACCOUNT_START, "shadow": v, "btc": nifty} for t, v in series[-days * 24:]]}
 
 

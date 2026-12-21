@@ -170,7 +170,7 @@ def overview(args: dict) -> dict:
     return {"as_of": {"built_at": rm.get("built_at"), "age_hours": rm.get("age_hours"), "data_through": rm.get("data_through"),
                       "next_session": rm.get("next_session"), "source": rm.get("source")},
             "brief": rm.get("brief"),
-            "market": _pick(rm.get("market"), "words", "trend_state", "nifty_close", "vix_close", "newer_closes"),
+            "market": _pick(rm.get("market"), "words", "trend_state", "nifty_close", "close_final", "close_revised", "vix_close", "newer_closes"),   # flag 531
             "options_line": (rm.get("sp1") or {}).get("words"),
             "jobs": {"problems": [j for j in jobs if not j.get("ok")], "ok": sum(1 for j in jobs if j.get("ok")), "total": len(jobs),
                      "signin": (rm.get("jobs") or {}).get("signin"), "lost": (rm.get("jobs") or {}).get("lost")},

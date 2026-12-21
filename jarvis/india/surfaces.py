@@ -49,7 +49,7 @@ def _inr(v: float) -> str:
 def _nifty(rm: dict) -> dict:
     p = ((rm.get("technicals") or {}).get("indices") or {}).get("NIFTY 50") or {}
     m = rm.get("market") or {}
-    close = p.get("close") or m.get("nifty_close")
+    close = p.get("close") or (m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close"))     # flag 531
     d1 = p.get("change_1d")
     trend = {"below_both": "downtrend", "above_both": "uptrend", "mixed": "no clear trend"}.get(((rm.get("regime") or {}).get("trend")) or "", "")
     v50 = m.get("nifty_vs_sma50")

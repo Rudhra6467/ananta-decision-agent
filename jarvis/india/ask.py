@@ -209,7 +209,10 @@ def latest_closes(rm: dict) -> dict:
         if isinstance(v, dict):
             put(n, v.get("date"), v.get("close"), v.get("d1"), "newer closes")
     if m.get("nifty_close") is not None:
-        put("NIFTY 50", m.get("data_through") or rm.get("data_through"), m.get("nifty_close"), None, "decision day")
+        # flag 531 (21 Dec 2026): the close as Zerodha gives it now; when it was revised after the stock book decided, the first read is named
+        rv = m.get("close_revised") or {}
+        put("NIFTY 50", m.get("data_through") or rm.get("data_through"), m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close"), None,
+            f"decision day; revised by Zerodha after the first read of {rv['decided']:,.2f}, which the stock book decided on" if rv.get("decided") else "decision day")
     if m.get("vix_close") is not None:
         put("INDIA VIX", m.get("data_through") or rm.get("data_through"), m.get("vix_close"), None, "decision day")
     for n, p in ((rm.get("technicals") or {}).get("indices") or {}).items():
@@ -318,7 +321,9 @@ def facts(owner: bool = False) -> dict:
             # the options line's own ledger, his stocks and the managed plan at today's prices (jarvis/india/livesession.py)
             "today_live": _today_live(rm),
             "latest_closes": latest_closes(rm),
-            "market": {k: (rm.get("market") or {}).get(k) for k in ("nifty_close", "nifty_vs_sma50", "nifty_vs_sma200", "trend_state", "vix_close", "breadth_200d_liquid", "words")},
+            # flag 531: close_final is the close as Zerodha gives it now; nifty_close is the one the stock book decided on (close_revised says when they differ)
+            "market": {k: (rm.get("market") or {}).get(k) for k in ("nifty_close", "close_final", "close_revised", "nifty_vs_sma50", "nifty_vs_sma200", "trend_state",
+                                                                    "vix_close", "breadth_200d_liquid", "words")},
             "daily_call": {**call_state(rm),
                            # 30 Oct outside grade (jd2, lv2, cv1.2): two records with near-identical numbers were read as one. They are two things:
                            "not_the_same_as": "the morning view's 'rule forecast' (base-rate odds for up/down/flat, no skill claimed, scored by error score) "

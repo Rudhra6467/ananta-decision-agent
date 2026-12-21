@@ -52,7 +52,7 @@ def _nifty(rm: dict) -> dict:
     close = p.get("close") or (m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close"))     # flag 531
     d1 = p.get("change_1d")
     trend = {"below_both": "downtrend", "above_both": "uptrend", "mixed": "no clear trend"}.get(((rm.get("regime") or {}).get("trend")) or "", "")
-    v50 = m.get("nifty_vs_sma50")
+    v50 = m.get("vs_sma50_final") if m.get("vs_sma50_final") is not None else m.get("nifty_vs_sma50")     # flag 531: the distance that goes with that close
     return {"close": close, "change_1d_pct": round(100 * d1, 1) if isinstance(d1, (int, float)) else None, "as_of": p.get("as_of") or rm.get("data_through"),
             "trend": trend, "vs_sma50_pct": round(100 * v50, 1) if isinstance(v50, (int, float)) else None,
             "line": (f"{close:,.0f}" if isinstance(close, (int, float)) else "—") + (f" · {100 * d1:+.1f}%" if isinstance(d1, (int, float)) else "")

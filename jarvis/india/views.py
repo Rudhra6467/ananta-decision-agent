@@ -223,6 +223,11 @@ def _close(m: dict):
     return m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close")
 
 
+def _gap50(m: dict):
+    """The distance from the 50-day average that goes with _close(m): on the revised close, never the first read's beside it (flag 531)."""
+    return m.get("vs_sma50_final") if m.get("vs_sma50_final") is not None else m.get("nifty_vs_sma50")
+
+
 def plain_brief(rm: dict) -> list[str]:
     """Ananta's day in three short sentences a person reads in ten seconds: the market, what it picked, the options line and the account."""
     out = []
@@ -486,8 +491,8 @@ def market_block(rm: dict) -> dict:
             ema.append(round(float(c["close"]) / (1 + (c.get("nifty_vs_sma50") or 0)), 2))
     v50 = m.get("nifty_vs_sma50")
     return {"regime": {"above_both": "UPTREND", "below_both": "DOWNTREND", "mixed": "MIXED"}.get(m.get("trend_state"), "UNKNOWN"), "btc": _close(m),
-            "ema50": round(m["nifty_close"] / (1 + v50), 2) if m.get("nifty_close") and v50 is not None else None, "vs_pct": round(100 * v50, 2) if v50 is not None else None,
-            "closes": closes, "ema": ema, "live_side": "above" if (v50 or 0) > 0 else "below", "index": "NIFTY 50"}
+            "ema50": round(m["nifty_close"] / (1 + v50), 2) if m.get("nifty_close") and v50 is not None else None, "vs_pct": round(100 * _gap50(m), 2) if _gap50(m) is not None else None,
+            "closes": closes, "ema": ema, "live_side": "above" if (_gap50(m) or 0) > 0 else "below", "index": "NIFTY 50"}
 
 
 def mission(rm: dict) -> dict:
@@ -658,7 +663,7 @@ def exposure() -> dict:
         start = CAPS[camp] * NOTIONAL
         books_.append({"book": f"Research book · {name}", "role": "control" if camp == "CTL" else "family", "return_pct": round(100 * ((mk.get("realised_inr") or 0) + (mk.get("open_unrealised_inr") or 0)) / start, 2),
                        "worst_fall_pct": None, "trades": (mk.get("open") or 0) + (mk.get("closed") or 0), "days": len(_rm_days())})
-    v50 = m.get("nifty_vs_sma50")
+    v50 = _gap50(m)
     trend_words = {"above_both": "in an uptrend: breakouts are in season", "below_both": "in a downtrend: Ananta looks for bounces, breakouts are rare",
                    "mixed": "with no clear trend"}.get(m.get("trend_state"), "trend unknown")
     return {"dial": {"dial": 1.0,                                                         # OPEN unless a guardrail has fired (the 5% day, the 22% pause): paper records, nothing has fired

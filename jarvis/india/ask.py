@@ -192,6 +192,17 @@ def open_counts(sb: dict) -> dict:
                       "at the open inside the held count, and never say one count became another."}
 
 
+def market_facts(m: dict) -> dict:
+    """The decision day's market for the facts. Flag 531 (21 Dec 2026): when Zerodha revised the close, the distances from the averages are the
+    ones worked out on the revised close, so the facts never pair 25,729 with the first read's +5.1% (it is +4.8%)."""
+    out = {k: m.get(k) for k in ("nifty_close", "close_final", "close_revised", "nifty_vs_sma50", "nifty_vs_sma200", "trend_state", "vix_close",
+                                 "breadth_200d_liquid", "words")}
+    for k, f in (("nifty_vs_sma50", "vs_sma50_final"), ("nifty_vs_sma200", "vs_sma200_final")):
+        if m.get("close_revised") and m.get(f) is not None:
+            out[k] = m[f]
+    return out
+
+
 def latest_closes(rm: dict) -> dict:
     """27 Oct (17:02 voice: "today's Nifty at 22,753 on 26 Oct" while the 27 Oct close was already in): the newest dated close of Nifty, Bank
     Nifty and India VIX, whichever source is newest (the market section's newer_closes, the technicals panel, the market context), so 'today /
@@ -322,8 +333,7 @@ def facts(owner: bool = False) -> dict:
             "today_live": _today_live(rm),
             "latest_closes": latest_closes(rm),
             # flag 531: close_final is the close as Zerodha gives it now; nifty_close is the one the stock book decided on (close_revised says when they differ)
-            "market": {k: (rm.get("market") or {}).get(k) for k in ("nifty_close", "close_final", "close_revised", "nifty_vs_sma50", "nifty_vs_sma200", "trend_state",
-                                                                    "vix_close", "breadth_200d_liquid", "words")},
+            "market": market_facts(rm.get("market") or {}),
             "daily_call": {**call_state(rm),
                            # 30 Oct outside grade (jd2, lv2, cv1.2): two records with near-identical numbers were read as one. They are two things:
                            "not_the_same_as": "the morning view's 'rule forecast' (base-rate odds for up/down/flat, no skill claimed, scored by error score) "

@@ -26,3 +26,15 @@ def test_531_the_ask_gives_the_revised_close_and_names_the_first_read():
 
 def test_531_the_card_line_falls_back_to_the_revised_close():
     assert surfaces._nifty({"market": REVISED})["close"] == 25728.55
+
+
+GAPS = {**REVISED, "nifty_vs_sma200": 0.0749, "vs_sma50_final": 0.0479, "vs_sma200_final": 0.0716}
+
+
+def test_531_the_distance_from_the_average_goes_with_the_revised_close():
+    """21 Dec 2026 (Madhav: "make sure to check for dependencies"): 25,729 stood beside the first read's +5.1%; on 25,729 it is +4.8%."""
+    assert views.market_block({"market": GAPS})["vs_pct"] == 4.79 and views.market_block({"market": OLD})["vs_pct"] == 5.1
+    assert surfaces._nifty({"market": GAPS})["vs_sma50_pct"] == 4.8 and surfaces._nifty({"market": OLD})["vs_sma50_pct"] == 5.1
+    f = ask.market_facts(GAPS)
+    assert (f["nifty_vs_sma50"], f["nifty_vs_sma200"], f["nifty_close"], f["close_final"]) == (0.0479, 0.0716, 25808.10, 25728.55)
+    assert ask.market_facts(OLD)["nifty_vs_sma50"] == 0.051, "an unrevised day reads as before"

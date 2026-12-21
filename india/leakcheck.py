@@ -14,6 +14,7 @@ Checks:
                       with a constant start on or after 2026-10-16; no other module names the purpose. The same rule holds the other
                       live-paper readers to their one module each: others.py (others_review), shadow.py (shadow_score) and, from
                       4 Dec 2026, yardstick.py (yardstick_gap: the two indices' opens and closes for pre-live test T10's yardsticks)
+                      and, from 20 Dec 2026, ls1events.py (ls1_events: the LifeSci-AI watch members' announcements, text only)
 """
 from __future__ import annotations
 
@@ -132,7 +133,8 @@ def _code_strings(tree: ast.AST) -> list[str]:
 REVIEW_MODULES = {REVIEW_MODULE: ("paper_review", "read_review"),      # the missed-movers review (20 Oct 2026)
                   "others.py": ("others_review", "read_others"),       # the reference-traders review (22 Oct 2026)
                   "shadow.py": ("shadow_score", "read_shadow"),        # the shadow trader's scoring (Madhav 30 Oct 2026, one-yes item 3)
-                  "yardstick.py": ("yardstick_gap", "read_yardstick")}  # T10's plain yardsticks (Madhav 25 Nov and 30 Nov 2026, flags 268, 346)
+                  "yardstick.py": ("yardstick_gap", "read_yardstick"),  # T10's plain yardsticks (Madhav 25 Nov and 30 Nov 2026, flags 268, 346)
+                  "ls1events.py": ("ls1_events", "read_announcements")}  # the LifeSci-AI watch's events (Madhav 20 Dec 2026, in chat)
 
 
 def check_paper_review(here: Path | None = None) -> tuple[bool, str]:

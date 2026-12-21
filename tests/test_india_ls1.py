@@ -2,6 +2,7 @@
 registered (a member without a bar reads MISSING, never dropped), a row written once per entry session on a sha chain and never after the
 open, a scored row never rewritten, no reading before 20 scored rows, and no decision module importing it or reading its section."""
 import ast
+import re
 import datetime as dt
 import json
 from pathlib import Path
@@ -105,7 +106,7 @@ def test_no_decision_module_imports_ls1_or_reads_its_section():
             names = [a.name for a in n.names] if isinstance(n, (ast.Import, ast.ImportFrom)) else []
             mod = (n.module or "") if isinstance(n, ast.ImportFrom) else ""
             assert "ls1" not in mod and not any(x.endswith("ls1") for x in names), f"{f} imports ls1"
-        assert "india.ls1" not in src and "lifesci_watch" not in src, f"{f} names ls1 or reads its section"
+        assert not re.search(r"india\.ls1\b", src) and "lifesci_watch" not in src, f"{f} names ls1 or reads its section"
     imports = [l for l in Path(ls1.__file__).read_text().splitlines() if l.startswith(("import ", "from "))]
     for banned in ("kite", "allocator", "orders", "crypto", "jarvis", "sf1"):
         assert not any(banned in l for l in imports), banned

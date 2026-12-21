@@ -33,6 +33,11 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   ohl1_paper      live paper days only (Madhav, 10 Dec 2026: "I agree with All, let's get this done", flag 443): the NAMES of the stock
                   futures in the latest F&O day file dated before a live session (read_fo_names), the day's list for the OHL1 paper line
                   (registrations/ohl1_paper_v1.md); names only, no price, volume or open interest; india/ohl1paper.py is the only caller
+  ls1_events      live paper days only (Madhav, 20 Dec 2026 19:58 and 20:12 Toronto: "Yes please. Let's teach Ananta these and make sure
+                  everything is connected well" and "Yes, let's add what all needed to have a complete understanding for ananta"): the
+                  corporate announcements (symbol, NSE category, subject text, dissemination time) of at most LS1_MAX named companies,
+                  disseminated on or after PAPER_REVIEW_START (read_announcements), for the LifeSci-AI watch's event and AI-evidence lines;
+                  no price, no return; india/ls1events.py is the only caller india/leakcheck.py allows, with a constant start; no rule is scored
 Apart from a registered holdout run, none of them computes rule performance. A lookback or context request for more than LOOKBACK_DAYS calendar days is refused.
 
   from india import sealed
@@ -271,6 +276,40 @@ def read_yardstick(purpose: str, since: str, until: str | None = None) -> pd.Dat
         raise PermissionError("sealed yardstick read refused: a row before the paper's first day came back")
     _log(purpose, "kite_index day live paper days " + ",".join(YARDSTICK_INDICES), f"{since_d}..{until_d or ''}", len(df))
     return df.drop_duplicates(["index_name", "date"], keep="last").sort_values(["index_name", "date"]).reset_index(drop=True)
+
+
+ALLOWED_ANNOUNCE = {"ls1_events"}
+LS1_MAX = 60
+
+
+def read_announcements(purpose: str, since: str, symbols: list[str]) -> pd.DataFrame:
+    """Live paper days of corporate announcements for the LifeSci-AI watch (purpose ls1_events; Madhav 20 Dec 2026 in chat, see the module
+    docstring): for at most LS1_MAX named companies, each announcement disseminated on or after `since`, which must be on or after
+    PAPER_REVIEW_START (an earlier start is refused, never clipped). Columns: symbol, category, text, exchdisstime, tradable_from; no price,
+    volume or return, so nothing on history can be computed from it. india/ls1events.py is the only caller india/leakcheck.py allows,
+    with a constant start. Display only: no rule is scored or changed. Logged."""
+    if purpose not in ALLOWED_ANNOUNCE:
+        raise PermissionError(f"sealed announcements read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_ANNOUNCE)}")
+    since_d = pd.Timestamp(since).date()
+    if since_d < PAPER_REVIEW_START:
+        raise PermissionError(f"sealed announcements read refused: start {since_d} is before the paper's first day {PAPER_REVIEW_START} (live paper days only)")
+    syms = sorted({str(x) for x in symbols if x})
+    if not syms or len(syms) > LS1_MAX:
+        raise PermissionError(f"sealed announcements read refused: {len(syms)} companies named (1 to {LS1_MAX})")
+    root = paths.data_dir()
+    files = [str(p) for p in (root / "silver/announce/announcements.parquet", root / "sealed/silver/announce/announcements.parquet") if p.exists()]
+    cols = ["symbol", "category", "text", "exchdisstime", "tradable_from"]
+    if not files:
+        _log(purpose, "announcements live paper days (no files)", str(since_d), 0)
+        return pd.DataFrame(columns=cols)
+    con = duckdb.connect()
+    df = con.execute("select symbol, category, text, exchdisstime, tradable_from from read_parquet(" + repr(files) + ", union_by_name=true) "
+                     "where list_contains(?, symbol) and cast(exchdisstime as date) >= ?", [syms, since_d]).df()
+    con.close()
+    if len(df) and pd.to_datetime(df["exchdisstime"]).min().date() < PAPER_REVIEW_START:   # never reached: the query bounds it; the second lock
+        raise PermissionError("sealed announcements read refused: a row before the paper's first day came back")
+    _log(purpose, f"announcements live paper days, {len(syms)} companies", str(since_d), len(df))
+    return df.sort_values(["symbol", "exchdisstime"]).reset_index(drop=True)
 
 
 def _live_cash(purpose: str, since_d: dt.date, until_d: dt.date | None) -> pd.DataFrame:

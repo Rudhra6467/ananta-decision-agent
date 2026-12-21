@@ -137,6 +137,21 @@ def _nifty(asof: str) -> pd.Series:
     return ix.set_index("date")["close"].astype(float).sort_index()
 
 
+SECTORS = {"pharma_bps": "NIFTY PHARMA", "healthcare_bps": "NIFTY HEALTHCARE"}
+
+
+def _sectors(asof: str) -> dict:
+    """The theme's two sector yardsticks (ls1_events_v1.json), read like the Nifty 50 (purpose paper_context). Missing reads as absent."""
+    try:
+        from india import sealed
+        since = (dt.date.fromisoformat(asof) - dt.timedelta(days=420)).isoformat()
+        ix = sealed.read_index("paper_context", since, list(SECTORS.values()))
+        ix["date"] = pd.to_datetime(ix["date"])
+        return {k: ix[ix["index_name"] == n].set_index("date")["close"].astype(float).sort_index() for k, n in SECTORS.items() if (ix["index_name"] == n).any()}
+    except Exception:   # noqa: BLE001
+        return {}
+
+
 def stock_ret(opens: pd.Series, closes: pd.Series, t0: pd.Timestamp, t1: pd.Timestamp) -> float | None:
     if t0 not in opens.index or not np.isfinite(opens.get(t0, np.nan)) or opens[t0] <= 0:
         return None
@@ -198,7 +213,8 @@ def breadth(lines: list[dict]) -> dict:
             "picked_next_session": int(sum(x["picked_next_session"] for x in lines))}
 
 
-def score_row(row: dict, opens: pd.DataFrame, closes: pd.DataFrame, sessions: pd.DatetimeIndex, nifty: pd.Series) -> dict | None:
+def score_row(row: dict, opens: pd.DataFrame, closes: pd.DataFrame, sessions: pd.DatetimeIndex, nifty: pd.Series,
+              sectors: dict | None = None) -> dict | None:
     s = sessions[sessions >= pd.Timestamp(row["entry_session"])]
     if len(s) < HORIZON:
         return None
@@ -210,8 +226,12 @@ def score_row(row: dict, opens: pd.DataFrame, closes: pd.DataFrame, sessions: pd
     for b in ("basket", "control"):
         rets = [r for x in row.get(b) or [] if x in opens and x in closes and (r := stock_ret(opens[x], closes[x], t0, t1)) is not None]
         out[b] = {"n": len(rets), "left_out": len(row.get(b) or []) - len(rets), "mean_bps": round(1e4 * float(np.mean(rets)), 2) if rets else None}
-    nf = nifty[(nifty.index >= t0) & (nifty.index <= t1)].dropna()
-    out["nifty_bps"] = round(1e4 * float(nf.iloc[-1] / nf.iloc[0] - 1), 2) if len(nf) > 1 else None   # close of t0 to close of t1 (the index has no open here)
+    def _chg(x: pd.Series) -> float | None:          # close of t0 to close of t1 (the indices have no open here)
+        x = x[(x.index >= t0) & (x.index <= t1)].dropna()
+        return round(1e4 * float(x.iloc[-1] / x.iloc[0] - 1), 2) if len(x) > 1 else None
+    out["nifty_bps"] = _chg(nifty)
+    for k, x in (sectors or {}).items():               # 20 Dec 2026 (ls1_events_v1.json sector_yardsticks): the plain sector beside the group
+        out[k] = _chg(x)
     b, k = out["basket"]["mean_bps"], out["control"]["mean_bps"]
     out["excess_bps"] = round(b - k, 2) if b is not None and k is not None else None
     return out
@@ -231,11 +251,23 @@ def summarise(rows: list[dict], scores: list[dict]) -> dict:
                          "picked": sorted(x["symbol"] for x in last["members"] if x["picked_next_session"])}
     if len(live) >= MIN_READ:
         ex = np.array([x["excess_bps"] for x in live], float)
-        o["reading"] = {"excess_bps_mean": round(float(ex.mean()), 1), "nw_t": (round(t, 2) if (t := nw_t(ex)) is not None else None),
+        vs_ph = [x["basket"]["mean_bps"] - x["pharma_bps"] for x in live if x.get("pharma_bps") is not None and x["basket"]["mean_bps"] is not None]
+        o["reading"] = {"vs_pharma_bps_mean": round(float(np.mean(vs_ph)), 1) if vs_ph else None, "excess_bps_mean": round(float(ex.mean()), 1), "nw_t": (round(t, 2) if (t := nw_t(ex)) is not None else None),
                         "by_regime": {g: round(float(np.mean([x["excess_bps"] for x in live if x["regime"] == g])), 1)
                                       for g in sorted({x["regime"] for x in live})}}
+    o["events"] = _events()
     o["words"] = words(o)
     return o
+
+
+def _events() -> dict:
+    """The event lines (india/ls1events.py writes them each evening), read from their file: totals, the few newest notable ones, the words."""
+    try:
+        e = json.loads((_dir() / "events.json").read_text())
+    except (OSError, ValueError):
+        return {"status": "not built yet"}
+    return {"status": "ok", "since": e.get("since"), "built_on": e.get("built_on"), "totals": e.get("totals"), "recent_notable": (e.get("recent_notable") or [])[:5],
+            "results_lines": {b["symbol"]: b["last_results_line"] for b in e.get("by_company") or [] if b.get("last_results_line")}, "words": e.get("words")}
 
 
 def words(o: dict) -> str:
@@ -247,12 +279,14 @@ def words(o: dict) -> str:
     w += (f"{b['members']} companies watched, {b['with_bar']} with a bar on the last evening; {b['above_200d']} above their 200-day average and "
           f"{b['above_50d']} above their 50-day. The paper book holds {b['held_by_paper_book']}" + (f" ({', '.join(lr['held'])})" if lr["held"] else "")
           + f" and picked {b['picked_next_session']} for the next session. ")
+    ev = (o.get("events") or {}).get("words")
     if "reading" not in o:
-        return w + f"{o['scored']} of {o['min_read']} rows scored: nothing is read into the group's returns yet."
+        return w + f"{o['scored']} of {o['min_read']} rows scored: nothing is read into the group's returns yet." + (f" {ev}" if ev else "")
     r = o["reading"]
     claim = "" if o["scored"] >= o["claim_rows"] else f" A reading, not a claim: no claim before {o['claim_rows']} rows (about 12 months)."
     return w + (f"Over {o['scored']} scored rows the group ran {r['excess_bps_mean']:+.0f} basis points against random liquid stocks over 20 sessions "
-                f"before costs (t {r['nw_t']}).{claim}")
+                f"before costs (t {r['nw_t']})" + (f", and {r['vs_pharma_bps_mean']:+.0f} against the Nifty Pharma" if r.get("vs_pharma_bps_mean") is not None else "")
+                + f".{claim}" + (f" {ev}" if ev else ""))
 
 
 # ------------------------------------------------------------------------------------------------------------------------ record, score, show
@@ -328,8 +362,9 @@ def score(bars: pd.DataFrame | None = None, nifty: pd.Series | None = None) -> d
             opens, closes = d.pivot(index="date", columns="symbol", values="open"), d.pivot(index="date", columns="symbol", values="close")
             sessions = pd.DatetimeIndex(sorted(df.loc[df["date"] >= since, "date"].unique()))
             nf = _nifty(str(sessions[-1].date())) if nifty is None and len(sessions) else (nifty if nifty is not None else pd.Series(dtype=float))
+            sec = _sectors(str(sessions[-1].date())) if nifty is None and len(sessions) else {}
             for r in todo:
-                sc = score_row(r, opens, closes, sessions, nf)
+                sc = score_row(r, opens, closes, sessions, nf, sec)
                 if sc is None:
                     break                               # rows mature in order
                 _chained_append(sp, sc, scored)

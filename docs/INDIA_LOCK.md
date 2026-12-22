@@ -327,6 +327,18 @@ Madhav, Mon 21 Dec 2026, about 20:30 Toronto, in chat, to the review of every pr
 | The calendar (flag 554), the check before a change (flag 555) | Friday 25 December known everywhere, and a look ten days ahead every morning; the check runs in every folder Claude works in and names what a new file, job or branch still has to be told to | `scripts/pattern_check.py`; the shared git hooks |
 | The pattern book (flag 557) | three kinds added (something new arrives, the wrong day, a wrong checker); **a fault seen a second time is traced to where it began** before anything is repaired | `patterns_v1.json` |
 
+### Decisions of 22 Dec: the account and the rehearsal nights
+
+Madhav in chat, Tue 22 Dec 2026: "My father account , I will be doing the login daily .", then "will make sure my Dad does the login for us daily until we switch to my account . He will do the login and he will give permission and sign to let Ananta operate ." And: Madhav in chat, Tue 22 Dec 2026: "Why can't we get it done now", then "yes to that . Please add that to my mac".
+
+| Item | Decision | Where |
+|---|---|---|
+| The account for the first real trade (flag 547) | **his father's account** (a resident one), until they move to Madhav's own | `golive_requirements_v1.md` row 11; `patterns_v1.json` decided |
+| Who signs in on live days (flag 538) | **his father, by hand, each trading morning in India**; Ananta's automatic sign-in stops on live days | row 16 |
+| What it needs first (flag 560) | Zerodha's yes in writing to Ananta trading on that account, his father's signed consent on file, SEBI's family rule (a dependent parent); by Fri 8 Jan | row 24 |
+| The road for his sign-in (flag 561, found the same day) | the Kite sign-in pages answer only a browser on the Mac; a link for his phone whose return reaches Ananta safely, only his account, switched off with its storms, by Tue 29 Dec | row 25; `live_path_design_v1.md` part 9 |
+| The rehearsal nights (flag 522) | the nightly rehearsal job installed on 22 Dec: twelve nights from Wed 23 Dec to Fri 8 Jan, ten needed; nothing is sent to Zerodha | `prelive/rehearsal_job_522.md` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

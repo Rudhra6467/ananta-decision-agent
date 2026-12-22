@@ -118,6 +118,23 @@ def test_p6_nothing_is_cut_or_written_over_in_silence():
     assert P.dropped({**SAID, "answers": ans, "rows": [_r(209, note="Do this first: you asked for it in the app.")]}) == []
 
 
+def test_p6_a_rehearsal_night_that_died_is_named(tmp_path):
+    """22 Dec 2026 (flag 522): the nightly job returns at once (--detach), so a night killed in the middle was seen by nobody."""
+    import fcntl
+    night = tmp_path / "2026-12-23"
+    night.mkdir()
+    (night / "rehearsal.json").write_text(json.dumps({"day": "2026-12-23", "running": True, "started_at": "2026-12-23T03:38:00+00:00"}))
+    assert "2026-12-23 died" in P.dead_nights(tmp_path)[0]
+    with (night / "rehearsal.lock").open("a") as held:                  # its process still holds the lock: a night still on
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert P.dead_nights(tmp_path) == []
+    (night / "rehearsal.json").write_text(json.dumps({"day": "2026-12-23", "running": False}))
+    assert P.dead_nights(tmp_path) == []
+    (night / "rehearsal.json").write_text("{half")
+    assert "cannot be read" in P.dead_nights(tmp_path)[0]
+    assert P.dead_nights(tmp_path / "none yet") == []
+
+
 def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
     found = {"P2:steps": ["no job runs x"]}
     assert P.sort_out(found, {"P2:steps": 510}, {510}) == ([], ["P2 no job runs x (flag 510)"])

@@ -37,9 +37,11 @@
     537,
     538,
     539,
-    547
+    547,
+    522,
+    561
    ],
-   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order; the real Zerodha account may do what the live path will ask of it: futures and options on, the decided kind of account, an address registered for a program's orders, and a decision on who signs in on live days (536 to 539)"
+   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order; the real Zerodha account may do what the live path will ask of it: futures and options on, the decided kind of account, an address registered for a program's orders, and a decision on who signs in on live days (536 to 539); a sign-in by hand on live days has a road to Ananta when its owner signs in away from the Mac (561)"
   },
   {
    "id": "P3",
@@ -102,9 +104,10 @@
     523,
     524,
     536,
-    537
+    537,
+    522
    ],
-   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py)"
+   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py); a rehearsal night that died: its file still says running and no process holds its lock (522, since 22 Dec, when the nightly job began to start each night in a process of its own)"
   },
   {
    "id": "P7",
@@ -143,7 +146,7 @@
   "P6:dropped": 523,
   "P2:fno": 539,
   "P2:address": 537,
-  "P2:signin": 538,
+  "P2:signin": 561,
   "P4:events": 541,
   "P5:model": 543,
   "P4:until": 546,
@@ -162,12 +165,13 @@
  "decided": {
   "what": "Decisions a check leans on, each with its words and, where it has one, its end. Whoever changes one changes it here in the same sitting.",
   "live_account": {
-   "kind": null,
-   "whose": null,
+   "kind": "resident",
+   "whose": "his father's",
    "address_registered": null,
-   "live_sign_in": null,
-   "by": "open: Madhav's choice (flag 547). The connected account is his father's (Madhav in chat, 21 Dec 2026). A small server with a fixed address: his yes in the app, 21 Dec 16:39 (537)",
-   "words": "kind: NRO or resident. whose: Madhav's or his father's. address_registered: the day it was registered with Zerodha (the address itself is never written here). live_sign_in: by hand (the account's owner) or automatic."
+   "live_sign_in": "by hand",
+   "by": "Madhav in chat, Tue 22 Dec 2026: \"My father account , I will be doing the login daily .\", then \"will make sure my Dad does the login for us daily until we switch to my account . He will do the login and he will give permission and sign to let Ananta operate .\" A small server with a fixed address: his yes in the app, 21 Dec 16:39 (537).",
+   "words": "kind: NRO or resident. whose: Madhav's or his father's. address_registered: the day it was registered with Zerodha (the address itself is never written here). live_sign_in: by hand (the account's owner) or automatic. sign_in_road: the day a sign-in made by hand away from the Mac reaches Ananta safely (561).",
+   "sign_in_road": null
   },
   "options_model": {
    "year": 2026,

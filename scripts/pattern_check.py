@@ -24,6 +24,7 @@ REG = ROOT / "india" / "registrations"
 APP = Path.home() / "code" / "ananta-agent-research"
 DATA = Path.home() / "ananta_data" / "india"
 ENV_RUN = Path.home() / "ananta_runs" / "svc_env_run.py"
+REHEARSAL = Path.home() / "ananta_live" / "india_rehearsal"        # the rehearsal nights (flag 522), one folder per Indian day
 CLOSED = ("DONE", "WONT")
 DAY = r"(?:\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|(?:early|late|mid)[- ](?:January|February|March|April))"
 AIM = re.compile(rf"(?:go(?:ing)? live|live day|live money|live-ready read|live date)[^.]{{0,80}}\b{DAY}|\b{DAY}\b[^.]{{0,40}}(?:is an aim|the live day|live money)", re.I)
@@ -258,6 +259,10 @@ def account(acc: dict | None, decided: dict | None, now: float | None = None) ->
         out["P2:address"].append("no internet address is on file as registered with Zerodha for a program's orders; without one it would refuse every one of Ananta's")
     if k.get("live_sign_in") not in ("by hand", "automatic"):
         out["P2:signin"].append("Zerodha asks for one sign-in by hand a day and Ananta signs in by itself; no decision on file says which it is on live days")
+    elif k["live_sign_in"] == "by hand" and not k.get("sign_in_road"):
+        # 22 Dec 2026 (flag 561): his father signs in each trading morning in India, and the Kite sign-in pages answer only a browser on the Mac
+        out["P2:signin"].append("the account's owner signs in by hand on live days, and no road for that sign-in to reach Ananta is on file: "
+                                "today it works only in a browser on the Mac itself")
     return out
 
 
@@ -352,6 +357,31 @@ def failing_tests(failed: list[str], rows: list[dict]) -> list[str]:
     """P5: a pre-live test that still reads FAIL, and no open item that names it."""
     words = " ".join(r["text"] + " " + r["note"] + " " + r["line"] for r in rows if r["status"] not in CLOSED)
     return [f"pre-live test {t} reads FAIL and no open item names it" for t in failed if not re.search(rf"\b{t}\b", words)]
+
+
+def dead_nights(root: Path) -> list[str]:
+    """P6, 22 Dec 2026 (flag 522): a rehearsal night that died says so nowhere. The nightly job returns at once (--detach) and launchd sees only
+    that, so a night killed in the middle leaves its file saying "running" and nobody holding its lock (tests/rehearsal_night.py on the live
+    path writes "running": true as it starts and false at its end, and holds <day>/rehearsal.lock for its whole night). A night still
+    running, such as one that holds a lot to the next open, holds its lock and is not named."""
+    import fcntl
+    out = []
+    for f in sorted(root.glob("*/rehearsal.json")):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            out.append(f"the rehearsal night of {f.parent.name} left a file that cannot be read")
+            continue
+        if d.get("running") is not True:
+            continue
+        try:
+            with (f.parent / "rehearsal.lock").open("a") as fh:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(fh, fcntl.LOCK_UN)
+        except OSError:
+            continue                                   # its process still holds the lock: the night is still on
+        out.append(f"the rehearsal night of {f.parent.name} died: its file still says running and no process holds it (started {d.get('started_at')})")
+    return out
 
 
 def dropped(said: dict, may_be_cut: dict | None = None) -> list[str]:
@@ -450,6 +480,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
         "P5:book": red_book(*_book_test()),
         "P6:dropped": dropped(said, book.get("may_be_cut")),
+        "P6:nights": dead_nights(REHEARSAL),
         "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
     return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
 

@@ -139,7 +139,8 @@ def check_tasks(rows: dict[int, dict], cards: dict, today: dt.date, seen: list[d
                     out.append(f"{t['name']} has '{x['do']}' on {on:%a %-d %b}, after its own last day")
                 for f in x.get("flags", []):
                     r = rows.get(f)
-                    if r is None or r["status"] in CLOSED:
+                    # 22 Dec 2026: on its own day, a duty whose item is closed was done (558 by the build of 22 Dec); only a later one is said
+                    if r is None or (r["status"] in CLOSED and on > today):
                         out.append(f"{t['name']} is set to {x['do']} for flag {f} on {on:%a %-d %b}, and that item is not open")
                     elif d(r["due"]) and d(r["due"]) != on:
                         out.append(f"{t['name']} is set to {x['do']} for {name(r)} on {on:%a %-d %b}, and the open list says {d(r['due']):%a %-d %b}")

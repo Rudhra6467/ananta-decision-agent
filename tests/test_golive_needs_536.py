@@ -15,7 +15,7 @@ import pattern_check as P  # noqa: E402
 from india import ledger, tracker  # noqa: E402
 
 REG = ROOT / "india" / "registrations"
-READY = {"kind": "NRO", "address_registered": "2027-01-06", "live_sign_in": "by hand"}
+READY = {"kind": "NRO", "address_registered": "2027-01-06", "live_sign_in": "by hand", "sign_in_road": "2026-12-29"}
 SEEN_21_DEC = {"read_at": "2026-12-21T21:29:12+00:00", "kind": "individual/res_no_nn", "exchanges": ["BSE", "MF", "NSE"]}
 
 
@@ -42,6 +42,16 @@ def test_an_account_nobody_has_read_never_passes():
     assert not any(P.account(nro, READY, t + 90 * 3600).values()) and "last read 110 hours ago" in P.account(nro, READY, t + 110 * 3600)["P2:fno"][0]
     assert P.account(SEEN_21_DEC, None)["P2:kind"] and P.account(SEEN_21_DEC, None)["P2:address"]
     assert "whose account" in P.account(None, {"kind": None})["P2:kind"][0], "the open choice is said even when the account was not read"
+
+
+def test_561_a_sign_in_by_hand_away_from_the_mac_needs_its_road():
+    """22 Dec 2026 (Madhav: his father signs in each trading day; flag 561): the Kite sign-in pages answer only a browser on the Mac itself."""
+    nro = {"read_at": "2027-01-20T15:00:00+00:00", "kind": "individual/nri_nro", "exchanges": ["BSE", "NFO", "NSE"]}
+    got = P.account(nro, {**READY, "sign_in_road": None})["P2:signin"]
+    assert got and "only in a browser on the Mac itself" in got[0]
+    assert not any(P.account(nro, {**READY, "live_sign_in": "automatic", "sign_in_road": None}).values())
+    real = json.loads((REG / "patterns_v1.json").read_text())["decided"]["live_account"]
+    assert real["whose"] == "his father's" and real["live_sign_in"] == "by hand" and real["kind"] == "resident"
 
 
 class _Kite:

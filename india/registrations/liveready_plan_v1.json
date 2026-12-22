@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-21",
+  "as_of": "2026-12-22",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -28,13 +28,15 @@
     "The index close (Madhav, 21 Dec, flag 550): from Tue 22 Dec the closes are read again at 8:25 pm Toronto each evening, when Zerodha has the official ones. The first reading, at 5:20 am, is the day's last trade, not the close.",
     "The morning note (Madhav, 21 Dec, flag 551): from Wed 23 Dec it is written from Ananta's own facts; no AI rewrites it.",
     "The weekly exam's answer key (Madhav, 21 Dec, flag 552): tested on every old answer before it marks a new one; the pass marks stay as they are.",
-    "A fault seen a second time (Madhav, 21 Dec, flag 557): stop repairing where it shows; find where it began and how far it reaches, then fix it there, watch it or remove it."
+    "A fault seen a second time (Madhav, 21 Dec, flag 557): stop repairing where it shows; find where it began and how far it reaches, then fix it there, watch it or remove it.",
+    "The account (Madhav in chat, Tue 22 Dec 2026: \"My father account , I will be doing the login daily .\", then \"will make sure my Dad does the login for us daily until we switch to my account . He will do the login and he will give permission and sign to let Ananta operate .\"): the first real trade is on his father's account, a resident one; his father signs in by hand each trading morning in India, until they move to Madhav's own account. First Zerodha's yes in writing, his father's signed consent and SEBI's family rule (560); his father's sign-in gets a road to Ananta, which today answers only a browser on the Mac itself (561).",
+    "The rehearsal nights (Madhav in chat, Tue 22 Dec 2026: \"Why can't we get it done now\", then \"yes to that . Please add that to my mac\"): the nightly rehearsal job is installed on 22 Dec (522); twelve rehearsal nights from Wed 23 Dec to Fri 8 Jan, ten needed before the check of 10 Jan."
   ],
   "live_date": null,
-  "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar. Found on 21 Dec: before any live day, Madhav chooses whose account makes the first real trade (547; the connected one is his father's), futures and options have to be switched on in it (539), one fixed address registered for Ananta's orders (537), and it has to be settled who signs in on live days (538).",
+  "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar. Decided 22 Dec: the first real trade is on his father's account (547), and his father signs in by hand each trading day (538). Before any live day: Zerodha's yes in writing and his father's signed consent (560), futures and options switched on in that account (539), one fixed address registered for Ananta's orders (537), and a road for his father's sign-in to reach Ananta (561).",
   "next_read": {
     "date": "2027-01-10",
-    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten or eleven dry sessions (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 547; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
+    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten rehearsal nights of the twelve from Wed 23 Dec (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 560, 561; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
   },
   "days": [
     {
@@ -294,31 +296,33 @@
     {
       "date": "2026-12-22",
       "day": "Tue 22 Dec",
-      "what": "done: the morning note of Tue 22 Dec gave the revised close the options line used, 25,563 (528, closed); done: a lot that could not be sold gets its backup stop back, and the storms are counted strictly, 2,240 nights, none failed (556, closed); the runner's rehearsal mode passed its tests (510, for 522), and the storm table's last row is driven too: a second decision after a bad first is refused by route B, and a clock gone back sends nothing (510, live-path f8c7d31d); in the chat with Madhav, on his yes of 21 Dec (the readiness run leaves these two to it): the index closes are read again every evening at 8:25 pm Toronto, when Zerodha has the official ones, so the paper book, the morning note and the scores use the right number (550); the morning note is written from Ananta's own facts, no AI rewrites it, from the note of Wed 23 Dec (551); then, in the same chat once both are live, the files for the outside review by someone who is not Claude (558, claude/plan-2026-12-22-outside-review.md): not a condition for 10 January, and it moves to Wed 23 Dec if time runs out",
+      "what": "done: the morning note of Tue 22 Dec gave the revised close the options line used, 25,563 (528, closed); done: a lot that could not be sold gets its backup stop back, and the storms are counted strictly, 2,240 nights, none failed (556, closed); the runner's rehearsal mode passed its tests (510, for 522), and the storm table's last row is driven too: a second decision after a bad first is refused by route B, and a clock gone back sends nothing (510, live-path f8c7d31d); in the chat with Madhav, on his yes of 21 Dec (the readiness run leaves these two to it): the index closes are read again every evening at 8:25 pm Toronto, when Zerodha has the official ones, so the paper book, the morning note and the scores use the right number (550); the morning note is written from Ananta's own facts, no AI rewrites it, from the note of Wed 23 Dec (551); the files for the outside review by someone who is not Claude are built, both packs (558, closed; Madhav: stop, no second set); with Madhav in chat: the nightly rehearsal job installed with his yes (522), so the first rehearsal night is Wed 23 Dec and twelve run to Fri 8 Jan, two spare; his answers: the first real trade on his father's account (547), and his father signs in by hand each trading day (538); found the same afternoon: Zerodha's yes in writing and his father's signed consent come first (560), and the sign-in by hand has no road to Ananta yet (561)",
       "flags": [
         528,
         556,
         550,
         551,
-        558
+        558,
+        522,
+        547,
+        538
       ]
     },
     {
       "date": "2026-12-23",
       "day": "Wed 23 Dec",
-      "what": "if the runner's dry mode has passed its tests by noon: with Madhav, about 10 minutes in chat before 19:30 Toronto, the nightly job that drives the runner dry (522), so the first dry session is Thu 24 Dec and eleven run to Fri 8 Jan, one spare (Madhav, 21 Dec); if it has not, 522 moves to Sun 27 Dec and the ten sessions have no spare, said to Madhav that day; Madhav's choice of the account for the first real trade, his own (NRO, opened now) or his father's (547), and who signs in on live days (538); the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557)",
+      "what": "the first rehearsal night (522, installed Tue 22 with Madhav's yes): 09:08 to 15:35 IST, read the next morning against the paper line, and 522 closed by its file; the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557); the US figures read again, since FRED stopped answering on 11 Dec (562, found 22 Dec)",
       "flags": [
         522,
-        538,
-        547,
         555,
-        557
+        557,
+        562
       ]
     },
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the first of eleven dry sessions, if 522 was done on Wed 23; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552)",
+      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552)",
       "flags": [
         510,
         552
@@ -353,7 +357,7 @@
     {
       "date": "2026-12-27",
       "day": "Sun 27 Dec",
-      "what": "the exam of Sat 26 Dec read (is its line met?); only if 522 could not be done on Wed 23: with Madhav, about 10 minutes in chat, the nightly job that drives the runner dry, ten sessions from that night; with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week",
+      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week",
       "flags": [
         537
       ]
@@ -361,7 +365,7 @@
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the dry sessions go on to Fri 8 Jan (the first of ten, if 522 waited for Sun 27); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
+      "what": "the rehearsal nights go on to Fri 8 Jan (twelve from Wed 23 Dec, ten needed); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
       "flags": [
         507,
         515
@@ -370,10 +374,11 @@
     {
       "date": "2026-12-29",
       "day": "Tue 29 Dec",
-      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec",
+      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms)",
       "flags": [
         444,
-        540
+        540,
+        561
       ]
     },
     {
@@ -403,9 +408,10 @@
     {
       "date": "2027-01-08",
       "day": "Fri 8 Jan",
-      "what": "the last dry session; futures and options switched on in the account that makes the first real trade (539, its owner's step, about 10 minutes): the last day that still fits the January window",
+      "what": "the last rehearsal night; futures and options switched on in the account that makes the first real trade (539, its owner's step, about 10 minutes): the last day that still fits the January window; Zerodha's yes in writing to Ananta trading on his father's account, his father's signed consent on file, and SEBI's family rule (560)",
       "flags": [
-        539
+        539,
+        560
       ]
     },
     {

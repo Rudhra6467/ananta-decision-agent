@@ -101,6 +101,13 @@ def test_22_dec_a_one_off_that_fired_on_its_day_is_not_stopped():
     _one("has a card and is not running", *s, seen=[])                  # gone before its day ended, and not fired: still said
 
 
+def test_22_dec_a_duty_on_its_own_day_whose_item_closed_was_done():
+    s = _state(); s[3]["tasks"][0]["duties"].append({"date": TODAY.isoformat(), "do": "build", "flags": [406]}); s[0][406]["status"] = "DONE"
+    assert not any("that item is not open" in x for x in _all(*s))
+    s[3]["tasks"][0]["duties"][-1]["date"] = "2026-12-21"                 # a later day: it is said
+    _one("that item is not open", *s)
+
+
 def test_an_item_after_every_runs_last_day_is_said_in_time():
     s = _state(); s[0][454] = _r(454, "2027-02-01", "DATE"); s[3]["tasks"][0]["ends"] = "2026-12-31"
     assert not any("454" in x for x in _all(*s))                       # too early to say

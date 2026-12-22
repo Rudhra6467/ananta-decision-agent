@@ -557,6 +557,9 @@ def send(kite, req: dict, plan: Plan, why: str) -> dict:
 def _http(kite, req: dict) -> dict:
     """The only network call to an order or GTT endpoint. Reached only from send(), after switches.require_send()."""
     switches.require_send(reduce_only=bool(req.get("reduce_only")))
+    fresh = getattr(kite, "fresh", None)
+    if callable(fresh):            # 22 Dec 2026 (flag 522): past 6 am IST a send carries the token stored since, never the one it was made with
+        fresh()
     r = kite.s.request(req["method"], BASE + req["path"], data=req["data"] or None, timeout=20)
     r.raise_for_status()
     return r.json().get("data") or {}

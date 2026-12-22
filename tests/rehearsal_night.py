@@ -21,13 +21,24 @@ Rs 75,000 sleeve. Pages go to the night's pages.jsonl, never to the phone.
     python tests/rehearsal_night.py [--day YYYY-MM-DD] [--out DIR] [--until HH:MM]
 
 Writes <out>/<day>/rehearsal.json: each paper decision, what the runner did with it step by step (its journal and the orders ledger),
-the paper exchange's fills, the pages, and the night's end state against the four truths. Read the next morning against the paper line."""
+the paper exchange's fills, the pages, and the night's end state against the four truths. Read the next morning against the paper line.
+
+22 Dec 2026, found before the nightly job was installed (flag 522):
+- A night with a lot held to the next open used to go on polling until 15:35 IST of the NEXT day after its exit. A launchd job runs one
+  process at a time, so that next night's 09:08 start would have been dropped. Now a night ends once its own Indian day has passed and its
+  decisions are done; and the job starts each night with --detach, in a process of its own, so a night still selling at the next open
+  never blocks the next one.
+- rehearsal.json is written at the start, with "running": true, so a night that dies is seen the next morning; the end writes it whole,
+  with "running": false.
+- One process per night: a second start of the same night is refused (a lock in the night's folder)."""
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import fcntl
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -267,8 +278,43 @@ def _decisions(day: str, path: Path) -> list[dict]:
     return [d for d in rows if d.get("kind") == "decision" and str(d.get("date")) == day and d.get("choice")]
 
 
+BUSY = "refused: this night's rehearsal is already running in another process"
+
+
+class NightLock:
+    """One process per night: an exclusive lock on <out>/<day>/rehearsal.lock, held for the process's whole night."""
+
+    def __init__(self, folder: Path):
+        self.path = folder / "rehearsal.lock"
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.fh = self.path.open("a")
+        try:
+            fcntl.flock(self.fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.fh.close()
+            return None
+        return self
+
+    def __exit__(self, *a):
+        if not self.fh.closed:
+            fcntl.flock(self.fh, fcntl.LOCK_UN)
+            self.fh.close()
+
+
 def run(day: str, out: Path, real, clock=None, until: dt.time = END, decisions_path: Path | None = None, is_session=None,
         poll_s: float = POLL_S) -> dict:
+    lock = NightLock(out / day)
+    if lock.__enter__() is None:
+        return {"day": day, "refused": BUSY}
+    try:
+        return _run(day, out, real, clock, until, decisions_path, is_session, poll_s)
+    finally:
+        lock.__exit__()
+
+
+def _run(day: str, out: Path, real, clock, until: dt.time, decisions_path: Path | None, is_session, poll_s: float) -> dict:
     clock = clock or runner.RealClock()
     # a live folder of its own for each night, as the paper exchange is the night's own: a lot held to the next open stays with this
     # process until the morning, while the next night's job starts in its own folder. Live has one folder, so there the second runner
@@ -276,6 +322,9 @@ def run(day: str, out: Path, real, clock=None, until: dt.time = END, decisions_p
     folder = out / day
     folder.mkdir(parents=True, exist_ok=True)
     arm(folder / "live_india")
+    started = clock.now().isoformat()
+    (folder / "rehearsal.json").write_text(json.dumps({"day": day, "running": True, "started_at": started, "commit": _commit(),
+                                                       "nothing_sent_to_zerodha": True}, indent=1) + "\n")
     decisions_path = decisions_path or DATA / "paper" / "sp1" / "decisions.jsonl"
     ex = Exchange(real, now=clock.now)
     pages: list[dict] = []
@@ -291,7 +340,7 @@ def run(day: str, out: Path, real, clock=None, until: dt.time = END, decisions_p
     if is_session is not None and not is_session(dt.date.fromisoformat(day)):
         res = {"day": day, "note": f"{day} is not a session: nothing to rehearse"}
     else:
-        while clock.now().astimezone(IST).time() < until:
+        while (ti := clock.now().astimezone(IST)).date().isoformat() == day and ti.time() < until:
             new = False
             for d in _decisions(day, decisions_path):
                 k = f"{d['index']} {d['point']}"
@@ -315,7 +364,8 @@ def run(day: str, out: Path, real, clock=None, until: dt.time = END, decisions_p
                 results = out_n.get("results", results)
             clock.sleep(poll_s)
         res = {"day": day}
-    res.update({"made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "commit": _commit(),
+    res.update({"running": False, "started_at": started, "ended_at": clock.now().isoformat(),
+                "made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "commit": _commit(),
                 "form": "rehearsal: the real runner, the real clock and the paper line's decisions; a paper exchange priced by GET",
                 "decisions": [{"index": d["index"], "point": d["point"], "decided_at": d["decided_at"], "tradingsymbol": p.tradingsymbol,
                                "exit": p.exit, "quote": p.price} for _, p, d in seen.values()],
@@ -355,16 +405,27 @@ def _commit() -> str:
         return ""
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--day", default=None)
     ap.add_argument("--out", default=str(REHEARSAL_ROOT))
     ap.add_argument("--until", default="15:35")
-    a = ap.parse_args()
+    ap.add_argument("--detach", action="store_true", help="start the night in a process of its own and return at once (the nightly job)")
+    a = ap.parse_args(argv)
     day = a.day or dt.datetime.now(IST).date().isoformat()
+    if a.detach:
+        # its own session and process group: launchd's job ends at once and kills nothing of it, so a night still selling at the next
+        # open never stops the next night's start
+        child = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--day", day, "--out", a.out, "--until", a.until],
+                                 cwd=str(ROOT), stdin=subprocess.DEVNULL, start_new_session=True)
+        print(f"rehearsal {day}: started in its own process ({child.pid}); nothing is sent to Zerodha", flush=True)
+        return 0
     from india import kite as kite_mod
     from india import morning
     res = run(day, Path(a.out).expanduser(), kite_mod.Kite(), until=dt.time.fromisoformat(a.until), is_session=morning.is_session)
+    if res.get("refused"):
+        print(f"rehearsal {day}: {res['refused']}", flush=True)
+        return 0
     print(f"rehearsal {day}: {len(res.get('decisions', []))} decision(s), {len(res.get('fills', []))} paper fill(s), "
           f"{len(res.get('pages', []))} page(s); end: {json.dumps(res.get('end'))}; nothing sent to Zerodha")
     return 0

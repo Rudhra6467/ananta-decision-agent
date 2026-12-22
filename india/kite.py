@@ -16,6 +16,11 @@ one only when 30 minutes have passed since the last attempt of any kind and fewe
 now leaves one line in ~/ananta_runs/kite_refusals.log, which the self-check reads: before, it left no trace anywhere.
 The same day (the outside check of that repair, N10): a stamp that is there but cannot be read now says no to an on-demand sign-in (it said
 yes, so the pause and the limit stopped working), and the note's stamp is read and written under a lock, so two readers at once send one note.
+
+22 Dec 2026 (found before the rehearsal job, flag 522, was installed; flag 561, the sign-in by hand on live days): a client kept past 6 am IST,
+as a night with a lot held to the next open keeps it, used the token it was made with. At 09:15 IST the next morning every read was refused,
+and the refusal forced a new sign-in instead of using the one already stored. Before each read the client now takes the token stored
+since, when it is a newer live one (fresh()); the order module does the same before a send. Nothing here sends more than before.
 """
 from __future__ import annotations
 
@@ -98,6 +103,15 @@ def try_auto_login(force: bool = False) -> bool:
     return _read_token() is not None
 
 
+def _token_stamp() -> tuple | None:
+    """When the stored token was last written, and its size: a change means a sign-in since. Never the token itself."""
+    try:
+        st = TOKEN_FILE.stat()
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
 def token() -> dict:
     t = _read_token()
     if t is None and try_auto_login():
@@ -176,12 +190,33 @@ class Kite:
         t = token()
         self.user_id = t.get("user_id", "")
         self.s = requests.Session()
-        self.s.headers.update({"X-Kite-Version": "3", "Authorization": f"token {t['api_key']}:{t['access_token']}"})
+        self._use(t)
         self.gap = 1.0 / rate_per_s
         self._last = 0.0
         self.calls = 0
 
+    def _use(self, t: dict) -> None:
+        self.s.headers.update({"X-Kite-Version": "3", "Authorization": f"token {t['api_key']}:{t['access_token']}"})
+        self._access = t.get("access_token")
+        self._stamp = _token_stamp()
+
+    def fresh(self) -> bool:
+        """True when a newer live token was stored since this client last looked: the next request carries it (22 Dec 2026, flag 522)."""
+        st = _token_stamp()
+        if st is None or st == getattr(self, "_stamp", None):
+            return False
+        self._stamp = st
+        try:
+            t = _read_token()
+        except (OSError, ValueError):
+            return False
+        if not t or not t.get("access_token") or t.get("access_token") == getattr(self, "_access", None):
+            return False
+        self._use(t)
+        return True
+
     def get(self, path: str, params: dict | None = None, raw: bool = False):
+        self.fresh()
         wait = self.gap - (time.time() - self._last)
         if wait > 0:
             time.sleep(wait)
@@ -211,11 +246,13 @@ class Kite:
             except ValueError:
                 err = ""
             if err == "TokenException":
+                # A newer token stored while this read was out: use it, no sign-in (22 Dec 2026, flag 522).
+                if self.fresh():
+                    return self.get(path, params, raw)
                 # The stored token looks alive but Kite rejects it (a sign-in elsewhere, a logout): one forced auto sign-in, then one retry.
                 if not getattr(self, "_relogged", False) and try_auto_login(force=True):
                     self._relogged = True
-                    t = token()
-                    self.s.headers.update({"Authorization": f"token {t['api_key']}:{t['access_token']}"})
+                    self._use(token())
                     return self.get(path, params, raw)
                 _ntfy("Kite login needed: open http://127.0.0.1:8100/kite/login on the Mac")
                 raise NeedLogin("Kite token rejected (TokenException): sign in again")
@@ -226,6 +263,7 @@ class Kite:
         """Kite's margin calculator (CALC_POSTS only): a calculation, never an order."""
         if path not in CALC_POSTS:
             raise PermissionError(f"POST refused: {path} is not a calculation endpoint on the allowed list {CALC_POSTS}")
+        self.fresh()
         wait = self.gap - (time.time() - self._last)
         if wait > 0:
             time.sleep(wait)

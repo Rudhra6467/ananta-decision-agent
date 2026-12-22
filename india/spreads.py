@@ -9,7 +9,7 @@
 
 GET /quote only (read side; india.kite has no order method). Up to 500 instruments a request, one request a minute: far inside Kite's limits.
 Bronze: bronze/kite_depth/date=YYYY-MM-DD/HHMM.jsonl.gz, Kite's answer as given plus our snapshot time. Personal-use market data: raw rows
-never leave the Mac (bronze is not synced); only the derived half-spread table is used by the studies.
+are kept on the Mac and in the private off-site backup (india/r2sync.py), never shown to anyone else; only the derived half-spread table is used by the studies.
 
 Token timing: the token expires at 06:00 IST every day. A Toronto-morning sign-in expires the same Toronto evening (20:30 EDT / 19:30 EST), before
 the next IST session opens (23:45 EDT / 22:45 EST). Depth capture therefore needs a sign-in after 20:30 EDT (19:30 EST) the evening before.

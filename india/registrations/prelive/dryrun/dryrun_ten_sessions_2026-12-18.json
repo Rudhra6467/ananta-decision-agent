@@ -1,0 +1,447 @@
+{
+ "what": "flag 404: the ten sessions of 7-18 Dec 2026 on the live code as of 18 Dec (live-path 768b1631, switched off); nothing sent",
+ "sessions": [
+  {
+   "day": "2026-12-07",
+   "made_at": "2026-12-18T13:38:27+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D0",
+     "decided_at": "2026-12-07T09:15:10+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64200CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 1258.8,
+     "best_ask": 1263.1,
+     "best_bid": 1255.75,
+     "limit": 1269.55,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 1265.2,
+     "fills_at_quote": true,
+     "premium_at_limit": 38086.5,
+     "within_cap": false,
+     "ask_over_quote_pct": 0.34,
+     "amo_limit": 884.15,
+     "lower_band": 174.7,
+     "amo_inside_band": true,
+     "paper_fill": 1189.0,
+     "what": "checked",
+     "dry_run": {
+      "done": false,
+      "why": "skip: premium over Rs 37,500",
+      "margin_1lot": null,
+      "exit_route": null,
+      "would_send": []
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-08",
+   "made_at": "2026-12-18T13:38:30+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D0",
+     "decided_at": "2026-12-08T09:15:10+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64300CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 1218.6,
+     "best_ask": 1227.3,
+     "best_bid": 1219.7,
+     "limit": 1233.55,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 1224.8,
+     "fills_at_quote": false,
+     "premium_at_limit": 37006.5,
+     "within_cap": true,
+     "ask_over_quote_pct": 0.71,
+     "amo_limit": 859.1,
+     "lower_band": 0.05,
+     "amo_inside_band": true,
+     "paper_fill": 1236.9,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 15096.0,
+      "exit_route": "the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit_amo /orders/amo"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    },
+    {
+     "index": "NIFTY",
+     "point": "D3",
+     "decided_at": "2026-12-08T10:15:41+05:30",
+     "tradable": true,
+     "tradingsymbol": "NIFTY26D1526000CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 252.2,
+     "best_ask": 259.25,
+     "best_bid": 258.5,
+     "limit": 260.65,
+     "units": 65,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 253.6,
+     "fills_at_quote": false,
+     "premium_at_limit": 16942.25,
+     "within_cap": true,
+     "ask_over_quote_pct": 2.8,
+     "amo_limit": 181.45,
+     "lower_band": 0.05,
+     "amo_inside_band": true,
+     "paper_fill": 255.65,
+     "what": "checked",
+     "dry_run": {
+      "done": false,
+      "why": "skip: this index stays on paper",
+      "margin_1lot": null,
+      "exit_route": null,
+      "would_send": []
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-09",
+   "made_at": "2026-12-18T13:38:31+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D3",
+     "decided_at": "2026-12-09T10:15:41+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64300PE",
+     "exit": "ORSTOP",
+     "decision_quote": 869.6,
+     "best_ask": 865.0,
+     "best_bid": 861.95,
+     "limit": 869.45,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 874.05,
+     "fills_at_quote": true,
+     "premium_at_limit": 26083.5,
+     "within_cap": true,
+     "ask_over_quote_pct": -0.53,
+     "paper_fill": 864.95,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 22980.0,
+      "exit_route": "the Mac watches the index each minute; a GTT backstop on the option at Zerodha; else a LIMIT sell at 15:15 IST",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit /orders/regular"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-10",
+   "made_at": "2026-12-18T13:38:33+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D1",
+     "decided_at": "2026-12-10T09:30:43+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64400PE",
+     "exit": "ORSTOP",
+     "decision_quote": 822.05,
+     "best_ask": 820.7,
+     "best_bid": 817.9,
+     "limit": 824.95,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 826.3,
+     "fills_at_quote": true,
+     "premium_at_limit": 24748.5,
+     "within_cap": true,
+     "ask_over_quote_pct": -0.16,
+     "paper_fill": 828.9,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 24640.5,
+      "exit_route": "the Mac watches the index each minute; a GTT backstop on the option at Zerodha; else a LIMIT sell at 15:15 IST",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit /orders/regular"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-11",
+   "made_at": "2026-12-18T13:38:35+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D0",
+     "decided_at": "2026-12-11T09:15:10+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC63500CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 1147.85,
+     "best_ask": 1159.7,
+     "best_bid": 1152.35,
+     "limit": 1165.6,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 1153.7,
+     "fills_at_quote": false,
+     "premium_at_limit": 34968.0,
+     "within_cap": true,
+     "ask_over_quote_pct": 1.03,
+     "amo_limit": 811.75,
+     "lower_band": 143.45,
+     "amo_inside_band": true,
+     "paper_fill": 1190.3,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 28086.0,
+      "exit_route": "the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit_amo /orders/amo"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-14",
+   "made_at": "2026-12-18T13:38:36+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D1",
+     "decided_at": "2026-12-14T09:30:42+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64400PE",
+     "exit": "T1515",
+     "decision_quote": 840.45,
+     "best_ask": 845.0,
+     "best_bid": 842.35,
+     "limit": 849.35,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 844.8,
+     "fills_at_quote": false,
+     "premium_at_limit": 25480.5,
+     "within_cap": true,
+     "ask_over_quote_pct": 0.54,
+     "paper_fill": 839.95,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 24640.5,
+      "exit_route": "the Mac sells at 15:15 IST (a LIMIT sell); a GTT backstop on the option until it fills",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit /orders/regular"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-15",
+   "made_at": "2026-12-18T13:38:38+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D0",
+     "decided_at": "2026-12-15T09:15:10+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC64500CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 931.4,
+     "best_ask": 922.8,
+     "best_bid": 916.95,
+     "limit": 927.55,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 936.2,
+     "fills_at_quote": true,
+     "premium_at_limit": 27826.5,
+     "within_cap": true,
+     "ask_over_quote_pct": -0.92,
+     "amo_limit": 645.95,
+     "lower_band": 0.05,
+     "amo_inside_band": true,
+     "paper_fill": 974.9,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 12747.0,
+      "exit_route": "the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit_amo /orders/amo"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-16",
+   "made_at": "2026-12-18T13:38:40+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D0",
+     "decided_at": "2026-12-16T09:15:10+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC63800CE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 1035.45,
+     "best_ask": 1037.35,
+     "best_bid": 1025.85,
+     "limit": 1042.65,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 1040.75,
+     "fills_at_quote": true,
+     "premium_at_limit": 31279.5,
+     "within_cap": true,
+     "ask_over_quote_pct": 0.18,
+     "amo_limit": 726.1,
+     "lower_band": 1.55,
+     "amo_inside_band": true,
+     "paper_fill": 1065.45,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 22830.0,
+      "exit_route": "the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit_amo /orders/amo"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  },
+  {
+   "day": "2026-12-17",
+   "made_at": "2026-12-18T13:38:40+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [],
+   "nothing_sent": true,
+   "note": "no options decision with a choice on file for this day yet (or none was taken)"
+  },
+  {
+   "day": "2026-12-18",
+   "made_at": "2026-12-18T13:38:41+00:00",
+   "form": "morning-after, from the recorder's book",
+   "decisions": [
+    {
+     "index": "BANKNIFTY",
+     "point": "D3",
+     "decided_at": "2026-12-18T10:15:42+05:30",
+     "tradable": true,
+     "tradingsymbol": "BANKNIFTY26DEC63400PE",
+     "exit": "NEXTOPEN",
+     "decision_quote": 619.9,
+     "best_ask": 617.15,
+     "best_bid": 615.35,
+     "limit": 620.35,
+     "units": 30,
+     "fills_at_once": true,
+     "no_ask_in_minute": false,
+     "limit_at_quote": 623.1,
+     "fills_at_quote": true,
+     "premium_at_limit": 18610.5,
+     "within_cap": true,
+     "ask_over_quote_pct": -0.44,
+     "amo_limit": 432.0,
+     "lower_band": 0.05,
+     "amo_inside_band": true,
+     "paper_fill": null,
+     "what": "checked",
+     "dry_run": {
+      "done": true,
+      "why": "dry run: nothing sent",
+      "margin_1lot": 11377.5,
+      "exit_route": "the Mac watches the index each minute for the same-day stop, with a GTT backstop on the option; from 15:45 IST an AMO at Zerodha, sent at the next 09:15 without the Mac, and the backstop deleted",
+      "would_send": [
+       "entry /orders/regular",
+       "gtt /gtt/triggers",
+       "exit_amo /orders/amo"
+      ]
+     },
+     "only_real_time_can_see": "Zerodha's own answer at the decision minute: the margin then, and whether a 1-minute TTL LIMIT is accepted"
+    }
+   ],
+   "nothing_sent": true,
+   "note": null
+  }
+ ]
+}

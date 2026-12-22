@@ -243,6 +243,10 @@ def _last_json_block(lines: list[str]) -> dict | None:
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- proof of work
+# 3 Dec 2026 (pre-live T3, flag 316): the nightly steps that write a file of their own, and that file (relative to the India data folder)
+NIGHTLY_STEP_FILES = {"calendar": "silver/calendar/calendar.parquet", "firewall": "manifests/firewall.json", "r2_verify": "manifests/r2_verify.json"}
+
+
 def proof(label: str, due: dt.datetime | None, ctx: dict) -> tuple[bool | None, str]:
     """(ok, what was found) for one job's last due run. ok None: nothing was expected (no session) or there is no check for this job."""
     D, hol, out_lines = ctx["data"], ctx["hol"], ctx["out_lines"]
@@ -305,7 +309,24 @@ def proof(label: str, due: dt.datetime | None, ctx: dict) -> tuple[bool | None, 
         if not blk:
             return False, "no result block in the log"
         failed = [k for k, v in blk.items() if str(v).startswith("FAILED")]
-        return not failed, f"window {blk.get('window')}, {blk.get('seconds')} s" + (f"; FAILED steps: {', '.join(failed)}" if failed else "; every step ok")
+        # 3 Dec 2026 (pre-live T3, flag 316): the log's own "ok" is not proof. A step that writes a file of its own must have written it
+        # during this run; a step said ok whose file is older than the run is named.
+        stale = []
+        for step, rel in NIGHTLY_STEP_FILES.items():
+            if step in blk and not str(blk[step]).startswith("FAILED"):
+                m = _mtime(D / rel)
+                if m is None or m < due - dt.timedelta(minutes=1):
+                    stale.append(f"{step} said ok but {rel} is {'missing' if m is None else 'from ' + format(m, '%d %b %H:%M')}")
+        words = f"window {blk.get('window')}, {blk.get('seconds')} s" + (f"; FAILED steps: {', '.join(failed)}" if failed else "")
+        # 13 Dec 2026 (flag 427): a surveillance list kept after two NSE refusals counts as clean, and is named here every time
+        surv = blk.get("surveillance")
+        if isinstance(surv, list) and surv and isinstance(surv[0], dict) and surv[0].get("stale"):
+            words += f"; STALE surveillance list: {surv[0]['stale']}"
+        if stale:
+            words += "; NO PROOF: " + "; ".join(stale)
+        elif not failed:
+            words += "; every step ok, each step's own file written this run"
+        return not failed and not stale, words
     return None, "no proof-of-work check for this job"
 
 
@@ -436,18 +457,33 @@ def build(now: dt.datetime | None = None, launchctl_text: str | None = None, age
         lost.append(f"SP1 nightly replay: no result for {rday} (the latest is for {history[-1].get('date')}: {history[-1].get('status')})")
     else:
         st = str(mine.get("status"))
-        if not (st == "PASS" or st == "skipped (holiday)" or st.startswith("skipped (no ledger rows)")):
+        if st == "PASS" and str(mine.get("detail") or "").startswith("bar revision"):      # 7 Dec 2026 (flag 367): named, not a fault
+            lost.append(f"SP1 nightly replay {rday}: PASS, with a {mine.get('detail')}")
+        elif not (st == "PASS" or st == "skipped (holiday)" or st.startswith("skipped (no ledger rows)")):
             lost.append(f"SP1 nightly replay {rday}: {st}" + (f" ({mine.get('detail')})" if mine.get("detail") else "")
                         + (f"; next sign-in {ctx['signin']}" if st == "skipped (no token)" else ""))
     lost += storage_problems(D, now)
     lost += reconstruction_problems(D)
     lost += sp1_late_problems(D)
+    lost += book_problems(D, ctx["hol"])
     res = {"at": now, "jobs": jobs, "lost": lost, "missed_line": missed_line, "others_line": others_line, "missed_session": str(mday), "replay": replay, "signin": ctx["signin"]}
     reg.mkdir(parents=True, exist_ok=True)
     md = markdown(res)
     (reg / "india_morning.md").write_text(md)
     res["markdown"] = md
     return res
+
+
+def book_problems(D: Path, hol: set | None = None) -> list[str]:
+    """3 Dec 2026 (pre-live T3, flags 313-315, 317, 318): the paper books' own files, from integrity.check_books (an empty or unreadable file,
+    a row written twice, a row dated after now, a missing stock-book session, a decision file on a non-session). Named here, by path; it is
+    not one of the integrity checks that count against the nightly's clean verdict. A check that cannot run says so."""
+    try:
+        from india import integrity
+        ok, words, _ = integrity.check_books(hol=hol, data=D)
+    except Exception as e:  # noqa: BLE001
+        return [f"paper books: the check could not run ({type(e).__name__})"]
+    return [] if ok else [words]
 
 
 def sp1_late_problems(D: Path) -> list[str]:

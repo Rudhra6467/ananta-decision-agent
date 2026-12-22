@@ -52,6 +52,32 @@ def _pct(x) -> str:
 
 # ---------------------------------------------------------------------------------------------------------------- sections
 
+TREND_WORDS = {"above_both": "Nifty is above both its 50- and 200-day averages: an uptrend", "below_both": "Nifty is below both its 50- and 200-day averages: a downtrend",
+               "mixed": "Nifty is between its 50- and 200-day averages: no clear trend", "unknown": "Nifty's trend could not be read"}
+
+
+def gap_on(gap: float | None, decided: float | None, now: float | None, n: int) -> float | None:
+    """The distance from an n-day average (which holds the day itself) once that day's close moved from `decided` to `now`. 21 Dec 2026 (flag
+    531): the revised close was said beside the distance worked out from the first read (25,729 with +5.1%; on 25,729 it is +4.8%)."""
+    if gap is None or not decided or not now:
+        return gap
+    if now == decided:
+        return gap
+    avg = decided / (1 + gap)
+    return now / (avg + (now - decided) / n) - 1
+
+
+def trend_of(v50: float | None, v200: float | None) -> str:
+    if v50 is None or v200 is None:
+        return "unknown"
+    return "above_both" if v50 > 0 and v200 > 0 else ("below_both" if v50 < 0 and v200 < 0 else "mixed")
+
+
+def market_words(v50: float | None, v200: float | None, breadth200: float | None) -> str:
+    return (f"{TREND_WORDS[trend_of(v50, v200)]}; {_pct(v50)} from the 50-day, {_pct(v200)} from the 200-day; "
+            f"{round((breadth200 or 0) * 100)}% of the liquid 250 are above their 200-day")
+
+
 def market(day: str) -> dict:
     src = paths.data_dir() / "paper" / "decisions" / f"{day}.json"
     j = _load(src)
@@ -88,22 +114,44 @@ def market(day: str) -> dict:
         except Exception:  # noqa: BLE001
             pass
     v50, v200 = c.get("nifty_vs_sma50"), c.get("nifty_vs_sma200")
-    if v50 is None or v200 is None:
-        state = "unknown"
-    elif v50 > 0 and v200 > 0:
-        state = "above_both"
-    elif v50 < 0 and v200 < 0:
-        state = "below_both"
-    else:
-        state = "mixed"
-    words = {"above_both": "Nifty is above both its 50- and 200-day averages: an uptrend", "below_both": "Nifty is below both its 50- and 200-day averages: a downtrend",
-             "mixed": "Nifty is between its 50- and 200-day averages: no clear trend", "unknown": "Nifty's trend could not be read"}[state]
+    state = trend_of(v50, v200)
     nc = newer_closes(day)
+    fin = final_close(day, c.get("nifty_close"))
+    f50, f200 = (gap_on(v, c.get("nifty_close"), fin["close"], n) for v, n in ((v50, 50), (v200, 200)))
     return {"status": "ok", "source": str(src), "data_through": j.get("data_through", day), "nifty_close": c.get("nifty_close"), "nifty_vs_sma50": v50, "nifty_vs_sma200": v200,
             "trend_state": state, "vix_close": c.get("vix_close"), "vix_vs_sma50": c.get("vix_vs_sma50"),
             "breadth_200d_liquid": c.get("breadth200_liq"), "breadth_50d_liquid": c.get("breadth50_liq"),
             "newer_closes": nc,
-            "words": f"{words}; {_pct(v50)} from the 50-day, {_pct(v200)} from the 200-day; {round((c.get('breadth200_liq') or 0) * 100)}% of the liquid 250 are above their 200-day"}
+            # flag 530/531 (21 Dec 2026): the day's close as Zerodha gives it now; nifty_close above stays as decided (the money split reads
+            # the trend numbers made from it), and close_revised says when the two differ. Screens and words say close_final.
+            # the distances on close_final too: nifty_vs_sma50/200 above stay as decided, vs_sma50_final/vs_sma200_final and the words go with it
+            "close_final": fin["close"], "close_revised": fin["revised"], "vs_sma50_final": f50, "vs_sma200_final": f200,
+            "words": market_words(f50, f200, c.get("breadth200_liq"))}
+
+
+REVISED_MIN = 0.0001            # a close that moved by more than 1 bp after the decision is called revised (flag 530)
+
+
+def final_close(day: str, decided: float | None) -> dict:
+    """21 Dec 2026 (flags 530, 531): Zerodha can revise an index close days after the first read (18 Dec: 25,808.10 to 25,728.55), after the
+    stock book has decided on it. The decided close stays in the record; this gives the close as the index file has it now, and the revision
+    when the two differ. The same reader as the section above (sealed purpose paper_context); nothing decides on it."""
+    out = {"close": decided, "revised": None}
+    try:
+        from india import sealed
+        import datetime as _dt
+        ix = sealed.read_index("paper_context", (_dt.date.fromisoformat(day) - _dt.timedelta(days=10)).isoformat(), ["NIFTY 50"])
+        row = ix[ix["date"].astype(str).str[:10] == day]
+        if not len(row):
+            return out
+        now = float(row["close"].iloc[-1])
+    except Exception:  # noqa: BLE001  no index file: the decided close stands, said as such
+        return out
+    out["close"] = now
+    if decided is not None and abs(now / float(decided) - 1) > REVISED_MIN:
+        out["revised"] = {"decided": float(decided), "final": now,
+                          "words": f"Zerodha revised Nifty's {day} close after the stock book decided on it: {now:,.2f}, not {float(decided):,.2f} as first read"}
+    return out
 
 
 def newer_closes(day: str) -> dict:
@@ -115,10 +163,11 @@ def newer_closes(day: str) -> dict:
         fresh = technicals.latest_index(["NIFTY 50", "NIFTY BANK", "INDIA VIX"])
     except Exception:  # noqa: BLE001  no index files (or none newer): nothing to add
         return {}
-    out = {n: {"date": f["date"], "close": f["close"], "d1": f["d1"]} for n, f in fresh.items() if str(f.get("date")) > day}
+    out = {n: {"date": f["date"], "close": f["close"], "d1": f["d1"], "provisional": bool(f.get("provisional"))} for n, f in fresh.items() if str(f.get("date")) > day}
     if not out:
         return {}
-    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])})" for n, v in out.items() if isinstance(v, dict))
+    # flag 351 (8 Dec 2026): a close fetched the same afternoon is said to be provisional
+    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])}{', provisional' if v['provisional'] else ''})" for n, v in out.items() if isinstance(v, dict))
     out["meaning"] = f"the index data runs past the decision day {day}; the section above is as decided on {day}, these are the newer closes"
     return out
 
@@ -132,9 +181,9 @@ def call(day: str) -> dict:
     # 27 Oct second review: the record jumped from 1 of 6 to 1 of 8 overnight because the 5-session scores (dailycall.HORIZONS = 1, 5, 20) were
     # counted with the next-session ones. The call is for the next session: count horizon 1 only, once per call; the 5-session record apart.
     by_h: dict[int, dict] = {}
-    for s in rows:
-        if s.get("kind") == "score":
-            by_h.setdefault(int(s.get("horizon") or 1), {}).setdefault(s.get("data_through"), s)
+    from india import dailycall           # flag 530 (21 Dec 2026): the score that stands, after any revision of the close behind it
+    for (d_thr, h), s in dailycall.latest_scores(rows).items():
+        by_h.setdefault(h, {})[d_thr] = s
     scores = list((by_h.get(1) or {}).values())
     s5 = list((by_h.get(5) or {}).values())
     today = next((r for r in reversed(calls) if r.get("data_through") == day), calls[-1] if calls else None)
@@ -261,8 +310,17 @@ def sp1(day: str) -> dict:
         when = f"{x:%a} {x.day} {x:%b}"
     except ValueError:
         when = newest
+    drows = [r for r in rows if r.get("kind") == "decision"]
+    # 26 Nov 2026 (flag 284): the Bank Nifty decision was made 87 minutes late (the Mac slept), marked not tradable and never scored, yet the
+    # brief said "traded BANKNIFTY at D0" and the Ask repeated it. A decision marked not tradable is named as such, never as a trade.
     trades = [f"{q['index']} at {q.get('point')} ({'long' if (r.get('choice') or {}).get('dir', 1) > 0 else 'short'}, exit {q.get('exit')})"
-              for q, r in zip(decisions, [r for r in rows if r.get("kind") == "decision"]) if q.get("action")]
+              for q, r in zip(decisions, drows) if q.get("action") and r.get("tradable") is not False]
+    late = [r for q, r in zip(decisions, drows) if r.get("tradable") is False]
+    late_words = ""
+    if late:
+        mins = round(max(float(r.get("late_s") or 0) for r in late) / 60)
+        late_words = (f"; no tradable decision for {', '.join(dict.fromkeys(str(r.get('index')) for r in late))}"
+                      + (f" (made {mins} min late)" if mins else "") + ": not traded and not scored")
     bi = book.get("by_index") or {}
     scored = "; ".join(f"{k}: {v.get('trades')} scored trade(s)" + (f" ({v['scored_late']} scored late)" if v.get("scored_late") else "")
                        + f", index {v.get('index_proxy_sum_bps', 0):+.0f} bp, one option lot Rs {v.get('option_1lot_rs_realistic_fill', 0):,.0f} "
@@ -297,12 +355,13 @@ def sp1(day: str) -> dict:
         except ValueError:
             return str(s)
     words = (f"{when}: session lost: " + errors[0]) if status == "lost" and errors else (
-        f"{when}: {len(decisions)} index decisions recorded" + (f", traded {', '.join(trades)}" if trades else ", no trade") if decisions else f"{when}: no SP1 rows")
+        f"{when}: {len(decisions)} index decisions recorded" + (f", traded {', '.join(trades)}" if trades else ", no trade") + late_words
+        if decisions else f"{when}: no SP1 rows")
     # 9 Nov 2026 (morning review): the day plan records which inputs were stale (Mon 9 Nov: the cash-market file for the Diwali Muhurat session of
     # Sun 8 Nov was not there at 07:30 IST, so breadth read 0 names), but the read model, the app and the Ask never said so. Madhav, 25 Oct: a
     # decision made on stale inputs is marked, never stopped. Reporting only; the SP1 rules are untouched.
     plan = next((r for r in reversed(rows) if r.get("kind") == "plan"), None) or {}
-    stale = [SP1_STALE_WORDS.get(k, k) for k, v in (plan.get("stale") or {}).items() if v]
+    stale = [SP1_STALE_WORDS.get(k, k) for k, v in us_rechecked(plan, d / "plans").items() if v]
     inputs = {"stale": stale, "marked": bool(stale), "rule": "stale inputs are marked, never stopped or dropped (Madhav, 25 Oct 2026)"}
     if stale and decisions:
         words += f" (marked: planned on stale inputs: {'; '.join(stale)})"
@@ -321,6 +380,26 @@ def sp1(day: str) -> dict:
 
 SP1_STALE_WORDS = {"us_qqq": "the US close (QQQ)", "participant_oi": "the participants' open interest",
                    "cm_bhavcopy": "the previous session's cash-market file (market breadth)"}
+
+
+def us_rechecked(plan: dict, plans_dir: Path) -> dict:
+    """7 Dec 2026 (flag 328): a plan row written before flag 293's fix (28 Nov) marked the US close stale across a US holiday (Fri 27 Nov
+    read Wed 25 Nov's close; the US market was shut Thu 26 Nov for Thanksgiving), and the read model kept repeating it. The row itself is
+    hash-chained and never changes; its words re-check the mark against the US holiday list (india/ussessions.py), reading the US date
+    the plan used from that day's plan file. Reporting only: no decision reads this."""
+    st = dict(plan.get("stale") or {})
+    if not st.get("us_qqq"):
+        return st
+    try:
+        from india import ussessions
+        day = dt.date.fromisoformat(str(plan.get("date"))[:10])
+        full = json.loads((plans_dir / f"{day.isoformat()}.json").read_text())
+        qd = ((full.get("overnight") or {}).get("NIFTY") or {}).get("us_qqq_date")
+        if qd and dt.date.fromisoformat(str(qd)[:10]) >= ussessions.last_us_session_before(day):
+            st["us_qqq"] = False
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass                                               # unreadable: the mark stays as it was recorded
+    return st
 
 
 def learning(day: str) -> dict:
@@ -476,6 +555,13 @@ def build(day: str | None = None) -> dict:
         rm["shadow_trader"] = {"status": "ok", **_shadow.summary()}
     except Exception as e:   # noqa: BLE001
         rm["shadow_trader"] = {"status": "unavailable", "why": f"{type(e).__name__}: {e}"[:160]}
+    try:   # 20 Dec 2026 (Madhav: "Let's teach Ananta these and make sure everything is connected well"): the LifeSci-AI theme watch (LS1),
+        # a shadow; a reader's section only, no decision reads it (tests/test_india_ls1.py)
+        from india import ls1 as _ls1
+
+        rm["lifesci_watch"] = {"status": "ok", **_ls1.show()}
+    except Exception as e:   # noqa: BLE001
+        rm["lifesci_watch"] = {"status": "unavailable", "why": f"{type(e).__name__}: {e}"[:160]}
     try:   # 26 Oct: the market-context feed (rupee, dollar, crude, US yields and indices, the fear gauges, institutions' flows): explanation only
         from india import marketcontext
 
@@ -513,10 +599,13 @@ def brief(rm: dict) -> list[str]:
     if m.get("status") == "ok":
         # request 85 (24-25 Oct): with the Kite sign-in lost there is no Nifty close for the day, and formatting None crashed the whole
         # read model (the app, the Ask and the voice then read a stale day). Say it is missing instead.
-        close = f"Nifty {m['nifty_close']:,.0f}" if m.get("nifty_close") is not None else "no Nifty close for the day (the index download did not run)"
+        # flag 530/531 (21 Dec 2026): the close as Zerodha gives it now, and the first read named when it was revised
+        cl = m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close")
+        close = f"Nifty {cl:,.0f}" if cl is not None else "no Nifty close for the day (the index download did not run)"
+        if m.get("close_revised"):
+            close += f" (revised by Zerodha; first read {m['close_revised']['decided']:,.0f}, which the stock book decided on)"
         out.append(f"Through {m['data_through']}: {close}. {m['words']}.")
-    if c.get("status") == "ok":
-        out.append(c["words"] + ".")
+    # 24 Nov 2026 (Madhav, in the app, flag 236): the daily call is off the screens and the brief; rm["call"] keeps it recorded and scored
     if sb.get("status") == "ok":
         tot = sum((v.get("realised_inr") or 0) for v in sb["by_campaign"].values())
         out.append(f"Stock paper book: {sb['open_positions']} open positions; realised Rs {tot:+,.0f} on the {REF_POLICY} exits across campaigns.")
@@ -550,6 +639,8 @@ def markdown(rm: dict) -> str:
     if sb.get("status") == "ok":
         L += ["| campaign | what | open | closed | realised Rs | unrealised Rs | win rate | expectancy R |", "|---|---|---|---|---|---|---|---|"]
         L += [f"| {k} | {v['what']} | {v['open']} | {v['closed']} | {(v['realised_inr'] or 0):+,.0f} | {(v['open_unrealised_inr'] or 0):+,.0f} | {v['win_rate']} | {v['expectancy_R']} |" for k, v in sb["by_campaign"].items()]
+    lw = rm.get("lifesci_watch") or {}                 # 20 Dec 2026: the LifeSci-AI theme watch (LS1), a shadow; no decision reads it
+    L += ["", "## LifeSci-AI watch (LS1, shadow)", "", lw.get("words") or lw.get("why") or "(not available)"]
     L += ["", "## SP1 index line", "", rm["sp1"].get("words", ""), "", "## Jobs", ""]
     j = rm["jobs"]
     if j.get("status") == "ok":

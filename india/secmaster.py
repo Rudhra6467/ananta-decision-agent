@@ -4,24 +4,35 @@ A company that renames itself keeps its ISIN in the bhavcopy; a symbol can also 
 carry more than one ISIN). So prices are matched on ISIN and date, never on symbol alone.
   silver/security_master/names.parquet   entity, isin, symbol, first_date, last_date, rows           (one row per ISIN-symbol spell)
   silver/security_master/kite.parquet    kite_symbol, kite_token, isin, nse_symbol_now, last_seen   (Kite symbol -> ISIN through the latest cash row)
-  python -m india.secmaster build
+  python -m india.secmaster            rebuilds the list safely (refresh)
 Kite's instruments file carries no ISIN, so the Kite link goes through the symbol Kite uses today, matched to the cash bhavcopy's latest
 EQ row for that symbol. Symbols with no EQ row in the last 30 days of the cash data stay unlinked and are counted, not guessed.
 """
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import tempfile
+from pathlib import Path
 
 import duckdb
+import pandas as pd
 
 from india import paths
 
 CM = "silver/cm_bhavcopy/year=*/part.parquet", "sealed/silver/cm_bhavcopy/year=*/part.parquet"
+FILES = ("names.parquet", "kite.parquet")
 
 
-def build() -> dict:
+def live_dir():
+    return paths.data_dir() / "silver" / "security_master"
+
+
+def build(out_dir=None) -> dict:
+    """Builds the two files into out_dir (the live folder when none is given). The weekly job goes through refresh(), never straight here."""
     root = paths.data_dir()
-    out_dir = root / "silver" / "security_master"
+    out_dir = out_dir or live_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect()
     cm = ", ".join(f"'{root / p}'" for p in CM)
@@ -72,12 +83,60 @@ def build() -> dict:
         "kite_dump": dumps[-1].name,
     }
     con.close()
+    if out_dir == live_dir():
+        from india import catalog
+
+        catalog.heartbeat("secmaster.build", True, json.dumps(res))
+    return res
+
+
+def problems(old_dir, new_dir) -> list[str]:
+    """Why the rebuilt list may not replace the live one. A listed company may gain a new code or name; none may vanish or become another
+    company, because every price history is joined through this list."""
+    key = lambda d: pd.read_parquet(d / "names.parquet", columns=["isin", "entity"]).drop_duplicates("isin").set_index("isin")["entity"]
+    linked = lambda d: int(pd.read_parquet(d / "kite.parquet", columns=["isin"])["isin"].notna().sum())
+    o, n = key(old_dir), key(new_dir)
+    gone = sorted(set(o.index) - set(n.index))
+    both = o.index.intersection(n.index)
+    moved = sorted(both[(o[both] != n[both]).to_numpy()])
+    out = []
+    if gone:
+        out.append(f"{len(gone)} listed code(s) would vanish ({', '.join(gone[:3])})")
+    if moved:
+        out.append(f"{len(moved)} listed code(s) would move to another company ({', '.join(moved[:3])})")
+    if linked(new_dir) < 0.95 * linked(old_dir):
+        out.append(f"the broker's names linked would fall from {linked(old_dir)} to {linked(new_dir)}")
+    return out
+
+
+def refresh() -> dict:
+    """20 Dec 2026 (flag 500, Madhav's yes of 19 and 20 Dec): the list was built once, on 18 Oct, and 77 newer names were missing by December.
+    Built beside the live list, compared, and swapped in only when no listed company changes; otherwise the old list stays and the reason is
+    given. The files it replaces are kept in manifests/security_master_previous."""
+    live = live_dir()
+    live.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=paths.data_dir(), prefix=".secmaster_") as t:
+        new = Path(t)
+        res = build(new)
+        had = all((live / f).exists() for f in FILES)
+        why = problems(live, new) if had else []
+        if why:
+            return {"swapped": False, "why": "; ".join(why)}
+        if had:
+            before = set(pd.read_parquet(live / "names.parquet", columns=["isin"])["isin"])
+            res["new_isins"] = len(set(pd.read_parquet(new / "names.parquet", columns=["isin"])["isin"]) - before)
+            keep = paths.manifest_dir() / "security_master_previous"
+            keep.mkdir(parents=True, exist_ok=True)
+            for f in FILES:
+                shutil.copy2(live / f, keep / f)
+        for f in FILES:
+            os.replace(new / f, live / f)
     from india import catalog
 
     catalog.heartbeat("secmaster.build", True, json.dumps(res))
-    return res
+    return {"swapped": True, **res}
 
 
 if __name__ == "__main__":
     paths.ensure()
-    print(json.dumps(build(), indent=1))
+    print(json.dumps(refresh(), indent=1))

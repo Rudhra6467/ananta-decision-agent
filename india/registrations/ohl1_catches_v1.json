@@ -1,0 +1,607 @@
+{
+ "study": "OHL1 catches (description only, verdict unchanged)",
+ "variant": "band 0.05% | 10:15 | target 1.5R",
+ "years": [
+  2015,
+  2023
+ ],
+ "catches": {
+  "period": [
+   {
+    "period": "build 2015-2019",
+    "trades": 39010.0,
+    "gross_pct": 0.037,
+    "cost_pct": 0.257,
+    "net_pct": -0.221,
+    "win_rate": 0.394,
+    "gross_win_rate": 0.463
+   },
+   {
+    "period": "check 2020-2023",
+    "trades": 32189.0,
+    "gross_pct": 0.054,
+    "cost_pct": 0.267,
+    "net_pct": -0.213,
+    "win_rate": 0.398,
+    "gross_win_rate": 0.473
+   }
+  ],
+  "period x year": [
+   {
+    "period": "build 2015-2019",
+    "year": 2015,
+    "trades": 6169.0,
+    "gross_pct": 0.073,
+    "cost_pct": 0.249,
+    "net_pct": -0.177,
+    "win_rate": 0.405,
+    "gross_win_rate": 0.47
+   },
+   {
+    "period": "build 2015-2019",
+    "year": 2016,
+    "trades": 7427.0,
+    "gross_pct": 0.051,
+    "cost_pct": 0.25,
+    "net_pct": -0.199,
+    "win_rate": 0.402,
+    "gross_win_rate": 0.469
+   },
+   {
+    "period": "build 2015-2019",
+    "year": 2017,
+    "trades": 8834.0,
+    "gross_pct": 0.026,
+    "cost_pct": 0.253,
+    "net_pct": -0.227,
+    "win_rate": 0.382,
+    "gross_win_rate": 0.462
+   },
+   {
+    "period": "build 2015-2019",
+    "year": 2018,
+    "trades": 8629.0,
+    "gross_pct": 0.064,
+    "cost_pct": 0.267,
+    "net_pct": -0.203,
+    "win_rate": 0.405,
+    "gross_win_rate": 0.472
+   },
+   {
+    "period": "build 2015-2019",
+    "year": 2019,
+    "trades": 7951.0,
+    "gross_pct": -0.022,
+    "cost_pct": 0.265,
+    "net_pct": -0.287,
+    "win_rate": 0.379,
+    "gross_win_rate": 0.443
+   },
+   {
+    "period": "check 2020-2023",
+    "year": 2020,
+    "trades": 6083.0,
+    "gross_pct": 0.105,
+    "cost_pct": 0.256,
+    "net_pct": -0.15,
+    "win_rate": 0.419,
+    "gross_win_rate": 0.47
+   },
+   {
+    "period": "check 2020-2023",
+    "year": 2021,
+    "trades": 7418.0,
+    "gross_pct": 0.062,
+    "cost_pct": 0.25,
+    "net_pct": -0.188,
+    "win_rate": 0.411,
+    "gross_win_rate": 0.478
+   },
+   {
+    "period": "check 2020-2023",
+    "year": 2022,
+    "trades": 9707.0,
+    "gross_pct": 0.055,
+    "cost_pct": 0.277,
+    "net_pct": -0.222,
+    "win_rate": 0.406,
+    "gross_win_rate": 0.48
+   },
+   {
+    "period": "check 2020-2023",
+    "year": 2023,
+    "trades": 8981.0,
+    "gross_pct": 0.011,
+    "cost_pct": 0.278,
+    "net_pct": -0.267,
+    "win_rate": 0.366,
+    "gross_win_rate": 0.462
+   }
+  ],
+  "period x side_w": [
+   {
+    "period": "build 2015-2019",
+    "side_w": "buy (open-low)",
+    "trades": 17263.0,
+    "gross_pct": -0.027,
+    "cost_pct": 0.257,
+    "net_pct": -0.284,
+    "win_rate": 0.36,
+    "gross_win_rate": 0.424
+   },
+   {
+    "period": "build 2015-2019",
+    "side_w": "short (open-high)",
+    "trades": 21747.0,
+    "gross_pct": 0.087,
+    "cost_pct": 0.257,
+    "net_pct": -0.17,
+    "win_rate": 0.421,
+    "gross_win_rate": 0.494
+   },
+   {
+    "period": "check 2020-2023",
+    "side_w": "buy (open-low)",
+    "trades": 13432.0,
+    "gross_pct": -0.001,
+    "cost_pct": 0.268,
+    "net_pct": -0.269,
+    "win_rate": 0.371,
+    "gross_win_rate": 0.442
+   },
+   {
+    "period": "check 2020-2023",
+    "side_w": "short (open-high)",
+    "trades": 18757.0,
+    "gross_pct": 0.093,
+    "cost_pct": 0.266,
+    "net_pct": -0.173,
+    "win_rate": 0.418,
+    "gross_win_rate": 0.495
+   }
+  ],
+  "period x trend x side_w": [
+   {
+    "period": "build 2015-2019",
+    "trend": "down",
+    "side_w": "buy (open-low)",
+    "trades": 3448.0,
+    "gross_pct": 0.052,
+    "cost_pct": 0.249,
+    "net_pct": -0.197,
+    "win_rate": 0.398,
+    "gross_win_rate": 0.455
+   },
+   {
+    "period": "build 2015-2019",
+    "trend": "down",
+    "side_w": "short (open-high)",
+    "trades": 4252.0,
+    "gross_pct": -0.011,
+    "cost_pct": 0.269,
+    "net_pct": -0.28,
+    "win_rate": 0.392,
+    "gross_win_rate": 0.455
+   },
+   {
+    "period": "build 2015-2019",
+    "trend": "mixed",
+    "side_w": "buy (open-low)",
+    "trades": 3449.0,
+    "gross_pct": -0.03,
+    "cost_pct": 0.235,
+    "net_pct": -0.265,
+    "win_rate": 0.368,
+    "gross_win_rate": 0.424
+   },
+   {
+    "period": "build 2015-2019",
+    "trend": "mixed",
+    "side_w": "short (open-high)",
+    "trades": 4664.0,
+    "gross_pct": 0.114,
+    "cost_pct": 0.236,
+    "net_pct": -0.122,
+    "win_rate": 0.439,
+    "gross_win_rate": 0.502
+   },
+   {
+    "period": "build 2015-2019",
+    "trend": "up",
+    "side_w": "buy (open-low)",
+    "trades": 10366.0,
+    "gross_pct": -0.052,
+    "cost_pct": 0.267,
+    "net_pct": -0.319,
+    "win_rate": 0.345,
+    "gross_win_rate": 0.413
+   },
+   {
+    "period": "build 2015-2019",
+    "trend": "up",
+    "side_w": "short (open-high)",
+    "trades": 12831.0,
+    "gross_pct": 0.109,
+    "cost_pct": 0.261,
+    "net_pct": -0.152,
+    "win_rate": 0.424,
+    "gross_win_rate": 0.504
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "down",
+    "side_w": "buy (open-low)",
+    "trades": 2131.0,
+    "gross_pct": 0.087,
+    "cost_pct": 0.218,
+    "net_pct": -0.13,
+    "win_rate": 0.419,
+    "gross_win_rate": 0.459
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "down",
+    "side_w": "short (open-high)",
+    "trades": 2972.0,
+    "gross_pct": 0.069,
+    "cost_pct": 0.217,
+    "net_pct": -0.148,
+    "win_rate": 0.43,
+    "gross_win_rate": 0.476
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "mixed",
+    "side_w": "buy (open-low)",
+    "trades": 3548.0,
+    "gross_pct": 0.028,
+    "cost_pct": 0.301,
+    "net_pct": -0.273,
+    "win_rate": 0.387,
+    "gross_win_rate": 0.461
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "mixed",
+    "side_w": "short (open-high)",
+    "trades": 4855.0,
+    "gross_pct": 0.082,
+    "cost_pct": 0.293,
+    "net_pct": -0.211,
+    "win_rate": 0.405,
+    "gross_win_rate": 0.489
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "up",
+    "side_w": "buy (open-low)",
+    "trades": 7753.0,
+    "gross_pct": -0.039,
+    "cost_pct": 0.267,
+    "net_pct": -0.306,
+    "win_rate": 0.35,
+    "gross_win_rate": 0.428
+   },
+   {
+    "period": "check 2020-2023",
+    "trend": "up",
+    "side_w": "short (open-high)",
+    "trades": 10930.0,
+    "gross_pct": 0.105,
+    "cost_pct": 0.268,
+    "net_pct": -0.163,
+    "win_rate": 0.421,
+    "gross_win_rate": 0.503
+   }
+  ],
+  "period x day_kind": [
+   {
+    "period": "build 2015-2019",
+    "day_kind": "middle",
+    "trades": 12970.0,
+    "gross_pct": -0.012,
+    "cost_pct": 0.248,
+    "net_pct": -0.26,
+    "win_rate": 0.38,
+    "gross_win_rate": 0.451
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "sideways day (bottom third)",
+    "trades": 13334.0,
+    "gross_pct": -0.045,
+    "cost_pct": 0.261,
+    "net_pct": -0.306,
+    "win_rate": 0.355,
+    "gross_win_rate": 0.428
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "trend day (top third |close-open|)",
+    "trades": 12706.0,
+    "gross_pct": 0.171,
+    "cost_pct": 0.262,
+    "net_pct": -0.091,
+    "win_rate": 0.449,
+    "gross_win_rate": 0.512
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "middle",
+    "trades": 10505.0,
+    "gross_pct": -0.016,
+    "cost_pct": 0.261,
+    "net_pct": -0.277,
+    "win_rate": 0.378,
+    "gross_win_rate": 0.448
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "sideways day (bottom third)",
+    "trades": 10389.0,
+    "gross_pct": -0.036,
+    "cost_pct": 0.266,
+    "net_pct": -0.302,
+    "win_rate": 0.363,
+    "gross_win_rate": 0.448
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "trend day (top third |close-open|)",
+    "trades": 11295.0,
+    "gross_pct": 0.201,
+    "cost_pct": 0.273,
+    "net_pct": -0.072,
+    "win_rate": 0.45,
+    "gross_win_rate": 0.519
+   }
+  ],
+  "period x day_kind x side_w": [
+   {
+    "period": "build 2015-2019",
+    "day_kind": "middle",
+    "side_w": "buy (open-low)",
+    "trades": 5810.0,
+    "gross_pct": -0.056,
+    "cost_pct": 0.25,
+    "net_pct": -0.306,
+    "win_rate": 0.35,
+    "gross_win_rate": 0.413
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "middle",
+    "side_w": "short (open-high)",
+    "trades": 7160.0,
+    "gross_pct": 0.025,
+    "cost_pct": 0.247,
+    "net_pct": -0.222,
+    "win_rate": 0.404,
+    "gross_win_rate": 0.481
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "sideways day (bottom third)",
+    "side_w": "buy (open-low)",
+    "trades": 6372.0,
+    "gross_pct": -0.061,
+    "cost_pct": 0.26,
+    "net_pct": -0.321,
+    "win_rate": 0.341,
+    "gross_win_rate": 0.404
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "sideways day (bottom third)",
+    "side_w": "short (open-high)",
+    "trades": 6962.0,
+    "gross_pct": -0.03,
+    "cost_pct": 0.262,
+    "net_pct": -0.293,
+    "win_rate": 0.369,
+    "gross_win_rate": 0.45
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "trend day (top third |close-open|)",
+    "side_w": "buy (open-low)",
+    "trades": 5081.0,
+    "gross_pct": 0.05,
+    "cost_pct": 0.262,
+    "net_pct": -0.212,
+    "win_rate": 0.396,
+    "gross_win_rate": 0.46
+   },
+   {
+    "period": "build 2015-2019",
+    "day_kind": "trend day (top third |close-open|)",
+    "side_w": "short (open-high)",
+    "trades": 7625.0,
+    "gross_pct": 0.252,
+    "cost_pct": 0.263,
+    "net_pct": -0.01,
+    "win_rate": 0.484,
+    "gross_win_rate": 0.546
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "middle",
+    "side_w": "buy (open-low)",
+    "trades": 4620.0,
+    "gross_pct": -0.041,
+    "cost_pct": 0.267,
+    "net_pct": -0.307,
+    "win_rate": 0.364,
+    "gross_win_rate": 0.43
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "middle",
+    "side_w": "short (open-high)",
+    "trades": 5885.0,
+    "gross_pct": 0.003,
+    "cost_pct": 0.257,
+    "net_pct": -0.254,
+    "win_rate": 0.388,
+    "gross_win_rate": 0.462
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "sideways day (bottom third)",
+    "side_w": "buy (open-low)",
+    "trades": 4123.0,
+    "gross_pct": -0.024,
+    "cost_pct": 0.273,
+    "net_pct": -0.297,
+    "win_rate": 0.353,
+    "gross_win_rate": 0.433
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "sideways day (bottom third)",
+    "side_w": "short (open-high)",
+    "trades": 6266.0,
+    "gross_pct": -0.044,
+    "cost_pct": 0.261,
+    "net_pct": -0.305,
+    "win_rate": 0.369,
+    "gross_win_rate": 0.457
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "trend day (top third |close-open|)",
+    "side_w": "buy (open-low)",
+    "trades": 4689.0,
+    "gross_pct": 0.058,
+    "cost_pct": 0.265,
+    "net_pct": -0.207,
+    "win_rate": 0.393,
+    "gross_win_rate": 0.46
+   },
+   {
+    "period": "check 2020-2023",
+    "day_kind": "trend day (top third |close-open|)",
+    "side_w": "short (open-high)",
+    "trades": 6606.0,
+    "gross_pct": 0.304,
+    "cost_pct": 0.28,
+    "net_pct": 0.024,
+    "win_rate": 0.491,
+    "gross_win_rate": 0.56
+   }
+  ],
+  "day_kind_cutoffs_abs_nifty_body": [
+   0.002897176990107016,
+   0.006359121401292873
+  ]
+ },
+ "data_gaps": {
+  "2015": {
+   "fo_sessions": 248,
+   "kite5m_sessions": 227,
+   "fo_stocks": 166,
+   "fo_stock_days": 38125,
+   "with_5m_bars": 27265,
+   "share": 0.715,
+   "used_in_run": 27027,
+   "fo_sessions_without_any_5m": 21,
+   "first_missing": [
+    "2015-01-01",
+    "2015-01-02",
+    "2015-01-05",
+    "2015-01-06",
+    "2015-01-07"
+   ]
+  },
+  "2016": {
+   "fo_sessions": 247,
+   "kite5m_sessions": 246,
+   "fo_stocks": 179,
+   "fo_stock_days": 42542,
+   "with_5m_bars": 32652,
+   "share": 0.768,
+   "used_in_run": 32517,
+   "fo_sessions_without_any_5m": 1,
+   "first_missing": [
+    "2016-01-01"
+   ]
+  },
+  "2017": {
+   "fo_sessions": 248,
+   "kite5m_sessions": 248,
+   "fo_stocks": 218,
+   "fo_stock_days": 49682,
+   "with_5m_bars": 38407,
+   "share": 0.773,
+   "used_in_run": 38076,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2018": {
+   "fo_sessions": 246,
+   "kite5m_sessions": 246,
+   "fo_stocks": 211,
+   "fo_stock_days": 50766,
+   "with_5m_bars": 39846,
+   "share": 0.785,
+   "used_in_run": 39680,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2019": {
+   "fo_sessions": 245,
+   "kite5m_sessions": 245,
+   "fo_stocks": 202,
+   "fo_stock_days": 43025,
+   "with_5m_bars": 35499,
+   "share": 0.825,
+   "used_in_run": 35237,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2020": {
+   "fo_sessions": 252,
+   "kite5m_sessions": 252,
+   "fo_stocks": 153,
+   "fo_stock_days": 35321,
+   "with_5m_bars": 31063,
+   "share": 0.879,
+   "used_in_run": 30940,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2021": {
+   "fo_sessions": 247,
+   "kite5m_sessions": 248,
+   "fo_stocks": 197,
+   "fo_stock_days": 40375,
+   "with_5m_bars": 36432,
+   "share": 0.902,
+   "used_in_run": 36135,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2022": {
+   "fo_sessions": 248,
+   "kite5m_sessions": 248,
+   "fo_stocks": 203,
+   "fo_stock_days": 48650,
+   "with_5m_bars": 44473,
+   "share": 0.914,
+   "used_in_run": 44295,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  },
+  "2023": {
+   "fo_sessions": 246,
+   "kite5m_sessions": 246,
+   "fo_stocks": 192,
+   "fo_stock_days": 45952,
+   "with_5m_bars": 43276,
+   "share": 0.942,
+   "used_in_run": 43101,
+   "fo_sessions_without_any_5m": 0,
+   "first_missing": []
+  }
+ }
+}

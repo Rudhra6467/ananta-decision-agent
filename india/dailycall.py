@@ -7,6 +7,10 @@ Call rule v0 (mechanical, from the historical findings, fixed before any live sc
 (E04 saturation, read at the index level); NEUTRAL otherwise. A coin-flip call with a fixed seed is written beside it as the null.
 Scoring: a BULLISH call scores +1 if the index is higher after the horizon, -1 if lower; BEARISH the reverse; NEUTRAL scores 0 and is counted apart.
 Files: paper/calls.jsonl (one line per call, never rewritten; scores are appended as separate lines).
+Revised closes (21 Dec 2026, flag 530): a score is taken from the index close as Zerodha first gives it, and Zerodha can revise it days later
+(five scores changed sign that way, 7-14 Dec). Each run reads the closes again and appends a "score_revision" line for any standing score
+whose sign, or whose move by more than REVISE (5 bp), no longer matches them; latest_scores() gives the score that stands, and every reader
+of the record reads it through latest_scores().
 """
 from __future__ import annotations
 
@@ -22,6 +26,46 @@ from india import paths, sealed
 
 RULE = "call-v0-2026-10-18"
 HORIZONS = (1, 5, 20)
+REVISE = 0.0005                 # flag 530: a move that changed by more than 5 bp on the revised closes is written again
+SCORE_KINDS = ("score", "score_revision")
+
+
+def _sc(move: float, call: str) -> int:
+    return 0 if call == "NEUTRAL" else (1 if (move > 0) == (call == "BULLISH") else -1)
+
+
+def latest_scores(rows: list[dict]) -> dict[tuple, dict]:
+    """(data_through, horizon) -> the score that stands: the first score line, or the newest revision of it. Flag 530.
+    A repeated first score (the 27 Oct double count) keeps the first one, as the read model always did."""
+    out: dict[tuple, dict] = {}
+    for r in rows:
+        k = (r.get("data_through"), int(r.get("horizon") or 1))
+        if r.get("kind") == "score":
+            out.setdefault(k, r)
+        elif r.get("kind") == "score_revision":
+            out[k] = r
+    return out
+
+
+def revisions(rows: list[dict], n: pd.Series) -> list[dict]:
+    """The score_revision lines the closes in `n` call for (none written here). Flag 530."""
+    calls = {r["data_through"]: r for r in rows if r.get("kind") == "call"}
+    idx = list(n.index)
+    out = []
+    for (d, h), s in latest_scores(rows).items():
+        c, d0 = calls.get(d), pd.Timestamp(d)
+        if c is None or s.get("move") is None or d0 not in n.index:
+            continue
+        i0 = idx.index(d0)
+        if i0 + h >= len(idx):
+            continue
+        move = float(n.iloc[i0 + h] / n.iloc[i0] - 1)
+        if (move > 0) == (float(s["move"]) > 0) and abs(move - float(s["move"])) <= REVISE:
+            continue
+        out.append({"kind": "score_revision", "data_through": d, "horizon": h, "move": move, "score": _sc(move, c["call"]),
+                    "null_score": _sc(move, c["null_call"]), "was": {k: s.get(k) for k in ("move", "score", "null_score")},
+                    "why": "the index close behind the score was revised after it was written (flag 530)"})
+    return out
 
 
 def _nifty() -> pd.Series:
@@ -72,13 +116,21 @@ def run() -> dict:
             if (r["data_through"], h) in scored or i0 + h >= len(idx):
                 continue
             move = n.iloc[i0 + h] / n.iloc[i0] - 1
-            sc = lambda call: 0 if call == "NEUTRAL" else (1 if (move > 0) == (call == "BULLISH") else -1)
             with _file().open("a") as fh:
-                fh.write(json.dumps({"kind": "score", "data_through": r["data_through"], "horizon": h, "move": float(move), "score": sc(r["call"]),
-                                     "null_score": sc(r["null_call"]), "scored_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}) + "\n")
+                fh.write(json.dumps({"kind": "score", "data_through": r["data_through"], "horizon": h, "move": float(move), "score": _sc(move, r["call"]),
+                                     "null_score": _sc(move, r["null_call"]), "scored_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}) + "\n")
             new += 1
     out["new_scores"] = new
-    sc = pd.DataFrame([x for x in _rows() if x["kind"] == "score"])
+    # flag 530 (21 Dec 2026): the closes are read again; a standing score they no longer give gets a revision line
+    try:
+        rev = revisions(_rows(), n)
+        with _file().open("a") as fh:
+            for r in rev:
+                fh.write(json.dumps({**r, "revised_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}) + "\n")
+        out["revised"] = len(rev)
+    except Exception as e:  # noqa: BLE001  the call and its first scores stand; the revision pass says it failed
+        out["revised"] = f"FAILED {type(e).__name__}: {e}"
+    sc = pd.DataFrame(list(latest_scores(_rows()).values()))
     if len(sc):
         out["record"] = {h: {"calls": int((g["score"] != 0).sum()), "hit": float((g.loc[g["score"] != 0, "score"] > 0).mean()) if (g["score"] != 0).any() else None,
                              "null_hit": float((g["null_score"] > 0).mean())} for h, g in sc.groupby("horizon")}

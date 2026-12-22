@@ -1,0 +1,195 @@
+{
+ "name": "scheduled_tasks_v1",
+ "what": "One card for each scheduled task that works on Ananta India: what it does, on which day. Read by scripts/link_check.py each morning. Whoever changes a scheduled task, a landing day or a restart day changes its card in the same sitting.",
+ "approved": "Madhav in chat, 19 Dec 2026: 'Yes please, let’s set this up once for all'",
+ "before_live_until": "2027-01-10",
+ "only_one": [
+  "exam",
+  "restart",
+  "land",
+  "read"
+ ],
+ "standing": {
+  "279": "restart"
+ },
+ "not_ananta": {
+  "trig_01WaDupHgccyw1tEYEBB1bqq": "Championship look-ahead",
+  "trig_016sjWR3heVCNHde3394bJgq": "Morning brief",
+  "trig_01XgM5uufcbCN1tRyqPWnVMz": "Heartbeat"
+ },
+ "tasks": [
+  {
+   "id": "trig_01KwmM36sF63uesmXcyK63kZ",
+   "name": "readiness run",
+   "when": "daily 08:37 Toronto",
+   "ends": "2027-01-31",
+   "carries_the_list": true,
+   "updated_at": "2026-12-20T15:38:08",
+   "duties": [
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "india-ask-1226",
+     "flags": [
+      505,
+      506,
+      519,
+      529
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "connector-523-1226",
+     "flags": [
+      523
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "close-final-1226",
+     "flags": [
+      531
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "words-fit-1221",
+     "flags": [
+      533
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "year-turn-1226",
+     "flags": [
+      535,
+      544
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "times-1226",
+     "flags": [
+      559
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "restart",
+     "flags": [
+      279
+     ]
+    },
+    {
+     "date": "2027-01-10",
+     "do": "read",
+     "flags": [
+      400
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trig_01CACfrK459FFGoaf4ZswoMy",
+   "name": "daily review",
+   "when": "daily 07:45 Toronto",
+   "updated_at": "2026-12-21T14:51:22",
+   "duties": [],
+   "changed": "21 Dec 2026: when no folder is linked to the session, the Mac's Desktop Commander is the shell, under the same rules (Madhav's yes)"
+  },
+  {
+   "id": "trig_01Mjut5kef6A9mKeM99pohnD",
+   "name": "random audit",
+   "once": "2026-12-29",
+   "updated_at": "2026-11-25T02:26:14",
+   "duties": [
+    {
+     "date": "2026-12-29",
+     "do": "audit",
+     "flags": [
+      275
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trig_01UP5s7uwFySddfbR83YZ6TB",
+   "name": "OHL1 20-session report",
+   "once": "2027-01-13",
+   "updated_at": "2026-12-10T22:50:06",
+   "duties": [
+    {
+     "date": "2027-01-13",
+     "do": "report"
+    }
+   ]
+  },
+  {
+   "id": "trig_01KExdaxbzkjiw2oQVxhyF8F",
+   "name": "pullbacks check",
+   "once": "2027-01-15",
+   "updated_at": "2026-12-04T14:37:05",
+   "duties": [
+    {
+     "date": "2027-01-15",
+     "do": "report",
+     "flags": [
+      387
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trig_01VUdUAffEJqVdfgQtPDFAMT",
+   "name": "OHL1 40-session read",
+   "once": "2027-02-12",
+   "updated_at": "2026-12-10T22:50:21",
+   "duties": [
+    {
+     "date": "2027-02-12",
+     "do": "report"
+    }
+   ]
+  },
+  {
+   "name": "the Mac's 23:20 replay job",
+   "when": "nightly 23:20 Toronto; the exam on Saturday nights",
+   "duties": [
+    {
+     "date": "2026-12-26",
+     "do": "exam"
+    }
+   ]
+  },
+  {
+   "id": "trig_01H4t3W1TR9n9HxewTQ72Fbi",
+   "name": "the build of 22 Dec (Madhav's yes of 21 Dec, 550 to 557)",
+   "once": "2026-12-22",
+   "updated_at": "2026-12-22T03:21:01",
+   "duties": [
+    {
+     "date": "2026-12-22",
+     "do": "build",
+     "flags": [
+      550,
+      551,
+      558
+     ]
+    },
+    {
+     "date": "2026-12-22",
+     "do": "land",
+     "branch": "note-by-code-1222",
+     "flags": [
+      551
+     ]
+    }
+   ]
+  }
+ ]
+}

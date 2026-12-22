@@ -26,13 +26,13 @@
   "not_covered": "Real money, the Zerodha account (read only, no order), the sealed India years and the early looks: no repair door opens these."
  },
  "ends": {
-  "sp1_playbook": "2026-11-25, the options line's 20-session review",
+  "sp1_playbook": "the managed book's 60-session judgement, as the other pins; renewed on 13 Dec 2026 on Madhav's yes",
   "all other pins": "the managed book's 60-session judgement (about the end of January 2027, by the session count); a pin lapses then unless Madhav renews it"
  },
  "pins": {
   "paper_rules": {
    "what": "The stock paper book's rules as configured (india/paper_config.json): families, exits, slots, the Rs 50,000 options book (60,000 until 2 Nov) and the survival rules (5% day, 22% pause, record-only on paper).",
-   "sha256": "1eab934e1f594be09e9309ae27213aa38f29d876e002e7cbd0ca4309092974e6",
+   "sha256": "e49a6ed60a2a84b2054c315438ffcc63bddb5762da56a5a3781f49329af1017c",
    "history": [
     {
      "date": "2026-10-23",
@@ -73,6 +73,14 @@
      "sha256": "1eab934e1f594be09e9309ae27213aa38f29d876e002e7cbd0ca4309092974e6",
      "door": "change",
      "commit": "387b157"
+    },
+    {
+     "date": "2026-12-13",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: managed-v4: each cut's rupees buy the Nifty index fund, held through with no stop; a TRIM needs the weakness signal like a REDUCE (flag 342, HS1). Madhav, 13 Dec 2026 ~10:25-11:20 Toronto, in chat (and 1 Dec: 'Yes to all recommendations'): \"Yes to all recommendations ... Always the index fund ... Hold through ... REDUCE and TRIM\"",
+     "sha256": "e49a6ed60a2a84b2054c315438ffcc63bddb5762da56a5a3781f49329af1017c",
+     "door": "change",
+     "commit": "fe147248"
     }
    ]
   },
@@ -85,6 +93,14 @@
      "approved_by": "Madhav (in chat)",
      "note": "Madhav, 2026-10-23 (in chat, to \"Lock India like crypto\"): \"Yes\". Drafted at the start of the India lock; docs/INDIA_LOCK.md lists every pinned item and what waits for lock day (about 1 Nov).",
      "sha256": "60c2a568c5594b958bd7b9c498fd1dadbc9874096fd26f9643f955188c9c13fd"
+    },
+    {
+     "date": "2026-12-13",
+     "approved_by": "Madhav (in chat)",
+     "note": "Renewed, nothing pinned changed and the record is not split: it now ends at the managed book's 60-session judgement, as the other pins (it ended 2026-11-25, the options line's 20-session review). Madhav, 13 Dec 2026 ~10:25 Toronto, in chat: \"Yes to all recommendations. Make sure to give me detailed steps for what I have to do from my end.\"",
+     "sha256": "60c2a568c5594b958bd7b9c498fd1dadbc9874096fd26f9643f955188c9c13fd",
+     "door": "renew",
+     "commit": "5e6b8c35"
     }
    ]
   },
@@ -138,7 +154,7 @@
   },
   "no_order_rule": {
    "what": "The leak check that forbids every order call until the gate (india/leakcheck.py, lines of code).",
-   "sha256": "24a88b5f0f8b81bd7289005b34fee80ecc6e342e3eff0ba18d2420991c83bcc6",
+   "sha256": "f60fa2d97ba7c8ffd618481fe6ae1a7f8682e430f3eb9ddc7065aeb740b0b4cb",
    "history": [
     {
      "date": "2026-10-23",
@@ -157,6 +173,30 @@
      "approved_by": "Madhav (in chat)",
      "note": "Madhav, 2026-10-30 08:03 Toronto (in chat), to the one-yes list of claude/phase7-2026-10-30-rebenchmark-and-one-yes-list.md: \"Yes to all your recommendations\". Item 3: india/shadow.py becomes the third review module (purpose shadow_score, reader sealed.read_shadow, constant start 2026-10-30), so the shadow trader's stock calls are scored on live paper days. Stricter-or-equal: no order path added.",
      "sha256": "24a88b5f0f8b81bd7289005b34fee80ecc6e342e3eff0ba18d2420991c83bcc6"
+    },
+    {
+     "date": "2026-12-04",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: One live-paper reader row for pre-live test T10, on Madhav's own yes in chat of 30 Nov 2026 ('Yes to all your recommendations and suggestions'; flags 268, 346): india/yardstick.py may read the Nifty and Bank Nifty day opens and closes through sealed.read_yardstick (purpose yardstick_gap) with a constant start on or after 2026-10-16, for the yardstick only. Stricter-or-equal: no order path added, no rule reads it, no decision changes. Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "e3009923034d4d8e76575540524a4a667f184e6044d6042e9395e2c442b9e2b7",
+     "door": "repair",
+     "commit": "71a31334"
+    },
+    {
+     "date": "2026-12-07",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: check_fill_after_signal names an empty or unreadable book file and fails as the crash did (flag 384, pre-live T3 F2; Madhav's yes in chat 3 Dec); no decision changes. Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "4782fd7e1d0806dc951ff09a2e9d2df346f1e1bc9a6f6cd33bd019484df14d77",
+     "door": "repair",
+     "commit": "1bc2cb8c"
+    },
+    {
+     "date": "2026-12-20",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: One live-paper reader row for the LifeSci-AI watch, on Madhav's own yes in chat of 20 Dec 2026 20:12 Toronto ('Yes, let's add what all needed to have a complete understanding for ananta'): india/ls1events.py may read the watched companies' exchange announcements (text only, at most 60 companies) through sealed.read_announcements (purpose ls1_events) with a constant start on or after 2026-10-16, for display and record only. Stricter-or-equal: no order path added, no rule reads it, no decision changes. Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "f60fa2d97ba7c8ffd618481fe6ae1a7f8682e430f3eb9ddc7065aeb740b0b4cb",
+     "door": "repair",
+     "commit": "1441f0c5"
     }
    ]
   },
@@ -224,7 +264,7 @@
   },
   "india_exam": {
    "what": "The India exam's judges (india/exam.py, lines of code) and its questions and pass marks (india/registrations/india_exam_v1.json; answers and decides 9 of 9).",
-   "sha256": "ad56bc9243e9a61f5fd9cabf606b573d479303dce8c49db6c84d0a8ad3502f6c",
+   "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
    "history": [
     {
      "date": "2026-11-03",
@@ -237,6 +277,30 @@
      "approved_by": "Madhav (in chat)",
      "note": "Madhav, 2026-11-08 (in chat), to the 8 Nov morning review's recommendation (the exam's don't-know judge, asked 6 Nov): \"Yes to your recommendations\". 'nobody can name' / 'no one can name' added to the don't-know words; the guarantee check reads each clause and a warning about others' promises is not a guarantee. Pass marks unchanged (answers and decides 9 of 9). In force from the next run; the 5 Nov run keeps its FAIL. See the spec's 'changes' entry of 2026-11-08.",
      "sha256": "ad56bc9243e9a61f5fd9cabf606b573d479303dce8c49db6c84d0a8ad3502f6c"
+    },
+    {
+     "date": "2026-12-17",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: The India exam's judges (flag 490): an answer given without the model is not graded and the exam is cut short, never a pass; four judge gaps closed (a rate said as its own count, the fact map, no tested forecast as a hedge, has no backtest as a don't-know). Pass marks and questions unchanged; in force from the next run, the 16 Dec run not re-judged. Madhav, 17 Dec 2026, about 09:10 Toronto: \"Yes to all your recommendations , you decide which ever is best for 490. Make sure everything is complete and concretely\"",
+     "sha256": "0b5b3ab4977ef8b18a41381ef069a2625b892c154d01a7ca2903a98eb04dda7f",
+     "door": "change",
+     "commit": "16c100d0"
+    },
+    {
+     "date": "2026-12-19",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: The India exam's judges: the right answer to 'why is no real money traded' no longer needs the word 'paper' when it says live-ready first and that it needs Madhav's yes; 'the fact-map job' with a hyphen names the factmap job. Pass marks and the questions' wording unchanged; in force from the next run, the 19 Dec run not re-judged. Madhav, 19 Dec 2026, about 16:20 Toronto: \"Yes, let's do it\"",
+     "sha256": "e062c1b0fb5f71c97007ea38a0966221fa84aaa7e3c6d49c350d288f9b37984b",
+     "door": "change",
+     "commit": "63f17f63"
+    },
+    {
+     "date": "2026-12-21",
+     "approved_by": "Madhav (in chat)",
+     "note": "Repair, no rule change: k_nifty takes either close, the one the stock book decided on or the close as Zerodha gives it now (Zerodha revises closes after the first read; from Sat 26 Dec the Ask says the revised one, flag 531); a wrong number still fails; pass marks and wording unchanged; no decision changes (commit ae5282b0; Madhav in chat 21 Dec: Yes to all your recommendations). Under the repair door: Madhav, 13 Nov 2026 07:06 Toronto: \"Yes to all\" (docs/knowledge/LOCKS.md).",
+     "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
+     "door": "repair",
+     "commit": "ae5282b0"
     }
    ]
   },

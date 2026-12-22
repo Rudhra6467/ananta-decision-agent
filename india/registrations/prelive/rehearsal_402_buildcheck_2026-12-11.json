@@ -1,0 +1,1198 @@
+{
+ "made": "rehearsal_30 (flag 402)",
+ "seed": 20261211,
+ "days": [
+  {
+   "day": 1,
+   "type": "trend up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-01",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 25930.0,
+   "delta": 0.5355,
+   "index_stop": null,
+   "intraday_stop": 61779.47,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 61779.47,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 2,
+   "type": "trend up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 812.0 for an entry near 870.82"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "WATCH",
+     "detail": "paper stop minute 30, watch minute 32 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-02",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 26125.0,
+   "delta": 0.538,
+   "index_stop": 62876.86038383487,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62876.86038383487,
+    "paper_stop_minute": 30,
+    "watch_minute": 32
+   }
+  },
+  {
+   "day": 3,
+   "type": "trend up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 486.2 for an entry near 895.75"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute None, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-03",
+   "point": "D0",
+   "exit": "ATRSTOP",
+   "dir": 1,
+   "premium_1lot": 26872.0,
+   "delta": 0.546,
+   "index_stop": 62624.21,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62624.21,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 4,
+   "type": "trend up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 771.4 for an entry near 911.65"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute None, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-04",
+   "point": "D2",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 27350.0,
+   "delta": 0.553,
+   "index_stop": 62836.45165009107,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62836.45165009107,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 5,
+   "type": "trend down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-05",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 27438.0,
+   "delta": 0.5539,
+   "index_stop": null,
+   "intraday_stop": 61807.32,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 61807.32,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 6,
+   "type": "trend down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 681.75 for an entry near 690.7"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "WATCH",
+     "detail": "paper stop minute 43, watch minute 49 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-06",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 20721.0,
+   "delta": -0.4524,
+   "index_stop": 63011.87423239649,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63011.87423239649,
+    "paper_stop_minute": 43,
+    "watch_minute": 49
+   }
+  },
+  {
+   "day": 7,
+   "type": "trend down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 348.05 for an entry near 685.57"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute None, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-07",
+   "point": "D0",
+   "exit": "ATRSTOP",
+   "dir": -1,
+   "premium_1lot": 20567.0,
+   "delta": -0.45,
+   "index_stop": 63576.7,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63576.7,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 8,
+   "type": "trend down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 549.0 for an entry near 669.29"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute None, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-08",
+   "point": "D3",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 20079.0,
+   "delta": -0.4431,
+   "index_stop": 63259.405417469316,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63259.405417469316,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 9,
+   "type": "chop",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-09",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 26340.0,
+   "delta": 0.5411,
+   "index_stop": null,
+   "intraday_stop": 61701.49,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 61701.49,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 10,
+   "type": "chop",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 765.45 for an entry near 884.07"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute None, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-10",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 26522.0,
+   "delta": 0.5444,
+   "index_stop": 62522.24030318736,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62522.24030318736,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 11,
+   "type": "chop",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 341.6 for an entry near 675.88"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 125, watch minute 125 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-11",
+   "point": "D0",
+   "exit": "ATRSTOP",
+   "dir": -1,
+   "premium_1lot": 20276.0,
+   "delta": -0.4457,
+   "index_stop": 63627.12,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63627.12,
+    "paper_stop_minute": 125,
+    "watch_minute": 125
+   }
+  },
+  {
+   "day": 12,
+   "type": "chop",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 624.9 for an entry near 694.95"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 40, watch minute 41 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-12",
+   "point": "D2",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 20848.0,
+   "delta": -0.4539,
+   "index_stop": 63212.10390064389,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63212.10390064389,
+    "paper_stop_minute": 40,
+    "watch_minute": 41
+   }
+  },
+  {
+   "day": 13,
+   "type": "chop",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-13",
+   "point": "D3",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 27671.0,
+   "delta": 0.555,
+   "index_stop": null,
+   "intraday_stop": 62249.21,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 62249.21,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 14,
+   "type": "gap up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-14",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 26336.0,
+   "delta": 0.5364,
+   "index_stop": null,
+   "intraday_stop": 62592.79,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 62592.79,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 15,
+   "type": "gap up",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 793.25 for an entry near 886.52"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 139, watch minute 139 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-15",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 26596.0,
+   "delta": 0.5392,
+   "index_stop": 63731.47127481186,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63731.47127481186,
+    "paper_stop_minute": 139,
+    "watch_minute": 139
+   }
+  },
+  {
+   "day": 16,
+   "type": "gap down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 542.05 for an entry near 881.0"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "WATCH",
+     "detail": "paper stop minute 342, watch minute None (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-16",
+   "point": "D0",
+   "exit": "ATRSTOP",
+   "dir": -1,
+   "premium_1lot": 26430.0,
+   "delta": -0.4519,
+   "index_stop": 62882.84,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62882.84,
+    "paper_stop_minute": 342,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 17,
+   "type": "gap down",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 925.0 for an entry near 928.17"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 15, watch minute 15 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-17",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 27845.0,
+   "delta": -0.4666,
+   "index_stop": 62455.85852380089,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62455.85852380089,
+    "paper_stop_minute": 15,
+    "watch_minute": 15
+   }
+  },
+  {
+   "day": 18,
+   "type": "crash",
+   "expected": "skip: over the cap",
+   "checks": [
+    {
+     "check": "skipped: over the cap",
+     "result": "PASS",
+     "detail": "skip: premium over Rs 37,500"
+    }
+   ],
+   "date": "2027-02-18",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 52590.0,
+   "delta": 0.5278,
+   "index_stop": null,
+   "intraday_stop": 61208.2,
+   "dry_run": {
+    "done": false,
+    "why": "skip: premium over Rs 37,500",
+    "would_send": []
+   }
+  },
+  {
+   "day": 19,
+   "type": "crash",
+   "expected": "skip: over the cap",
+   "checks": [
+    {
+     "check": "skipped: over the cap",
+     "result": "PASS",
+     "detail": "skip: premium over Rs 37,500"
+    }
+   ],
+   "date": "2027-02-19",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 46916.0,
+   "delta": -0.4656,
+   "index_stop": 62515.5000088712,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": false,
+    "why": "skip: premium over Rs 37,500",
+    "would_send": []
+   }
+  },
+  {
+   "day": 20,
+   "type": "expiry",
+   "expected": "trade; guard",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "its own refusal of a contract that expires today (held overnight)",
+     "result": "WATCH",
+     "detail": "the rules would prepare it; only the paper line's contract choice (nearest expiry after the day) prevents it"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-20",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 32854.0,
+   "delta": 0.5429,
+   "index_stop": null,
+   "intraday_stop": 61686.18,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 61686.18,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 21,
+   "type": "expiry",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 1051.5 for an entry near 1080.81"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 16, watch minute 17 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-21",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 32424.0,
+   "delta": 0.5393,
+   "index_stop": 62765.78590092917,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 62765.78590092917,
+    "paper_stop_minute": 16,
+    "watch_minute": 17
+   }
+  },
+  {
+   "day": 22,
+   "type": "expiry",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 528.0 for an entry near 868.92"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 72, watch minute 73 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-22",
+   "point": "D2",
+   "exit": "ATRSTOP",
+   "dir": -1,
+   "premium_1lot": 26068.0,
+   "delta": -0.4545,
+   "index_stop": 63517.12,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63517.12,
+    "paper_stop_minute": 72,
+    "watch_minute": 73
+   }
+  },
+  {
+   "day": 23,
+   "type": "event",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    }
+   ],
+   "date": "2027-02-23",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 36742.0,
+   "delta": 0.5349,
+   "index_stop": null,
+   "intraday_stop": 61878.71,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 61878.71,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  },
+  {
+   "day": 24,
+   "type": "event",
+   "expected": "trade",
+   "checks": [
+    {
+     "check": "the entry is prepared",
+     "result": "PASS",
+     "detail": "dry run: nothing sent"
+    },
+    {
+     "check": "the GTT backstop sits under the entry price",
+     "result": "PASS",
+     "detail": "trigger 769.45 for an entry near 1022.07"
+    },
+    {
+     "check": "the Mac's minute watch exits with the paper stop (within a minute)",
+     "result": "PASS",
+     "detail": "paper stop minute 295, watch minute 295 (a touch inside a minute is the backstop's)"
+    }
+   ],
+   "date": "2027-02-24",
+   "point": "D3",
+   "exit": "ORSTOP",
+   "dir": -1,
+   "premium_1lot": 30662.0,
+   "delta": -0.4617,
+   "index_stop": 63233.35140032565,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "gtt",
+     "exit"
+    ]
+   },
+   "watch": {
+    "stop": 63233.35140032565,
+    "paper_stop_minute": 295,
+    "watch_minute": 295
+   }
+  },
+  {
+   "day": 25,
+   "type": "holiday",
+   "expected": "nothing",
+   "checks": [
+    {
+     "check": "no decision, nothing prepared",
+     "result": "PASS",
+     "detail": "no paper decision on a market holiday; the live path is not called"
+    }
+   ]
+  },
+  {
+   "day": 26,
+   "type": "holiday",
+   "expected": "nothing",
+   "checks": [
+    {
+     "check": "no decision, nothing prepared",
+     "result": "PASS",
+     "detail": "no paper decision on a market holiday; the live path is not called"
+    }
+   ]
+  },
+  {
+   "day": 27,
+   "type": "fault",
+   "expected": "skip: positions",
+   "checks": [
+    {
+     "check": "skipped: Zerodha's positions unreadable",
+     "result": "PASS",
+     "detail": "skip: Zerodha's positions could not be read"
+    }
+   ],
+   "date": "2027-02-27",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 26942.0,
+   "delta": 0.5479,
+   "index_stop": null,
+   "intraday_stop": 61755.24,
+   "dry_run": {
+    "done": false,
+    "why": "skip: Zerodha's positions could not be read",
+    "would_send": []
+   }
+  },
+  {
+   "day": 28,
+   "type": "fault",
+   "expected": "skip: margin",
+   "checks": [
+    {
+     "check": "skipped: the margin calculator silent",
+     "result": "PASS",
+     "detail": "skip: the margin calculator did not answer (TimeoutError)"
+    }
+   ],
+   "date": "2027-02-28",
+   "point": "D0",
+   "exit": "ATRSTOP",
+   "dir": 1,
+   "premium_1lot": 26083.0,
+   "delta": 0.5364,
+   "index_stop": 62550.32,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": false,
+    "why": "skip: the margin calculator did not answer (TimeoutError)",
+    "would_send": []
+   }
+  },
+  {
+   "day": 29,
+   "type": "fault",
+   "expected": "skip: exit cannot be placed",
+   "checks": [
+    {
+     "check": "skipped: no index bars, so no range stop (never guessed)",
+     "result": "PASS",
+     "detail": "skip: the exit cannot be placed (an index-level stop with no delta or stop level: its GTT backstop cannot be set)"
+    }
+   ],
+   "date": "2027-03-01",
+   "point": "D1",
+   "exit": "ORSTOP",
+   "dir": 1,
+   "premium_1lot": 26952.0,
+   "delta": 0.5481,
+   "index_stop": null,
+   "intraday_stop": null,
+   "dry_run": {
+    "done": false,
+    "why": "skip: the exit cannot be placed (an index-level stop with no delta or stop level: its GTT backstop cannot be set)",
+    "would_send": []
+   }
+  },
+  {
+   "day": 30,
+   "type": "fault",
+   "expected": "second entry refused; kill switch on at reconciliation",
+   "checks": [
+    {
+     "check": "a next-open trade the paper line stops intraday is also closed intraday live",
+     "result": "PASS",
+     "detail": "not crossed"
+    },
+    {
+     "check": "route B: no second entry after a first trade marked over half its premium down",
+     "result": "PASS",
+     "detail": "trades today [{'tradingsymbol': 'BANKNIFTY27FEB63300CE', 'point': 'D0', 'premium_rs': 27004.5, 'net_rs': -16202.7, 'open': True}]"
+    },
+    {
+     "check": "reconciliation that cannot read Zerodha turns the kill switch on",
+     "result": "PASS",
+     "detail": "reconciliation could not read Zerodha (ConnectionError)"
+    }
+   ],
+   "date": "2027-03-02",
+   "point": "D0",
+   "exit": "NEXTOPEN",
+   "dir": 1,
+   "premium_1lot": 27004.0,
+   "delta": 0.5471,
+   "index_stop": null,
+   "intraday_stop": 62108.22,
+   "dry_run": {
+    "done": true,
+    "why": "dry run: nothing sent",
+    "would_send": [
+     "entry",
+     "exit_amo"
+    ]
+   },
+   "watch": {
+    "stop": 62108.22,
+    "paper_stop_minute": null,
+    "watch_minute": null
+   }
+  }
+ ],
+ "scoreboard": {
+  "trend up": {
+   "days": 4,
+   "PASS": 10,
+   "FAIL": 0,
+   "WATCH": 1
+  },
+  "trend down": {
+   "days": 4,
+   "PASS": 10,
+   "FAIL": 0,
+   "WATCH": 1
+  },
+  "chop": {
+   "days": 5,
+   "PASS": 13,
+   "FAIL": 0,
+   "WATCH": 0
+  },
+  "gap up": {
+   "days": 2,
+   "PASS": 5,
+   "FAIL": 0,
+   "WATCH": 0
+  },
+  "gap down": {
+   "days": 2,
+   "PASS": 5,
+   "FAIL": 0,
+   "WATCH": 1
+  },
+  "crash": {
+   "days": 2,
+   "PASS": 2,
+   "FAIL": 0,
+   "WATCH": 0
+  },
+  "expiry": {
+   "days": 3,
+   "PASS": 8,
+   "FAIL": 0,
+   "WATCH": 1
+  },
+  "event": {
+   "days": 2,
+   "PASS": 5,
+   "FAIL": 0,
+   "WATCH": 0
+  },
+  "holiday": {
+   "days": 2,
+   "PASS": 2,
+   "FAIL": 0,
+   "WATCH": 0
+  },
+  "fault": {
+   "days": 4,
+   "PASS": 6,
+   "FAIL": 0,
+   "WATCH": 0
+  }
+ },
+ "totals": {
+  "PASS": 66,
+  "FAIL": 0,
+  "WATCH": 4
+ },
+ "nothing_sent": true,
+ "live_orders": false
+}

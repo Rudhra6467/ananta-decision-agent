@@ -1,0 +1,434 @@
+{
+ "commit": "f8c7d31d2c94b3486f8093df0bda032998225ae2",
+ "at": "2026-12-22T17:05:44+00:00",
+ "drives": 2240,
+ "failed": [],
+ "naked_paged": 17,
+ "by_trouble": {
+  "asleep_200": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+asleep_close_to_open": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+lose_answer": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_200+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+asleep_200": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+asleep_close_to_open": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+lose_answer": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_30+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+asleep_200": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+asleep_30": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+asleep_close_to_open": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+lose_answer": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_5+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+lose_answer": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "asleep_close_to_open+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "lose_answer+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_1+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_10+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "missing_375+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill+part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "no_fill+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "none": {
+   "drives": 140,
+   "failed": 0
+  },
+  "part_fill": {
+   "drives": 20,
+   "failed": 0
+  },
+  "part_fill+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "part_fill+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "part_fill+signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "part_fill+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "reads_down+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "reads_down+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "signin_dies": {
+   "drives": 20,
+   "failed": 0
+  },
+  "signin_dies+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  },
+  "signin_dies+reads_down": {
+   "drives": 20,
+   "failed": 0
+  },
+  "signin_dies+wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "wifi_flaps": {
+   "drives": 20,
+   "failed": 0
+  },
+  "wifi_flaps+drop_at_send": {
+   "drives": 20,
+   "failed": 0
+  }
+ },
+ "counted": "strict"
+}

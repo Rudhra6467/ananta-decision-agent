@@ -11,7 +11,10 @@ Checks:
   fill_after_signal   every paper trade enters on a session strictly after its signal date; no decision file was written after its fill
   stops_gap           in the harness, a stop is never filled better than the stop level or the open (unit check on synthetic bars)
   paper_review        live paper days (sealed purpose paper_review) are read only by india/missed.py, only through sealed.read_review, and only
-                      with a constant start on or after 2026-10-16; no other module names the purpose
+                      with a constant start on or after 2026-10-16; no other module names the purpose. The same rule holds the other
+                      live-paper readers to their one module each: others.py (others_review), shadow.py (shadow_score) and, from
+                      4 Dec 2026, yardstick.py (yardstick_gap: the two indices' opens and closes for pre-live test T10's yardsticks)
+                      and, from 20 Dec 2026, ls1events.py (ls1_events: the LifeSci-AI watch members' announcements, text only)
 """
 from __future__ import annotations
 
@@ -129,7 +132,9 @@ def _code_strings(tree: ast.AST) -> list[str]:
 
 REVIEW_MODULES = {REVIEW_MODULE: ("paper_review", "read_review"),      # the missed-movers review (20 Oct 2026)
                   "others.py": ("others_review", "read_others"),       # the reference-traders review (22 Oct 2026)
-                  "shadow.py": ("shadow_score", "read_shadow")}        # the shadow trader's scoring (Madhav 30 Oct 2026, one-yes item 3)
+                  "shadow.py": ("shadow_score", "read_shadow"),        # the shadow trader's scoring (Madhav 30 Oct 2026, one-yes item 3)
+                  "yardstick.py": ("yardstick_gap", "read_yardstick"),  # T10's plain yardsticks (Madhav 25 Nov and 30 Nov 2026, flags 268, 346)
+                  "ls1events.py": ("ls1_events", "read_announcements")}  # the LifeSci-AI watch's events (Madhav 20 Dec 2026, in chat)
 
 
 def check_paper_review(here: Path | None = None) -> tuple[bool, str]:
@@ -312,17 +317,29 @@ def check_fill_after_signal() -> tuple[bool, str]:
     p = paths.data_dir() / "paper" / "state.json"
     if not p.exists():
         return True, "no paper trades yet"
-    st = json.loads(p.read_text())
+    # 7 Dec 2026 (flag 384, pre-live T3 F2; repair door, Madhav's yes 3 Dec): an empty or unreadable book file crashed this check without
+    # naming it. It is now named, and the check fails as before (it could not verify that file); every readable file is still checked.
+    try:
+        st = json.loads(p.read_text())
+    except (OSError, ValueError) as e:
+        return False, f"unreadable book file: {p} ({'empty' if p.exists() and p.stat().st_size == 0 else type(e).__name__})"
     bad = [t["id"] for t in st["trades"].values() if t.get("entry_date") and t["entry_date"] <= t["signal_date"]]
-    late = []
+    late, unread = [], []
     for d, meta in st["decisions"].items():
         f = paths.data_dir() / "paper" / "decisions" / f"{d}.json"
         if meta.get("filled_on") and f.exists():
-            decided = json.loads(f.read_text())["decided_at"]
+            try:
+                decided = json.loads(f.read_text())["decided_at"]
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                unread.append(f"{f} ({'empty' if f.stat().st_size == 0 else type(e).__name__})")
+                continue
             # decided_at is UTC; the fill session opens 03:45 UTC on its date (09:15 IST), so the decision file must be earlier than that
             if decided >= f"{meta['filled_on']}T03:45:00":
                 late.append(d)
-    return (not bad and not late), f"{len(bad)} entries on or before signal date; {len(late)} decisions written after the fill session opened"
+    words = f"{len(bad)} entries on or before signal date; {len(late)} decisions written after the fill session opened"
+    if unread:
+        words += f"; unreadable book file(s), skipped and named: {'; '.join(unread)}"
+    return (not bad and not late and not unread), words
 
 
 def check_stops_gap() -> tuple[bool, str]:

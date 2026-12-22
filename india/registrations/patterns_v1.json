@@ -1,0 +1,187 @@
+{
+ "name": "patterns_v1",
+ "what": "The pattern book: the kinds of mistake that came back, each with its past cases and the check that hunts for it every morning (scripts/pattern_check.py). A finding is closed only when (1) its own case is fixed, (2) the same pattern was looked for everywhere and the result is written, and (3) the morning check would catch the next one.",
+ "approved": "Madhav in chat, 20 Dec 2026: 'What bothers me is that we keep finding similar and same simple patterns of things again and again. How to avoid that going forward ... keep a check and fix it before hand. Like attack it before it attacks us. Like a good driver who knows his car'",
+ "patterns": [
+  {
+   "id": "P1",
+   "name": "One fact written in two places",
+   "plain": "One copy is updated and the other is not, so two parts of Ananta say different things.",
+   "cases": [
+    428,
+    432,
+    495,
+    504,
+    519,
+    528,
+    530,
+    531,
+    470,
+    559
+   ],
+   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec)"
+  },
+  {
+   "id": "P2",
+   "name": "Built but not connected",
+   "plain": "A part exists and passes its own test, but nothing calls it or feeds it.",
+   "cases": [
+    339,
+    430,
+    431,
+    437,
+    480,
+    510,
+    511,
+    536,
+    537,
+    538,
+    539,
+    547
+   ],
+   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order; the real Zerodha account may do what the live path will ask of it: futures and options on, the decided kind of account, an address registered for a program's orders, and a decision on who signs in on live days (536 to 539)"
+  },
+  {
+   "id": "P3",
+   "name": "Parts tested, the whole journey never driven",
+   "plain": "Each part is right alone, and the fault sits between two of them.",
+   "cases": [
+    441,
+    449,
+    477,
+    486,
+    512,
+    513,
+    518,
+    520,
+    510,
+    556
+   ],
+   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit"
+  },
+  {
+   "id": "P4",
+   "name": "Old news told as if it were now",
+   "plain": "A fact is read from a file nobody has refreshed, and its age is not said.",
+   "cases": [
+    351,
+    429,
+    472,
+    506,
+    508,
+    509,
+    534,
+    541,
+    544,
+    545,
+    546
+   ],
+   "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546)"
+  },
+  {
+   "id": "P5",
+   "name": "Marked done without proof",
+   "plain": "An item is closed while its work, or the test that failed, was never shown to pass.",
+   "cases": [
+    511,
+    514,
+    515,
+    535
+   ],
+   "hunt": "an item closed with no proof named; a question closed by a Done tap; a pre-live test that still reads FAIL with no open item naming it; India's answers came only from the models the exam and the clean days have proven (decided, below)"
+  },
+  {
+   "id": "P6",
+   "name": "Dropped or cut off in silence",
+   "plain": "Something is cut, skipped or overwritten, and nothing says so.",
+   "cases": [
+    209,
+    466,
+    487,
+    491,
+    523,
+    524,
+    536,
+    537
+   ],
+   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py)"
+  },
+  {
+   "id": "P7",
+   "name": "Reaches someone it was not meant for",
+   "plain": "A note, a number or a button goes to more people or places than Madhav thinks.",
+   "cases": [
+    525
+   ],
+   "hunt": "the last phone note went to one phone, and the phone list holds one"
+  }
+ ],
+ "ages_hours": {
+  "readmodel/latest.json": 30,
+  "manifests/firewall.json": 30,
+  "manifests/r2_verify.json": 30,
+  "manifests/nse_holidays.json": 72,
+  "manifests/exam_latest.json": 204
+ },
+ "live_steps": [
+  "enter",
+  "cancel_if_unfilled",
+  "after_fill",
+  "watch",
+  "exit_next_open",
+  "amo_deadline",
+  "morning_check",
+  "exit_until_filled",
+  "settle",
+  "delete_backstop"
+ ],
+ "known": {
+  "P1:days": 519,
+  "P1:closes": 528,
+  "P2:steps": 510,
+  "P3:storms": 510,
+  "P6:dropped": 523,
+  "P2:fno": 539,
+  "P2:address": 537,
+  "P2:signin": 538,
+  "P4:events": 541,
+  "P5:model": 543,
+  "P4:until": 546,
+  "P2:kind": 547,
+  "P1:clocks": 559
+ },
+ "may_be_cut": {
+  "evidence": [
+   "notable_results"
+  ],
+  "golive_checklist": [
+   "plan",
+   "checklist"
+  ]
+ },
+ "decided": {
+  "what": "Decisions a check leans on, each with its words and, where it has one, its end. Whoever changes one changes it here in the same sitting.",
+  "live_account": {
+   "kind": null,
+   "whose": null,
+   "address_registered": null,
+   "live_sign_in": null,
+   "by": "open: Madhav's choice (flag 547). The connected account is his father's (Madhav in chat, 21 Dec 2026). A small server with a fixed address: his yes in the app, 21 Dec 16:39 (537)",
+   "words": "kind: NRO or resident. whose: Madhav's or his father's. address_registered: the day it was registered with Zerodha (the address itself is never written here). live_sign_in: by hand (the account's owner) or automatic."
+  },
+  "options_model": {
+   "year": 2026,
+   "until": "2027-03-31",
+   "by": "Madhav, 21 Dec 2026: in the app 16:08 (yes to flag 534) and in chat ('Yes to all your recommendations, let’s add them right away')",
+   "words": "The options line keeps its 2026 model through the first live options test (the read at 30 live trades). The 2027 refit runs on paper beside it first (534). 31 March is only the backstop: at the paper line's pace 30 live trades from 14 January end in early March."
+  },
+  "answer_models": {
+   "models": [
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5"
+   ],
+   "by": "Madhav, 21 Dec 2026, in chat ('Yes to all your recommendations'): stay on Sonnet 5.5 until after the check of 10 January",
+   "words": "The exam, the replay and the clean days are proof about these models. A newer one answers only after the same exam on it, on a Saturday, with this list changed the same day (543)."
+  }
+ }
+}

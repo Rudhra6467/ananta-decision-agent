@@ -25,6 +25,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -247,6 +248,86 @@ def latest_index(names: list[str] | None = None) -> dict:
         out[nm] = {"date": str(g["date"].iloc[-1].date()), "close": float(c.iloc[-1]), "d1": float(c.iloc[-1] / c.iloc[-2] - 1),
                    "vs_sma50": float(c.iloc[-1] / c.tail(50).mean() - 1) if len(c) >= 50 else None,
                    "vs_sma200": float(c.iloc[-1] / c.tail(200).mean() - 1) if len(c) >= 200 else None}
+    # 8 Dec 2026 (flag 351): a close fetched the same afternoon is provisional (Kite raised 30 Nov's Nifty close from 25,971.55 to 26,150.55 and
+    # 7 Dec's from 25,846 to 25,921 after the 15:50 IST fetch); each reader says so, and a close that changed between two reads is kept.
+    prov = provisional_day()
+    for v in out.values():
+        v["provisional"] = bool(prov and v["date"] == prov)
+    if not os.environ.get("PYTEST_CURRENT_TEST"):     # tests never write the real record
+        try:
+            watch_closes(df)
+        except Exception:  # noqa: BLE001  the watch is a record; a reader never fails on it
+            pass
+    return out
+
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+CLOSE_WATCH = "index_close_watch.json"
+PROVISIONAL_WORDS = "provisional: fetched the same afternoon, Zerodha can still revise it"
+
+
+def _day_file() -> Path:
+    return paths.data_dir() / "silver/kite_index/day/day.parquet"
+
+
+def provisional_day(mtime: float | None = None) -> str | None:
+    """The session whose index close is provisional (flag 351): the Indian date on which the daily index file was last written. The 15:50 IST
+    fetch writes that day's close; Kite's final close arrives later and is read by the next day's fetch, which rewrites the file."""
+    if mtime is None:
+        try:
+            mtime = _day_file().stat().st_mtime
+        except OSError:
+            return None
+    return dt.datetime.fromtimestamp(mtime, IST).date().isoformat()
+
+
+def watch_closes(df: pd.DataFrame, now: dt.datetime | None = None, path: Path | None = None) -> list[dict]:
+    """Keep the last ten closes of each index as read, and record every close that changed between two reads (flag 351). Returns the changes
+    found by this read. The record: manifests/index_close_watch.json {"closes": {index: {date: close}}, "changes": [...] (the last 40)}."""
+    path = path or paths.manifest_dir() / CLOSE_WATCH
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        rec = json.loads(path.read_text())
+    except (OSError, ValueError):
+        rec = {}
+    closes, changes, found = rec.get("closes") or {}, rec.get("changes") or [], []
+    for nm, g in df.groupby("index_name"):
+        g = g.dropna(subset=["close"]).sort_values("date").tail(10)
+        have = closes.get(nm) or {}
+        new = {}
+        for d, c in zip(g["date"], g["close"]):
+            day, c = str(pd.Timestamp(d).date()), round(float(c), 2)
+            was = have.get(day)
+            if was is not None and abs(float(was) - c) >= 0.01:
+                found.append({"index": nm, "date": day, "was": float(was), "now": c, "seen_at": now.isoformat(timespec="seconds")})
+            new[day] = c
+        closes[nm] = new
+    changes = (changes + found)[-40:]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"closes": closes, "changes": changes, "updated": now.isoformat(timespec="seconds"), "flag": 351}, indent=1))
+    return found
+
+
+def close_changes(days: int = 4, now: dt.datetime | None = None, path: Path | None = None) -> list[dict]:
+    """The closes that changed between two reads in the last `days` days, each with its words (the morning view names them, flag 351)."""
+    path = path or paths.manifest_dir() / CLOSE_WATCH
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        rec = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+    short = {"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty", "INDIA VIX": "the fear gauge"}
+    out = []
+    for ch in rec.get("changes") or []:
+        try:
+            seen = dt.datetime.fromisoformat(ch["seen_at"])
+        except (KeyError, ValueError):
+            continue
+        if (now - seen).days > days:
+            continue
+        d = dt.date.fromisoformat(ch["date"])
+        out.append({**ch, "words": f"Zerodha revised {short.get(ch['index'], ch['index'])}'s close of {d:%a} {d.day} {d:%b} "
+                                   f"from {ch['was']:,.2f} to {ch['now']:,.2f} after it was first read."})
     return out
 
 

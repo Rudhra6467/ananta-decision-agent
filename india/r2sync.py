@@ -21,7 +21,19 @@ BUCKET = "ananta-india-lake"
 # until Madhav creates it, the crypto agent's account key is the fallback and india.firewall reports r2_credentials FAIL.
 _OWN = Path("~/ananta_private/r2_india.env").expanduser()
 ENV = _OWN if _OWN.exists() else Path("~/code/ananta-decision-agent/.env").expanduser()
-PARTS = ("silver", "sealed/silver", "manifests")
+PARTS = ("silver", "sealed/silver", "manifests",
+         # 29 Nov 2026 (pre-live T11, flag 329; Madhav's yes in chat): India's paper record was on the Mac only. The books, the SP1 decisions
+         # and outcomes, the trials, the managed book and the shadow trader (paper/), the read model, the reports and the Ask's records
+         # now go to the same private bucket under the same never-delete rule.
+         "paper", "readmodel", "reports", "ask", "ask_exam",
+         # the same day, after the first restore: the raw files that exist only because Ananta recorded them live and that no source
+         # serves again (the recorder's books and option minutes, the account snapshots, the daily instrument lists, Kite's index candles,
+         # the live results filings, the daily flows and events), and the teachers' forward record; the read model reads several of them
+         "bronze/kite_depth", "bronze/kite_1m_fo", "bronze/ledger", "bronze/kite_instruments", "bronze/kite_index", "bronze/xbrl_live",
+         "bronze/fiidii", "bronze/events", "gold/teachers")
+# the catalog (india.duckdb) holds tables a rebuild from silver may not make again (the test ledger, the evidence log, the heartbeats): a consistent
+# snapshot of it is uploaded under catalog/ whenever the catalog changed since the last upload (catalog_snapshot below)
+CATALOG_KEY = "catalog/india.duckdb"
 # 25 Oct audit: the generated registration files in the repo (verification.md, evidence_staircase.json, missed_drafts.jsonl, ...) change every
 # night and were only on this Mac. They are uploaded under repo/india/registrations/ so a lost Mac does not lose the evidence trail.
 REPO = Path(__file__).resolve().parent.parent
@@ -74,7 +86,38 @@ def sync() -> dict:
             c.upload_file(str(p), BUCKET, key)
             up += 1
             nbytes += size
-    return {"uploaded": up, "skipped_same_size": skipped, "bytes_uploaded": nbytes, "objects_in_bucket_before": len(have)}
+    cat = catalog_snapshot(c, have)
+    return {"uploaded": up, "skipped_same_size": skipped, "bytes_uploaded": nbytes, "objects_in_bucket_before": len(have), "catalog": cat}
+
+
+def catalog_snapshot(c, have: dict, src: Path | None = None) -> str:
+    """29 Nov 2026 (flag 329): a consistent copy of the catalog, made through DuckDB itself (read-only on the live file), uploaded when the
+    catalog changed after its last upload. A catalog another job holds open is skipped for the night and said so; never a build failure."""
+    import tempfile
+
+    import duckdb
+
+    src = src or paths.data_dir() / "india.duckdb"
+    if not src.exists():
+        return "no catalog"
+    old = have.get(CATALOG_KEY)
+    if old and src.stat().st_mtime <= old[1]:
+        return "unchanged since its upload"
+    with tempfile.TemporaryDirectory() as td:
+        snap = Path(td) / "india.duckdb"
+        try:
+            con = duckdb.connect(":memory:")
+            con.execute(f"ATTACH '{src}' AS src (READ_ONLY)")
+            con.execute(f"ATTACH '{snap}' AS dst")
+            con.execute("COPY FROM DATABASE src TO dst")
+            con.close()
+        except Exception as e:  # noqa: BLE001  most often: another job holds the catalog open
+            return f"skipped tonight ({type(e).__name__})"
+        c.upload_file(str(snap), BUCKET, CATALOG_KEY)
+        return f"uploaded ({snap.stat().st_size} bytes)"
+
+
+NEW_GRACE_S = 30 * 60
 
 
 def verify() -> dict:
@@ -83,8 +126,10 @@ def verify() -> dict:
     c = client()
     have = _existing(c, with_time=True)
     root = paths.data_dir()
-    ok = pending = 0
+    ok = pending = new = 0
     missing, wrong = [], []
+    import time as _time
+    now = _time.time()
     jobs = [(root, root / part, "") for part in PARTS] + [(REPO, REPO / part, "repo/") for part in REPO_PARTS]
     for top, base, prefix in jobs:
         if not base.exists():
@@ -96,14 +141,23 @@ def verify() -> dict:
             old = have.get(key)
             st = p.stat()
             if old is None:
-                missing.append(key)
+                # 14 Dec 2026 (morning review): on session days the check runs at about 13:17 IST while the recorder is still writing; the
+                # 3 depth files of the last minutes (written after the sync) were reported as 'missing in R2' every session day since 7 Dec.
+                # A file first written in the last NEW_GRACE_S is 'new since the sync' (the next sync uploads it); older still counts missing.
+                if now - st.st_mtime < NEW_GRACE_S:
+                    new += 1
+                else:
+                    missing.append(key)
+            elif st.st_mtime > old[1]:
+                # 29 Nov 2026 (pre-live T11, flag 330): changed since its upload, whatever its size. A same-size file rewritten after its
+                # upload was counted as backed up (13 such on 29 Nov while the review said '619 of 619'); the next sync uploads it.
+                pending += 1
             elif old[0] == st.st_size:
                 ok += 1
-            elif st.st_mtime > old[1]:
-                pending += 1
             else:
                 wrong.append(key)
-    return {"local_files": ok + pending + len(missing) + len(wrong), "backed_up_same_size": ok, "changed_since_upload": pending,
+    return {"local_files": ok + pending + new + len(missing) + len(wrong), "backed_up_same_size": ok, "changed_since_upload": pending,
+            "new_since_sync": new,
             "missing_in_bucket": len(missing), "size_mismatch": len(wrong), "missing_examples": missing[:10], "mismatch_examples": wrong[:10],
             "objects_in_bucket": len(have)}
 

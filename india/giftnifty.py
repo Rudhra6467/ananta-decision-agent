@@ -91,6 +91,7 @@ def words(d: dict | None) -> str | None:
 if __name__ == "__main__":
     from india import kite, paths
     rm = json.loads((paths.data_dir() / "readmodel" / "latest.json").read_text())
-    r = read(kite.Kite(), rm.get("data_through"), (rm.get("market") or {}).get("nifty_close"))
+    m = rm.get("market") or {}          # flag 531 (21 Dec 2026): the indicated level from the close as Zerodha gives it now
+    r = read(kite.Kite(), rm.get("data_through"), m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close"))
     print(r.get("words") or r.get("error"))
     sys.exit(0)

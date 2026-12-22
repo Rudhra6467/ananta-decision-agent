@@ -102,7 +102,8 @@ def build() -> str:
     if cf.exists():
         rows = [json.loads(x) for x in cf.read_text().splitlines()]
         calls = [x for x in rows if x["kind"] == "call"]
-        sc = pd.DataFrame([x for x in rows if x["kind"] == "score"])
+        from india import dailycall      # flag 530 (21 Dec 2026): each score as it stands after any revision of the close behind it
+        sc = pd.DataFrame(list(dailycall.latest_scores(rows).values()))
         L += ["## Daily Nifty call (K02, forward record, rule " + calls[-1]["rule"] + ")", "",
               f"Latest: {calls[-1]['call']} on data through {calls[-1]['data_through']} (Nifty {_fmt_pct(calls[-1]['nifty_vs_sma50'])} vs its 50-day); null coin-flip {calls[-1]['null_call']}."]
         if len(sc):

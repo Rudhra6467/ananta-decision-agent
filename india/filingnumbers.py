@@ -86,17 +86,29 @@ def _file(url: str, fetch_new: bool, fetcher=None) -> str | None:
     return body.decode("utf-8", errors="replace")
 
 
+def _quarter(d: dict) -> bool:
+    """The figures cover one quarter (80 to 100 days), read from the filing's own reporting period. A filing without its period dates is
+    not refused (nothing shows it is not a quarter); one whose dates span a half-year or a year is."""
+    if not d.get("period_start") or not d.get("period_end"):
+        return True
+    try:
+        n = (dt.date.fromisoformat(str(d.get("period_end"))[:10]) - dt.date.fromisoformat(str(d.get("period_start"))[:10])).days
+    except (TypeError, ValueError):
+        return True
+    return 80 <= n <= 100
+
+
 def _pct(now: float | None, was: float | None) -> float | None:
     if now is None or was is None or was <= 0:
         return None          # a change from a loss or from nothing is not a percentage
     return round(100 * (now / was - 1), 1)
 
 
-def headline(symbols: list[str], since: str, fetcher=None, filings: list[dict] | None = None) -> dict:
+def headline(symbols: list[str], since: str, fetcher=None, filings: list[dict] | None = None, purpose: str = PURPOSE) -> dict:
     """{symbol: {...figures, "yoy": {...}, "words": one sentence}} for the named stocks' results filings broadcast since `since`."""
     if filings is None:
         from india import sealed
-        filings = sealed.read_filings(PURPOSE, symbols, since)
+        filings = sealed.read_filings(purpose if purpose in (PURPOSE, "ls1_results") else PURPOSE, symbols, since)
     out = {}
     new = [f for f in filings if f["role"] == "new"]
     for sym in sorted({f["symbol"] for f in new}):
@@ -107,11 +119,15 @@ def headline(symbols: list[str], since: str, fetcher=None, filings: list[dict] |
             continue
         prev = next((f for f in filings if f["role"] == "year_ago" and f["symbol"] == sym and f["consolidated"] == pick["consolidated"]), None)
         was = parse(_file(prev["url"], False) or "") if prev else None
-        same = bool(was) and was.get("top_label") == d.get("top_label")
+        # 20 Dec 2026 (found by the LifeSci-AI watch's results read): some year-ago files are HALF-YEAR filings (Apr-Sep) with no quarter in
+        # them, and their six-month figure was set against this quarter (Laurus "-31%", Cohance "-57%"). A change is said only quarter to quarter.
+        same = bool(was) and was.get("top_label") == d.get("top_label") and _quarter(d) and _quarter(was)
         yoy = {"top_pct": _pct(d.get("top"), was.get("top")) if same else None, "top_was": was.get("top") if same else None,
-               "profit_pct": _pct(d.get("profit"), was.get("profit")) if (d.get("profit") or 0) > 0 else None, "profit_was": was.get("profit")} if was else None
+               "profit_pct": _pct(d.get("profit"), was.get("profit")) if same and (d.get("profit") or 0) > 0 else None,
+               "profit_was": was.get("profit") if same else None,
+               "note": None if same else "the year-ago filing on file is not the same quarter (a half-year, or another kind), so no change is said"} if was else None
         out[sym] = {**d, "consolidated": pick["consolidated"], "quarter_end": str(pick["quarter_end"]), "broadcast": str(pick["broadcast"]), "yoy": yoy,
-                    "source": pick["url"], "words": words(d, pick, yoy)}
+                    "source": pick["url"], "year_ago_source": prev["url"] if prev else None, "words": words(d, pick, yoy)}
     return out
 
 
@@ -133,4 +149,5 @@ def words(d: dict, pick: dict, yoy: dict | None) -> str:
                   (f" (a year before: {'a loss of ' + _cr(-was) if was < 0 else 'a profit of ' + _cr(was)})" if was is not None else ""))
         bits.append((f"a profit for the quarter of {_cr(d['profit'])}" if d["profit"] >= 0 else f"a loss for the quarter of {_cr(-d['profit'])}") + before)
     kind = ("consolidated" if pick["consolidated"] == "Consolidated" else "standalone") + (", unaudited" if str(d.get("audited") or "").lower().startswith("un") else "")
-    return f"For the quarter ended {q.day} {q:%b %Y} ({kind}): " + ", ".join(bits) + "."
+    tail = " No year-ago quarter on file to compare with." if y.get("note") else ""
+    return f"For the quarter ended {q.day} {q:%b %Y} ({kind}): " + ", ".join(bits) + "." + tail

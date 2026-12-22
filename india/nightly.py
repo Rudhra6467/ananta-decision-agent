@@ -14,6 +14,7 @@ import traceback
 from india import actions, backfill, catalog, delivery, paths, silver
 
 DATASETS = ("cm_bhavcopy", "fo_bhavcopy", "delivery")
+WINDOW_DAYS = 8                 # each run asks again for the last eight days, so a missed night heals
 
 
 def _fo_year(y):
@@ -66,7 +67,7 @@ def _results_html():
 
 def _flows():
     from india import flows
-    return flows.fetch(dt.date.today().year), flows.build()
+    return flows.fetch(min(build_years(dt.date.today(), last_published_day()))), flows.build()      # from that year on; days on file are skipped
 
 
 def _data_gaps():
@@ -115,6 +116,25 @@ def _managed_mark() -> dict:
         return {"status": "error", "why": why}
 
 
+def _company_list(today: dt.date | None = None) -> dict | str:
+    """20 Dec 2026 (flag 500): the list of companies is rebuilt every Sunday, or on the next night once it is 8 days old (a missed Sunday heals).
+    A refusal or a failure keeps the old list, says so in the error file the run check reads, and never fails the data build."""
+    import os
+    from india import secmaster
+    today = today or dt.date.today()
+    f = secmaster.live_dir() / "names.parquet"
+    age = (today - dt.date.fromtimestamp(os.path.getmtime(f))).days if f.exists() else 999
+    if age < 1 or (today.weekday() != 6 and age < 8):
+        return f"not due ({age} days old)"
+    try:
+        r = secmaster.refresh()
+    except Exception as e:  # noqa: BLE001
+        r = {"swapped": False, "why": f"{type(e).__name__}: {str(e)[:160]}"}
+    if not r.get("swapped"):
+        print(f"india.nightly company_list FAILED {r.get('why')} (the old list stays)", file=sys.stderr, flush=True)
+    return r
+
+
 def last_published_day(now_utc: dt.datetime | None = None) -> dt.date:
     """The newest NSE session whose end-of-day files should be out: today in India once it is past 19:00 there (NSE posts the bhavcopy
     and the F&O files by about 18:30-19:30), else yesterday in India. Weekends and holidays come back as "no file" and are skipped.
@@ -122,6 +142,14 @@ def last_published_day(now_utc: dt.datetime | None = None) -> dt.date:
     session's close reached the read model only after the NEXT session had already traded: every plan and morning view ran one session late."""
     now = (now_utc or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
     return now.date() if now.hour >= 19 else now.date() - dt.timedelta(days=1)
+
+
+def build_years(today: dt.date, end: dt.date) -> list[int]:
+    """The years this run's window (the eight days to `end`) touches. 21 Dec 2026 (the sweep for the turn of the year): the run fetched those
+    days again and rebuilt this calendar year only. On 1 to 9 January a file of late December that came late was fetched and never built: with
+    Thu 31 Dec's file missing at 12:45, the heal run of Fri 1 Jan 02:30 would have fetched it and built an empty 2027. Any other night this is
+    this year alone, exactly as before."""
+    return sorted({(end - dt.timedelta(days=WINDOW_DAYS)).year, today.year})
 
 
 def _r2_verify(r2sync) -> dict:
@@ -136,21 +164,29 @@ def run(sync: bool = True) -> dict:
     t0 = time.time()
     today = dt.date.today()
     end = last_published_day()
-    start = end - dt.timedelta(days=8)
+    start = end - dt.timedelta(days=WINDOW_DAYS)
+    years = build_years(today, end)
     out: dict = {"window": f"{start}..{end}"}
+
+    def each(fn):
+        """One year's result as it always was; in the first days of January, both years' results by year."""
+        got = {y: fn(y) for y in years}
+        return got[today.year] if len(got) == 1 else got
     steps = [
         ("fetch", lambda: {ds: backfill.run(ds, start, end, 1.0) for ds in DATASETS}),
-        ("corporate_actions_fetch", lambda: actions.fetch([today.year])),
-        ("silver_cm", lambda: silver.build_cm_year(today.year)),
+        ("corporate_actions_fetch", lambda: actions.fetch(years)),
+        ("silver_cm", lambda: each(silver.build_cm_year)),
         # 29 Oct audit: the calendar is built from the cash manifest, so it is rebuilt right after the cash files land; before this it was only
         # rebuilt by the 22:00 paper job, and the integrity calendar check failed every afternoon with "a cash file on a non-trading day"
         ("calendar", silver.build_calendar),
-        ("silver_delivery", lambda: delivery.build_year(today.year)),
+        # before the corporate actions, which carry a split to a company's older names through this list
+        ("company_list", _company_list),
+        ("silver_delivery", lambda: each(delivery.build_year)),
         ("actions_build", lambda: (actions.build_b(), actions.build_a(), actions.build_factors())),
         ("catalog", catalog.build),
         # added 18 Oct: keep F&O, Greeks and index silver current for the paper context and the options book, and the point-in-time fundamentals
-        ("silver_fo", lambda: _fo_year(today.year)),
-        ("greeks", lambda: _greeks_year(today.year)),
+        ("silver_fo", lambda: each(_fo_year)),
+        ("greeks", lambda: each(_greeks_year)),
         ("kite_index_silver", _kite_index_silver),
         ("results_integrated", lambda: _results_integrated(today - dt.timedelta(days=14))),
         ("fundamentals", _fundamentals),

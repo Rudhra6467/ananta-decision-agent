@@ -1,0 +1,98 @@
+{
+ "study": "LS1-E",
+ "family": "theme_watch",
+ "version": 1,
+ "written": "2026-12-20",
+ "frozen_at": "2026-12-20",
+ "asked_by": "Madhav, 20 Dec 2026 20:12 Toronto, to adding the event watch (a new sealed purpose, live paper days only): \"Yes, let's add what all needed to have a complete understanding for ananta.\"",
+ "what_it_is": "The second half of the LifeSci-AI watch (LS1, registrations/ls1_v1.json): what the 21 companies themselves disclosed to the exchange on live paper days, sorted into kinds, plus the theme's two sector yardsticks. Display and record only: no decision reads it, nothing trades differently, Rule B of docs/INDIA_LOCK.md holds.",
+ "source": "NSE corporate announcements (india/announce.py; silver/announce, 2024+ under sealed/silver), read through india/sealed.read_announcements purpose ls1_events, from 2026-10-16 (the paper's first day). Company disclosures only: an announcement is what the company said, not a verdict on it.",
+ "kinds": {
+  "RESULTS": {
+   "what": "quarterly results filed, or a board meeting called to approve them (the date of the coming results)",
+   "any": [
+    "financial result",
+    "board meeting",
+    "outcome of board meeting"
+   ],
+   "and_text_has": [
+    "result"
+   ]
+  },
+  "REGULATORY": {
+   "what": "inspections, approvals and warnings from drug regulators (USFDA, EMA, MHRA, CDSCO, WHO)",
+   "any": [
+    "warning letter",
+    "import alert",
+    "establishment inspection",
+    "who-gmp",
+    "who gmp"
+   ],
+   "any_regex": [
+    "\\busfda\\b",
+    "\\bu\\.?\\s?s\\.?\\s?fda\\b",
+    "\\bfda\\b",
+    "\\bform 483\\b",
+    "\\b483\\b",
+    "\\beir\\b",
+    "\\binspection\\b",
+    "\\bcdsco\\b",
+    "\\bema\\b",
+    "\\bmhra\\b",
+    "\\banda\\b",
+    "\\bnda\\b",
+    "\\bbla\\b",
+    "\\bdcgi\\b"
+   ]
+  },
+  "DEAL": {
+   "what": "acquisitions, partnerships, licences and supply agreements",
+   "any": [
+    "acquisition",
+    "acquire",
+    "merger",
+    "amalgamation",
+    "partnership",
+    "collaboration",
+    "licens",
+    "alliance",
+    "joint venture",
+    "agreement"
+   ],
+   "any_regex": [
+    "\\bmou\\b"
+   ]
+  },
+  "AI": {
+   "what": "the company itself naming AI, machine learning or computational methods: dated evidence for the AI part of the theme A bare 'AI' is not enough: in pharma filings 'AI' also means 'active ingredient' (revised 20 Dec 2026 20:30, before the first evening run, after the first read found 'new AI with an existing innovator').",
+   "any_regex": [
+    "artificial intelligence",
+    "machine learning",
+    "deep learning",
+    "generative ai",
+    "\\bgen ?ai\\b",
+    "\\bai[- ](?:powered|enabled|driven|based|led|first|native|tools?|models?|platforms?|adoption|agents?)\\b",
+    "\\b(?:use|using|adopt\\w*|apply\\w*|leverag\\w*|office|integrat\\w*|deploy\\w*) (?:of )?ai\\b",
+    "\\bai/ml\\b",
+    "\\bai and (?:ml|machine learning|data)\\b",
+    "in silico",
+    "computational (?:chemistry|biology|design|drug)",
+    "digital twin"
+   ]
+  },
+  "POLICY": {
+   "what": "policy that names the theme directly",
+   "any": [
+    "biosecure",
+    "bioe3",
+    "pli scheme",
+    "production linked incentive"
+   ]
+  }
+ },
+ "kind_order": "an announcement may carry several kinds; each is counted once per kind",
+ "ai_evidence_rule": "Each announcement of kind AI is appended once to paper/shadow/ls1/ai_evidence.jsonl with its dissemination time and the time Ananta first saw it, so the AI evidence for a company is point in time from 20 Dec 2026 on. It is the company's own claim, never proof of an edge.",
+ "sector_yardsticks": "NIFTY PHARMA and NIFTY HEALTHCARE (india/kite_index.py, read through sealed.read_index purpose paper_context): each LS1 score row carries their 20-session change beside the basket, the control and the Nifty 50, so a reading can say whether the group did something the plain sector did not.",
+ "judged": "Not judged: a record. Counts are said with the window they cover; no kind is read as good or bad news by itself.",
+ "words_rule": "Words match as written, lower case, over the NSE category and the subject together; short words (FDA, EIR, EMA, MoU, AI) match as whole words only."
+}

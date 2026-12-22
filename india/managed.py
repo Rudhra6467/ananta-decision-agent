@@ -341,6 +341,8 @@ def fill(book: dict, day: str, df: pd.DataFrame, c: dict) -> list[dict]:
         value = qty * price
         k = costs.cost("delivery", "sell", value)
         p["qty"] -= qty
+        if p.get("index_qty"):                                         # managed-v4: never more cut-units than units held
+            p["index_qty"] = min(int(p["index_qty"]), p["qty"])
         book["cash_inr"] += value - k
         book["costs_inr"] += k
         freed[sym] = freed.get(sym, 0.0) + value - k
@@ -388,6 +390,8 @@ def fill(book: dict, day: str, df: pd.DataFrame, c: dict) -> list[dict]:
         p["qty"] += qty
         if p.get("source") != "park":
             p.update({"stop": round(p["avg"] * (1 - c["stop_pct"] / 100), 2), "min_exit_after": c["min_hold_sessions"], "plan": plan["id"], "for_cut": buy.get("for_cut")})
+        if buy.get("kind") == "INDEX":                                 # managed-v4: these units are a cut's replacement, held through
+            p["index_qty"] = int(p.get("index_qty") or 0) + qty
         if buy.get("kind"):
             t["kind"] = buy["kind"]
         book["cash_inr"] -= value + k
@@ -495,7 +499,10 @@ def cut_list(book: dict, day: str, c: dict, feats: pd.DataFrame | None = None, t
             continue
         if inr < 1 or (act != "TIDY" and inr < c["min_cut_inr"]):          # a ₹500 trim is noise, not a decision
             continue
-        if v2 and act == "REDUCE" and (trend == "below_both" or sym not in weak):
+        # managed-v4 (13 Dec 2026, flag 342; Madhav in chat: TRIM too): HS1 found the grade has no edge, so a TRIM needs the same weakness
+        # against the market as a REDUCE, and neither happens in a downtrend; TIDY (closing a tiny leftover stake) is housekeeping and stays
+        needs_weak = act == "REDUCE" or (act == "TRIM" and c.get("trim_needs_weakness"))
+        if v2 and needs_weak and (trend == "below_both" or sym not in weak):
             continue
         out.append({"symbol": sym, "kind": act, "all": act == "TIDY", "inr": round(inr), "share": round(share, 4), "grade": s.get("grade"), "why": s.get("why"),
                     "wrong_if": s.get("wrong_if")})
@@ -585,13 +592,20 @@ def make_plan(book: dict, day: str, feats: pd.DataFrame, exit_rows: list[dict], 
         pass
     recent = {t["symbol"] for t in book["trades"] if t.get("side") == "SELL" and t.get("filled") and sessions_between(t["day"], day) < c["reentry_sessions"]}
     exclude = set(book["positions"]) | recent | {x["symbol"] for x in cuts}
-    cands = candidates(book, feats, sectors, n500, exclude, day, c) if cuts else feats.iloc[0:0]
-    week_buys = sum(1 for t in book["trades"] if t.get("side") == "BUY" and t.get("filled") and t.get("kind") != "PARK" and sessions_between(t["day"], day) < 5)
+    index_fund = c.get("replacement") == "index_fund"
+    cands = candidates(book, feats, sectors, n500, exclude, day, c) if cuts and not index_fund else feats.iloc[0:0]
+    week_buys = sum(1 for t in book["trades"] if t.get("side") == "BUY" and t.get("filled") and t.get("kind") not in ("PARK", "INDEX")
+                    and sessions_between(t["day"], day) < 5)
     room = max(0, c["max_new_per_week"] - week_buys)
     buys, notes, used = [], [], set()
     pool_small = 0.0
     stock_val = sum(v["qty"] * v["last"] for v in book["positions"].values()) or 1.0
-    for cut in cuts:
+    if index_fund:
+        index_buys(cuts, buys, notes, feats, c)
+        cuts_left = []
+    else:
+        cuts_left = cuts
+    for cut in cuts_left:
         inr = float(cut["inr"])
         if inr < c["min_buy_inr"]:
             pool_small += inr
@@ -616,7 +630,7 @@ def make_plan(book: dict, day: str, feats: pd.DataFrame, exit_rows: list[dict], 
         buys.append({"symbol": pick["symbol"], "inr": round(size), "cut_inr": round(inr), "sized": sized, "for_cut": cut["symbol"], "industry": pick["industry"],
                      "reasons": reasons(pick, n500), "also_considered": alts,
                      "why": f"replaces {cut['symbol']}: " + "; ".join(reasons(pick, n500)[:2]), "stop_pct": c["stop_pct"], "min_hold_sessions": c["min_hold_sessions"]})
-    if pool_small >= c["min_buy_inr"] and room > 0:
+    if not index_fund and pool_small >= c["min_buy_inr"] and room > 0:
         pick = next((r for _, r in cands.iterrows() if r["symbol"] not in used and r["close"] * c["min_shares"] <= size_for(book, r, pool_small, c)[0]
                      and size_for(book, r, pool_small, c)[0] >= c["min_buy_inr"]
                      and r["sector_pct_now"] + 100 * size_for(book, r, pool_small, c)[0] / stock_val <= c["max_sector_pct"]), None)
@@ -637,6 +651,37 @@ def make_plan(book: dict, day: str, feats: pd.DataFrame, exit_rows: list[dict], 
     return row
 
 
+INDEX_WHY = "HS1 (29 Nov): no stock ranker beat the Nifty index fund as the replacement for a cut"
+
+
+def index_buys(cuts: list, buys: list, notes: list, feats: pd.DataFrame, c: dict) -> None:
+    """managed-v4 (13 Dec 2026, flag 342; Madhav in chat 1 Dec 'Yes to all recommendations', 13 Dec 'Yes to all recommendations', and his
+    answers of 13 Dec: 'Always the index fund', 'Hold through'): each cut's rupees buy the Nifty index fund (park_symbol), whatever the
+    trend, for the rupees the cut freed. These units are held as a replacement (kind INDEX): no stop, no 200-day exit, and the parked-cash
+    rule never sells them when the trend breaks; they leave only through the cut list. Small cuts are pooled as before."""
+    sym = c["park_symbol"]
+    have = sym in set(feats["symbol"])
+    small, pool = [], 0.0
+    for cut in cuts:
+        if cut["symbol"] == sym:                                       # selling the fund itself buys no fund
+            continue
+        inr = float(cut["inr"])
+        if inr < c["min_buy_inr"]:
+            small.append(cut["symbol"])
+            pool += inr
+            continue
+        if not have:
+            notes.append(f"{cut['symbol']}: the money stays in cash (no bar for {sym} today)")
+            continue
+        buys.append({"symbol": sym, "inr": round(inr), "cut_inr": round(inr), "for_cut": cut["symbol"], "kind": "INDEX", "source": "park",
+                     "industry": "index fund", "reasons": [INDEX_WHY], "also_considered": [],
+                     "why": f"replaces {cut['symbol']} with the Nifty index fund: {INDEX_WHY}", "stop_pct": None, "min_hold_sessions": 0})
+    if pool >= c["min_buy_inr"] and have:
+        buys.append({"symbol": sym, "inr": round(pool), "cut_inr": round(pool), "for_cut": "+".join(small), "kind": "INDEX", "source": "park",
+                     "industry": "index fund", "reasons": [INDEX_WHY], "also_considered": [],
+                     "why": f"replaces the small stakes {', '.join(small)} together with the Nifty index fund: {INDEX_WHY}", "stop_pct": None, "min_hold_sessions": 0})
+
+
 def park(book: dict, day: str, feats: pd.DataFrame, cuts: list, buys: list, trend: str, c: dict) -> None:
     """managed-v2 (Madhav's yes, 17 Nov 2026): cash that no replacement used for park_after_sessions sessions goes into the Nifty index fund
     (park_symbol) while the Nifty is above both its averages, keeping park_reserve_pct of stocks and cash as cash; the fund is sold whole
@@ -645,9 +690,13 @@ def park(book: dict, day: str, feats: pd.DataFrame, cuts: list, buys: list, tren
     if not sym:
         return
     held = book["positions"].get(sym)
-    if held and trend != "above_both":
-        cuts.append({"symbol": sym, "kind": "UNPARK", "all": True, "inr": round(held["qty"] * held["last"]),
-                     "why": "the Nifty is no longer above both its averages, so the parked cash leaves the index fund"})
+    parked = (held["qty"] - min(held["qty"], int(held.get("index_qty") or 0))) if held else 0   # managed-v4: a cut's fund units stay
+    if parked > 0 and trend != "above_both":
+        whole = parked == held["qty"]
+        cuts.append({"symbol": sym, "kind": "UNPARK", "all": whole, "inr": round(parked * held["last"]),
+                     **({} if whole else {"share": round(parked / held["qty"], 6)}),
+                     "why": "the Nifty is no longer above both its averages, so the parked cash leaves the index fund"
+                            + ("" if whole else f" ({parked} parked units; the units bought for cuts stay)")})
         return
     if trend != "above_both" or cuts or buys:
         return
@@ -673,7 +722,10 @@ def plan_brief(p: dict) -> str:
         return f"For {_dw(p['for_session'])}: {pk[0]['why']}."
     buys = [b for b in buys if b.get("kind") != "PARK"]
     w = f"For {_dw(p['for_session'])}: {len(cuts)} cut{'s' if len(cuts) != 1 else ''} ({', '.join(x['symbol'] for x in cuts)}) freeing about ₹{float(p.get('freed_inr') or 0):,.0f}"
-    if buys:
+    idx = [b for b in buys if b.get("kind") == "INDEX"]
+    if idx and len(idx) == len(buys):                                  # managed-v4: the index fund, held through, no stop
+        w += "; the money goes into the Nifty index fund (" + ", ".join(f"for {b['for_cut']}" for b in idx) + "), held without a stop"
+    elif buys:
         w += "; " + ", ".join(f"{b['symbol']} replaces {b['for_cut']}" for b in buys) + ", each with a 7% stop"
     else:
         w += "; the money stays in cash"
@@ -690,6 +742,10 @@ def plan_words(p: dict) -> str:
     for b in p.get("buys") or []:
         if b.get("kind") == "PARK":
             parts.append(b["why"])
+            continue
+        if b.get("kind") == "INDEX":                                   # managed-v4
+            parts.append(f"buys about ₹{float(b['inr']):,.0f} of the Nifty index fund ({b['symbol']}) to replace {b['for_cut']}, held without a stop "
+                         f"({INDEX_WHY})")
             continue
         parts.append(f"buys about ₹{float(b['inr']):,.0f} of {b['symbol']} to replace {b['for_cut']} ({'; '.join(b['reasons'][:2])}), with a {b['stop_pct']}% stop and a {b['min_hold_sessions']}-session minimum hold")
     w = f"For {_dw(p['for_session'])} the managed book " + "; ".join(parts) + ". Fills at the open; a buy that opens more than the gap limit above the last close is skipped."

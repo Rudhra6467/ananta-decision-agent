@@ -38,7 +38,33 @@ def holidays(refresh: bool = True) -> set[dt.date]:
     if not src.exists():
         return set()
     d = json.loads(src.read_text())
-    return {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in d.get("CM", [])}
+    hol = {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in d.get("CM", [])}
+    listed_years = {x.year for x in hol}
+    # 19 Dec 2026 (pre-live T2 run again, flag 501): NSE's list holds one year at a time. The day it turns to 2027, the rest of 2026 (25 Dec) and
+    # every count back across it must still be known, so the 2026 list on file stands for its own year.
+    old = paths.manifest_dir() / "nse_holidays_2026.json"
+    if old.exists():
+        past = {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in json.loads(old.read_text()).get("CM", [])}
+        hol |= {x for x in past if x.year not in listed_years}
+        listed_years |= {x.year for x in past}
+    return hol | {x for x in KNOWN_AHEAD if x.year not in listed_years}
+
+
+# 2 Dec 2026 (pre-live T2, flag 288; Madhav's yes to the T2 answers): NSE has not published its 2027 list, so 26 Jan 2027 was treated as a
+# session. A holiday fixed by law is added here only for a year NSE's own list does not cover yet; once NSE lists that year, its list wins.
+KNOWN_AHEAD = {dt.date(2027, 1, 26): "Republic Day"}
+RUNWAY_DAYS = 30
+
+
+def holiday_runway(today: dt.date | None = None, hol: set[dt.date] | None = None) -> int:
+    """Days from today to the end of the last year NSE's own holiday list covers (KNOWN_AHEAD does not count). Under RUNWAY_DAYS the
+    calendar cannot be trusted past the year's end: integrity names it."""
+    today = today or ist_today()
+    if hol is None:
+        hol = holidays(refresh=False) - set(KNOWN_AHEAD)
+    if not hol:
+        return 0
+    return (dt.date(max(x.year for x in hol), 12, 31) - today).days
 
 
 def next_session(after: dt.date | None = None) -> dt.date:

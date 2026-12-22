@@ -1,0 +1,386 @@
+{
+ "study": "OHL1",
+ "registration": "india/registrations/ohl1_v1.md",
+ "cost_model": "v1.2",
+ "years": [
+  2015,
+  2023
+ ],
+ "coverage_by_year": {
+  "2015": {
+   "stocks": 127,
+   "stock_days": 27027,
+   "sessions": 225
+  },
+  "2016": {
+   "stocks": 136,
+   "stock_days": 32517,
+   "sessions": 245
+  },
+  "2017": {
+   "stocks": 165,
+   "stock_days": 38076,
+   "sessions": 246
+  },
+  "2018": {
+   "stocks": 165,
+   "stock_days": 39680,
+   "sessions": 245
+  },
+  "2019": {
+   "stocks": 161,
+   "stock_days": 35237,
+   "sessions": 243
+  },
+  "2020": {
+   "stocks": 132,
+   "stock_days": 30940,
+   "sessions": 251
+  },
+  "2021": {
+   "stocks": 178,
+   "stock_days": 36135,
+   "sessions": 245
+  },
+  "2022": {
+   "stocks": 183,
+   "stock_days": 44295,
+   "sessions": 247
+  },
+  "2023": {
+   "stocks": 180,
+   "stock_days": 43101,
+   "sessions": 245
+  }
+ },
+ "build_years": [
+  2015,
+  2019
+ ],
+ "check_years": [
+  2020,
+  2023
+ ],
+ "build_table": {
+  "band 0.05% | 10:05 | target 0.50%": {
+   "trades": 40605,
+   "mean_net_pct": -0.283,
+   "yard_mean_pct": -0.2663
+  },
+  "band 0.05% | 10:05 | target 0.75%": {
+   "trades": 40605,
+   "mean_net_pct": -0.2694,
+   "yard_mean_pct": -0.2512
+  },
+  "band 0.05% | 10:05 | target 1.00%": {
+   "trades": 40605,
+   "mean_net_pct": -0.2593,
+   "yard_mean_pct": -0.2376
+  },
+  "band 0.05% | 10:05 | target 1R": {
+   "trades": 40605,
+   "mean_net_pct": -0.2439,
+   "yard_mean_pct": -0.2285
+  },
+  "band 0.05% | 10:05 | target 1.5R": {
+   "trades": 40605,
+   "mean_net_pct": -0.2226,
+   "yard_mean_pct": -0.2119
+  },
+  "band 0.05% | 10:15 | target 0.50%": {
+   "trades": 39010,
+   "mean_net_pct": -0.2867,
+   "yard_mean_pct": -0.2682
+  },
+  "band 0.05% | 10:15 | target 0.75%": {
+   "trades": 39010,
+   "mean_net_pct": -0.2695,
+   "yard_mean_pct": -0.2495
+  },
+  "band 0.05% | 10:15 | target 1.00%": {
+   "trades": 39010,
+   "mean_net_pct": -0.258,
+   "yard_mean_pct": -0.238
+  },
+  "band 0.05% | 10:15 | target 1R": {
+   "trades": 39010,
+   "mean_net_pct": -0.2375,
+   "yard_mean_pct": -0.2226
+  },
+  "band 0.05% | 10:15 | target 1.5R": {
+   "trades": 39010,
+   "mean_net_pct": -0.2207,
+   "yard_mean_pct": -0.2098
+  },
+  "band 0.10% | 10:05 | target 0.50%": {
+   "trades": 49873,
+   "mean_net_pct": -0.2877,
+   "yard_mean_pct": -0.2687
+  },
+  "band 0.10% | 10:05 | target 0.75%": {
+   "trades": 49873,
+   "mean_net_pct": -0.2758,
+   "yard_mean_pct": -0.2536
+  },
+  "band 0.10% | 10:05 | target 1.00%": {
+   "trades": 49873,
+   "mean_net_pct": -0.2669,
+   "yard_mean_pct": -0.2411
+  },
+  "band 0.10% | 10:05 | target 1R": {
+   "trades": 49873,
+   "mean_net_pct": -0.2497,
+   "yard_mean_pct": -0.2324
+  },
+  "band 0.10% | 10:05 | target 1.5R": {
+   "trades": 49873,
+   "mean_net_pct": -0.231,
+   "yard_mean_pct": -0.2151
+  },
+  "band 0.10% | 10:15 | target 0.50%": {
+   "trades": 47880,
+   "mean_net_pct": -0.2904,
+   "yard_mean_pct": -0.2682
+  },
+  "band 0.10% | 10:15 | target 0.75%": {
+   "trades": 47880,
+   "mean_net_pct": -0.2751,
+   "yard_mean_pct": -0.2544
+  },
+  "band 0.10% | 10:15 | target 1.00%": {
+   "trades": 47880,
+   "mean_net_pct": -0.2646,
+   "yard_mean_pct": -0.2417
+  },
+  "band 0.10% | 10:15 | target 1R": {
+   "trades": 47880,
+   "mean_net_pct": -0.2418,
+   "yard_mean_pct": -0.2285
+  },
+  "band 0.10% | 10:15 | target 1.5R": {
+   "trades": 47880,
+   "mean_net_pct": -0.228,
+   "yard_mean_pct": -0.2102
+  },
+  "band 0.20% | 10:05 | target 0.50%": {
+   "trades": 70620,
+   "mean_net_pct": -0.2908,
+   "yard_mean_pct": -0.2707
+  },
+  "band 0.20% | 10:05 | target 0.75%": {
+   "trades": 70620,
+   "mean_net_pct": -0.2808,
+   "yard_mean_pct": -0.2567
+  },
+  "band 0.20% | 10:05 | target 1.00%": {
+   "trades": 70620,
+   "mean_net_pct": -0.2722,
+   "yard_mean_pct": -0.2446
+  },
+  "band 0.20% | 10:05 | target 1R": {
+   "trades": 70620,
+   "mean_net_pct": -0.254,
+   "yard_mean_pct": -0.2363
+  },
+  "band 0.20% | 10:05 | target 1.5R": {
+   "trades": 70620,
+   "mean_net_pct": -0.2381,
+   "yard_mean_pct": -0.2205
+  },
+  "band 0.20% | 10:15 | target 0.50%": {
+   "trades": 67756,
+   "mean_net_pct": -0.2922,
+   "yard_mean_pct": -0.2695
+  },
+  "band 0.20% | 10:15 | target 0.75%": {
+   "trades": 67756,
+   "mean_net_pct": -0.28,
+   "yard_mean_pct": -0.2545
+  },
+  "band 0.20% | 10:15 | target 1.00%": {
+   "trades": 67756,
+   "mean_net_pct": -0.2699,
+   "yard_mean_pct": -0.2432
+  },
+  "band 0.20% | 10:15 | target 1R": {
+   "trades": 67756,
+   "mean_net_pct": -0.2473,
+   "yard_mean_pct": -0.2314
+  },
+  "band 0.20% | 10:15 | target 1.5R": {
+   "trades": 67756,
+   "mean_net_pct": -0.2363,
+   "yard_mean_pct": -0.2163
+  }
+ },
+ "chosen": "band 0.05% | 10:15 | target 1.5R",
+ "ambiguous_both_ways_total": 2890,
+ "fo_ban_days": "not counted: no F&O ban list is on file for 2015-2023",
+ "made_at": "2026-12-10T13:50:24+00:00",
+ "check": {
+  "trades": 32189,
+  "mean_net_pct": -0.2134,
+  "win_rate": 0.398,
+  "avg_win_pct": 0.964,
+  "avg_loss_pct": -0.993,
+  "longest_losing_streak": 32,
+  "worst_day": "2022-01-28",
+  "worst_day_rs_per_lakh_each": -117986.0,
+  "worst_day_trades": 71,
+  "worst_month": "2023-01",
+  "worst_month_rs_per_lakh_each": -591619.0,
+  "stopped_share": 0.297,
+  "target_share": 0.167,
+  "stop_slippage_mean_pct": -0.0002,
+  "stop_slippage_worst_pct": -0.214,
+  "size_inside_5pct_on_worst_day": 0.0424,
+  "short_trades": 18757,
+  "buy_trades": 13432,
+  "p_mean": 1.0,
+  "yard_mean_pct": -0.2226,
+  "diff_vs_random_pct": 0.0092,
+  "p_vs_random": 0.1099,
+  "by_year_mean_net_pct": {
+   "2020": -0.1504,
+   "2021": -0.1882,
+   "2022": -0.2225,
+   "2023": -0.2671
+  },
+  "by_trend": {
+   "down": {
+    "trades": 5103,
+    "mean_net_pct": -0.1406,
+    "win_rate": 0.426,
+    "avg_win_pct": 1.349,
+    "avg_loss_pct": -1.244,
+    "longest_losing_streak": 15,
+    "worst_day": "2020-03-19",
+    "worst_day_rs_per_lakh_each": -57969.0,
+    "worst_day_trades": 25,
+    "worst_month": "2022-06",
+    "worst_month_rs_per_lakh_each": -190124.0,
+    "stopped_share": 0.312,
+    "target_share": 0.172,
+    "stop_slippage_mean_pct": -0.0001,
+    "stop_slippage_worst_pct": -0.063,
+    "size_inside_5pct_on_worst_day": 0.0863,
+    "short_trades": 2972,
+    "buy_trades": 2131
+   },
+   "mixed": {
+    "trades": 8403,
+    "mean_net_pct": -0.2372,
+    "win_rate": 0.397,
+    "avg_win_pct": 0.952,
+    "avg_loss_pct": -1.021,
+    "longest_losing_streak": 32,
+    "worst_day": "2022-01-28",
+    "worst_day_rs_per_lakh_each": -117986.0,
+    "worst_day_trades": 71,
+    "worst_month": "2023-01",
+    "worst_month_rs_per_lakh_each": -591619.0,
+    "stopped_share": 0.292,
+    "target_share": 0.165,
+    "stop_slippage_mean_pct": -0.0002,
+    "stop_slippage_worst_pct": -0.087,
+    "size_inside_5pct_on_worst_day": 0.0424,
+    "short_trades": 4855,
+    "buy_trades": 3548
+   },
+   "up": {
+    "trades": 18683,
+    "mean_net_pct": -0.2226,
+    "win_rate": 0.392,
+    "avg_win_pct": 0.854,
+    "avg_loss_pct": -0.916,
+    "longest_losing_streak": 28,
+    "worst_day": "2021-06-14",
+    "worst_day_rs_per_lakh_each": -74666.0,
+    "worst_day_trades": 55,
+    "worst_month": "2020-01",
+    "worst_month_rs_per_lakh_each": -335086.0,
+    "stopped_share": 0.295,
+    "target_share": 0.166,
+    "stop_slippage_mean_pct": -0.0002,
+    "stop_slippage_worst_pct": -0.214,
+    "size_inside_5pct_on_worst_day": 0.067,
+    "short_trades": 10930,
+    "buy_trades": 7753
+   }
+  },
+  "vix_cutoffs_build": [
+   14.0,
+   16.37
+  ],
+  "by_vix_band": {
+   "high": {
+    "trades": 17567,
+    "mean_net_pct": -0.1696,
+    "win_rate": 0.422,
+    "avg_win_pct": 1.124,
+    "avg_loss_pct": -1.116,
+    "longest_losing_streak": 32,
+    "worst_day": "2022-01-28",
+    "worst_day_rs_per_lakh_each": -117986.0,
+    "worst_day_trades": 71,
+    "worst_month": "2022-01",
+    "worst_month_rs_per_lakh_each": -523943.0,
+    "stopped_share": 0.3,
+    "target_share": 0.175,
+    "stop_slippage_mean_pct": -0.0002,
+    "stop_slippage_worst_pct": -0.214,
+    "size_inside_5pct_on_worst_day": 0.0424,
+    "short_trades": 9733,
+    "buy_trades": 7834
+   },
+   "low": {
+    "trades": 9872,
+    "mean_net_pct": -0.2319,
+    "win_rate": 0.378,
+    "avg_win_pct": 0.72,
+    "avg_loss_pct": -0.81,
+    "longest_losing_streak": 34,
+    "worst_day": "2023-10-30",
+    "worst_day_rs_per_lakh_each": -44047.0,
+    "worst_day_trades": 46,
+    "worst_month": "2023-05",
+    "worst_month_rs_per_lakh_each": -221840.0,
+    "stopped_share": 0.296,
+    "target_share": 0.161,
+    "stop_slippage_mean_pct": -0.0001,
+    "stop_slippage_worst_pct": -0.102,
+    "size_inside_5pct_on_worst_day": 0.1135,
+    "short_trades": 6161,
+    "buy_trades": 3711
+   },
+   "mid": {
+    "trades": 4750,
+    "mean_net_pct": -0.3367,
+    "win_rate": 0.353,
+    "avg_win_pct": 0.797,
+    "avg_loss_pct": -0.954,
+    "longest_losing_streak": 30,
+    "worst_day": "2020-01-07",
+    "worst_day_rs_per_lakh_each": -85568.0,
+    "worst_day_trades": 52,
+    "worst_month": "2023-01",
+    "worst_month_rs_per_lakh_each": -420122.0,
+    "stopped_share": 0.286,
+    "target_share": 0.149,
+    "stop_slippage_mean_pct": -0.0002,
+    "stop_slippage_worst_pct": -0.064,
+    "size_inside_5pct_on_worst_day": 0.0584,
+    "short_trades": 2863,
+    "buy_trades": 1887
+   }
+  }
+ },
+ "pass_marks": {
+  "1_mean_above_0_p_under_0.05": false,
+  "2_beats_random_p_under_0.05": false,
+  "3_positive_in_3_of_4_years": false,
+  "4_at_least_200_trades": true
+ },
+ "verdict": "FAIL",
+ "seconds": 74
+}

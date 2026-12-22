@@ -1,6 +1,6 @@
 """SP1 paper: the frozen index playbook (registrations/sp1_v2.json) traded on paper from Wed 21 Oct 2026 (Madhav, 19 Oct: "2. yes": a futures
 shadow book of 1 lot and a 1-lot option line, written before the fill, scored at night). Nothing here can place an order: Kite is read with
-GET only (india/kite.py has no order method) and the files stay on the Mac (paper/ is not in the R2 sync).
+GET only (india/kite.py has no order method); the files are on the Mac and, since 29 Nov 2026, in the private off-site backup (india/r2sync.py).
 
   python -m india.sp1paper export            the live model = the spec's fold for the current year (2026: refitted on 2015-2025 with the frozen
                                               rules, the margin c by the same nested CV), checked against the completed holdout run's own 2026
@@ -368,9 +368,8 @@ def overnight(k: kite.Kite, day: dt.date, nse_tokens: dict, nfo: list[dict] | No
         row["trend"] = "up" if p["close"] > p["sma50"] and p["close"] > p["sma200"] else ("down" if p["close"] < p["sma50"] and p["close"] < p["sma200"] else "mixed")
         out["rows"][sym] = row
     # staleness, shown in the plan (the study had complete inputs; live inputs can lag)
-    last_us_weekday = day - dt.timedelta(days=1)
-    while last_us_weekday.weekday() >= 5:
-        last_us_weekday -= dt.timedelta(days=1)
+    # 28 Nov (flag 293): the latest US session, so a US holiday (Thanksgiving, 26 Nov) does not mark the previous close stale; the mark only
+    last_us_weekday = __import__("india.ussessions", fromlist=["last_us_session_before"]).last_us_session_before(day)
     r0 = out["rows"]["NIFTY"]
     out["stale"] = {"us_qqq": (r0["us_qqq_date"] is None or r0["us_qqq_date"] < last_us_weekday),
                     "participant_oi": (r0["fii_date"] is None or r0["fii_date"] < prev)}
@@ -799,6 +798,20 @@ def _leg_price(a: dict, day: dt.date, bar: int, kind: str) -> float | None:
     return float(v) if v == v else None
 
 
+def _bar_copy(a: dict, day: dt.date, bar: int) -> dict | None:
+    """The minute candle a leg was priced from, kept with the score. 4 Dec 2026 (pre-live T5, flag 307): two Bank Nifty exits that carry about
+    Rs 51,300 of the line's result could not be checked, because the scorer kept no copy of the candle it priced with and Kite no longer serves
+    expired contracts. Reporting only: the price used is unchanged."""
+    if a is None or day not in a["dates"]:
+        return None
+    i = a["dates"].index(day)
+    out = {"day": day.isoformat(), "minute": int(bar)}
+    for f in ("open", "high", "low", "close"):
+        v = a[f][i, bar]
+        out[f] = float(v) if v == v else None
+    return out
+
+
 SHORT_DAY_NOTE = "the day's minute bars are not complete on Kite; it is tried again while its contract trades"
 
 
@@ -810,7 +823,8 @@ def _retry_late(r: dict, day: dt.date, first: dict | None = None) -> bool:
     its time exit (ATRSTOP, ORSTOP) was never tried again, while its note and every sentence naming it promised a score."""
     first = first or {}
     any_exit = "index_proxy" in first or str(first.get("note") or "") == SHORT_DAY_NOTE
-    if not any_exit and (r.get("choice") or {}).get("exit") != "NEXTOPEN":
+    # 1 Dec 2026 (flag 358): a range-stop trade noted 'not defined' is tried again too; it is now scored on the decision's own reading
+    if not any_exit and (r.get("choice") or {}).get("exit") not in ("NEXTOPEN", "ORSTOP"):
         return False
     exp = str(((r.get("contracts") or {}).get("option") or {}).get("expiry") or "")[:10]
     try:
@@ -916,9 +930,18 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                 {"date": d, "index": sym, "atr14_prev": plan["overnight"][sym]["atr14_prev"]}])
         lots = pd.DataFrame([{"date": x, "symbol": s, "lot": float(plan["contracts"][s]["lot"])} for x in (prev, d) for s in sp1.IDX])
         chains = pd.DataFrame(columns=["date", "symbol", "expiry", "strike", "opt_type", "fwd", "iv", "volume"])
-        o = sp1.outcomes(lambda s: None, src={"days": days_all, "specials": specials, "states": st_rows, "index": index, "lots": lots, "chains": chains},
-                         out_file=ROOT / "work" / "score_outcomes.parquet")
+        src = {"days": days_all, "specials": specials, "states": st_rows, "index": index, "lots": lots, "chains": chains}
+        o = sp1.outcomes(lambda s: None, src=src, out_file=ROOT / "work" / "score_outcomes.parquet")
         hit = o[(o["index"] == sym) & (o["date"] == d) & (o["point"] == r["point"]) & (o["action"] == r["choice"]["action"])] if len(o) else o
+        on_reading = False
+        if hit.empty and r["choice"].get("exit") == "ORSTOP":
+            # 1 Dec 2026 (flag 358, Madhav's yes in chat 1 Dec): the study defines a range-stop trade only when the stop sits at least 0.1 ATR
+            # from its entry (the next bar's open). The 1 Dec Bank Nifty short was taken because the decision saw 129.7 points from its own
+            # entry estimate, the study 121.7 against 122.8, so it was 'not defined' and never scored. A trade the line took is now scored on
+            # the decision's own reading (the stop's distance is not tested again), the same prices and exits otherwise, and marked so.
+            o = sp1.outcomes(lambda s: None, src={**src, "orstop_min_atr": 0.0}, out_file=ROOT / "work" / "score_outcomes.parquet")
+            hit = o[(o["index"] == sym) & (o["date"] == d) & (o["point"] == r["point"]) & (o["action"] == r["choice"]["action"])] if len(o) else o
+            on_reading = not hit.empty
         if hit.empty:
             if r["choice"]["exit"] == "NEXTOPEN" and not nxt:
                 log(f"{r['date']} {sym}: NEXTOPEN, held overnight; scored after the next session")
@@ -950,7 +973,9 @@ def score(day: dt.date | None = None, log=print) -> dict:
             out_leg = {"tradingsymbol": ct["tradingsymbol"], "lot": lot, "entry_study": p_in, "entry_realistic": p_in2, "exit": p_out,
                        "exit_rule": (("next session 09:16 open" if not skipped else
                                       f"next regular session's 09:16 open ({_dw(day_out)}; {_no_regular(skipped)})")
-                                     if next_day else ("close of the index stop minute" if stopped else "open of the time-exit minute"))}
+                                     if next_day else ("close of the index stop minute" if stopped else "open of the time-exit minute")),
+                       "bars": {"entry": _bar_copy(a, d, e0), "entry_realistic": _bar_copy(a, d, fill2),     # flag 307: the candles priced from
+                                "exit": _bar_copy(a, day_out, 1) if next_day else _bar_copy(a, d, tx)}}
             for tag, pi in (("study", p_in), ("realistic", p_in2)):
                 if pi is None:
                     continue
@@ -978,6 +1003,11 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                "pred_net_bps": float(r["choice"]["pred_net"])}, "legs": legs}
         if next_day and skipped:
             row["skipped_days"] = [x.isoformat() for x in skipped]
+        if on_reading:
+            row["scored_on_decision_reading"] = True
+            row["reading_why"] = ("The study takes a range-stop trade only when the stop sits at least 0.1 ATR from its entry; at the next bar's "
+                                  "open it was just inside that, while the decision saw it outside and took the trade. It is scored on the "
+                                  "decision's own reading, with the same prices and exits, by Madhav's decision of 1 Dec 2026.")
         if key in retry:
             if (r.get("contracts") or {}).get("option") and "net_rs_realistic" not in legs.get("option", {}):
                 log(f"{r['date']} {sym}: scored again, but the option's candles are not on Kite; it stays left out and is tried again tomorrow")
@@ -991,6 +1021,8 @@ def score(day: dt.date | None = None, log=print) -> dict:
                                 f"without a result; it is scored at the next regular open ({_dw(day_out)})" if next_day and skipped else
                                 "It was first left without a result; it is scored now")
                                + " and included, by Madhav's decision of 12 Nov 2026.")
+            if on_reading:                                 # 1 Dec 2026 (flag 358): the page that shows 'Scored late' says why too
+                row["late_why"] += " " + row["reading_why"]
         res.append(_append(OUTCOMES, row))
         log(f"{r['date']} {sym} {r['point']} {row['exit']} {row['dir']:+d}: index proxy {row['index_proxy']['net_bps']:.1f} bp; "
             + ", ".join(f"{k2} Rs {v.get('net_rs_study', float('nan')):,.0f}" for k2, v in legs.items() if "net_rs_study" in v))
@@ -1097,6 +1129,8 @@ def replay_ledger(day: dt.date, log=print) -> dict:
                     mism.append({"what": f"plan D0 {sym} gap {b}", "live": a1, "replay": a2})
     else:
         mism.append({"what": "plan file", "live": "missing", "replay": "rebuilt"})
+    revisions = []
+    c_live = (json.loads(lp.read_text()).get("c") if lp.exists() else None) or plan.get("c") or {}
     for r in dec:
         mine = next((x for x in rows.get(r["index"], []) if x["point"] == r["point"]), None)
         tag = f"{r['index']} {r['point']}"
@@ -1104,15 +1138,30 @@ def replay_ledger(day: dt.date, log=print) -> dict:
             mism.append({"what": tag, "live": "decision", "replay": "no row"})
             continue
         ca, cb = (r.get("choice") or {}).get("action"), (mine.get("choice") or {}).get("action")
-        if ca != cb:
-            mism.append({"what": f"{tag} choice", "live": ca, "replay": cb})
-        if (r.get("levels") or {}) != (mine.get("levels") or {}):
-            mism.append({"what": f"{tag} levels", "live": r.get("levels"), "replay": mine.get("levels")})
         dv = _diff_values(r.get("state") or {}, mine.get("state") or {}, COLS_FLOAT, COLS_OTHER)
         if dv:
             sdiff.append({"what": tag, "diff": dv})
+        differs = ca != cb or (r.get("levels") or {}) != (mine.get("levels") or {})
+        # 7 Dec 2026 (flag 367): the replay reads the session's bars hours later, and Kite revises bars after the live read (1 Dec and 4 Dec:
+        # the live 09:30 read and the evening read of the same bars differed, agreement flipped). The replay now asks first whether the live
+        # choice follows from what the live decision itself read (its recorded candidates, the same choose() and c). If it does, and the
+        # later bars differ, that is a BAR REVISION, reported as its own line, not a fault of the live code. A live choice that does not
+        # follow from its own inputs, or a different choice with identical inputs, is still a mismatch.
+        if differs:
+            own = choose(r.get("candidates") or [], float(c_live.get(r["index"], 1.0))) if r.get("candidates") is not None else "unknown"
+            own_a = own.get("action") if isinstance(own, dict) else (None if own is None else own)
+            if dv and own_a == ca:
+                revisions.append({"what": tag, "live": ca, "replay_on_later_bars": cb, "live_levels": r.get("levels"),
+                                  "later_levels": mine.get("levels"), "bars_changed": sorted(dv)})
+            else:
+                if ca != cb:
+                    mism.append({"what": f"{tag} choice", "live": ca, "replay": cb})
+                if (r.get("levels") or {}) != (mine.get("levels") or {}):
+                    mism.append({"what": f"{tag} levels", "live": r.get("levels"), "replay": mine.get("levels")})
+                if own_a != ca:
+                    mism.append({"what": f"{tag} live choice from its own inputs", "live": ca, "recomputed": own_a})
         log(f"replay-ledger {day} {tag}: live {ca} replay {cb}; state differences {dv}")
-    return {**out, "compared": len(dec), "mismatches": mism, "state_differences": sdiff}
+    return {**out, "compared": len(dec), "mismatches": mism, "state_differences": sdiff, "bar_revisions": revisions}
 
 
 def replay(dates: list[dt.date], log=print) -> dict:
@@ -1228,6 +1277,11 @@ if __name__ == "__main__":
         print(json.dumps(live(dt.date.fromisoformat(arg[0]) if arg else None, lg), indent=1))
     elif cmd == "score":
         print(json.dumps(score(dt.date.fromisoformat(arg[0]) if arg else None, lg), indent=1, default=str))
+        try:    # flag 306 (8 Dec 2026): the paper fills beside the recorder's book, a check only (manifests/sp1_fillcheck.json); never changes a score
+            from india import fillcheck
+            print(fillcheck.run()["words"])
+        except Exception as e:  # noqa: BLE001
+            print(f"fill check not written: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
     elif cmd == "verify":
         print(json.dumps(verify(), indent=1))
     elif cmd == "run":

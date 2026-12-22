@@ -1,68 +1,58 @@
-# Morning view, session 27 Nov (built 2026-11-27T03:00Z)
+# Morning view, session 22 Dec (built 2026-12-22T03:00Z)
 
-Nifty closed at 25,884 on 26 Nov (+0.3%), in an uptrend: +9.5% against its ten-week average, +7.9% against its long-term average; 66% of the 250 most-traded stocks are above their long-term average. Ananta's research book makes 1 practice buys at the open (1 breakout): LODHA. Practice trades, not your money: a rule must prove itself before it buys for your account.
+Nifty closed at 25,563 on 21 Dec (-0.6%), in an uptrend: +3.8% against its ten-week average, +6.5% against its long-term average; 61% of the 250 most-traded stocks are above their long-term average. Ananta's research book makes 4 practice buys at the open (2 pullbacks, 2 reversals): SOUTHBANK, INDIANB, IIFL, UPL. Practice trades, not your money: a rule must prove itself before it buys for your account.
 
 ## Your holdings since the last close
-- TMCV: filed an acquisition or merger (Acquisition, Thu 26 Nov 20:29 IST). It closed -2.5% on Thu 26 Nov.
-- No results, order, deal or dividend filing since Thu 26 Nov's close from the other 12: IDEA, IRFC, JIOFIN, KARURVYSYA, LICI, MARICO, NATIONALUM, NETWORK18, TATACHEM, TATAPOWER, TMPV, UNITDSPR.
-- Moved 2% or more on Thu 26 Nov with no filing: NATIONALUM +2.5%, KARURVYSYA -2.3%.
+- None of your 13 stocks has filed results, an order, a deal or a dividend since Mon 21 Dec's close: IDEA, IRFC, JIOFIN, KARURVYSYA, LICI, MARICO, NATIONALUM, NETWORK18, TATACHEM, TATAPOWER, TMCV, TMPV, UNITDSPR.
+- Moved 2% or more on Mon 21 Dec with no filing: UNITDSPR -2.2%, TMPV -2.3%, MARICO -2.3%, JIOFIN -2.7%, TMCV -3.1%, TATACHEM -3.1%, KARURVYSYA -5.0%.
 
 ## The view
-- US: the S&P 500 closed -0.3% (25 Nov), the Nasdaq -0.7%.
-- Nifty closed at 25,884 on 26 Nov (+0.3%), in an uptrend: +9.5% against its ten-week average, +7.9% against its long-term average; 66% of the 250 most-traded stocks are above their long-term average.
-- The fear gauge is at 16.86, +13% against its ten-week average.
-- Yesterday foreign institutions bought ₹5,843 crore and domestic institutions bought ₹5,631 crore.
-- GIFT Nifty, the Nifty future that trades overnight, is down 0.3% from where it stood at the last NSE close (25,948 at 08:30 IST Fri 27 Nov, against 26,032 at Thu 26 Nov's 15:30 close): it points to an open lower, the Nifty near 25,802. An indication only: the 09:15 open can differ, and nothing trades on it.
+- US: the S&P 500 closed +0.6% (21 Dec), the Nasdaq +0.2%.
+- Nifty closed at 25,563 on 21 Dec (-0.6%), in an uptrend: +3.8% against its ten-week average, +6.5% against its long-term average; 61% of the 250 most-traded stocks are above their long-term average.
+- Zerodha revised the fear gauge's close of Wed 16 Dec from 14.55 to 14.58 after it was first read.
+- Zerodha revised Nifty's close of Wed 16 Dec from 25,652.20 to 25,666.70 after it was first read.
+- Zerodha revised Bank Nifty's close of Wed 16 Dec from 63,247.15 to 63,250.95 after it was first read.
+- Zerodha revised Nifty's close of Thu 17 Dec from 25,662.55 to 25,660.25 after it was first read.
+- Zerodha revised Bank Nifty's close of Thu 17 Dec from 63,610.00 to 63,579.75 after it was first read.
+- Zerodha revised Nifty's close of Fri 18 Dec from 25,808.10 to 25,728.55 after it was first read.
+- Zerodha revised Bank Nifty's close of Fri 18 Dec from 63,985.15 to 63,909.60 after it was first read.
+- The fear gauge is at 13.61, -13% against its ten-week average.
+- Today's market: uptrend, calm, middling breadth (at the 21 Dec close). On 2017-2023 history the options line was about level with random in this kind of market (Nifty +1.5 bp a trade against random over 203 days; Bank Nifty -2.0 bp a trade against random over 138 days). Background only: it changes no size, pause or call.
+- Yesterday foreign institutions sold ₹9,430 crore and domestic institutions bought ₹7,655 crore.
+- GIFT Nifty, the Nifty future that trades overnight, is up 0.1% from where it stood at the last NSE close (25,614 at 08:30 IST Tue 22 Dec, against 25,588 at Mon 21 Dec's 15:30 close): it points to a flat open, the Nifty near 25,588. An indication only: the 09:15 open can differ, and nothing trades on it.
 
 ## What Ananta is doing today
-- Ananta's research book makes 1 practice buys at the open (1 breakout): LODHA. Practice trades, not your money: a rule must prove itself before it buys for your account.
-- The options line's plan for the 09:15 open (written 07:31 IST, on paper, one lot): Nifty: no trade at the open, whichever way it opens. Bank Nifty: if it opens 0.25% or more down or flat (inside 0.25% either way), a long (a call option, one lot), closing at the next session's open; if it opens up, no trade. It looks again at 09:30, 09:45 and 10:15 from the first hour's bars, so a pass at the open is not a pass for the day. It was planned with the trend up, the fear gauge in its middle range, the US down overnight (the Nasdaq -0.7% on Wed 25 Nov), foreign investors' futures positioning low, no scheduled event. Missing when it was planned: the US close was not the latest one. Going by GIFT Nifty at 08:30: Nifty is indicated -0.3% (down): for that open the plan says no trade.
-- On your holdings it suggests: tidy UNITDSPR; add TMCV; add KARURVYSYA.
-- The managed book (your holdings with the cuts replaced, on paper): No change for Friday 27 Nov: the managed book has nothing new to cut or buy (the cut list's names it already cut stay cut).
+- Ananta's research book makes 4 practice buys at the open (2 pullbacks, 2 reversals): SOUTHBANK, INDIANB, IIFL, UPL. Practice trades, not your money: a rule must prove itself before it buys for your account.
+- The options line's plan for the 09:15 open (written 07:31 IST, on paper, one lot): Nifty: no trade at the open, whichever way it opens. Bank Nifty: no trade at the open, whichever way it opens. It looks again at 09:30, 09:45 and 10:15 from the first hour's bars, so a pass at the open is not a pass for the day. It was planned with the trend up, the fear gauge low, the US flat overnight (the Nasdaq +0.2% on Mon 21 Dec), foreign investors' futures positioning low, no scheduled event, expiry day for Nifty options. No input was stale. Going by GIFT Nifty at 08:30: Nifty is indicated +0.1% (flat): for that open the plan says no trade.
+- On your holdings it suggests: add MARICO; tidy UNITDSPR; add TMCV.
+- The managed book (your holdings with the cuts replaced, on paper): No change for Tuesday 22 Dec: the managed book has nothing new to cut or buy (the cut list's names it already cut stay cut).
 
 ## Our chances, honestly
-- The daily call has been right 9 of 25 sessions against 15 for a coin flip, one seeded draw (chance alone averages 12.5); the research book has closed 174 practice trades for +₹79,014 net; the options line has 21 sessions on record. No rule has proved itself yet, so every chance here is a chance, not an edge.
+- The research book has closed 391 practice trades for +₹367,514 net; the options line has 38 sessions on record. No rule has proved itself yet, so every chance here is a chance, not an edge.
 
 ## Watch today
-- Next options expiry: 29 Dec (BANKNIFTY, FINNIFTY, MIDCPNIFTY, monthly).
-- Next on the calendar: India industrial production (IIP) for October: Saturday 28 Nov (MoSPI; a Saturday); the first Indian session that can trade it is Monday 30 Nov.
-- The lines that decide the day's label: above 25,962 is an up day, below 25,807 a down day.
-- Results today: SETCO. A results day can gap either way; no rule in the practice book reads results yet.
-- F&O ban list today: APLAPOLLO, MANAPPURAM (no new futures or options positions in these; the cash book is not affected).
-- What Ananta cannot see: the US close on file is for 2026-11-25; the only overnight read is GIFT Nifty above (no live Asian markets); crude, the dollar and the rupee readings lag several days. At 09:09 IST the pre-open's matched prices are sent to your phone.
+- Expiry day for NIFTY options: moves can be sharp in the last hour.
+- Next options expiry: Bank Nifty 29 Dec (monthly).
+- Next on the calendar: India GDP first advance estimate for FY27: Thursday 7 Jan (MoSPI); it can move that session.
+- The lines that decide the day's label: above 25,639 is an up day, below 25,486 a down day.
+- F&O ban list today: AMBUJACEM, BANDHANBNK, KAYNES, MANAPPURAM, SAIL (no new futures or options positions in these; the cash book is not affected).
+- What Ananta cannot see: the US close on file is for 2026-12-21; the only overnight read is GIFT Nifty above (no live Asian markets); crude, the dollar and the rupee readings lag several days. At 09:09 IST the pre-open's matched prices are sent to your phone.
 - Guardrails: a 5% loss stops the day; 22% below the peak pauses new buys.
 
 ## Yesterday's scorecard
-- The rule forecast favoured 'bull' and the session closed 'neutral': wrong.
-- The reviewer forecast favoured 'bull' and the session closed 'neutral': wrong.
-- The shadow forecast favoured 'bull' and the session closed 'neutral': wrong.
-- The research book's 8 practice buys at that open averaged +0.7% by the close.
+- The rule forecast favoured 'bull' and the session closed 'bear': wrong.
+- The reviewer forecast favoured 'bull' and the session closed 'bear': wrong.
+- The shadow forecast favoured 'bull' and the session closed 'bear': wrong.
+- The research book's 7 practice buys at that open averaged -4.1% by the close.
 
 ## Ananta's note
-Sir, here is your morning view. It is paper trading only, never advice.
-
-Your holdings
-Tata Motors Commercial Vehicles filed an acquisition or merger on Thu 26 Nov at 20:29 Indian time, after closing -2.5% that day. The other 12 stocks filed no results, order, deal or dividend since the close. National Aluminium Company (+2.5%) and Karur Vysya Bank (-2.3%) moved 2% or more with no filing. No results meeting is listed for any of your stocks.
-
-The view
-The US closed lower on 25 Nov (S&P 500 -0.3%, Nasdaq -0.7%). That is not the latest US close, so treat the overnight read as incomplete. Foreign institutions bought ₹5,843 crore and domestic institutions ₹5,631 crore. GIFT Nifty, the Nifty future that trades overnight, is an indication only: it is down 0.3% (25,948 against 26,032 at the close), pointing to an open near 25,802. Nifty closed at 25,884 in an uptrend, +9.5% against its ten-week average and +7.9% against its long-term average, with 66% of the 250 most-traded stocks above their long-term average. The fear gauge is 16.86, +13% against its ten-week average. Ananta has no tested read of today's direction, so no odds.
-
-What Ananta is doing today
-The research book makes one practice buy, LODHA, a breakout (it broke above its one-month high on heavy volume). It is a practice trade, not your money. The options line's plan: Nifty, no trade at the open whichever way it opens. Bank Nifty, a long (a call option, one lot) if it opens 0.25% or more down or flat, closing at the next session's open, and no trade if it opens up. It looks again at 09:30, 09:45 and 10:15. One input was missing when it was planned: the US close was not the latest one. With your money, it suggests on paper: tidy United Spirits (only ₹1,488), and add Tata Motors Commercial Vehicles and Karur Vysya Bank. The managed book has no change today.
-
-Our chances, honestly
-The daily call is behind the coin flip: right 9 of 25 sessions against 15 for a coin flip (chance alone averages 12.5). The research book has closed 174 practice trades for +₹79,014 net, and the options line has 21 sessions on record. No rule has proved itself yet. A good day is Nifty above 25,962 with the paper account (₹283,301) intact. A bad day is Nifty below 25,807, or the 5% loss stop being reached.
-
-Watch today
-No options expiry today; next is 29 Dec.
-Nothing on the calendar today or tonight; India industrial production for October comes Saturday 28 Nov, and Monday 30 Nov is the first session that can trade it.
-Day labels: above 25,962 is an up day, below 25,807 a down day. SETCO reports results. APLAPOLLO and MANAPPURAM are on the F&O ban list.
-Guardrails: a 5% loss stops the day; 22% below the peak pauses new buys. The pre-open read goes to your phone at 09:09.
-
-If you trade today
-Options: the fear gauge is 16.86, above its ten-week average, with no expiry today.
-Swing: an uptrend, with 66% of liquid stocks above their long-term average.
-Long
+Sir, here is your view for Tuesday 22 December. This is paper trading, never advice. Seven moved 2% or more on Monday with no filing: Karur Vysya Bank -5.0%, Tata Chemicals -3.1%, Tata Motors Commercial Vehicles -3.1%, Jio Financial Services -2.7%, Marico -2.3%, Tata Motors Passenger Vehicles -2.3%, United Spirits -2.2%. The view
+The S&P 500 closed +0.6% and the Nasdaq +0.2%. Foreign institutions sold ₹9,430 crore and domestic institutions bought ₹7,655 crore. GIFT Nifty, the overnight Nifty future, is up 0.1% at 25,614, an indication of a flat open near 25,588; the 09:15 open can differ. Nifty closed at 25,563 (-0.6%) in an uptrend, +3.8% against its ten-week average and +6.5% against its long-term average, with 61% of the 250 most-traded stocks above their long-term average. The fear gauge (expected swings in Nifty) is 13.61, -13% against its ten-week average. Today's market: uptrend, calm, middling breadth (at the 21 Dec close). On 2017-2023 history the options line was about level with random in this kind of market (Nifty +1.5 bp a trade against random over 203 days; Bank Nifty -2.0 bp a trade against random over 138 days). Background only: it changes no size, pause or call. What Ananta is doing today
+The research book makes 4 practice buys, not your money: South Indian Bank and Indian Bank (pullbacks, strong stocks resting at their one-month average), and IIFL and UPL (reversals, sold too hard and due a bounce). The options line plans no trade at the open for Nifty or Bank Nifty, whichever way they open. It looks again at 09:30, 09:45 and 10:15, and no input was missing. On your holdings it suggests adding Marico, Tata Motors Commercial Vehicles and Karur Vysya Bank, and tidying United Spirits (₹1,403, too small to matter). The managed book has no change today. Our chances, honestly
+The direction forecasts have no edge: the rule forecast hit 17 of 42, with an error score of 0.663 against 0.667 for the coin flip (lower is better). The reviewer scored 0.667 and the shadow 0.684. The research book has closed 391 practice trades, 184 of them winners, for +₹367,514 net, and the options line has 38 sessions. No rule has proved itself, so every chance here is a chance, not an edge. Watch today
+Nifty options expire today; the last hour can be sharp. Next expiry: Bank Nifty, 29 Dec. No scheduled event today or tonight; next is India's GDP first advance estimate on 7 Jan. Above 25,639 is an up day, below 25,486 a down day. Guardrails: a 5% loss stops the day; 22% below the peak pauses new buys. Pre-open prices reach your phone at 09:09. If you trade today
+Options: the fear gauge is low and it is expiry day; the options line passes at the open. Swing: uptrend, middling breadth at 61%. Long-term: Marico grades 96/100, Tata Motors Commercial Vehicles 81, Karur Vysya Bank 78. Lessons from yesterday
+All three forecasts favoured a rise and Nifty closed down, so they were wrong. The research book's 7 practice buys averaged -4.1% by the close. I therefore give no read on today's direction.
 
 ## Second opinion (the reviewer)
-Mostly faithful on the numbers, but it ends with an unsupported 'Long', drops the base-rate odds, and leaves out that the indicated open is already at the down-day line. Corrections: The closing 'Long' under 'If you trade today' has no support in the facts: the Nifty plan is 'no trade' and the Bank Nifty long is conditional on the open.; 'A good day is Nifty above 25,962 with the paper account (₹283,301) intact' is the note's own framing; the facts only label above 25,962 an up day and below 25,807 a down day.; 'Ananta has no tested read of today's direction, so no odds' omits that the facts do give climatology odds of 40% bull, 33% bear and 27% neutral, labelled as no skill.; 'No results meeting is listed for any of your stocks' is not stated in the facts, which only report no filings since the close and SETCO as the day's results name. Missing: Yesterday all three forecasts (rule, reviewer, shadow) favoured bull and the session closed neutral, and the note does not mention this.; MARICO was also a suggested ADD in the holdings list, and the note does not say that TMCV (-2.5%, acquisition filing) and KARURVYSYA (-2.3%, no filing) are being added after falling.; The stock book is weak where it matters: breakouts, LODHA's family, have a realised -₹3,208 and a 35% win rate, and the managed book's stocks and cash are +2.1% against the Nifty 500's +10.0%, so the +76.5% comes from options. The reviewer's own odds: up 33%, down 40%, flat 27% (Base rates are 40/33/27; I moved 7 points from bull to bear because GIFT Nifty is down 0.3% (an indicated open near 25,802, below the 25,807 down-day line), the US closed lower and the fear gauge is 13% above its ten-week average, only partly offset by the uptrend and strong institutional buying.). Figures in the note that the facts do not hold: 1488, 283301, 79014.
+Mostly faithful, with one unsupported claim about results meetings, a thin expiry line and several omissions, but no wrong figures found. Corrections: "the facts list no results meetings ahead for them" is unsupported: the facts only say none of the 13 filed anything since Monday's close and say nothing about upcoming results meetings.; "Next expiry: Bank Nifty, 29 Dec" is incomplete: the facts show both Nifty and Bank Nifty expiring on 29 Dec, a monthly expiry. Missing: Bank Nifty fell 1.6% on 21 Dec, more than Nifty's 0.6%, and the fear gauge close is provisional.; The F&O ban list (AMBUJACEM, BANDHANBNK, KAYNES, MANAPPURAM, SAIL) and the note that Zerodha revised recent Nifty and Bank Nifty closes, including a Fri 18 Dec close cut from 25,808 to 25,729, are not mentioned.; The note does not say that Ananta has no live Asian markets and that crude, the dollar and the rupee readings lag several days, so GIFT Nifty is the only overnight read. The reviewer's own odds: up 39%, down 33%, flat 28% (Start from the 40/33/27 climatology; I moved neutral up about 1 point from bull because GIFT Nifty points to a flat open (+0.1%) and the fear gauge is low, but the uptrend and a US rise (S&P +0.6%) stop me going further, and it is Nifty expiry day.). Figures in the note that the facts do not hold: 1403, 367514.

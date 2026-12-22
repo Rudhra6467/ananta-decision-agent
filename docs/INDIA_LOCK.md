@@ -195,6 +195,138 @@ And to the news study: "Your reasoning is good, let's proceed and complete it ..
 |---|---|---|
 | NC1, after news, does a confirmed move continue or fade? | **a study only**: what it finds is Ananta's knowledge for explaining moves; noted, not used in any paper rule; a rule from it would need its own forward test against random and his yes | `india/registrations/nc1_v1.json`, `nc1_results_v1.md`; the morning review's "movers and their news" line (`india/movernews.py`) |
 
+### Decisions of 26-29 Nov
+
+Madhav, in chat. On 26 Nov at 22:22: "Yes, let's set it up" (the stock side). On 27 Nov at 22:52: "Yes to all of it" (ON1). On 29 Nov at 17:06: "Yes to all the recommendations" (after HS1). On 29 Nov at 18:12: "Yes, let's get it fixed" (the exam regression).
+
+| Item | Decision | Where |
+|---|---|---|
+| The managed book's twins and the grade in two parts (flags 290, 291) | **yes**: reporting only, the cut rule unchanged | records `india/managedtwins.py`, `india/gradesplit.py` |
+| HS1, the holdings study (flag 292) | **yes**, run 29 Nov: nothing passed; the grade has no edge; no stock ranker beat the index fund | `india/registrations/hs1_v1.md`, `hs1_results_v1.md` |
+| A cut's money to the index fund, and no cut on the grade alone (flag 342) | **yes, through the repair door**: managed-v4, built outside the session window with its pin history | the open list (flag 342), `india/paper_config.json` once built |
+| The results-reaction forward paper line (flag 343) | **yes**: its own shadow line, pre-registered before any forward look, never inside the managed book; not in G02 | the open list (flag 343) |
+| ON1, the overnight study, with spreads and sizing (flag 309) | **yes**: history only, frozen 28 Nov; passing rows become research drafts for his Sunday yes; the sizing table only after the go-live read | `india/registrations/on1_v1.md` |
+| RX1 as a filter (flag 323) | **not now**: read again at 40 sessions (about 28 Dec) | the open list |
+| The Ask fix for the 28 Nov exam fail (flag 344) | **landed midweek, Mon 30 Nov**, not waiting for Saturday, for this one fix only. One India service restart outside the session window, and one extra exam run under US$3 to read D32. The Saturday rule for the Ask's code stays for every other change | app jarvis-4 d6bb146 (india-ask-batch 0a26516) |
+
+### Decisions of 2 Dec
+
+Madhav, in chat on 2 Dec: "Yes to all" (to the two live-path rule questions of the outside review, flag 381).
+
+| Item | Decision | Where |
+|---|---|---|
+| The kill switch and exits (flags 371, 381) | **yes**: while the kill switch is on, a LIMIT sell of no more than the units Zerodha shows held may pass; nothing else; LIVE_ORDERS off still refuses all | records live-path `india/live/switches.py`, `india/orders.py` |
+| The Rs 37,500 cap's price (flags 376, 381) | **yes**: the cap, the Rs 75,000 money and the margin check read the 1-lot premium at the limit price sent, not the quote | records live-path `india/orders.py` (`enter`) |
+
+### Decision of 4 Dec: crypto frozen
+
+Madhav, 4 Dec 15:24: "completely turn off crypto - freeze it and let's get back to it after India is live and settled. Complete focus and usage can be achieved." Crypto is frozen (app `docs/knowledge/crypto_hold.json`, `"frozen": true`; app `docs/LOCK.md`): no paid crypto work, briefs or notes, its ten background jobs stopped. Nothing in India changes; India's checks, backups and the records commit run as before. Only Madhav lifts it, after India is live and settled (flag 408).
+
+### Decision of 12 Dec: the capital plan
+
+Madhav, Sat 12 Dec ~20:16 Toronto: the Rs 1 lakh of stocks in his Zerodha account becomes cash for Ananta's live options test: "It's not about earning money. It's about enhancing Ananta ... one great chance for me to use that money ... doing the real things, testing the real things." Then ~20:25, on Claude's suggestion: "Liked your suggestion, review again and lock this."
+
+| Item | Decision | Where |
+|---|---|---|
+| Purpose | The first live step is a **learning test of the plumbing with accepted-risk money, not a profit bet**: judged first on whether live matches paper (fills, stops, costs, alerts). The live-ready read still sets after how many live trades the cost rule judges it | flag 400 |
+| Budget | **Rs 1,00,000 in all, hard.** No money is added from outside it | this section |
+| Split | **Rs 75,000 sleeve** (route B unchanged: Bank Nifty, 1 lot, the Rs 37,500 cap, the 40% high-water stop, the second-entry rule) and **Rs 25,000 reserve kept in the bank, outside Zerodha**, so the live code can never trade it | flags 401, 461 |
+| Review | A written review after **every 10 live trades** (the weekly loss review writes it) | flag 461 |
+| Refill | **Once, by decision, never automatic:** only after a written review shows the losses came from ordinary ups and downs with the system working as designed, not from a bug, a bad fill or a broken stop; recorded through the change door with Madhav's written yes; route B's high-water mark starts again from the new sleeve | flag 461 |
+| Whole-test stop | When what is left of the Rs 1,00,000 falls to **Rs 40,000**, live options go back to paper and the losses are studied before anything else | flag 461 |
+| The stocks | Sold by Madhav himself in early January, after the live-ready read, a few trading days before the live day; each holding's tax checked first (over 12 months: long-term, 12.5% above the Rs 1.25 lakh yearly exemption; 12 months or less: short-term, 20%) | flag 462 |
+| Live stocks step | With all the money in the options test, the live stocks step (277) **waits until the options test is settled**; it has no money of its own until Madhav decides | flag 277 |
+| Bigger bets on a "great setup" | **No bigger bets in the first live test** (1 lot, the Rs 37,500 cap). A setup earns size only through **CV1, the conviction log** (Madhav ~21:45: "Yes please and add yourself as one of the grader as well"; `india/registrations/conviction_v1.md`, registered 3a02f502 before any score): Claude scores from Tue 15 Dec, Ananta and Madhav after the scope freeze lifts; read at 30 sessions; a confirmed pass earns only a proposal through the change door | flags 463, 464 |
+
+### Decisions of 13 Dec
+
+Madhav, Sun 13 Dec ~10:25 Toronto, in chat: "Yes to all recommendations. Make sure to give me detailed steps for what I have to do from my end." Then, asked about managed-v4's two open points: "Always the index fund", "Hold through", "REDUCE and TRIM".
+
+| Item | Decision | Where |
+|---|---|---|
+| The three abilities tests | All three FAIL (365, 345, 413): nothing is adopted; the options line and the live rules stay as they are | flag 414 |
+| The cap at the limit price | Keep the Rs 37,500 cap, read at the order's limit price; choose the live day in the second half of a monthly contract (for January, from about 12 Jan) | flag 423 |
+| The options line's pin | sp1_playbook renewed to the managed book's 60-session judgement, as the other pins (`lock_door.py renew`; nothing pinned changed, the record not split) | flag 425 |
+| A stale surveillance list | After two NSE refusals, a list at most one session old is kept, marked stale and named in the morning review, and the night counts clean; older still fails | flag 427 |
+| managed-v4 | A cut's rupees buy the Nifty index fund whatever the trend, held through (no stop; the parked-cash rule sells only parked units); a TRIM needs the weakness signal like a REDUCE. The record is split at 13 Dec (the first v4 plan is for Tue 15); the 60-session clock is not restarted, as at v2 and v3 (Madhav's choice when asked, 13 Dec: "Keep the clock"; v4's part is read on its own at the late-January judgement) | flag 342 |
+| The 09:09 heavy-stock read | Display only: its prices come from the 09:14 read, for the phone note and the Ask; nothing traded reads it. Lands Sat 19 Dec with the screen fixes; no record split | flag 152 |
+
+### Decision of 15 Dec: an option expiring that day is never held overnight
+
+Madhav, Tue 15 Dec ~17:34 Toronto, in chat: "Yes to all your recommendations" (to the two ways to lighten Thursday, found by the quick review of 15 Dec).
+
+| Item | Decision | Where |
+|---|---|---|
+| An option that expires that day, held overnight (flag 450) | **yes**: the live code itself refuses it, as a rule of its own, not only through the paper line's contract choice; built switched off on Thu 17 with its own test, then the back-run and the rehearsal again | records live-path |
+| The capital plan's rules in the live code (flag 461) | built **Wed 16** instead of Thu 17, to lighten Thursday; nothing else changes | the open list |
+
+### Decisions of 20 Dec: the check on 10 January, and the money stops
+
+Madhav, Sun 20 Dec 2026. In the app, 08:59 Toronto: yes to flag 238 with its advice. In chat, ~10:05: "Set the date jan 10 . Lock it . Do what all needed for us to get ready for Indian market this time without fail." Then, asked about flag 511: "Yes, stops on"; and about the sync fixes: "Today, once tested".
+
+| Item | Decision | Where |
+|---|---|---|
+| The live-ready check | **Locked for Sun 10 Jan 2027** (no session that day). No live date before it. A live day can follow from about Thu 14 Jan, if every line is met, with his written yes on that day (Rule A) | flags 238, 400 |
+| The money stops | **On before the first live options order**: the 40% stop, the no-second-entry stop and the Rs 40,000 stop. The live day's steps are corrected, and the live code refuses a buy while they are off | flag 511; `live_path_design_v1.md` part 7 |
+| The cost rule | Judges the line at **30 live trades**: total after costs below zero, or behind "always buy" on the same trades, and it goes back to paper. At 10 and 20 the review asks only whether live matched paper | flag 400; `live_running_v1.md` |
+| Five clean days | Going live waits for **five clean days in a row** of the morning note and Ananta's answers, counted from Mon 21 Dec; a slip starts the count again | flag 444 |
+| Two test limits, accepted in writing | **T7:** the answer checker cannot see a wrong meaning; the weekly exam and replay do. **T12:** decisions up to 75 seconds late against a mark of 60; the trading limit stays 180 | `prelive/rerun_T2_T7_T12_2026-12-19.md` |
+| The stocks | Sold **only after the check of 10 Jan says ready** (12 Dec said early January) | flag 462 |
+| Who the phone notes reach | **Only Madhav's iPhone 17 Pro rings** ("No other phone needs it ... Remaining people only get to see when they open the app") | flag 525 |
+| The pattern book | A finding closes only when its case is fixed, the same pattern was looked for everywhere, and the morning hunt would catch the next one | flag 521; `patterns_v1.json` |
+
+### Decisions of 21 Dec: the two-day look
+
+Madhav, Mon 21 Dec 2026, in chat, to the two-day look (project doc `claude/review-2026-12-21-two-day-look.md`): "Yes to all your recommendations. Let's finish this setup in completeness", then "When you add your recommendations, make sure to check for dependencies and" (read as: and clashes).
+
+| Item | Decision | Where |
+|---|---|---|
+| The scope freeze (flag 435) | **confirmed, with no more exceptions** until the first live step: only fixes of findings, the dated reads and the plan's before-live items land. The LifeSci-AI watch of 20 Dec (his own yes) was the last exception; it runs as built and gets nothing new | the live-ready plan's "decided" list |
+| The scorecards (flag 530) | **a score stands corrected when Zerodha revises the close behind it**: a revision row, never an edit (the forecast ledger stays one hash chain); every reader takes the standing score; the evening run re-reads the closes each night, and the morning hunt says when it did not (P1:scores). 21 Dec: 30 forecast and 29 daily-call scores corrected; 18 Dec's three forecasts were wrong, not right | `india/forecast.py`, `india/dailycall.py`, `scripts/pattern_check.py` |
+| The revised close in what Ananta shows and says (flag 531) | **the decided close stays in the record** (the money split reads the trend numbers made from it) and the close as Zerodha gives it now is carried beside it; the brief says it now, the app, the Ask and Claude's connector from Sat 26 Dec; the exam's close question takes either figure (pin `india_exam`, through the repair door: no decision changes) | `india/readmodel.py`; app branch `close-final-1226` |
+| The practice nights (flag 522) | **Madhav's 10 minutes move to Wed 23 Dec before 19:30 Toronto**, if the runner's dry mode has passed its tests by noon: eleven dry sessions from Thu 24 Dec to Fri 8 Jan, one spare. If not, Sun 27 Dec as before, with no spare | the plan, the open list |
+| A second look at the order code (flag 532) | **Sat 9 Jan:** someone who did not build it reads every change to the live path made after the review of Wed 30 Dec (514), against Rule A | the plan |
+| The morning review's shell | when no folder is linked to its session, the Mac's Desktop Commander, under the same rules | the scheduled task's text; `india/registrations/scheduled_tasks_v1.json` |
+
+### Decisions of 21 Dec, afternoon: what Ananta decides with, and the order after the first live step
+
+Madhav, Mon 21 Dec 2026, in chat, to the review of a web article on Claude models (project doc `claude/research-2026-12-21-claude-news-and-better-decisions.md`): "Yes to all your recommendations, let's add them right away while making sure of integration and compatibility. Look out for dependencies and other possible patterns of errors we might encounter." In the app, 16:08 Toronto: yes to flag 534.
+
+| Item | Decision | Where |
+|---|---|---|
+| The options line's model (flag 534) | **the 2026 model stays through the whole first live options test** (the read at 30 live trades); the 2027 refit is built after the first live step and runs on paper beside it, deciding nothing; a switch only through the change door. The decision has an end, 31 Mar 2027, and the morning hunt says so when it runs out | `patterns_v1.json` (decided); `live_running_v1.md`; the plan |
+| The order of work after the first live step | **the refit (534), then a call and a put together on days likely to be big (470), then the reaction to results (343), then reversals only in falling, fearful markets (455), and selling options on quiet days last (415).** One at a time, none in the week of the Budget and the RBI (1 to 5 Feb), each written down first, tested against random and "always buy", then paper, then his yes | `liveready_plan_v1.json` (after_first_live_step, needs), read by `scripts/link_check.py` |
+| The model that answers (flag 543) | **Claude Sonnet 5.5 stays until the check of 10 Jan**; after it, the newest Sonnet sits the same exam once, beside it | `patterns_v1.json` (decided) |
+| The alarm for an empty Claude credit (flag 535) | asks the current small model, and says so when a model itself is refused; lands Sat 26 Dec | app branch `year-turn-1226` |
+| A name used twice | the call-and-put study is **BD2**, not TS1 (the trailing-stop study of 26 Oct) | `bigday_results_v1.md` |
+
+**Found the same afternoon:** the real Zerodha account could not have placed the first order: futures and options are switched off on it (539), and Zerodha takes a program's orders only from a registered address (537). Every requirement ever written is now on one page, `golive_requirements_v1.md`. His answers, in the app at 16:39 Toronto and in chat about 16:50:
+
+| Item | Decision | Where |
+|---|---|---|
+| Whose account makes the first real trade (flags 536, 547) | **open.** 536 took the connected account for his own and asked about an NRO change (his no). In chat: "my plan was to start with my fathers account in this trail 1,00,000 and move to my account. If it is getting hard to start in my father account, with his consent sign if needed, We can change to my account in next few days ... Let's check all the best alternatives and possibilities here." So the connected account is **his father's** (as on 20 Oct; `I0_document.md` had it as his). The possibilities are compared on the requirements page; the choice is his (547) | `golive_requirements_v1.md` "Whose account"; `patterns_v1.json` (decided) |
+| A fixed address for Ananta's orders (flag 537) | **yes: a small server in his name, about US$5 a month**, that only passes orders on; the home address is registered as the spare. Set up with him on Sun 27 Dec | `live_path_design_v1.md` part 9 |
+| Who signs in on live days (flag 538) | waits for his answer | - |
+| The exam's question of 31 December 2026 (flag 545) | it has an answer from 1 January; a day that is always ahead, through the repair door. Waits for his answer | `india_exam_v1.json` u_dec |
+
+**What ends inside the first live weeks (found the same afternoon, on the open list):** every pin of this lock, with the managed book's 60-session judgement about Wed 27 Jan 2027 (548: he is asked by 22 Jan whether they stay on until the read at 30 live trades); that judgement itself and the twin's, about 19 Jan (549); eleven answered situations, on 27 Jan (546).
+
+### Decisions of 21 Dec, evening: the root-cause review
+
+Madhav, Mon 21 Dec 2026, about 20:30 Toronto, in chat, to the review of every problem since 30 October (project docs `claude/review-2026-12-21-where-ananta-gets-trapped.md` and `claude/plan-2026-12-21-one-question-one-place.md`): "Yes to all your recommendations, let's lock them and make it set and ready addressing all from all our findings".
+
+| Item | Decision | Where |
+|---|---|---|
+| The evening's index close (flag 550) | **the closes are read again at 20:25 Toronto (06:55 IST)**, first step of the evening Zerodha job, before the stock book (21:30) and the note (22:00). That reading was removed on 3 Nov as a duplicate; since then every reader had the day's last trade, wrong on 14 of 36 evenings. No paper rule changes: from the evening it starts (Tue 22 Dec) the paper books read the official close instead of the first one, and the record says so here | `com.ananta.india.evening_zerodha`; section 2 |
+| The morning note (flag 551) | **Ananta's own lines are the note; no AI rewrites them**, from the note of Wed 23 Dec. The reviewer's own odds go on, for the forecast ledger | app `scripts/india_morningview.py` |
+| The exam's answer key (flags 552, 545) | **tested on every saved answer since 30 Oct: right ones pass, wrong ones still fail.** Pass marks unchanged. The question about 31 December 2026 asks about the last trading day of next year, in both exams | pin `india_exam`, through the repair door |
+| Cards in the app (flag 553) | **one question, one place, one answer:** settled in chat, never asked again; whole or not sent; its words never change; at most three open | app `jarvis/service/openlist.py`; project doc `claude/START-HERE-the-open-list.md` |
+| How a decision reaches Ananta | one list, the live-ready plan's "decided", which Ananta reads live; each decision carries a label: **know it** (changes no trade), **obey it** (the code refuses to break it), **test it** (past years, then paper, then his written yes). A lesson from the market always takes the third | `liveready_plan_v1.json` |
+| Before a live order (flag 540) | two more questions: is yesterday's close the official one, and is any decision of his about real money still open | `live_path_design_v1.md` part 9 |
+| The practice storms (flag 556) | a night counts as good only if the record equals Zerodha's; the backup stop is put back whenever a lot could not be sold | the live path, switched off |
+| The calendar (flag 554), the check before a change (flag 555) | Friday 25 December known everywhere, and a look ten days ahead every morning; the check runs in every folder Claude works in and names what a new file, job or branch still has to be told to | `scripts/pattern_check.py`; the shared git hooks |
+| The pattern book (flag 557) | three kinds added (something new arrives, the wrong day, a wrong checker); **a fault seen a second time is traced to where it began** before anything is repaired | `patterns_v1.json` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

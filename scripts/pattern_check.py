@@ -1,0 +1,472 @@
+"""The morning hunt for mistakes of a kind we have already met (Madhav, 20 Dec 2026: "we keep finding similar and same simple patterns of things
+again and again ... keep a check and fix it before hand. Like attack it before it attacks us. Like a good driver who knows his car").
+
+The kinds, their past cases and the limits live in india/registrations/patterns_v1.json. This reads only, and speaks only of what it finds:
+each line names its pattern. Something an open item already covers is said as known, with its flag; when that item closes while the thing is
+still there, the line turns into a finding by itself, so an item can never be closed over a fault this can see.
+
+    python3 scripts/pattern_check.py      exit 0: nothing new; 1: something to look at; 2: it could not read (never a pass)
+
+What it cannot do: it hunts for the kinds written down. A new kind of mistake goes into the pattern book the day it is found."""
+from __future__ import annotations
+
+import ast
+import datetime as dt
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REG = ROOT / "india" / "registrations"
+APP = Path.home() / "code" / "ananta-agent-research"
+DATA = Path.home() / "ananta_data" / "india"
+ENV_RUN = Path.home() / "ananta_runs" / "svc_env_run.py"
+CLOSED = ("DONE", "WONT")
+DAY = r"(?:\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|(?:early|late|mid)[- ](?:January|February|March|April))"
+AIM = re.compile(rf"(?:go(?:ing)? live|live day|live money|live-ready read|live date)[^.]{{0,80}}\b{DAY}|\b{DAY}\b[^.]{{0,40}}(?:is an aim|the live day|live money)", re.I)
+LIVE_REF = "origin/live-path"
+# what the app itself says, read through its own code in the service's environment (the same functions the app and Claude are served by)
+SAID = """
+import json
+from jarvis.service import connector, core, openlist, requests_log
+from jarvis.india import ask
+j = core.from_env()
+rows = [{'flag': r['num'] - 81, 'status': r['status'], 'kind': r.get('waits'), 'line': r.get('line') or '', 'text': r['text'][:400], 'note': r.get('note') or '',
+         'closed_by': r.get('closed_by') or '', 'updated': r.get('updated_t') or 0} for r in requests_log._select(j)]
+try:
+    answers = [list(x) for x in j.db.execute('SELECT t, key, answer FROM owner_answers').fetchall()]
+except Exception:
+    answers = []
+w = connector.what_needs_me({})['open_list']
+g = connector.golive_checklist({})
+prelive = connector.records() / 'india' / 'registrations' / 'prelive'
+lost = {}
+for n, t in connector.TOOLS.items():
+    if n != 'read_record':
+        try:
+            lost[n] = connector.lost_in_the_cut(t['fn']({}))
+        except Exception as e:
+            lost[n] = ['it failed: ' + type(e).__name__]
+print('SAID' + json.dumps({'rows': rows, 'answers': answers, 'shown': len(w['you']) + len(w['work']) + len(w['dated']),
+      'held': sum(1 for r in openlist._board(j, j.now()) + openlist._due(j) if r['kind'] != 'PARKED'),
+      'lost': lost, 'read': (g.get('latest_read') or {}).get('source', ''), 'claude_tests': sorted(connector._prelive_tests()['failed']),
+      'ananta_tests': sorted(ask.latest_tests(prelive)['failed'])}))
+"""
+
+
+def hand_written_days(sources: dict[str, str]) -> list[str]:
+    """P1: a day or an aim for going live written by hand in a sentence the app says. Docstrings and comments are the record, not speech."""
+    out = []
+    for name, src in sorted(sources.items()):
+        tree = ast.parse(src)
+        docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and (m := AIM.search(n.value)):
+                out.append(f"{name}:{n.lineno} says a go-live day by hand: \"{' '.join(m.group(0).split())[:90]}\"; read it from the plan")
+    return out
+
+
+FIXED_TORONTO = re.compile(r"timedelta\(\s*hours\s*=\s*-\s*[45]\s*\)")
+
+
+def fixed_clocks(sources: dict[str, str]) -> list[str]:
+    """P1 (flag 559, 22 Dec 2026): Toronto's clock written by hand as one fixed offset. jarvis/india/views.py fixed it at UTC-4, so every
+    India page time was an hour late from 1 Nov (EST, UTC-5). Toronto is read from its own rules (zoneinfo America/Toronto), once."""
+    return [f"{name} fixes Toronto's clock at one offset ({m.group(0)}); read it from America/Toronto" for name, src in sorted(sources.items())
+            if (m := FIXED_TORONTO.search(src))]
+
+
+def newest_read(names: list[str]) -> str:
+    found = [(m.group(1), n) for n in names if (m := re.fullmatch(r"(?:golive|liveready)_read_(\d{4}-\d{2}-\d{2})\.md", n))]
+    return max(found)[1] if found else ""
+
+
+def one_voice(said: dict, reads: list[str]) -> list[str]:
+    """P1: the app, Claude's connector and the files must agree."""
+    out = []
+    if (want := newest_read(reads)) and not said["read"].endswith(want):
+        out.append(f"Claude is handed {said['read'].rsplit('/', 1)[-1] or 'no read'} as the newest go-live read; the newest is {want}")
+    if said["claude_tests"] != said["ananta_tests"]:
+        out.append(f"Claude is told these tests fail: {', '.join(said['claude_tests'])}; Ananta says {', '.join(said['ananta_tests'])}")
+    return out
+
+
+def closes(view: dict | None, sp1: dict | None) -> list[str]:
+    """P1 (flag 528, 21 Dec 2026): the morning note's previous close is the one the options line used (its read of Zerodha's day candle
+    before the open). On 21 Dec the note said 25,808.10 (the last trade in the daily file) and the line used 25,728.55."""
+    n = (((view or {}).get("overnight") or {}).get("india") or {}).get("Nifty") or {}
+    o = ((sp1 or {}).get("overnight") or {}).get("NIFTY") or {}
+    if n.get("close") is None or o.get("prev_close") is None or str(n.get("date")) != str(o.get("prev_date")):
+        return []
+    if abs(float(n["close"]) - float(o["prev_close"])) < 0.01:
+        return []
+    return [f"the morning note of {view.get('session')} gives the {n['date']} Nifty close as {float(n['close']):,.2f}; the options line used "
+            f"{float(o['prev_close']):,.2f}"]
+
+
+def gaps(m: dict | None) -> list[str]:
+    """P1 (flag 531, 21 Dec 2026): a revised close goes with distances worked out from it. The read model said 25,729 (revised) beside +5.1%
+    from the 50-day, which was the first read's 25,808; on 25,729 it is +4.8%."""
+    m = m or {}
+    old, now, gap = m.get("nifty_close"), m.get("close_final"), m.get("nifty_vs_sma50")
+    if not old or not now or gap is None or not m.get("close_revised"):
+        return []
+    want = f"{100 * (now / (old / (1 + gap) + (now - old) / 50) - 1):+.1f}% from the 50-day"
+    if want in str(m.get("words")):
+        return []
+    return [f"the read model says the {m.get('data_through')} Nifty close as revised ({now:,.2f}) beside a distance from its average that is not "
+            f"worked out from it (it should say {want})"]
+
+
+LAKE = Path.home() / "ananta_venvs" / "lake" / "bin" / "python"
+PENDING_DAYS = 5                # a revision this new may still be written by tonight's scoring run (the evening job, 20:42 Toronto)
+# the scorecards read again in the records' own environment (pandas and the sealed reader live there, not in this script's python)
+SCORES = """
+import json, datetime as dt
+from india import dailycall, forecast, sealed
+fr = [json.loads(x) for x in forecast.LEDGER.read_text().splitlines() if x.strip()] if forecast.LEDGER.exists() else []
+fcs = {r['forecast_id']: r for r in fr if r.get('kind') == 'forecast'}
+refs = [r for r in forecast.latest_scores(fr) if r in fcs]
+fx = []
+if refs:
+    since = min(fcs[r]['session'] for r in refs)
+    ix = sealed.read_index('forecast_score', (dt.date.fromisoformat(since) - dt.timedelta(days=10)).isoformat(), sorted({fcs[r]['subject'] for r in refs}))
+    fx = forecast.revisions(fr, ix)
+cr = dailycall._rows()
+cx = dailycall.revisions(cr, dailycall._nifty()) if cr else []
+print('SCORES' + json.dumps({'forecasts': [[fcs[x['ref']]['session'], x['was']['outcome'], x['outcome']] for x in fx],
+                             'calls': [[x['data_through'], x['horizon'], x['was']['score'], x['score']] for x in cx]}))
+"""
+
+
+def scores(found: dict | None, today: str, err: str | None = None) -> list[str]:
+    """P1 (flag 530, 21 Dec 2026): every standing score agrees with the index closes as Zerodha gives them now. On 21 Dec, 30 forecast scores
+    and 29 daily-call scores did not (18 Dec's forecasts were right on the first-read close and wrong on the revised one). A day newer than
+    PENDING_DAYS is left to tonight's scoring run, so only a revision the scorers failed to write is a finding."""
+    if err:
+        return [f"the scorecards could not be checked against today's closes: {err}"]
+    import datetime as _dt
+    edge = (_dt.date.fromisoformat(today) - _dt.timedelta(days=PENDING_DAYS)).isoformat()
+    f = [x for x in (found or {}).get("forecasts") or [] if str(x[0]) <= edge]
+    c = [x for x in (found or {}).get("calls") or [] if str(x[0]) <= edge]
+    out = []
+    if f:
+        out.append(f"{len(f)} forecast score(s) no longer match the index closes as Zerodha gives them now (first: the forecast for {f[0][0]}, "
+                   f"scored {f[0][1]}, now {f[0][2]}); the scoring run's revisions did not write them")
+    if c:
+        out.append(f"{len(c)} daily-call score(s) no longer match the closes (first: the call on {c[0][0]} at {c[0][1]} session(s), "
+                   f"scored {c[0][2]}, now {c[0][3]}); the call's revisions did not write them")
+    return out
+
+
+def _scores_now() -> tuple[dict | None, str | None]:
+    try:
+        r = subprocess.run([str(LAKE), "-c", SCORES], cwd=ROOT, capture_output=True, text=True, timeout=55)
+    except Exception as e:  # noqa: BLE001  said as a finding, never a pass
+        return None, f"{type(e).__name__}"
+    line = next((x for x in r.stdout.splitlines() if x.startswith("SCORES")), None)
+    if line is None:
+        return None, (r.stderr.strip().splitlines() or ["no answer"])[-1][:160]
+    return json.loads(line[6:]), None
+
+
+def _load(p: Path):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def callers(files: dict[str, str], steps: list[str]) -> list[str]:
+    """P2: the live steps nobody runs. files: {path: source} of the live path, without its tests; a rehearsal or a dry run is not a caller."""
+    used = set()
+    for name, src in files.items():
+        if re.search(r"(^|/)(tests|rehearsal|live_dry_run|live_back_run|storm)", name) or name.endswith("india/orders.py"):
+            continue
+        used |= {c.func.attr for c in ast.walk(ast.parse(src)) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)}
+    return [s for s in steps if s not in used]
+
+
+def join_order(design: str) -> list[str]:
+    """P2: the live day's written steps must turn the money stops on before the first order can go."""
+    m = re.search(r"^## Part 7\b.*?(?=^## |\Z)", design, re.M | re.S)
+    steps = m.group(0) if m else ""
+    stops, orders = re.search(r"`ENFORCE` on", steps), re.search(r"`LIVE_ORDERS` on", steps)
+    if not (stops and orders):
+        return ["the live day's steps do not name both switches (the money stops and the orders)"]
+    return [] if stops.start() < orders.start() else ["the live day's steps turn the orders on before the money stops"]
+
+
+def storms(result: dict | None, head: str, truths_src: str | None = None) -> list[str]:
+    """P3: whole made-up live nights, with trouble put in, on the code as it stands.
+    22 Dec 2026 (flag 556; the kind "the checker itself is wrong", flag 557): and counted strictly. On 21 Dec the drive's own check let a night pass when
+    the record differed from Zerodha but Madhav had been paged (31 of 2,240 nights, each a lot held with no stop). The drive's record
+    must say it was counted strictly, and the drive's code (tests/storm_drives.py on the live path) must not let a page excuse a
+    difference or a lot left without a stop."""
+    if not result:
+        return ["the whole live night has never been driven from end to end with trouble put in (no storm drive on file)"]
+    if result.get("failed"):
+        return [f"the last storm drive failed: {', '.join(map(str, result['failed']))[:200]}"]
+    out = [] if head.startswith(str(result.get("commit") or "-")) else [f"the live path has changed since its last storm drive ({result.get('commit')} then, {head[:8]} now)"]
+    if result.get("counted") != "strict":
+        out.append("the last storm drive was not counted strictly: a page to Madhav could still let a night pass with the record unlike Zerodha's")
+    if truths_src is not None and (re.search(r"if\s+diffs\s+and\s+not\s+pages", truths_src) or "unguarded" not in truths_src):
+        out.append("the storm drives' own check lets a page excuse a difference, or does not ask whether every lot held has a stop (tests/storm_drives.py)")
+    return out
+
+
+def ages(limits: dict[str, float], mtimes: dict[str, float | None], now: float) -> list[str]:
+    """P4: a file Ananta speaks from that nobody has refreshed."""
+    out = []
+    for f, h in sorted(limits.items()):
+        t = mtimes.get(f)
+        if t is None:
+            out.append(f"{f} is missing")
+        elif now - t > h * 3600:
+            out.append(f"{f} is {(now - t) / 3600:.0f} hours old (its limit is {h:g})")
+    return out
+
+
+ACCOUNT_AGE_H = 102             # the evening job reads the account every day; a long weekend without a sign-in is about four days
+
+
+def account(acc: dict | None, decided: dict | None, now: float | None = None) -> dict[str, list[str]]:
+    """P2 (flags 536 to 539, 21 Dec 2026): every part of the live path was built and tested against a stand-in Zerodha, and nobody had asked the real one
+    whether this account may place the order. It could not: futures and options were switched off, no address was on file for a program's
+    orders, and whose account it would be was open (the connected one is his father's, and only its owner may sign in). Most of it had been written down
+    in October and had reached no list. acc: the "account" part of the evening's ledger snapshot (india/ledger.py: the kind and the switched-on markets, nothing else)."""
+    k, out = decided or {}, {"P2:fno": [], "P2:kind": [], "P2:address": [], "P2:signin": []}
+    if not (acc or {}).get("read_at"):
+        out["P2:fno"].append("what the Zerodha account may trade has not been read (the account part of the evening's ledger snapshot)")
+    else:
+        age = (now - dt.datetime.fromisoformat(acc["read_at"]).timestamp()) / 3600 if now else 0
+        if age > ACCOUNT_AGE_H:
+            out["P2:fno"].append(f"what the Zerodha account may trade was last read {age:.0f} hours ago")
+        if "NFO" not in (acc.get("exchanges") or []):
+            out["P2:fno"].append("futures and options are switched off on the Zerodha account: a Bank Nifty option order would be refused")
+        resident = bool(re.search(r"(?:^|/)res", str(acc.get("kind") or "")))
+        if k.get("kind") in ("NRO", "resident") and resident != (k["kind"] == "resident"):
+            out["P2:kind"].append(f"Zerodha calls the account {'a resident one' if resident else 'not a resident one'}; the decision on file is {'an NRO' if k['kind'] == 'NRO' else 'a resident'} "
+                                  "account before any real money")
+    if k.get("kind") not in ("NRO", "resident"):
+        out["P2:kind"].append("no decision on file says whose account makes the first real trade, and which kind it is")
+    if not k.get("address_registered"):
+        out["P2:address"].append("no internet address is on file as registered with Zerodha for a program's orders; without one it would refuse every one of Ananta's")
+    if k.get("live_sign_in") not in ("by hand", "automatic"):
+        out["P2:signin"].append("Zerodha asks for one sign-in by hand a day and Ananta signs in by itself; no decision on file says which it is on live days")
+    return out
+
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+EVENT_KINDS = ("rbi_policy", "union_budget", "election")     # what the options line's model was taught as a scheduled event (india/scenario.py SCHEDULED)
+SAY_AHEAD = 10                  # days: an event day still marked "expected" is said this long before it
+
+
+def model_year(model: dict | None, day: dt.date, kept: dict | None) -> list[str]:
+    """P4 (flag 534, 21 Dec 2026): the options line's model is fitted for one year, and its playbook refits it each January. The refit stood in
+    INDIA_LOCK and on no list, and nothing in the code looks at the year: from 1 Jan 2027 the 2026 model would have gone on unsaid. A later
+    year needs Madhav's decision on file, and that decision has an end."""
+    y = (model or {}).get("year")
+    if not y:
+        return ["the year of the options line's model could not be read (manifests/sp1paper_model.json)"]
+    if day.year <= int(y):
+        return []
+    k = kept or {}
+    if int(k.get("year") or 0) == int(y) and day <= dt.date.fromisoformat(k["until"]):
+        return []
+    return [f"the options line decides with its {y} model in {day.year}" + (f"; the decision to keep it ran out on {k['until']}" if k.get("until") else ", and no decision on file says so")]
+
+
+def open_events(rows: list[dict] | None, day: dt.date) -> list[str]:
+    """P4 (flag 541, 21 Dec 2026): the options line's event flag reads only "official" days. The Budget of Mon 1 Feb 2027 stood as "expected"
+    until the government names the day, and no item said to change it: the line would have decided on Budget day as on any other."""
+    if not rows:
+        return ["the calendar of dated events could not be read (india/registrations/calendar_ahead.json)"]
+    out = []
+    for r in rows:
+        if r.get("kind") in EVENT_KINDS and r.get("status") != "official":
+            on = dt.date.fromisoformat(r["date"])
+            if 0 <= (on - day).days <= SAY_AHEAD:
+                out.append(f"{r['what']} on {on:%a %-d %b} is still '{r.get('status')}' in the calendar, so the options line would decide on it as on any other "
+                           "day: mark it official, with its source, once the day is named")
+    return out
+
+
+def runs_out(files: dict[str, object], day: dt.date) -> list[str]:
+    """P4 (flag 546, 21 Dec 2026): a rule or a decision written with an end ("until") that comes in the next SAY_AHEAD days. Eleven answered situations were to come
+    back to Madhav together on 27 Jan, in the first live weeks, and nothing said so beforehand."""
+    ends: dict[tuple, int] = {}
+
+    def walk(name, x):
+        if isinstance(x, dict):
+            try:
+                on = dt.date.fromisoformat(str(x.get("until") or ""))
+                if 0 <= (on - day).days <= SAY_AHEAD:
+                    ends[(name, on)] = ends.get((name, on), 0) + 1
+            except ValueError:
+                pass
+            x = list(x.values())
+        for y in x if isinstance(x, list) else []:
+            walk(name, y)
+    for name, x in files.items():
+        walk(name, x)
+    return [f"{name}: {n} {'entry runs' if n == 1 else 'entries run'} out on {on:%a %-d %b}; decide before then what follows" for (name, on), n in sorted(ends.items())]
+
+
+def answer_models(costs: list[dict], decided: list[str] | None, since: float) -> list[str]:
+    """P5 (21 Dec 2026): the exam, the replay and the clean days prove Ananta's answers on one model; another model's answers are not proven by them."""
+    if not decided:
+        return ["no decided model for Ananta's answers is on file (patterns_v1.json, decided)"]
+    other = sorted({str(r.get("model")) for r in costs if r.get("t", 0) >= since and r.get("model")} - set(decided))
+    return [f"India answered or was checked with {', '.join(other)}, and the exam and the clean days are proof only for {', '.join(decided)}"] if other else []
+
+
+def proofs(rows: list[dict], answers: list, since: float) -> list[str]:
+    """P5: closed without proof, lately."""
+    done = {int(k.split(":")[1]) - 81 for t, k, a in answers if a == "done" and str(k).startswith("ask:") and k.split(":")[1].isdigit()}
+    out = []
+    for r in rows:
+        if r["status"] != "DONE" or r["updated"] < since:
+            continue
+        if r["flag"] in done and "?" in r["line"]:
+            out.append(f"flag {r['flag']} was a question and was closed by a Done tap: was its work done?")
+        elif not r["closed_by"]:
+            out.append(f"flag {r['flag']} was closed with no proof named")
+    return out
+
+
+def red_book(rc: int | None, out: str) -> list[str]:
+    """P5 (21 Dec 2026): a change landed while the app's own change-book test went red (three lines of 20 Dec over its 600-character limit
+    kept the app suite red on jarvis-4 into the next morning; their 'checked' named only the tests near them). rc: that test's exit code."""
+    if rc in (0, None):
+        return []
+    last = [x for x in (out or "").splitlines() if x.strip()]
+    return [f"the app's change-book test is red on jarvis-4 ({(last[-1] if last else 'no output')[:120]}); a landing left it so"]
+
+
+def failing_tests(failed: list[str], rows: list[dict]) -> list[str]:
+    """P5: a pre-live test that still reads FAIL, and no open item that names it."""
+    words = " ".join(r["text"] + " " + r["note"] + " " + r["line"] for r in rows if r["status"] not in CLOSED)
+    return [f"pre-live test {t} reads FAIL and no open item names it" for t in failed if not re.search(rf"\b{t}\b", words)]
+
+
+def dropped(said: dict, may_be_cut: dict | None = None) -> list[str]:
+    """P6: cut or overwritten in silence."""
+    out = [f"Claude's '{tool}' loses {', '.join(gone)} at its size limit" for tool, ks in sorted((said.get("lost") or {}).items())
+           if (gone := [k for k in ks if k not in (may_be_cut or {}).get(tool, [])])]
+    if said["shown"] < said["held"]:
+        out.append(f"Claude is shown {said['shown']} of {said['held']} open items")
+    by = {r["flag"]: r for r in said["rows"]}
+    last = {}
+    for t, k, a in sorted(said["answers"]):
+        last[str(k)] = a
+    for k, a in sorted(last.items()):
+        kind, _, n = k.partition(":")
+        r = by.get(int(n) - 81) if n.isdigit() else None
+        if r and r["status"] not in CLOSED and ((kind == "item" and a == "first") or (kind == "ask" and a == "yes")):
+            if not re.search(r"\byou (?:asked|said yes|wanted)|\byes\b|first", r["note"], re.I):
+                out.append(f"flag {r['flag']}: Madhav answered '{a}' in the app, and his words are no longer on it")
+    return out
+
+
+def too_many(last_note: dict | None, listed: int) -> list[str]:
+    """P7: only Madhav's own phone rings (20 Dec: two phones from 17 Nov, three from 19 Dec, and nothing said so)."""
+    out = []
+    if listed > 1:
+        out.append(f"{listed} phones are on the note list; only Madhav's should ring")
+    elif not listed:
+        out.append("no phone is on the note list: Madhav's own phone gets nothing through the app until he opens it")
+    if last_note and int(last_note.get("phones") or 0) > 1 and last_note.get("ts", "") > "2026-12-20T16:30":
+        out.append(f"the last phone note went to {last_note['phones']} phones")
+    return out
+
+
+def sort_out(found: dict[str, list[str]], known: dict[str, int], open_flags: set[int]) -> tuple[list[str], list[str]]:
+    """(findings, known): a thing an open item covers is known; once that item is closed it is a finding again."""
+    new, old = [], []
+    for key, xs in found.items():
+        f = known.get(key)
+        for x in xs:
+            (old if f in open_flags else new).append(f"{key.split(':')[0]} {x}" + (f" (flag {f})" if f in open_flags else f" (flag {f} is closed, and it is still so)" if f else ""))
+    return new, old
+
+
+def _book_test() -> tuple[int | None, str]:
+    """The app's own change-book test, run on its checkout (reads only; about a second)."""
+    py = Path.home() / "ananta_venvs" / "jarvis" / "bin" / "python"
+    try:
+        r = subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_changebook.py"], cwd=APP,
+                           capture_output=True, text=True, timeout=50)
+    except Exception as e:  # noqa: BLE001  could not run: said, never a pass
+        return 2, f"could not run: {type(e).__name__}"
+    return r.returncode, r.stdout
+
+
+def _git(*a) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, check=True).stdout
+
+
+def look(now: float | None = None) -> tuple[list[str], list[str]]:
+    now = now or time.time()
+    book = json.loads((REG / "patterns_v1.json").read_text())
+    r = subprocess.run([sys.executable, str(ENV_RUN), SAID], cwd=APP, capture_output=True, text=True, timeout=55)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("SAID")), None)
+    if line is None:
+        raise RuntimeError("what the app says could not be read: " + (r.stderr.strip().splitlines() or ["no answer"])[-1][:160])
+    said = json.loads(line[4:])
+    live = [f for f in _git("ls-tree", "-r", "--name-only", LIVE_REF, "--", "india", "scripts").splitlines() if f.endswith(".py")]
+    files = {f: src for f in live if "orders" in (src := _git("show", f"{LIVE_REF}:{f}"))}
+    storm = REG / "prelive" / "storms_latest.json"
+    phones, notes = Path.home() / ".ananta" / "expo_push_tokens.json", Path.home() / "ananta_runs" / "apple_push.jsonl"     # counted, never shown
+    sc_found, sc_err = _scores_now()
+    day = dt.datetime.fromtimestamp(now, IST).date()                                 # the day in India, where the sessions are
+    decided = book.get("decided") or {}
+    costs = DATA / "reports" / "ai_costs.jsonl"
+    found = {
+        "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
+        "P1:clocks": fixed_clocks({**{str(p.relative_to(APP)): p.read_text(errors="ignore") for p in (APP / "jarvis").rglob("*.py")},
+                                   **{str(p.relative_to(ROOT)): p.read_text(errors="ignore") for p in (ROOT / "india").rglob("*.py")}}),
+        "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
+        "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
+                            _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
+        "P1:gaps": gaps((_load(DATA / "readmodel" / "latest.json") or {}).get("market")),
+        "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
+        "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
+        "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
+        "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip(),
+                            _git("show", f"{LIVE_REF}:tests/storm_drives.py")),
+        "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
+        **account((_load(snaps[-1]) or {}).get("account") if (snaps := sorted((DATA / "bronze" / "ledger").glob("2*.json"))) else None, decided.get("live_account"), now),
+        "P4:model": model_year(_load(DATA / "manifests" / "sp1paper_model.json"), day, decided.get("options_model")),
+        "P4:events": open_events((_load(REG / "calendar_ahead.json") or {}).get("rows"), day),
+        "P4:until": runs_out({p.name: _load(p) for p in sorted(REG.glob("*.json"))}, day),
+        "P5:model": answer_models([json.loads(x) for x in costs.read_text().splitlines()[-4000:] if x.strip()] if costs.exists() else [],
+                                  (decided.get("answer_models") or {}).get("models"), now - 3 * 86400),
+        "P5:proof": proofs(said["rows"], said["answers"], now - 3 * 86400),
+        "P5:tests": failing_tests(said["ananta_tests"], said["rows"]),
+        "P5:book": red_book(*_book_test()),
+        "P6:dropped": dropped(said, book.get("may_be_cut")),
+        "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
+    return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
+
+
+def main() -> int:
+    try:
+        new, old = look()
+    except Exception as e:  # noqa: BLE001  a check that could not read must never sound like a pass
+        print(f"PATTERN CHECK: NOT DONE, {type(e).__name__}: {str(e)[:200]}")
+        return 2
+    print(f"PATTERN CHECK: {len(new)} to look at, {len(old)} known and on the list")
+    for x in new:
+        print(f"- {x}")
+    for x in old:
+        print(f"  known: {x}")
+    return 1 if new else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

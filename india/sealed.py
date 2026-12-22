@@ -19,6 +19,10 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   holdings_results  the results-filing index rows (no figures) of the stocks named, for filings made on live paper days, and for each the same
                   company's filing for the same quarter a year before (Madhav, 9 Nov 2026: "Yes to all your recommendations"); the
                   holdings' lines of the morning view say the filing's headline figures; india/filingnumbers.py is the only caller; no rule is scored
+  ls1_results     the same reader and the same limits as holdings_results (read_filings: index rows of new results filings on live paper
+                  days and each one's year-ago filing, no figure read there) for the LifeSci-AI watch's registered members (Madhav, 20 Dec
+                  2026 20:22 Toronto: "Yes, that should be great to watch out for. And also tell Ananta what to do with results"); the
+                  figures are read by india/filingnumbers.py for india/ls1results.py; display and suggestion only, no rule is scored
   paper_review    live paper days only (Madhav, 20 Oct 2026): cash-market series-EQ rows dated on or after PAPER_REVIEW_START (the stock paper's
                   first decision day), for the missed-movers review of the paper book (india/missed.py, the only caller india/leakcheck.py allows,
                   with a constant start). An earlier start is refused, never clipped; nothing on history is computed from these rows
@@ -27,6 +31,17 @@ what window, how many rows) before any row is returned. Nothing here lets a stud
   sz2_selection   the SZ2 sizing selection (Madhav, 23 Oct 2026, SZ2 decision (a)): the completed SP1 holdout run's own policy trades
                   2024-01-01..2026-10-16 and, to price them as sz2_v1.json prescribes, their previous-session chains, their index minutes and the
                   16 Oct 2026 index closes (read_sz2); no SP1 rule is scored
+  yardstick_gap   live paper days only (Madhav, 25 Nov 2026 for the purpose, 30 Nov 2026 for its leak-check row; pre-live test T10): the Nifty
+                  50's and Nifty Bank's day open and close on or after PAPER_REVIEW_START (read_yardstick), for the plain yardsticks 'follow the
+                  opening gap', 'fade it' and 'open to close'; india/yardstick.py is the only caller india/leakcheck.py allows; no rule is scored
+  ohl1_paper      live paper days only (Madhav, 10 Dec 2026: "I agree with All, let's get this done", flag 443): the NAMES of the stock
+                  futures in the latest F&O day file dated before a live session (read_fo_names), the day's list for the OHL1 paper line
+                  (registrations/ohl1_paper_v1.md); names only, no price, volume or open interest; india/ohl1paper.py is the only caller
+  ls1_events      live paper days only (Madhav, 20 Dec 2026 19:58 and 20:12 Toronto: "Yes please. Let's teach Ananta these and make sure
+                  everything is connected well" and "Yes, let's add what all needed to have a complete understanding for ananta"): the
+                  corporate announcements (symbol, NSE category, subject text, dissemination time) of at most LS1_MAX named companies,
+                  disseminated on or after PAPER_REVIEW_START (read_announcements), for the LifeSci-AI watch's event and AI-evidence lines;
+                  no price, no return; india/ls1events.py is the only caller india/leakcheck.py allows, with a constant start; no rule is scored
 Apart from a registered holdout run, none of them computes rule performance. A lookback or context request for more than LOOKBACK_DAYS calendar days is refused.
 
   from india import sealed
@@ -233,6 +248,75 @@ def read_shadow(purpose: str, since: str, until: str | None = None) -> pd.DataFr
     return _live_cash(purpose, since_d, until_d)[["symbol", "date", "close"]]
 
 
+ALLOWED_YARDSTICK = {"yardstick_gap"}
+YARDSTICK_INDICES = ("NIFTY 50", "NIFTY BANK")
+
+
+def read_yardstick(purpose: str, since: str, until: str | None = None) -> pd.DataFrame:
+    """Live paper days for the plain yardsticks of pre-live test T10 (purpose yardstick_gap; Madhav 25 Nov 2026 for the purpose and 30 Nov
+    2026 in chat for the leak-check row, flags 268 and 346): the Nifty 50's and Nifty Bank's day open and close, dated on or after
+    PAPER_REVIEW_START, so 'follow the opening gap', 'fade it' and 'open to close' can be set beside 'always long' and the coin flip.
+    india/yardstick.py is the only caller india/leakcheck.py allows, with a constant start. A yardstick only: no rule is scored or changed.
+    An earlier start is refused, never clipped. Logged."""
+    if purpose not in ALLOWED_YARDSTICK:
+        raise PermissionError(f"sealed yardstick read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_YARDSTICK)}")
+    since_d = pd.Timestamp(since).date()
+    if since_d < PAPER_REVIEW_START:
+        raise PermissionError(f"sealed yardstick read refused: start {since_d} is before the paper's first day {PAPER_REVIEW_START} (live paper days only)")
+    until_d = pd.Timestamp(until).date() if until else None
+    if until_d is not None and until_d < since_d:
+        raise PermissionError(f"sealed yardstick read refused: end {until_d} is before start {since_d}")
+    root = paths.data_dir()
+    files = [str(p) for p in (root / "silver/kite_index/day/day.parquet", root / "sealed/silver/kite_index/day/day.parquet") if p.exists()]
+    if not files:
+        _log(purpose, "kite_index day live paper days (no files)", f"{since_d}..{until_d or ''}", 0)
+        return pd.DataFrame(columns=["index_name", "date", "open", "close"])
+    con = duckdb.connect()
+    sql = (f"select index_name, date, open, close from read_parquet({files!r}, union_by_name=true) where list_contains(?, index_name) "
+           "and cast(date as date) >= ?" + (" and cast(date as date) <= ?" if until_d else ""))
+    df = con.execute(sql, [list(YARDSTICK_INDICES), since_d] + ([until_d] if until_d else [])).df()
+    con.close()
+    if len(df) and pd.to_datetime(df["date"]).min().date() < PAPER_REVIEW_START:   # never reached: the query bounds it; kept as the second lock
+        raise PermissionError("sealed yardstick read refused: a row before the paper's first day came back")
+    _log(purpose, "kite_index day live paper days " + ",".join(YARDSTICK_INDICES), f"{since_d}..{until_d or ''}", len(df))
+    return df.drop_duplicates(["index_name", "date"], keep="last").sort_values(["index_name", "date"]).reset_index(drop=True)
+
+
+ALLOWED_ANNOUNCE = {"ls1_events"}
+LS1_MAX = 60
+
+
+def read_announcements(purpose: str, since: str, symbols: list[str]) -> pd.DataFrame:
+    """Live paper days of corporate announcements for the LifeSci-AI watch (purpose ls1_events; Madhav 20 Dec 2026 in chat, see the module
+    docstring): for at most LS1_MAX named companies, each announcement disseminated on or after `since`, which must be on or after
+    PAPER_REVIEW_START (an earlier start is refused, never clipped). Columns: symbol, category, text, exchdisstime, tradable_from and the
+    link to the announcement's attached document (attchmntFile; from 20 Dec 20:22, Madhav: "Yes, that should be great to watch out for"); no price,
+    volume or return, so nothing on history can be computed from it. india/ls1events.py is the only caller india/leakcheck.py allows,
+    with a constant start. Display only: no rule is scored or changed. Logged."""
+    if purpose not in ALLOWED_ANNOUNCE:
+        raise PermissionError(f"sealed announcements read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_ANNOUNCE)}")
+    since_d = pd.Timestamp(since).date()
+    if since_d < PAPER_REVIEW_START:
+        raise PermissionError(f"sealed announcements read refused: start {since_d} is before the paper's first day {PAPER_REVIEW_START} (live paper days only)")
+    syms = sorted({str(x) for x in symbols if x})
+    if not syms or len(syms) > LS1_MAX:
+        raise PermissionError(f"sealed announcements read refused: {len(syms)} companies named (1 to {LS1_MAX})")
+    root = paths.data_dir()
+    files = [str(p) for p in (root / "silver/announce/announcements.parquet", root / "sealed/silver/announce/announcements.parquet") if p.exists()]
+    cols = ["symbol", "category", "text", "exchdisstime", "tradable_from", "attchmntFile"]
+    if not files:
+        _log(purpose, "announcements live paper days (no files)", str(since_d), 0)
+        return pd.DataFrame(columns=cols)
+    con = duckdb.connect()
+    df = con.execute("select symbol, category, text, exchdisstime, tradable_from, attchmntFile from read_parquet(" + repr(files) + ", union_by_name=true) "
+                     "where list_contains(?, symbol) and cast(exchdisstime as date) >= ?", [syms, since_d]).df()
+    con.close()
+    if len(df) and pd.to_datetime(df["exchdisstime"]).min().date() < PAPER_REVIEW_START:   # never reached: the query bounds it; the second lock
+        raise PermissionError("sealed announcements read refused: a row before the paper's first day came back")
+    _log(purpose, f"announcements live paper days, {len(syms)} companies", str(since_d), len(df))
+    return df.sort_values(["symbol", "exchdisstime"]).reset_index(drop=True)
+
+
 def _live_cash(purpose: str, since_d: dt.date, until_d: dt.date | None) -> pd.DataFrame:
     """The cash rows of live paper days (series EQ), shared by read_review and read_others; the callers have already checked the window."""
     root = paths.data_dir()
@@ -277,6 +361,41 @@ def read_marks(purpose: str, day: str, symbols: list[str]) -> pd.DataFrame:
     con.close()
     _log(purpose, f"cm_bhavcopy EQ closes of {len(syms)} held stocks", str(d), len(df))
     return df.drop_duplicates("symbol", keep="last")
+
+
+ALLOWED_FO_NAMES = {"ohl1_paper"}
+FO_NAMES_LOOK_DAYS = 10
+
+
+def read_fo_names(purpose: str, day: str) -> dict:
+    """The day's F&O stock list for the OHL1 paper line (purpose ohl1_paper; Madhav 10 Dec 2026, flag 443; registrations/ohl1_paper_v1.md:
+    "stock futures in the latest F&O bhavcopy on file before the session"). Returns the NAMES only (instrument FUTSTK or STF) of the latest
+    F&O file dated before `day` and at most FO_NAMES_LOOK_DAYS before it, with that file's date: no price, volume or open interest, so nothing
+    on history can be computed from it. `day` must be a live paper day (on or after PAPER_REVIEW_START, at most one day past the Mac's date,
+    since 10:15 IST is the night before in Toronto); an earlier day is refused, never clipped. india/ohl1paper.py is the only caller. Logged."""
+    if purpose not in ALLOWED_FO_NAMES:
+        raise PermissionError(f"sealed F&O names read refused: purpose {purpose!r} is not on the allowed list {sorted(ALLOWED_FO_NAMES)}")
+    d = pd.Timestamp(day).date()
+    if d < PAPER_REVIEW_START or d > dt.date.today() + dt.timedelta(days=1):
+        raise PermissionError(f"sealed F&O names read refused: {d} is not a live paper day")
+    lo = max(d - dt.timedelta(days=FO_NAMES_LOOK_DAYS), PAPER_REVIEW_START)
+    root = paths.data_dir()
+    files = [str(p) for y in sorted({lo.year, d.year}) for p in (root / f"silver/fo_bhavcopy/year={y}/part.parquet", root / f"sealed/silver/fo_bhavcopy/year={y}/part.parquet")
+             if p.exists()]
+    if not files:
+        _log(purpose, "fo_bhavcopy stock-futures names (no files)", str(d), 0)
+        return {"file_date": None, "symbols": []}
+    con = duckdb.connect()
+    df = con.execute("select distinct cast(date as date) as date, symbol from read_parquet(" + repr(files) + ", union_by_name=true) "
+                     "where instrument in ('FUTSTK', 'STF') and cast(date as date) < ? and cast(date as date) >= ?", [d, lo]).df()
+    con.close()
+    if df.empty:
+        _log(purpose, "fo_bhavcopy stock-futures names (no file in the window)", str(d), 0)
+        return {"file_date": None, "symbols": []}
+    last = pd.Timestamp(df["date"].max()).date()
+    syms = sorted({str(s) for s in df.loc[pd.to_datetime(df["date"]).dt.date == last, "symbol"]})
+    _log(purpose, "fo_bhavcopy stock-futures names only, latest file before the session", f"{last} for {d}", len(syms))
+    return {"file_date": last.isoformat(), "symbols": syms}
 
 
 ALLOWED_CHAIN = {"chain_brief"}
@@ -582,7 +701,7 @@ def read_flows(purpose: str, since: str) -> pd.DataFrame:
     return df
 
 
-ALLOWED_HOLDINGS = {"holdings_results"}
+ALLOWED_HOLDINGS = {"holdings_results", "ls1_results"}   # ls1_results: the LifeSci-AI watch's members (Madhav, 20 Dec 2026 20:22 Toronto, in chat)
 HOLDINGS_RESULTS_APPROVAL = ("Madhav, 9 Nov 2026 19:51 Toronto, to recommendation 3 of claude/progress-2026-11-09-readiness-fixes.md (headline numbers "
                              "from results filings: a logged, display-only read for the holdings): 'Yes to all your recommendations.'")
 HOLDINGS_MAX = 60
@@ -606,7 +725,12 @@ def read_filings(purpose: str, symbols: list[str], since: str) -> list[dict]:
         raise PermissionError(f"sealed filings read refused: {len(syms)} symbols is more than a portfolio ({HOLDINGS_MAX})")
     root = paths.data_dir()
     new: dict[tuple, dict] = {}
-    for f in sorted(glob.glob(str(root / "bronze" / "results_index_integrated" / "*" / "IF_*.json")))[-21:]:
+    idx_files = sorted(glob.glob(str(root / "bronze" / "results_index_integrated" / "*" / "IF_*.json")))
+    if purpose == "ls1_results":   # the watch reads every daily index file from `since` on (a quarter's results season), not the last three weeks
+        idx_files = [f for f in idx_files if Path(f).stem[3:] >= (since_t - pd.Timedelta(days=1)).date().isoformat()]
+    else:
+        idx_files = idx_files[-21:]
+    for f in idx_files:
         try:
             rows = json.loads(Path(f).read_text())
         except (OSError, ValueError):

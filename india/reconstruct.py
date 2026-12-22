@@ -339,9 +339,12 @@ def section_ananta(day: str, rm: dict, st: dict, sess: list[str]) -> dict:
     exits = [{"symbol": t["symbol"], "campaign": t["campaign"], "reason": t.get("exit_reason"), "net_inr": _r(t.get("net_inr"), 0), "net_ret": _r(t.get("net_ret"))}
              for t in trades if t.get("book") == "exec" and t.get("exit_date") == day and t.get("policy") == REF_POLICY]
     calls = [c for c in _jsonl(_paper() / "calls.jsonl") if c.get("kind") == "call" and c.get("data_through") == day]
-    scores = [c for c in _jsonl(_paper() / "calls.jsonl") if c.get("kind") == "score" and c.get("data_through") == day]
+    from india import dailycall, forecast    # flag 530 (21 Dec 2026): each score as it stands after any revision of the close behind it
+    scores = [s for (d_thr, _h), s in dailycall.latest_scores(_jsonl(_paper() / "calls.jsonl")).items() if d_thr == day]
     sp1 = [x for x in _jsonl(_paper() / "sp1" / "decisions.jsonl") if str(x.get("date")) == day]
-    fc = [x for x in _jsonl(_paper() / "forecasts.jsonl") if x.get("kind") == "score" and str(x.get("scored_at", ""))[:10] >= day][-3:]
+    _fc_rows = _jsonl(_paper() / "forecasts.jsonl")
+    _stand = forecast.latest_scores(_fc_rows)
+    fc = [_stand.get(x.get("ref"), x) for x in _fc_rows if x.get("kind") == "score" and str(x.get("scored_at", ""))[:10] >= day][-3:]
     alloc = [x for x in _jsonl(_paper() / "allocation_ledger.jsonl") if x.get("day") == day]
     a = alloc[-1] if alloc else {}
     words = (f"Chose {len([c for c in chosen if c.get('campaign') != 'CTL'])} research signals and {len([c for c in chosen if c.get('campaign') == 'CTL'])} random controls from {len(journal)} candidates; "
@@ -612,7 +615,8 @@ def findings(day: str, card: dict, prior: list[dict], queue_rows: list[dict], fw
                 "Question for the exit book: is a faster exit for this family justified out of sample, or is this the cost of holding?", "DECISION", {"days": days, "family": fam})
 
     # DECISION: the daily call below the coin flip over 20 scored sessions
-    sc = [c for c in _jsonl(_paper() / "calls.jsonl") if c.get("kind") == "score"][-BARS["call_window"]:]
+    from india import dailycall as _dc        # flag 530: the scores as they stand after any revision, in the order first scored
+    sc = list(_dc.latest_scores(_jsonl(_paper() / "calls.jsonl")).values())[-BARS["call_window"]:]
     if len(sc) >= BARS["call_window"]:
         hits = sum(1 for c in sc if (c.get("score") or 0) > 0)
         if hits < len(sc) / 2:
@@ -930,6 +934,13 @@ if __name__ == "__main__":
     if cmd == "evening":
         c = evening(sys.argv[2] if len(sys.argv) > 2 else None)
         print(c["headline"])
+        try:                                     # 9 Dec 2026 (flag 363): the weekly loss review on Fridays; never stops the evening run
+            from india import lossreview
+            w = lossreview.weekly(c["day"])
+            if w:
+                print(f"weekly loss review: {w}")
+        except Exception as e:  # noqa: BLE001
+            print(f"weekly loss review: not written ({type(e).__name__}: {e})")
     elif cmd == "stairs":
         print(json.dumps(staircase(), indent=1))
     else:

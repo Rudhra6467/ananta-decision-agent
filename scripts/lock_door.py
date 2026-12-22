@@ -11,6 +11,11 @@ through one of two doors, and this tool writes the pin's history entry the same 
     python3 scripts/lock_door.py status
     python3 scripts/lock_door.py repair <pin> --what "..."                                                       [--dry]
     python3 scripts/lock_door.py change <pin> --what "..." --yes "his words" --when "13 Nov 2026 09:00 Toronto"  [--dry]
+    python3 scripts/lock_door.py renew  <pin> --until "..." --yes "his words" --when "13 Dec 2026 10:25 Toronto"  [--dry]
+
+  renew   (13 Dec 2026, flag 425) a pin past its end day, unchanged, kept for longer on Madhav's own yes: its end is rewritten and
+          its history says who renewed it and until when. Nothing pinned changes, so the record is not split; a changed pin is
+          refused here (it needs repair or change first).
 
 What this tool cannot do: it cannot tell whether a change alters a decision. Calling a change a repair is the builder's word, and
 the guard on that word is the one outside check every repair gets, which reads each entry this tool wrote against the commit it
@@ -113,11 +118,39 @@ def open_door(lock: dict, now: dict[str, str], name: str, door: str, what: str, 
     return entry
 
 
+def renew(lock: dict, now: dict[str, str], name: str, until: str, yes: str | None, when: str | None, commit: str | None = None,
+          today: str | None = None) -> dict:
+    """Keeps an unchanged pin for longer on Madhav's own yes (13 Dec 2026, flag 425): rewrites its end and records who renewed it.
+    Returns the history entry; raises Refused with plain words."""
+    today = today or dt.date.today().isoformat()
+    if name not in lock["pins"]:
+        raise Refused(f"no pin named {name}; a strict lock (real money, the broker account, the sealed years, the early looks) has no door")
+    pin = lock["pins"][name]
+    if now.get(name) != pin["sha256"]:
+        raise Refused(f"{name} has changed since it was pinned: a renewal keeps an unchanged pin; use repair or change first")
+    until = " ".join(str(until or "").split()).rstrip(".")
+    if len(until) < 10:
+        raise Refused("say until when in words (--until), for example the managed book's 60-session judgement")
+    yes, when = " ".join(str(yes or "").split()).strip('"'), " ".join(str(when or "").split())
+    if len(yes) < 2 or len(when) < 6:
+        raise Refused("a renewal needs Madhav's own yes for it: --yes with his words and --when with the day and time he said it")
+    old = _end(lock, name)[1]
+    # the end's first ISO date is read as its end day (_end), so the renewal's own day is written in words, never as a date
+    lock.setdefault("ends", {})[name] = f"{until}; renewed on {dt.date.fromisoformat(today).strftime('%d %b %Y').lstrip('0')} on Madhav's yes"
+    note = f'Renewed, nothing pinned changed and the record is not split: it now ends at {until} (it ended {old}). Madhav, {when}: "{yes}"'
+    entry = {"date": today, "approved_by": "Madhav (in chat)", "note": note, "sha256": pin["sha256"], "door": "renew"}
+    if commit:
+        entry["commit"] = commit
+    pin.setdefault("history", []).append(entry)
+    return entry
+
+
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
-    ap = argparse.ArgumentParser(description="The two doors of a lock (docs/knowledge/LOCKS.md).")
-    ap.add_argument("door", choices=("status",) + DOORS)
+    ap = argparse.ArgumentParser(description="The two doors of a lock (docs/knowledge/LOCKS.md), and the renewal of a pin past its end.")
+    ap.add_argument("door", choices=("status",) + DOORS + ("renew",))
     ap.add_argument("pin", nargs="?")
     ap.add_argument("--what")
+    ap.add_argument("--until")
     ap.add_argument("--yes")
     ap.add_argument("--when")
     ap.add_argument("--dry", action="store_true")
@@ -130,7 +163,10 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 print(f"{r['pin']:<20} {r['state']:<28} last {r['last']}  ends {r['ends'] or 'no date'}"
                       + ("  PAST ITS END DAY: Madhav renews it or it is dropped; until then it stops nothing" if r["lapsed"] else ""))
             return 0
-        entry = open_door(lock, now, a.pin or "", a.door, a.what or "", a.yes, a.when)
+        if a.door == "renew":
+            entry = renew(lock, now, a.pin or "", a.until or "", a.yes, a.when)
+        else:
+            entry = open_door(lock, now, a.pin or "", a.door, a.what or "", a.yes, a.when)
         entry["commit"] = committed_at(root, path)             # only committed work is blessed; the entry names it
     except Refused as e:
         print("refused:", e)
@@ -141,6 +177,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     path.write_text(json.dumps(lock, indent=1, ensure_ascii=False) + "\n")
     print(f"recorded on {a.pin} ({a.door}, commit {entry['commit']}):", entry["note"])
     print("next: commit the lock file with a change-book line, and tell Madhav in the next message" if a.door == "repair" else
+          "next: commit the lock file with a change-book line; the record is not split" if a.door == "renew" else
           f"next: commit the lock file with a change-book line; results are counted apart before and from {entry['date']}")
     return 0
 

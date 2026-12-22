@@ -1,4 +1,4 @@
-# Every study in the ledger, in plain words (generated from the ledger by india.writeups, 2026-11-26)
+# Every study in the ledger, in plain words (generated from the ledger by india.writeups, 2026-12-21)
 
 HISTORICAL BACKTEST only: development 2000-2017, validation 2018-2023; the 2024+ years are sealed. A verdict here is the registry's rule applied to the registered numbers (one family-wide bar for every variant ever tried in that family); it is evidence, not a decision, and nothing is in the paper book because of this page. A researcher's write-up (the *_results_v1.md pages) is the better source where one exists; this page exists so that no finished study is unwritten.
 
@@ -495,6 +495,16 @@ Outcome: 4 did not hold, 1 held up, weaker in one period, 1 had too little data 
 |---|---|---|---|---|---|---|
 | cash20 · worst20 | CONDITIONAL | +0.66% | +3.7 | +0.66% | +1.9 | 2.991 |
 
+## holdings_lag (1 studies)
+
+### HS1: HS1: which measures tell a liquid-250 holding will lag the market, and does any stock ranker beat the index fund as a replacement
+Claim before the run: Part A: for each measure, the strongest fifth beats the weakest fifth over the next 20 and 60 sessions, beyond the Nifty 500 (expect +). Part B: each ranker's top pick, held 60 sessions with a 7% stop after 0.5% costs, beats the Nifty 50 index fund (expect +).
+Outcome: 23 did not hold, 1 had too little data to judge, 1 held up, weaker in one period across 25 variants.
+
+| variant | verdict | 2000-17 mean | t | 2018-23 mean | t | bar |
+|---|---|---|---|---|---|---|
+| A · results · 60 | CONDITIONAL | +3.06% | +2.5 | +1.85% | +3.5 | 3.102 |
+
 ## indicator (3 studies)
 
 ### P01-ANY: Indicator-pattern conditions at entry (ANY entries)
@@ -687,6 +697,19 @@ Outcome: 8 came out the opposite way, 8 held up, weaker in one period across 16 
 ### SP1R: The options line's 20-session review: four questions written down before the review
 Claim before the run: On 5 Nov the line bought a Bank Nifty put at 09:15 against a 2.1% gap up on a predicted edge of 1.6 basis points after costs with a standard error of 2.5 (0.6 of a standard error); the stop closed it for about Rs -7,253, about 15% of the Rs 50,000 options money. After 9 sessions Bank Nifty had traded every session for about +Rs 802 in all, Nifty twice for about +Rs 12,406 (one lot, realistic fills).
 Outcome: 2 had too little data to judge, 1 not supported on seen years across 3 variants.
+
+## overnight_expression (1 studies)
+
+### ON1: ON1: the overnight leg across indices and liquid stocks, and which way to express the options line's view
+Claim before the run: A: the overnight leg (previous close to open) is above a round trip's cost, and above the same day's open-to-close leg (expect +). B: each way (debit spread, credit spread, naked sale, future) beats buying the option outright on the same decisions (expect +).
+Outcome: 5 had too little data to judge, 5 did not hold, 2 held up, weaker in one period, 1 came out the opposite way, 1 held up in both periods across 14 variants.
+
+| variant | verdict | 2000-17 mean | t | 2018-23 mean | t | bar |
+|---|---|---|---|---|---|---|
+| A · stocks100 · on_vs_day | VALIDATED | +0.40% | +9.2 | +0.31% | +11.7 | 2.914 |
+| A · stocks100 · on_net | OPPOSITE | -0.06% | -2.6 | -0.12% | -5.6 | 2.914 |
+| A · finnifty · on_vs_day | CONDITIONAL | +0.10% | +2.0 | +0.16% | +5.2 | 2.914 |
+| A · banknifty · on_vs_day | CONDITIONAL | +0.11% | +2.5 | +0.18% | +5.1 | 2.914 |
 
 ## portfolio (4 studies)
 

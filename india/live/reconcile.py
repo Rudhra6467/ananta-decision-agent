@@ -19,11 +19,15 @@ def _sent(ledger: list[dict], what: tuple[str, ...]) -> list[dict]:
     return [r for r in ledger if r.get("step") == "after" and r.get("ok") and r.get("what") in what]
 
 
+# 22 Dec 2026 (flag 556): a backstop is the one placed after the fill ('gtt') or one put back on a lot that could not be sold ('gtt_again')
+GTTS = ("gtt", "gtt_again")
+
+
 def differences(ledger: list[dict], trades: list[dict], positions: dict | list, gtts: list[dict], orders: list[dict] | None = None) -> list[str]:
     order_ids = {str((r.get("answer") or {}).get("order_id")) for r in _sent(ledger, ("entry", "exit", "exit_amo"))} | set(fired(ledger, gtts))
     entered = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, ("entry",))}
     placed = {int((r.get("answer") or {}).get("trigger_id")): (r.get("decision") or {}).get("tradingsymbol")
-              for r in _sent(ledger, ("gtt",)) if (r.get("answer") or {}).get("trigger_id") is not None}
+              for r in _sent(ledger, GTTS) if (r.get("answer") or {}).get("trigger_id") is not None}
     # 2 Dec 2026 (live-path review H1, flag 368): a GTT counts as deleted only on an ok 'after' line (a failed delete leaves it live),
     # and positions are compared by quantity and sign, not by symbol only: the live path only buys, so any short is a HIGH difference.
     deleted = set()
@@ -53,8 +57,11 @@ def differences(ledger: list[dict], trades: list[dict], positions: dict | list, 
         sym = placed.get(tid) or (g.get("condition") or {}).get("tradingsymbol")
         if qty.get(sym, 0) <= 0:
             out.append(f"an active GTT {tid} on {sym} while no long is held: if it fires it sells what is not held")
+    # 22 Dec 2026 (flag 556): a backstop Zerodha shows as fired is not missing: it did its job. Whether the lot it guarded still has a stop is
+    # the question asked next, for every lot held (the 31 nights of 21 Dec were each a fired or deleted backstop and an exit that did not fill)
+    fired_ids = {int(g["id"]) for g in gtts if str(g.get("status") or "").lower() == "triggered"}
     for tid, sym in sorted(placed.items()):
-        if tid in deleted:
+        if tid in deleted or tid in fired_ids:
             continue
         if sym in open_syms and tid not in live_gtts:
             out.append(f"the GTT backstop {tid} for {sym} is missing at Zerodha while the position is open")
@@ -66,6 +73,25 @@ def differences(ledger: list[dict], trades: list[dict], positions: dict | list, 
 
 
 DONE = ("COMPLETE", "CANCELLED", "REJECTED")
+
+
+def unguarded(ledger: list[dict], positions: dict | list, gtts: list[dict], orders: list[dict]) -> list[str]:
+    """22 Dec 2026 (flag 556): the third truth, read from Zerodha: every lot the ledger entered and Zerodha shows held has a stop there, an
+    active trigger or sells working for all of it. Not a difference between the record and Zerodha (both can agree that a lot has no stop),
+    so it is kept apart from differences(); run() and the runner's preflight treat it the same way (the kill switch on, Madhav told)."""
+    entered = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, ("entry",))}
+    net = positions.get("net", []) if isinstance(positions, dict) else positions
+    qty: dict[str, int] = {}
+    for p in net or []:
+        qty[p.get("tradingsymbol")] = qty.get(p.get("tradingsymbol"), 0) + int(p.get("quantity") or 0)
+    selling: dict[str, int] = {}
+    for o in orders or []:
+        if str(o.get("transaction_type") or "").upper() == "SELL" and str(o.get("status") or "").upper() not in DONE:
+            left = int(o.get("quantity") or 0) - int(o.get("filled_quantity") or 0)
+            selling[o.get("tradingsymbol")] = selling.get(o.get("tradingsymbol"), 0) + max(0, left)
+    guarded = {(g.get("condition") or {}).get("tradingsymbol") for g in gtts or [] if str(g.get("status", "active")) == "active"}
+    return [f"{s} is held ({q} units) with no stop at Zerodha: no active trigger, and sells working for {selling.get(s, 0)} of them"
+            for s, q in sorted(qty.items()) if q > 0 and s in entered and s not in guarded and selling.get(s, 0) < q]
 
 
 def order_differences(ledger: list[dict], orders: list[dict]) -> list[str]:
@@ -81,7 +107,7 @@ def order_differences(ledger: list[dict], orders: list[dict]) -> list[str]:
         if r.get("step") == "before" and t:
             tags.add(str(t))
     # a backstop the ledger placed makes its own sell order when it fires: that order is ours (a sell of more than is held shows as a short)
-    backstops = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, ("gtt",))}
+    backstops = {(r.get("decision") or {}).get("tradingsymbol") for r in _sent(ledger, GTTS)}
     out = []
     for o in orders:
         st = str(o.get("status") or "").upper()
@@ -99,7 +125,7 @@ def order_differences(ledger: list[dict], orders: list[dict]) -> list[str]:
 def fired(ledger: list[dict], gtts: list[dict] | None) -> dict[str, dict]:
     """20 Dec 2026 (flag 513): {order id: the ledger's GTT line} for each backstop of ours that Zerodha has fired. GET /gtt/triggers keeps a
     trigger for seven days after it fires, with the order it made (orders[].result.order_result.order_id)."""
-    ours = {int((r.get("answer") or {}).get("trigger_id")): r for r in _sent(ledger, ("gtt",)) if (r.get("answer") or {}).get("trigger_id") is not None}
+    ours = {int((r.get("answer") or {}).get("trigger_id")): r for r in _sent(ledger, GTTS) if (r.get("answer") or {}).get("trigger_id") is not None}
     out = {}
     for g in gtts or []:
         if str(g.get("status") or "").lower() != "triggered" or int(g.get("id") or 0) not in ours:
@@ -207,6 +233,7 @@ def run(kite, ledger: list[dict]) -> dict:
     except Exception:  # noqa: BLE001
         pass
     diffs = differences(ledger, trades or [], positions or {}, gtts or [], orders or [])
+    diffs += unguarded(ledger, positions or {}, gtts or [], orders or [])              # 22 Dec 2026 (flag 556): the third truth too
     if diffs:
         switches.turn_on("reconciliation: " + "; ".join(diffs)[:500])
     return {"ok": not diffs, "differences": diffs}

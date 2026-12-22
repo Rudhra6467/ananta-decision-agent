@@ -39,6 +39,7 @@ LATE = "refused: the decision is older than its 180 seconds"
 NOT_TONIGHT = "no entry tonight"
 BUSY = "refused: another runner is already running"
 CLOCK_BACK = "refused: the clock went back"
+TOLD_HOURS = 20               # a page given within this many hours is not given again by a later start (flag 556)
 
 
 class Busy(RuntimeError):
@@ -228,6 +229,7 @@ def _preflight_once(kite, day: str, clock, survival_file=None, last_session: str
         if net is not None:
             diffs = reconcile.differences(orders.read_ledger(), trades or [], {"net": net}, gtts or [], book or [])
             why += [f"Zerodha differs from the record: {d}" for d in diffs]
+            why += reconcile.unguarded(orders.read_ledger(), {"net": net}, gtts or [], book or [])      # 22 Dec 2026 (flag 556)
     if macbook is not None:
         try:
             ok = bool(macbook())
@@ -249,8 +251,39 @@ def next_session(day: str, is_session=None) -> str:
     return d.isoformat()
 
 
+CLOSE_SETTLE_UNTIL = dt.time(16, 0)  # an exit still open at the close: Zerodha ends a DAY order after 15:30 IST; looked at until 16:00
+CLOSE_SETTLE_S = 60
+
+
+def keep_stopped(kite, plan: Plan, clock, page) -> dict | None:
+    """22 Dec 2026 (flag 556; Madhav's yes of 21 Dec): whenever a decision's night ends, and at every start, a lot still held gets its stop
+    back (orders.backstop_again), and a backstop left on a lot no longer held goes. Only for a decision whose entry filled. An exit still
+    open just after the close is waited for (until 16:00 IST), since Zerodha ends it then and the lot would be left with nothing."""
+    if not (_done(plan).get("fill") or {}).get("filled"):
+        return None
+    while True:
+        out = orders.backstop_again(kite, plan)
+        t = ist(clock).time()
+        if not (out.get("covered", "").startswith("a sell") and dt.time(15, 30) <= t < CLOSE_SETTLE_UNTIL):
+            break
+        clock.sleep(CLOSE_SETTLE_S)
+    if out.get("alert"):
+        page(out["alert"])
+    if out.get("again") or out.get("deleted") or not out.get("done"):
+        _write(clock, plan, "keep_stopped", out)
+    return out
+
+
 def run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Plan] | None = None, page=None, is_session=None) -> dict:
-    """The live night of one paper decision, from the step that is really next. Returns its end state; every alert goes to page(text)."""
+    """The live night of one paper decision, from the step that is really next. Returns its end state; every alert goes to page(text).
+    22 Dec 2026 (flag 556): whatever it ends with, a lot still held is left with a stop at Zerodha (keep_stopped)."""
+    page = page or (lambda text: None)
+    out = _run_decision(kite, plan, decided_at, clock, held, page, is_session)
+    keep_stopped(kite, plan, clock, page)
+    return out
+
+
+def _run_decision(kite, plan: Plan, decided_at: dt.datetime, clock, held: list[Plan] | None = None, page=None, is_session=None) -> dict:
     page = page or (lambda text: None)
     done = _done(plan)
     if "closed" in done:
@@ -444,12 +477,21 @@ def night(kite, day: str, decisions, clock=None, page=None, survival_file=None, 
           is_session=None, macbook=None) -> dict:
     """One live night. decisions: (decided_at, Plan) pairs in their order, as the paper line writes them. Returns what each became."""
     clock = clock or RealClock()
+    # 22 Dec 2026 (flag 556, the strict storms): Madhav is told each thing once, across starts too: a page the runner gave in the last
+    # TOLD_HOURS (kept in its journal) is not given again by the start that follows (the morning after repeated the night's pages)
     told: set[str] = set()
+    for r in read_journal():
+        try:
+            if r.get("step") == "told" and (clock.now() - dt.datetime.fromisoformat(r["at"])).total_seconds() < TOLD_HOURS * 3600:
+                told.add(str((r.get("out") or {}).get("text")))
+        except (KeyError, ValueError, TypeError):
+            continue
     orders.PAUSE = clock.sleep                             # a send settled after a lost answer waits on this night's clock
 
     def tell(text: str) -> None:                           # Madhav is told each thing once
         if text and text not in told:
             told.add(text)
+            _write(clock, None, "told", {"text": text})
             (page or (lambda t: None))(text)
     try:
         with Lock():

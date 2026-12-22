@@ -162,15 +162,21 @@ def exit_request(plan: Plan, ref_price: float, next_open: bool = False) -> dict:
     return {"what": "exit_amo" if next_open else "exit", "method": "POST", "path": AMO_PATH if next_open else ENTRY_PATH, "data": data}
 
 
-def gtt_request(plan: Plan, trigger: float, last_price: float) -> dict:
-    """One single-leg GTT: when the option's own last price falls to `trigger`, a LIMIT sell of the 1 lot (a band under the trigger)."""
+def gtt_request(plan: Plan, trigger: float, last_price: float, what: str = "gtt") -> dict:
+    """One single-leg GTT: when the option's own last price falls to `trigger`, a LIMIT sell of the 1 lot (a band under the trigger).
+    what is 'gtt' (the backstop after the fill, sent once) or 'gtt_again' (flag 556: the backstop put back on a lot that could not be sold)."""
+    if what not in GTT_KINDS:
+        raise Refused(f"unknown GTT kind {what!r}")
     trig = _tick_down(trigger)
     if not 0 < trig < last_price:
         raise Refused(f"a sell backstop must sit under the last price (trigger {trig}, last {last_price})")
     order = _order(plan, "SELL", limit_price("SELL", trig))
     cond = {"exchange": instrument(plan)[0], "tradingsymbol": plan.tradingsymbol, "trigger_values": [trig], "last_price": last_price}
-    return {"what": "gtt", "method": "POST", "path": GTT_PATH, "data": {"type": "single", "condition": json.dumps(cond), "orders": json.dumps([order])},
+    return {"what": what, "method": "POST", "path": GTT_PATH, "data": {"type": "single", "condition": json.dumps(cond), "orders": json.dumps([order])},
             "order": order}
+
+
+GTT_KINDS = ("gtt", "gtt_again")
 
 
 def cancel_request(order_id: str, variety: str = "regular") -> dict:
@@ -312,6 +318,10 @@ def _our_exit(req: dict, kite=None) -> bool:
 
 
 REDUCING = ("exit", "exit_amo", "modify")                 # 21 Dec (flag 520): a re-price only lowers an exit's price
+# 22 Dec 2026 (flag 556; Madhav's yes of 21 Dec: "put the backup stop back whenever a lot could not be sold"): a backstop put back is a sell
+# that can only shrink a lot Zerodha shows held and no working sell covers (the same checks as an exit, below), so it passes the kill switch
+# as an exit does (flag 381); otherwise the very fault that turns the kill switch on (a lot with no stop) could never be mended
+REDUCING = REDUCING + ("gtt_again",)
 SKIP_STOPS_OFF = "refused: the money stops are off (ENFORCE), so no live buy is sent"
 SKIP_NOT_HELD = "refused: Zerodha does not show that many units held, so nothing is sold"
 SKIP_HELD_UNREAD = "refused: what is held could not be read, so nothing is sold blind; the backstop at Zerodha stands"
@@ -429,9 +439,9 @@ def settle(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
 
 def _settle_once(kite, req: dict, plan: Plan) -> tuple[str, dict | None]:
     try:
-        if req["what"] == "gtt":
+        if req["what"] in GTT_KINDS:
             known = {int((r.get("answer") or {}).get("trigger_id")) for r in read_ledger()
-                     if r.get("step") == "after" and r.get("what") == "gtt" and r.get("ok") and (r.get("answer") or {}).get("trigger_id") is not None}
+                     if r.get("step") == "after" and r.get("what") in GTT_KINDS and r.get("ok") and (r.get("answer") or {}).get("trigger_id") is not None}
             for g in kite.get(GTT_PATH) or []:
                 cond = g.get("condition") or {}
                 if str(g.get("status", "active")) == "active" and cond.get("tradingsymbol") == plan.tradingsymbol and int(g["id"]) not in known:
@@ -1032,6 +1042,72 @@ def delete_backstop(kite, plan: Plan, trigger_id: int) -> dict:
         return {"done": False, "why": f"the backstop delete failed ({type(e).__name__})",
                 "alert": f"Open Kite, GTT, delete the trigger on {plan.tradingsymbol} (the position is already being closed)."}
     return {"done": True}
+
+
+def _our_gtts(ledger: list[dict]) -> set[int]:
+    """The trigger ids this ledger placed (a backstop after the fill, or one put back) and has not deleted."""
+    placed = {int((r.get("answer") or {}).get("trigger_id")) for r in ledger if r.get("step") == "after" and r.get("ok")
+              and r.get("what") in GTT_KINDS and isinstance(r.get("answer"), dict) and (r.get("answer") or {}).get("trigger_id") is not None}
+    gone = {int(str(r.get("path")).rsplit("/", 1)[-1]) for r in ledger if r.get("step") == "after" and r.get("ok")
+            and r.get("what") == "gtt_delete" and r.get("path")}
+    return placed - gone
+
+
+STOP_AGAIN_UNREAD = "Zerodha could not be read, so whether the lot still has its stop is not known"
+STOP_AGAIN_PART = "part of the lot is held with no stop: a backstop is only ever for the whole lot, so Madhav sells the rest"
+
+
+def backstop_again(kite, plan: Plan, why: str = "the lot could not be sold: its backstop is put back (flag 556)") -> dict:
+    """22 Dec 2026 (flag 556; Madhav's yes of 21 Dec). The four truths say a lot held is never without a stop at Zerodha. A lot can lose
+    its stop when it could not be sold: the backstop is deleted once an exit is sent (exit_now), or it fires and its own sell rests above the
+    bid, and then the exit ends unfilled (the close cancels a DAY order; Zerodha cancels or rejects it). The storm drives of 21 Dec found
+    31 such nights in 2,240, each with Madhav paged and the lot open with no stop. Asked by the runner whenever a decision's night ends, and
+    at every start. Read first, by GET: nothing held, and a backstop of ours still active on the contract, is deleted (it would sell what is
+    not held); the whole lot held with no working sell and no active trigger on the contract gets one new GTT backstop, set from the
+    option's price now as after the fill, through send (the held and working-sell checks of an exit). A part held is given to Madhav."""
+    held = _held_for_sell(kite, plan.tradingsymbol)
+    work = working_sells(kite, plan.tradingsymbol) if held is not None else None
+    gtts = None
+    if work is not None:
+        try:
+            gtts = list(kite.get(GTT_PATH) or [])
+        except Exception:  # noqa: BLE001
+            gtts = None
+    if held is None or work is None or gtts is None:
+        return {"done": False, "why": STOP_AGAIN_UNREAD}
+    active = [g for g in gtts if str(g.get("status", "active")) == "active"
+              and (g.get("condition") or {}).get("tradingsymbol") == plan.tradingsymbol]
+    if held == 0:
+        ours = _our_gtts(read_ledger())
+        out = {"done": True, "held": 0}
+        for g in active:
+            if int(g["id"]) in ours:
+                out.setdefault("deleted", []).append(delete_backstop(kite, plan, int(g["id"])))
+        return out
+    if work[0] >= held:
+        return {"done": True, "covered": "a sell is working at Zerodha", "orders": work[1]}
+    if active:
+        return {"done": True, "covered": "a trigger is active at Zerodha", "triggers": [int(g["id"]) for g in active]}
+    lot = int(plan.lot) * rules.LOTS
+    if held != lot or work[0] > 0:
+        note(plan, "stop_again_part", STOP_AGAIN_PART, held=held, working=work[0])
+        return {"done": False, "why": STOP_AGAIN_PART,
+                "alert": f"Open Kite, Positions: {held - work[0]} units of {plan.tradingsymbol} are held with no stop; sell them as a LIMIT near the bid."}
+    ref = option_ref(kite, plan)
+    trig = backstop_for(plan, ref) if ref else None
+    if ref is None or trig is None or not 0 < _tick_down(trig) < ref:
+        note(plan, "stop_again_unpriced", "the lot is held with no stop and its backstop could not be priced", held=held)
+        return {"done": False, "why": "the backstop could not be priced", "alert": alert_step(plan)}
+    try:
+        ans = send(kite, gtt_request(plan, trig, ref, what="gtt_again"), plan, why)
+    except NotHeld:
+        return {"done": True, "held": 0}
+    except SellWorking as e:
+        return {"done": True, "covered": "a sell is working at Zerodha", "orders": e.order_ids}
+    except Exception as e:  # noqa: BLE001  refused, absent or unknown: Madhav has the step
+        return {"done": False, "why": f"the backstop could not be put back ({type(e).__name__})",
+                "alert": alert_step(plan)}
+    return {"done": True, "again": True, "trigger_id": ans.get("trigger_id"), "trigger": _tick_down(trig)}
 
 
 # 21 Dec 2026 (flag 520; live_path_design_v1.md part 8, step 4): an exit that does not fill at once is lowered until it sells. The GTT backstop

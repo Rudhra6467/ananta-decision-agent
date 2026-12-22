@@ -131,6 +131,9 @@ class Zerodha:
                 o["status"] = "OPEN"
             if o["status"] == "OPEN" and o.get("ttl_until") and t >= o["ttl_until"] and o["filled_quantity"] < o["quantity"]:
                 o["status"] = "CANCELLED"
+            # 22 Dec 2026 (flag 556): as Zerodha does, an open DAY order (a resting exit, a fired backstop's sell) ends at the close
+            if o["status"] == "OPEN" and o.get("validity", "DAY") == "DAY" and ti.time() >= dt.time(15, 30) and o["filled_quantity"] < o["quantity"]:
+                o["status"] = "CANCELLED"
             self._try(o, t)
         last = self.option(t)
         for g in self.gtt.values():
@@ -146,7 +149,7 @@ class Zerodha:
         oid = f"Z{self.n}"
         o = {"order_id": oid, "status": "AMO REQ RECEIVED" if variety == "amo" else "OPEN", "filled_quantity": 0, "average_price": 0.0,
              "quantity": int(d.get("quantity")), "price": float(d.get("price")), "transaction_type": d.get("transaction_type"),
-             "tradingsymbol": d.get("tradingsymbol"), "tag": d.get("tag"), "variety": variety}
+             "tradingsymbol": d.get("tradingsymbol"), "tag": d.get("tag"), "variety": variety, "validity": d.get("validity") or "DAY"}
         if d.get("validity") == "TTL":
             o["ttl_until"] = t + dt.timedelta(minutes=int(d.get("validity_ttl") or 1))
         self.book[oid] = o

@@ -180,6 +180,10 @@ SAMPLES = {
     "runner.backstop_gone": lambda k, p: runner.backstop_gone(k, ST, 901, lambda t: None),
     "runner.run_decision": lambda k, p: runner.run_decision(k, ST, _Still().now(), _Still()),
     "runner.night": lambda k, p: runner.night(k, "2026-12-07", [(_Still().now(), ST)], clock=_Still()),
+    # 22 Dec 2026 (flag 556): the backstop put back on a lot that could not be sold goes through the same gate
+    "orders.backstop_again": lambda k, p: orders.backstop_again(k, ST),
+    "reconcile.unguarded": lambda k, p: reconcile.unguarded([], {"net": []}, [], []),
+    "runner.keep_stopped": lambda k, p: runner.keep_stopped(k, ST, _Still(), lambda t: None),
 }
 
 

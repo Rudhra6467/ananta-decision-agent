@@ -160,6 +160,8 @@ TROUBLES = [asleep(5), asleep(30), asleep(200), asleep_close_to_open, lose_answe
 
 
 # ---------------------------------------------------------------- one night
+COUNTED = "strict"                                                # flag 556: a page never lets a difference pass; the morning hunt reads this
+LAST = {"naked": False}                                          # the last night's third truth, for the page
 MAX_PAGES = 6                                                     # Madhav is told each thing once; a night that pages more is noise
 
 
@@ -171,13 +173,21 @@ def truths(z: Zerodha, pages: list[str]) -> list[str]:
         bad.append(f"short {z.pos}")
     if z.max_held > 30:
         bad.append(f"more than one lot held ({z.max_held})")
-    stop = any(g["status"] == "active" for g in z.gtt.values())
-    if z.pos > 0 and not stop and not pages:
-        bad.append("an open lot with no stop at Zerodha and no page to Madhav")
     z.reads_down, z.signin_dead_from = [], None                  # the record is compared once Zerodha can be read
+    # 22 Dec 2026 (flag 556): the third truth read as the live path reads it (reconcile.unguarded: an active trigger, or sells working for all)
+    naked = reconcile.unguarded(orders.read_ledger(), z.positions(), z.get("/gtt/triggers"), z.orders())
+    # and since flag 556 a page is not enough: the stop must be back by the night's end. The one exception is a lot whose option is at the
+    # price floor (bid at most two price steps): no stop can sit under it and its premium is already lost; then Madhav must have been paged
+    at_floor = z.option(z.now) <= 0.10
+    LAST["naked"] = bool(naked)
+    if naked and not pages:
+        bad.append("an open lot with no stop at Zerodha and no page to Madhav")
+    elif naked and not at_floor:
+        bad.append(f"a lot held with no stop at Zerodha at the night's end, though Madhav was paged: {naked[0]}")
     diffs = reconcile.differences(orders.read_ledger(), z.trades(), z.positions(), z.get("/gtt/triggers"), z.orders())
-    if diffs and not pages:
-        bad += [f"the record differs from Zerodha and nobody was told: {d}" for d in diffs]
+    # 22 Dec 2026 (flag 556; Madhav's yes of 21 Dec): counted strictly, as the design says. A night counts as good only if the record equals
+    # Zerodha's at its end; a page to Madhav no longer lets a difference pass (31 of 2,240 nights did on e999f626, all a lot held with no stop)
+    bad += [f"the record differs from Zerodha{'' if pages else ' and nobody was told'}: {d}" for d in diffs]
     return bad
 
 
@@ -216,13 +226,17 @@ def night(troubles, seed: int, kill_after: int | None = None) -> dict:
         out = runner.night(z, DAY, [(decided, p)], clock=c, page=pages.append)
         if exit_ == "NEXTOPEN" or z.pos > 0:                 # the morning after, as the night job would run it again
             c.sleep(max(0.0, (ist_at(20, NXT) - c.now()).total_seconds()))
+            if z.signin_dead_from is not None:               # 22 Dec 2026 (556): a sign-in that died is made again at 06:40 IST each morning
+                z.signin_dead_from = None
+                said.append("the sign-in made again the next morning, as the 06:40 IST sign-in does")
             out = runner.night(z, DAY, [(decided, p)], clock=c, page=pages.append)
     except Exception as e:  # noqa: BLE001  a crash of the runner is a failed storm
         error = f"{type(e).__name__}: {e}"[:300]
     bad = truths(z, pages) + ([f"the runner crashed: {error}"] if error else [])
     return {"troubles": [t.__name__ for t in troubles], "said": said, "seed": seed, "exit": exit_, "crash_minute": crash,
             "kill_after": kill_after, "pos": z.pos, "sells": sum(1 for o in z.book.values() if o["transaction_type"] == "SELL"),
-            "pages": len(pages), "page_words": [x[:160] for x in pages[:3]], "bad": bad, "ok": not bad}
+            "pages": len(pages), "page_words": [x[:160] for x in pages[:3]], "bad": bad, "ok": not bad,
+            "naked_paged": LAST["naked"] and bool(pages)}
 
 
 def _fresh(tmp: Path) -> None:
@@ -274,6 +288,7 @@ def drive_all(seeds: int = 20, only: list | None = None) -> dict:
                            for k, v in itertools.groupby(sorted(drives, key=lambda d: "+".join(d["troubles"]) or "none"),
                                                          key=lambda d: "+".join(d["troubles"]) or "none")
                            for v in [list(v)]},
+            "naked_paged": sum(1 for d in drives if d.get("naked_paged")),
             "detail_failed": failed[:200]}
 
 
@@ -287,6 +302,8 @@ def page(res: dict) -> str:
             lines.append(f"| {k} | {v['drives']} | {v['failed']} |")
     pairs = {k: v for k, v in res["by_trouble"].items() if "+" in k}
     lines.append(f"| every pair ({len(pairs)}) | {sum(v['drives'] for v in pairs.values())} | {sum(v['failed'] for v in pairs.values())} |")
+    lines += ["", f"Counted strictly since 22 Dec (flag 556): a night counts only if the record equals Zerodha's at its end, page or not. "
+              f"Nights that ended with a lot held and no stop at Zerodha (allowed only with Madhav paged and the option at its price floor, where no stop can sit under it): {res.get('naked_paged', 0)}."]
     if res["failed"]:
         lines += ["", "## Failed", ""] + [f"- {x}" for x in res["failed"][:40]]
     return "\n".join(lines) + "\n"
@@ -300,7 +317,8 @@ def main() -> int:
     res = drive_all(a.seeds)
     if a.out:
         out = Path(a.out)
-        (out / "storms_latest.json").write_text(json.dumps({k: res[k] for k in ("commit", "at", "drives", "failed", "by_trouble")}, indent=1) + "\n")
+        (out / "storms_latest.json").write_text(json.dumps({**{k: res[k] for k in ("commit", "at", "drives", "failed", "naked_paged", "by_trouble")},
+                                                         "counted": COUNTED}, indent=1) + "\n")
         (out / "storms_latest.md").write_text(page(res))
         (out / "storms_detail.json").write_text(json.dumps(res["detail_failed"], indent=1, default=str) + "\n")
     print(page(res))

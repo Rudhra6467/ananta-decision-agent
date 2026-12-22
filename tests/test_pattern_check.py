@@ -139,6 +139,24 @@ def test_p6_a_rehearsal_night_that_died_is_named(tmp_path):
     assert P.dead_nights(tmp_path / "none yet") == []
 
 
+def test_p4_the_holiday_list_is_read_with_the_records_own_python(monkeypatch, tmp_path):
+    """22 Dec 2026: started with the system python3 (no pandas), the hunt read the holiday list as empty and said so every morning."""
+    import datetime as dt
+    seen = []
+
+    class _Out:
+        stdout = "SHUT2026-12-25 2027-01-26"
+    monkeypatch.setattr(P.subprocess, "run", lambda args, **kw: seen.append(args) or _Out())
+    lake = tmp_path / "lake_python"
+    lake.write_text("")
+    monkeypatch.setattr(P, "LAKE_PY", lake)
+    assert P._shut() == {dt.date(2026, 12, 25), dt.date(2027, 1, 26)} and seen[-1][0] == str(lake)
+    monkeypatch.setattr(P, "LAKE_PY", tmp_path / "no_venv_here")
+    P._shut()
+    assert seen[-1][0] == sys.executable                                  # no venv on this machine: the python it was started with
+    assert P.LAKE_PY.name == "no_venv_here" and "lake" in str(Path.home() / "ananta_venvs" / "lake" / "bin" / "python")
+
+
 def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
     found = {"P2:steps": ["no job runs x"]}
     assert P.sort_out(found, {"P2:steps": 510}, {510}) == ([], ["P2 no job runs x (flag 510)"])

@@ -24,7 +24,8 @@ REG = ROOT / "india" / "registrations"
 APP = Path.home() / "code" / "ananta-agent-research"
 DATA = Path.home() / "ananta_data" / "india"
 ENV_RUN = Path.home() / "ananta_runs" / "svc_env_run.py"
-REHEARSAL = Path.home() / "ananta_live" / "india_rehearsal"        # the rehearsal nights (flag 522), one folder per Indian day
+REHEARSAL = Path.home() / "ananta_live" / "india_rehearsal"
+LAKE_PY = Path.home() / "ananta_venvs" / "lake" / "bin" / "python"   # the records' own python: India's modules need its packages        # the rehearsal nights (flag 522), one folder per Indian day
 CLOSED = ("DONE", "WONT")
 DAY = r"(?:\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|(?:early|late|mid)[- ](?:January|February|March|April))"
 AIM = re.compile(rf"(?:go(?:ing)? live|live day|live money|live-ready read|live date)[^.]{{0,80}}\b{DAY}|\b{DAY}\b[^.]{{0,40}}(?:is an aim|the live day|live money)", re.I)
@@ -162,8 +163,11 @@ def note_closes(view: dict | None, watch: dict | None) -> list[str]:
 
 
 def _shut() -> set:
-    """The exchange's holidays on file (india.dayplan, as every job reads them); an empty set when they can't be read."""
-    r = subprocess.run([sys.executable, "-c", "from india import dayplan; print('SHUT' + ' '.join(sorted(map(str, dayplan.holidays(refresh=False)))))"],
+    """The exchange's holidays on file (india.dayplan, as every job reads them); an empty set when they can't be read.
+    22 Dec 2026: read with the records' own python. The morning run starts this hunt with the system python3, which has no pandas, so
+    india.dayplan could not be imported, the list read as empty, and every morning said the holiday list could not be read."""
+    py = LAKE_PY if LAKE_PY.exists() else Path(sys.executable)
+    r = subprocess.run([str(py), "-c", "from india import dayplan; print('SHUT' + ' '.join(sorted(map(str, dayplan.holidays(refresh=False)))))"],
                        cwd=ROOT, capture_output=True, text=True, timeout=30)
     line = next((x for x in r.stdout.splitlines() if x.startswith("SHUT")), "SHUT")
     return {dt.date.fromisoformat(x) for x in line[4:].split()}

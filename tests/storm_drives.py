@@ -296,7 +296,8 @@ def page(res: dict) -> str:
     lines = [f"# The runner's storm drives, {res['at'][:10]}", "",
              f"On live-path {res['commit'][:8]}: **{res['drives']} whole made-up nights, {len(res['failed'])} failed.** Each with one trouble or "
              "a pair, many seeds; after each, the four truths: never short, never more than one lot, never an open lot without a stop at "
-             "Zerodha or a page to Madhav, the record equal to Zerodha (or Madhav told).", "", "| Trouble | Nights | Failed |", "|---|---|---|"]
+             "Zerodha (since 22 Dec a page excuses it only for an option at its price floor), the record equal to Zerodha (a page never "
+             "excuses it).", "", "| Trouble | Nights | Failed |", "|---|---|---|"]
     for k, v in res["by_trouble"].items():
         if "+" not in k:
             lines.append(f"| {k} | {v['drives']} | {v['failed']} |")

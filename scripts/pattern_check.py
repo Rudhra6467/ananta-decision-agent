@@ -70,6 +70,16 @@ def hand_written_days(sources: dict[str, str]) -> list[str]:
     return out
 
 
+FIXED_TORONTO = re.compile(r"timedelta\(\s*hours\s*=\s*-\s*[45]\s*\)")
+
+
+def fixed_clocks(sources: dict[str, str]) -> list[str]:
+    """P1 (flag 559, 22 Dec 2026): Toronto's clock written by hand as one fixed offset. jarvis/india/views.py fixed it at UTC-4, so every
+    India page time was an hour late from 1 Nov (EST, UTC-5). Toronto is read from its own rules (zoneinfo America/Toronto), once."""
+    return [f"{name} fixes Toronto's clock at one offset ({m.group(0)}); read it from America/Toronto" for name, src in sorted(sources.items())
+            if (m := FIXED_TORONTO.search(src))]
+
+
 def newest_read(names: list[str]) -> str:
     found = [(m.group(1), n) for n in names if (m := re.fullmatch(r"(?:golive|liveready)_read_(\d{4}-\d{2}-\d{2})\.md", n))]
     return max(found)[1] if found else ""
@@ -191,13 +201,22 @@ def join_order(design: str) -> list[str]:
     return [] if stops.start() < orders.start() else ["the live day's steps turn the orders on before the money stops"]
 
 
-def storms(result: dict | None, head: str) -> list[str]:
-    """P3: whole made-up live nights, with trouble put in, on the code as it stands."""
+def storms(result: dict | None, head: str, truths_src: str | None = None) -> list[str]:
+    """P3: whole made-up live nights, with trouble put in, on the code as it stands.
+    22 Dec 2026 (flag 556; the kind "the checker itself is wrong", flag 557): and counted strictly. On 21 Dec the drive's own check let a night pass when
+    the record differed from Zerodha but Madhav had been paged (31 of 2,240 nights, each a lot held with no stop). The drive's record
+    must say it was counted strictly, and the drive's code (tests/storm_drives.py on the live path) must not let a page excuse a
+    difference or a lot left without a stop."""
     if not result:
         return ["the whole live night has never been driven from end to end with trouble put in (no storm drive on file)"]
     if result.get("failed"):
         return [f"the last storm drive failed: {', '.join(map(str, result['failed']))[:200]}"]
-    return [] if head.startswith(str(result.get("commit") or "-")) else [f"the live path has changed since its last storm drive ({result.get('commit')} then, {head[:8]} now)"]
+    out = [] if head.startswith(str(result.get("commit") or "-")) else [f"the live path has changed since its last storm drive ({result.get('commit')} then, {head[:8]} now)"]
+    if result.get("counted") != "strict":
+        out.append("the last storm drive was not counted strictly: a page to Madhav could still let a night pass with the record unlike Zerodha's")
+    if truths_src is not None and (re.search(r"if\s+diffs\s+and\s+not\s+pages", truths_src) or "unguarded" not in truths_src):
+        out.append("the storm drives' own check lets a page excuse a difference, or does not ask whether every lot held has a stop (tests/storm_drives.py)")
+    return out
 
 
 def ages(limits: dict[str, float], mtimes: dict[str, float | None], now: float) -> list[str]:
@@ -409,6 +428,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     costs = DATA / "reports" / "ai_costs.jsonl"
     found = {
         "P1:days": hand_written_days({str(p.relative_to(APP)): p.read_text() for d in ("india", "service") for p in (APP / "jarvis" / d).glob("*.py")}),
+        "P1:clocks": fixed_clocks({**{str(p.relative_to(APP)): p.read_text(errors="ignore") for p in (APP / "jarvis").rglob("*.py")},
+                                   **{str(p.relative_to(ROOT)): p.read_text(errors="ignore") for p in (ROOT / "india").rglob("*.py")}}),
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
         "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
                             _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
@@ -416,7 +437,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
-        "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip()),
+        "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip(),
+                            _git("show", f"{LIVE_REF}:tests/storm_drives.py")),
         "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
         **account((_load(snaps[-1]) or {}).get("account") if (snaps := sorted((DATA / "bronze" / "ledger").glob("2*.json"))) else None, decided.get("live_account"), now),
         "P4:model": model_year(_load(DATA / "manifests" / "sp1paper_model.json"), day, decided.get("options_model")),

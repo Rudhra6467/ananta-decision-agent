@@ -16,7 +16,8 @@
     528,
     530,
     531,
-    470
+    470,
+    559
    ],
    "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec)"
   },
@@ -53,7 +54,8 @@
     513,
     518,
     520,
-    510
+    510,
+    556
    ],
    "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit"
   },
@@ -145,7 +147,8 @@
   "P4:events": 541,
   "P5:model": 543,
   "P4:until": 546,
-  "P2:kind": 547
+  "P2:kind": 547,
+  "P1:clocks": 559
  },
  "may_be_cut": {
   "evidence": [

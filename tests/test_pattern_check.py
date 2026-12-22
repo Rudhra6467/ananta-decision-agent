@@ -72,7 +72,26 @@ def test_p2_the_money_stops_come_before_the_first_order():
 
 def test_p3_the_storms_are_driven_again_when_the_live_path_changes():
     assert P.storms(None, "abc1234") and P.storms({"commit": "abc1234", "failed": ["asleep"]}, "abc1234ff")
-    assert P.storms({"commit": "old1234"}, "abc1234ff") and P.storms({"commit": "abc1234"}, "abc1234ff") == []
+    assert P.storms({"commit": "old1234", "counted": "strict"}, "abc1234ff")
+    assert P.storms({"commit": "abc1234", "counted": "strict"}, "abc1234ff") == []
+
+
+def test_p3_a_storm_drive_counted_softly_is_said():
+    """22 Dec 2026 (flag 556), its past case: the drive of 21 Dec (e999f626) wrote no 'counted' and its check read
+    `if diffs and not pages`, so 31 nights with a lot left without a stop passed because Madhav had been paged."""
+    soft_21dec = "    if diffs and not pages:\n        bad += [f'the record differs from Zerodha and nobody was told: {d}' for d in diffs]\n"
+    strict = "    naked = reconcile.unguarded(led, pos, gtts, book)\n    bad += [f'the record differs: {d}' for d in diffs]\n"
+    assert P.storms({"commit": "abc1234"}, "abc1234ff"), "a record that does not say it was counted strictly"
+    assert P.storms({"commit": "abc1234", "counted": "strict"}, "abc1234ff", soft_21dec), "the soft check of 21 Dec"
+    assert P.storms({"commit": "abc1234", "counted": "strict"}, "abc1234ff", strict) == []
+
+
+def test_p1_a_toronto_clock_fixed_at_one_offset_is_said():
+    """22 Dec 2026 (flag 559), its past case: jarvis/india/views.py line 23, so every India page time was an hour late from 1 Nov."""
+    views_22dec = "IST = dt.timezone(dt.timedelta(hours=5, minutes=30))\nTOR = dt.timezone(dt.timedelta(hours=-4))\n"
+    got = P.fixed_clocks({"jarvis/india/views.py": views_22dec, "jarvis/india/ok.py": 'TOR = ZoneInfo("America/Toronto")\n'})
+    assert len(got) == 1 and got[0].startswith("jarvis/india/views.py fixes Toronto's clock")
+    assert P.fixed_clocks({"a.py": "IST = dt.timezone(dt.timedelta(hours=5, minutes=30))"}) == []
 
 
 def test_p4_an_old_file_is_said():

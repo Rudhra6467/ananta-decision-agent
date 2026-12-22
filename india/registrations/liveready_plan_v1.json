@@ -294,19 +294,20 @@
     {
       "date": "2026-12-22",
       "day": "Tue 22 Dec",
-      "what": "in the chat with Madhav, on his yes of 21 Dec (the readiness run leaves these two to it): the index closes are read again every evening at 8:25 pm Toronto, when Zerodha has the official ones, so the paper book, the morning note and the scores use the right number (550); the morning note is written from Ananta's own facts, no AI rewrites it, from the note of Wed 23 Dec (551)",
+      "what": "done: the morning note of Tue 22 Dec gave the revised close the options line used, 25,563 (528, closed); in the chat with Madhav, on his yes of 21 Dec (the readiness run leaves these two to it): the index closes are read again every evening at 8:25 pm Toronto, when Zerodha has the official ones, so the paper book, the morning note and the scores use the right number (550); the morning note is written from Ananta's own facts, no AI rewrites it, from the note of Wed 23 Dec (551); then, in the same chat once both are live, the files for the outside review by someone who is not Claude (558, claude/plan-2026-12-22-outside-review.md): not a condition for 10 January, and it moves to Wed 23 Dec if time runs out",
       "flags": [
+        528,
         550,
-        551
+        551,
+        558
       ]
     },
     {
       "date": "2026-12-23",
       "day": "Wed 23 Dec",
-      "what": "the morning note and the read model give the previous close from the same revised day candle the options line uses (528); if the runner's dry mode has passed its tests by noon: with Madhav, about 10 minutes in chat before 19:30 Toronto, the nightly job that drives the runner dry (522), so the first dry session is Thu 24 Dec and eleven run to Fri 8 Jan, one spare (Madhav, 21 Dec); if it has not, 522 moves to Sun 27 Dec and the ten sessions have no spare, said to Madhav that day; Madhav's choice of the account for the first real trade, his own (NRO, opened now) or his father's (547), and who signs in on live days (538); the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557)",
+      "what": "if the runner's dry mode has passed its tests by noon: with Madhav, about 10 minutes in chat before 19:30 Toronto, the nightly job that drives the runner dry (522), so the first dry session is Thu 24 Dec and eleven run to Fri 8 Jan, one spare (Madhav, 21 Dec); if it has not, 522 moves to Sun 27 Dec and the ten sessions have no spare, said to Madhav that day; Madhav's choice of the account for the first real trade, his own (NRO, opened now) or his father's (547), and who signs in on live days (538); the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557)",
       "flags": [
         522,
-        528,
         538,
         547,
         555,
@@ -332,7 +333,7 @@
     {
       "date": "2026-12-26",
       "day": "Sat 26 Dec",
-      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records); the grey lines on Activity and Markets are sent as whole sentences (533, app branch words-fit-1221; the app's half went out in build 31 on 21 Dec); the alarm for an empty Claude credit asks the current small model and says when a model itself is refused (535), and the app's tests hold after 1 January (544), app branch year-turn-1226; the exam's question about the Nifty's close on 31 December 2026, which has an answer from 1 January, asks about the last trading day of next year (545, Madhav's yes of 21 Dec); a card in the app shows its whole question and advice or is not sent (553); Friday's holiday is known everywhere, and a check looks ten days ahead every morning (554), and Ananta's guide looks whether the day has passed (year-turn-1226)",
+      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records); the grey lines on Activity and Markets are sent as whole sentences (533, app branch words-fit-1221; the app's half went out in build 31 on 21 Dec); the alarm for an empty Claude credit asks the current small model and says when a model itself is refused (535), and the app's tests hold after 1 January (544), app branch year-turn-1226; the exam's question about the Nifty's close on 31 December 2026, which has an answer from 1 January, asks about the last trading day of next year (545, Madhav's yes of 21 Dec); a card in the app shows its whole question and advice or is not sent (553); Friday's holiday is known everywhere, and a check looks ten days ahead every morning (554), and Ananta's guide looks whether the day has passed (year-turn-1226); the app's times that are an hour late since 1 November are read from one clock, and every time says whose clock it is, with the restart (559)",
       "flags": [
         505,
         506,
@@ -345,7 +346,8 @@
         544,
         545,
         553,
-        554
+        554,
+        559
       ]
     },
     {

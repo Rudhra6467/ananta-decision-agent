@@ -33,7 +33,8 @@
      "flags": [
       505,
       506,
-      519
+      519,
+      529
      ]
     },
     {
@@ -67,6 +68,14 @@
      "flags": [
       535,
       544
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "times-1226",
+     "flags": [
+      559
      ]
     },
     {
@@ -154,6 +163,23 @@
     {
      "date": "2026-12-26",
      "do": "exam"
+    }
+   ]
+  },
+  {
+   "id": "trig_01H4t3W1TR9n9HxewTQ72Fbi",
+   "name": "the build of 22 Dec (Madhav's yes of 21 Dec, 550 to 557)",
+   "once": "2026-12-22",
+   "updated_at": "2026-12-22T03:21:01",
+   "duties": [
+    {
+     "date": "2026-12-22",
+     "do": "build",
+     "flags": [
+      550,
+      551,
+      558
+     ]
     }
    ]
   }

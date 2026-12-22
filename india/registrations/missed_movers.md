@@ -72,3 +72,4 @@ manifests/missed_<date>.json. Drafts from the pattern rule (3+ sessions in 10): 
 | 2026-12-18 | 22 up | caught 16 (Rs +121,655 so far, 76.1% of the top-20 move); control 3 (Rs +21,154) | a 1 / b 2 / c 0 | 25 down: held 19 (Rs +48,354) / b 6 / c 0 | up: new 52w high, intraday run x1; up: downtrend rise, intraday run x1; down: breakdown range, intraday selloff x1 | 3 |
 | 2026-12-19 | no session (weekend) | | | | | |
 | 2026-12-20 | no session (weekend) | | | | | |
+| 2026-12-21 | 24 up | caught 15 (Rs +171,681 so far, 66.9% of the top-20 move); control 3 (Rs +4,923) | a 4 / b 2 / c 0 | 22 down: held 20 (Rs +66,858) / b 2 / c 0 | up: breakout range, intraday run x1; up: inside range, intraday run x1; down: downtrend fall, intraday selloff x1 | 0 |

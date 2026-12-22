@@ -27,7 +27,7 @@ Madhav asked for this before any new research (flag 63): how wide and how good e
 | silver/macro | 85,282 | 1990-2026 | - |
 | silver/pr | 8,746,016 | 2010-2023 | 2026-12-18 |
 | silver/reference | 760 | - | - |
-| silver/security_master | 14,878 | - | - |
+| silver/security_master | 15,123 | - | - |
 | silver/valuation | 17,486 | 1999-2023 | 2026-12-18 |
 
 ## What the audit found

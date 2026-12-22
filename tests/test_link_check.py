@@ -93,6 +93,14 @@ def test_a_task_changed_stopped_or_without_a_card():
     _one("with no card: 'new one'", *s, seen=[{"id": "trig_a", "enabled": True, "updated_at": "2026-12-19T21:00:00Z"}, {"id": "trig_z", "name": "new one", "enabled": True}])
 
 
+def test_22_dec_a_one_off_that_fired_on_its_day_is_not_stopped():
+    s = _state(); s[3]["tasks"][0]["once"] = TODAY.isoformat()
+    fired = [{"id": "trig_a", "enabled": False, "ended_reason": "run_once_fired", "updated_at": "2026-12-19T21:00:00Z"}]
+    assert not any("not running" in x for x in _all(*s, seen=fired))
+    _one("has a card and is not running", *s, seen=[{"id": "trig_a", "enabled": False, "updated_at": "2026-12-19T21:00:00Z"}])
+    _one("has a card and is not running", *s, seen=[])                  # gone before its day ended, and not fired: still said
+
+
 def test_an_item_after_every_runs_last_day_is_said_in_time():
     s = _state(); s[0][454] = _r(454, "2027-02-01", "DATE"); s[3]["tasks"][0]["ends"] = "2026-12-31"
     assert not any("454" in x for x in _all(*s))                       # too early to say

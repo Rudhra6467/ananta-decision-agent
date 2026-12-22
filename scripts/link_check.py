@@ -8,7 +8,7 @@ allowed to do (19 Dec), two tasks planning one exam (17 Dec), fixes missing from
 
     python3 scripts/link_check.py                     the check; exit 0 when everything agrees, 1 when something does not, 2 when it could not read
     python3 scripts/link_check.py --tasks seen.json   also compares the cards with the live scheduled tasks, as the run saw them this morning:
-                                                      [{"id": ..., "enabled": true, "next_run_at": "...", "updated_at": "..."}]
+                                                      [{"id": ..., "enabled": true, "next_run_at": "...", "updated_at": "..."}], plus each one-off that fired today with "enabled": false, "ended_reason": "run_once_fired"
 
 What it cannot do: it finds things that disagree, not a plan that is wrong everywhere; and the plan's project doc is outside this Mac, so the
 run that reads the doc compares its days with the "Next days" lines printed here."""
@@ -167,7 +167,8 @@ def check_tasks(rows: dict[int, dict], cards: dict, today: dt.date, seen: list[d
         by = {s["id"]: s for s in seen}
         for t in (t for t in cards["tasks"] if t.get("id")):
             s = by.pop(t["id"], None)
-            over = t.get("once") and d(t["once"]) < today
+            # 22 Dec 2026: a one-off that already fired on its own day is done, not stopped (the run lists it with ended_reason)
+            over = t.get("once") and (d(t["once"]) < today or (s or {}).get("ended_reason") == "run_once_fired")
             if s is None or not s.get("enabled"):
                 if not over:
                     out.append(f"the scheduled task '{t['name']}' has a card and is not running")

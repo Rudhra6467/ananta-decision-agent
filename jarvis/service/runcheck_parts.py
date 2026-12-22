@@ -347,6 +347,14 @@ PARTS: list[dict] = [
      "area": "india", "severity": "low", "since": "2026-12-11",
      "cadence": {"daily": "09:17", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
      "proof": {"files": "{runs}/../ananta_live/india_dryrun/realtime/dryrun_{date}.json", "min_bytes": 100, "must_contain": '"nothing_sent": true'}},
+    # 22 Dec 2026 (flag 522): the rehearsal night's job (installed that day with Madhav's yes): each session's file, named by the Indian date and
+    # written as the night starts, so a night that never started is seen the same morning. A night that started and then died is named by the
+    # records' morning hunt (scripts/pattern_check.py P6: its file still says running, and no process holds its lock).
+    {"id": "india_rehearsal", "name": "India rehearsal night of the live runner (from 09:08 IST, nothing sent)", "job": "com.ananta.india.rehearsal",
+     "area": "india", "severity": "medium", "since": "2026-12-23",
+     "cadence": {"daily": "09:08", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
+     "proof": {"files": "{runs}/../ananta_live/india_rehearsal/{date}/rehearsal.json", "min_bytes": 50,
+               "must_contain": '"nothing_sent_to_zerodha": true'}},
     # 18 Dec 2026 (flag 473): the open-high / open-low paper line's two jobs (flag 443, installed 14 Dec): each session's signals at 10:15 IST
     # and its score after the close. The score takes every unscored closed session, so a late one is not a miss until the next morning.
     {"id": "india_ohl1_signal", "name": "India open-high/open-low paper line: the session's signals (10:15 IST)", "job": "com.ananta.india.ohl1paper.signal",

@@ -15,12 +15,14 @@ import re
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 DATA = Path(os.getenv("ANANTA_INDIA_DATA", os.path.expanduser("~/ananta_data/india")))
 RECORDS = Path(os.getenv("ANANTA_RECORDS", os.path.expanduser("~/code/ananta-records")))
 REG = RECORDS / "india" / "registrations"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-TOR = dt.timezone(dt.timedelta(hours=-4))
+# 22 Dec 2026 (flag 559): Toronto by its own rules, not a fixed UTC-4: every India page time was an hour late from 1 Nov (EST, UTC-5)
+TOR = ZoneInfo("America/Toronto")
 ACCOUNT_START = 50000.0            # the options line: one amount, Rs 50,000 (Madhav, 2 Nov: "50k. only one amount"; it was 60,000 from 19 Oct)
 ACCOUNT_SINCE = "2026-10-21"       # SP1 paper start (sessions so far are what the ledger says)
 NOTIONAL = 50000.0                 # the stock research book's scale unit per trade
@@ -98,7 +100,7 @@ def _ts(iso: str | None) -> int:
 
 def _when(iso: str | None) -> str:
     t = _ts(iso)
-    return dt.datetime.fromtimestamp(t, TOR).strftime("%b %-d, %-I:%M %p") if t else ""
+    return (dt.datetime.fromtimestamp(t, TOR).strftime("%b %-d, %-I:%M %p") + " Toronto") if t else ""     # flag 559: whose clock it is
 
 
 def _day_t(day: str, hour_ist: int = 15, minute: int = 30) -> int:

@@ -2326,6 +2326,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         try:                                   # flag 226: a day recap names its session ("Sir, on Monday 2 Nov, the Nifty closed ...")
             from jarvis.india import livesession as _ls2
             reply["answer"] = _ls2.name_the_day(str(reply.get("answer") or ""), f.get("today_live") or {}, text_q)
+            # flag 529: while the session is open, an answer about now says so ("Sir, the NSE session is open now. ...")
+            reply["answer"] = _ls2.say_open(str(reply.get("answer") or ""), f.get("today_live") or {}, text_q)
         except Exception:  # noqa: BLE001  never in the way of an answer
             pass
     reply = finish(reply, text, model=usage.get("model") not in ("rule", "none"))

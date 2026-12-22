@@ -1113,6 +1113,28 @@ def name_the_day(answer: str, live: dict | None, question: str = "") -> str:
     return f"{words}: {a.lstrip()}"
 
 
+NOW_Q = re.compile(r"\b(?:right now|now|currently|at the moment|so far today|how is (?:it|the market|the nifty|bank nifty) (?:doing|going)|"
+                   r"market (?:today|now))\b", re.I)
+SAYS_NOW = re.compile(r"\b(?:open|right now|so far|live)\b", re.I)
+
+
+def say_open(answer: str, live: dict | None, question: str = "") -> str:
+    """Flag 529 (the never-again replay, night of 20 Dec; Madhav's yes of 21 Dec): "How is the market doing right now?" was answered at
+    11:30 IST with the right prices and times, but never said that the session is open, so he could not tell a live figure from the last
+    close. In code, free: while the session is open, an answer about now that says neither 'open', 'right now', 'so far' nor 'live' gets
+    one plain sentence in front."""
+    a = str(answer or "")
+    if not a.strip() or not question or not NOW_Q.search(question) or not isinstance(live, dict):
+        return a
+    if (live.get("clock") or {}).get("state") != "open" or SAYS_NOW.search(a):
+        return a
+    m = re.match(r"\s*(?:yes,?\s+|no,?\s+)?sir,\s+", a, re.I)
+    if m:
+        rest = a[m.end():]
+        return f"Sir, the NSE session is open now. {rest[:1].upper()}{rest[1:]}"
+    return f"The NSE session is open now. {a.lstrip()}"
+
+
 def correction_note(problems: list[str], live: dict) -> str:
     return ("CORRECTION (your draft answer was wrong and was not shown): " + " ".join(problems)
             + " Answer the question again from FACTS.today_live first. Today's block in short: " + str(live.get("words") or "")[:1500])

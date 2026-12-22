@@ -311,6 +311,22 @@ Madhav, Mon 21 Dec 2026, in chat, to the review of a web article on Claude model
 
 **What ends inside the first live weeks (found the same afternoon, on the open list):** every pin of this lock, with the managed book's 60-session judgement about Wed 27 Jan 2027 (548: he is asked by 22 Jan whether they stay on until the read at 30 live trades); that judgement itself and the twin's, about 19 Jan (549); eleven answered situations, on 27 Jan (546).
 
+### Decisions of 21 Dec, evening: the root-cause review
+
+Madhav, Mon 21 Dec 2026, about 20:30 Toronto, in chat, to the review of every problem since 30 October (project docs `claude/review-2026-12-21-where-ananta-gets-trapped.md` and `claude/plan-2026-12-21-one-question-one-place.md`): "Yes to all your recommendations, let's lock them and make it set and ready addressing all from all our findings".
+
+| Item | Decision | Where |
+|---|---|---|
+| The evening's index close (flag 550) | **the closes are read again at 20:25 Toronto (06:55 IST)**, first step of the evening Zerodha job, before the stock book (21:30) and the note (22:00). That reading was removed on 3 Nov as a duplicate; since then every reader had the day's last trade, wrong on 14 of 36 evenings. No paper rule changes: from the evening it starts (Tue 22 Dec) the paper books read the official close instead of the first one, and the record says so here | `com.ananta.india.evening_zerodha`; section 2 |
+| The morning note (flag 551) | **Ananta's own lines are the note; no AI rewrites them**, from the note of Wed 23 Dec. The reviewer's own odds go on, for the forecast ledger | app `scripts/india_morningview.py` |
+| The exam's answer key (flags 552, 545) | **tested on every saved answer since 30 Oct: right ones pass, wrong ones still fail.** Pass marks unchanged. The question about 31 December 2026 asks about the last trading day of next year, in both exams | pin `india_exam`, through the repair door |
+| Cards in the app (flag 553) | **one question, one place, one answer:** settled in chat, never asked again; whole or not sent; its words never change; at most three open | app `jarvis/service/openlist.py`; project doc `claude/START-HERE-the-open-list.md` |
+| How a decision reaches Ananta | one list, the live-ready plan's "decided", which Ananta reads live; each decision carries a label: **know it** (changes no trade), **obey it** (the code refuses to break it), **test it** (past years, then paper, then his written yes). A lesson from the market always takes the third | `liveready_plan_v1.json` |
+| Before a live order (flag 540) | two more questions: is yesterday's close the official one, and is any decision of his about real money still open | `live_path_design_v1.md` part 9 |
+| The practice storms (flag 556) | a night counts as good only if the record equals Zerodha's; the backup stop is put back whenever a lot could not be sold | the live path, switched off |
+| The calendar (flag 554), the check before a change (flag 555) | Friday 25 December known everywhere, and a look ten days ahead every morning; the check runs in every folder Claude works in and names what a new file, job or branch still has to be told to | `scripts/pattern_check.py`; the shared git hooks |
+| The pattern book (flag 557) | three kinds added (something new arrives, the wrong day, a wrong checker); **a fault seen a second time is traced to where it began** before anything is repaired | `patterns_v1.json` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

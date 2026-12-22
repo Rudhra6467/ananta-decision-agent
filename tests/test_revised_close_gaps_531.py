@@ -25,7 +25,7 @@ def _day(tmp_path, monkeypatch, final=FINAL):
     monkeypatch.setattr(rm.paths, "data_dir", lambda: tmp_path)
     monkeypatch.setattr(rm, "newer_closes", lambda day: None)
     rev = {"decided": FIRST, "final": final, "words": "w"} if final != FIRST else None
-    monkeypatch.setattr(rm, "final_close", lambda day, dec: {"close": final, "revised": rev})
+    monkeypatch.setattr(rm, "final_close", lambda day, dec: {"close": final, "revised": rev, "final": True})
     return rm.market("2026-12-18")
 
 

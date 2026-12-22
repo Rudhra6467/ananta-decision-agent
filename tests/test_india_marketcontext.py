@@ -114,6 +114,44 @@ def test_opening_gap_is_open_against_the_previous_close(monkeypatch):
     assert r["gap"] == -0.0033 and r["open_to_close"] == 0.0102 and "GP1" in g["tested"]
 
 
+def test_each_index_carries_the_mark_of_its_own_reading_550(monkeypatch):
+    """22 Dec: the sign-in can die after the Nifty was read again and before Bank Nifty: one close is official, the other is still the last trade."""
+    import pandas as pd
+    from india import technicals, marketcontext as mc
+    df = pd.DataFrame({"index_name": ["NIFTY 50", "NIFTY 50", "NIFTY BANK", "NIFTY BANK"], "date": pd.to_datetime(["2026-12-18", "2026-12-21"] * 2),
+                       "open": [25700.0, 25600.0, 62900.0, 62950.0], "close": [25728.55, 25562.55, 63060.0, 62889.0]})
+    monkeypatch.setattr(technicals, "index_rows", lambda names=None, since=None: df)
+    asked = []
+    monkeypatch.setattr(technicals, "is_final", lambda name, day, close, rows=None: asked.append((name, day, close)) or name == "NIFTY 50")
+    rows = mc.opening_gaps()["rows"]
+    assert (rows["NIFTY 50"]["provisional"], rows["NIFTY BANK"]["provisional"]) == (False, True)
+    assert asked == [("NIFTY 50", "2026-12-21", 25562.55), ("NIFTY BANK", "2026-12-21", 62889.0)]
+
+
+def test_the_summary_is_built_while_a_close_is_not_final_yet_550(tmp_path, monkeypatch):
+    """The breaker's C1 (22 Dec 2026): the words for a close that is not final used a name the function never loaded. It crashed on every weekday between
+    05:20 and 20:25, the 12:45 job hid it, and the voice fell back to the summary of 03:00. 135 tests had passed."""
+    from india import marketcontext as mc, technicals
+    data = tmp_path / "india"
+    (data / "manifests").mkdir(parents=True)
+    monkeypatch.setattr(mc.paths, "data_dir", lambda: data)
+    monkeypatch.setattr(mc.paths, "manifest_dir", lambda: data / "manifests")
+    monkeypatch.setattr(mc.paths, "ensure", lambda: None)
+    gone = {"status": "missing", "why": "not here", "label": "x"}
+    for f in ("rupee_same_day", "flows_latest", "valuation_latest"):
+        monkeypatch.setattr(mc, f, lambda: dict(gone))
+    monkeypatch.setattr(mc, "macro_readings", lambda today=None: {k: dict(gone, label=k) for k in ("DTWEXBGS", "DCOILBRENTEU", "DGS10", "SP500", "NASDAQCOM", "VIXCLS")})
+    row = {"date": "2026-12-22", "prev_close": 25562.55, "open": 25502.9, "close": 25446.30, "gap": -0.0023, "open_to_close": -0.0022, "day": -0.0045}
+    final = {"now": False}
+    monkeypatch.setattr(mc, "opening_gaps", lambda: {"status": "ok", "as_of": "2026-12-22", "source": "s", "tested": "t",
+                                                     "rows": {"NIFTY 50": {**row, "provisional": not final["now"]}}})
+    monkeypatch.setattr(technicals, "latest_index", lambda names=None: {"INDIA VIX": {"date": "2026-12-22", "close": 13.33, "d1": -0.02, "provisional": not final["now"]}})
+    words = mc.build()["words"]
+    assert words.count(technicals.NOT_FINAL) == 2 and "closed 25,446.30" in words and "India VIX 13.33" in words
+    final["now"] = True
+    assert "final" not in mc.build()["words"]
+
+
 def test_valuation_percentiles_use_2024_free_history_on_the_same_basis(tmp_path, monkeypatch):
     """27 Oct: Ananta said "my facts hold no PE or PB figure"; today's index P/E, P/B and yield come through the paper_context purpose and are
     compared with the pre-2024 file only, P/E on the same (consolidated) basis."""

@@ -7,9 +7,12 @@ file and nothing else, so what is not here cannot be said. A section whose sourc
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
+import fcntl
 import json
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -125,7 +128,8 @@ def market(day: str) -> dict:
             # flag 530/531 (21 Dec 2026): the day's close as Zerodha gives it now; nifty_close above stays as decided (the money split reads
             # the trend numbers made from it), and close_revised says when the two differ. Screens and words say close_final.
             # the distances on close_final too: nifty_vs_sma50/200 above stay as decided, vs_sma50_final/vs_sma200_final and the words go with it
-            "close_final": fin["close"], "close_revised": fin["revised"], "vs_sma50_final": f50, "vs_sma200_final": f200,
+            # flag 550 (22 Dec 2026): close_not_final is True while that number is still the day's last trade; a screen or a voice that gives it says so
+            "close_final": fin["close"], "close_not_final": not fin["final"], "close_revised": fin["revised"], "vs_sma50_final": f50, "vs_sma200_final": f200,
             "words": market_words(f50, f200, c.get("breadth200_liq"))}
 
 
@@ -136,7 +140,7 @@ def final_close(day: str, decided: float | None) -> dict:
     """21 Dec 2026 (flags 530, 531): Zerodha can revise an index close days after the first read (18 Dec: 25,808.10 to 25,728.55), after the
     stock book has decided on it. The decided close stays in the record; this gives the close as the index file has it now, and the revision
     when the two differ. The same reader as the section above (sealed purpose paper_context); nothing decides on it."""
-    out = {"close": decided, "revised": None}
+    out = {"close": decided, "revised": None, "final": False}
     try:
         from india import sealed
         import datetime as _dt
@@ -148,6 +152,8 @@ def final_close(day: str, decided: float | None) -> dict:
     except Exception:  # noqa: BLE001  no index file: the decided close stands, said as such
         return out
     out["close"] = now
+    from india import technicals
+    out["final"] = technicals.is_final("NIFTY 50", day, now) or str(ix["date"].iloc[-1])[:10] > day        # a later session's reading brought this day's again
     if decided is not None and abs(now / float(decided) - 1) > REVISED_MIN:
         out["revised"] = {"decided": float(decided), "final": now,
                           "words": f"Zerodha revised Nifty's {day} close after the stock book decided on it: {now:,.2f}, not {float(decided):,.2f} as first read"}
@@ -167,7 +173,7 @@ def newer_closes(day: str) -> dict:
     if not out:
         return {}
     # flag 351 (8 Dec 2026): a close fetched the same afternoon is said to be provisional
-    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])}{', provisional' if v['provisional'] else ''})" for n, v in out.items() if isinstance(v, dict))
+    out["words"] = "; ".join(f"{n} {v['close']:,.2f} on {v['date']} ({_pct(v['d1'])}{', not final yet' if v['provisional'] else ''})" for n, v in out.items() if isinstance(v, dict))
     out["meaning"] = f"the index data runs past the decision day {day}; the section above is as decided on {day}, these are the newer closes"
     return out
 
@@ -517,6 +523,7 @@ def reconstruction(day: str) -> dict:
 def build(day: str | None = None) -> dict:
     from india import morning
 
+    began = time.time()
     day = day or latest_day()
     hol = morning._holidays()
     nxt = morning.next_session(dt.date.fromisoformat(day) + dt.timedelta(days=1), hol).isoformat()   # morning's helper is "on or after"
@@ -576,11 +583,58 @@ def build(day: str | None = None) -> dict:
         rm["book_stats"] = {"status": "unavailable", "why": f"{type(e).__name__}: {e}"[:160]}
     rm["missing"] = [k for k, v in rm.items() if isinstance(v, dict) and v.get("status") == "missing"]
     rm["brief"] = brief(rm)
-    body = json.dumps(rm, indent=1, default=str)
-    (rm_dir() / f"{day}.json").write_text(body)
-    (rm_dir() / "latest.json").write_text(body)
+    _put(rm, began)
     (REG / "india_readmodel.md").write_text(markdown(rm))
     return rm
+
+
+@contextlib.contextmanager
+def _writing():
+    """One writer of the read model at a time (flag 550, 22 Dec 2026): on a Mac that wakes late two jobs build it at once, and an older one must not be put
+    back over a newer one."""
+    with (rm_dir() / ".lock").open("w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+
+
+def _put(rm: dict, began: float) -> None:
+    """A whole build in its place. When the official close came to file while it was being built, it is taken along."""
+    from india import technicals
+
+    with _writing():
+        if technicals.closes_came_after(began):
+            _renew(rm)
+        _keep(rm)
+
+
+def _renew(rm: dict) -> None:
+    """What a day's official close changes: the market, the technicals, the market summary and the brief."""
+    from india import marketcontext, technicals
+
+    rm["market"] = market(rm["data_through"])
+    rm["technicals"] = technicals.section(refresh=False)
+    rm["market_context"] = marketcontext.section()
+    rm["brief"] = brief(rm)
+    rm["closes_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def _keep(rm: dict) -> None:
+    body = json.dumps(rm, indent=1, default=str)
+    paths.put_whole(rm_dir() / f"{rm['data_through']}.json", body)
+    paths.put_whole(rm_dir() / "latest.json", body)
+
+
+def refresh_closes() -> dict:
+    """Only what a day's official close changes is built again, in the read model on file: the market, the technicals, the market summary and the brief
+    (flag 550, 22 Dec 2026). A whole build at 20:26 Toronto looked for the check of a replay that runs until 20:31, and Claude's connector called that job
+    lost until the next build at 21:31 (the breaker's C12). "built_at" stays: it is the hour of the last whole build; "closes_at" is this one's."""
+    with _writing():
+        rm = _load(rm_dir() / "latest.json")
+        if isinstance(rm, dict) and rm.get("data_through"):
+            _renew(rm)
+            _keep(rm)
+            return rm
+    return build()                                             # nothing usable on file: a whole one, which does its own waiting
 
 
 def percentile_words(p) -> str:
@@ -604,6 +658,9 @@ def brief(rm: dict) -> list[str]:
         close = f"Nifty {cl:,.0f}" if cl is not None else "no Nifty close for the day (the index download did not run)"
         if m.get("close_revised"):
             close += f" (revised by Zerodha; first read {m['close_revised']['decided']:,.0f}, which the stock book decided on)"
+        if m.get("close_not_final") and cl is not None:
+            from india.technicals import NOT_FINAL
+            close += f" ({NOT_FINAL})"
         out.append(f"Through {m['data_through']}: {close}. {m['words']}.")
     # 24 Nov 2026 (Madhav, in the app, flag 236): the daily call is off the screens and the brief; rm["call"] keeps it recorded and scored
     if sb.get("status") == "ok":

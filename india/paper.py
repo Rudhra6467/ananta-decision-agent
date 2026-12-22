@@ -758,5 +758,8 @@ if __name__ == "__main__":
     elif cmd == "universe":
         print(json.dumps(universe(sys.argv[2]), indent=1, default=str))
     else:
+        if cmd == "run":                     # flag 550: the book decides on the index's trend, so it makes sure of the official close first
+            from india import technicals
+            print("closes:", technicals.official_first(), flush=True)
         {"run": run, "report": report, "compare": compare, "settle": lambda: print(settle()), "decide": lambda: print({k: v for k, v in decide().items() if k != "body"}),
          "baseline": lambda: print(baseline()), "marks": lambda: print(len(marks()))}[cmd]()

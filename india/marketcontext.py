@@ -161,7 +161,8 @@ def india_vix() -> dict:
         return {"label": "India VIX (fear gauge)", "status": "missing", "why": "no rows"}
     asof = dt.date.fromisoformat(v["date"])
     return {"label": "India VIX (fear gauge)", "status": "ok", "as_of": v["date"], "lag_days": (dt.date.today() - asof).days, "value": round(v["close"], 2),
-            "unit": "", "change_1": round(v["d1"], 4), "change_5": None, "change_kind": "percent", "source": "the newest daily close in Ananta's index data"}
+            "unit": "", "change_1": round(v["d1"], 4), "change_5": None, "change_kind": "percent", "source": "the newest daily close in Ananta's index data",
+            "provisional": bool(v.get("provisional"))}
 
 
 def opening_gaps() -> dict:
@@ -181,9 +182,8 @@ def opening_gaps() -> dict:
         o, c, pc = float(g["open"].iloc[-1]), float(g["close"].iloc[-1]), float(g["close"].iloc[-2])
         out[nm] = {"date": str(pd.Timestamp(g["date"].iloc[-1]).date()), "prev_close": round(pc, 2), "open": round(o, 2), "close": round(c, 2),
                    "gap": round(o / pc - 1, 4), "open_to_close": round(c / o - 1, 4), "day": round(c / pc - 1, 4)}
-    prov = technicals.provisional_day()     # flag 351 (8 Dec 2026): a same-afternoon close is provisional
-    for v in out.values():
-        v["provisional"] = bool(prov and v["date"] == prov)
+    for nm, v in out.items():     # flags 351 and 550: a close that is not proven official is said to be "not final yet", each index by its own reading
+        v["provisional"] = not technicals.is_final(nm, v["date"], v["close"])
     if not out:
         return {"status": "missing", "why": "no rows with an open"}
     return {"status": "ok", "rows": out, "as_of": max(v["date"] for v in out.values()),
@@ -235,6 +235,8 @@ def flows_latest() -> dict:
 
 
 def build() -> dict:
+    from india.technicals import NOT_FINAL
+
     paths.ensure()
     today = dt.date.today()
     macro = macro_readings(today)
@@ -262,14 +264,15 @@ def build() -> dict:
             kind = "gap-up" if g["gap"] >= 0.0025 else "gap-down" if g["gap"] <= -0.0025 else "flat open"
             lines.append(f"{nm} on {_dw(g['date'])}: opened {g['open']:,.2f} against the previous close {g['prev_close']:,.2f} ({_pc(g['gap'])}, a {kind}), "
                          f"closed {g['close']:,.2f} ({_pc(g['open_to_close'])} from the open, {_pc(g['day'])} on the day)"
-                         + ("; the close is provisional (fetched the same afternoon, Zerodha can still revise it)." if g.get("provisional") else "."))
+                         + (f"; the close is {NOT_FINAL}." if g.get("provisional") else "."))
     if rupee.get("status") == "ok":
         w = "weaker (more rupees per dollar)" if rupee["change_1"] > 0 else "stronger"
         lines.append(f"The rupee, same day: USD/INR {rupee['value']:.2f} on {_dw(rupee['as_of'])} ({_pc(rupee['change_1'])} on the day, {w}; {_pc(rupee['change_5'])} over five sessions).")
     for sid in ("DTWEXBGS", "DCOILBRENTEU", "DGS10", "SP500", "NASDAQCOM", "VIXCLS"):
         lines.append(_words(macro[sid]))
     if vix.get("status") == "ok":
-        lines.append(f"India VIX {vix['value']:.2f} on {_dw(vix['as_of'])} ({_pc(vix['change_1'])} on the day).")
+        lines.append(f"India VIX {vix['value']:.2f} on {_dw(vix['as_of'])} ({_pc(vix['change_1'])} on the day)"
+                     + (f"; {NOT_FINAL}." if vix.get("provisional") else "."))
     if flows.get("status") == "ok":
         r = flows["rows"]
         bits = [f"{k} {v['net_cr']:+,.0f} crore" for k, v in (("FII", r.get("FII")), ("DII", r.get("DII"))) if v]
@@ -292,7 +295,7 @@ def build() -> dict:
            "how_to_say_it": ("Give each reading with its as-of date; the macro series are FRED and lag the Indian open by a day or more, so say 'as of' and never "
                              "present them as live. The rupee same-day reading is the Kite future's last candle. A reading explains a move, it does not predict one: say the "
                              "tested line when asked what to do about it. GIFT Nifty is not available.")}
-    _out().write_text(json.dumps(out, indent=1, default=str))
+    paths.put_whole(_out(), json.dumps(out, indent=1, default=str))
     return out
 
 

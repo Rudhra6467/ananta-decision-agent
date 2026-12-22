@@ -57,7 +57,7 @@ def test_build_facts_lines_and_page(lake, monkeypatch):
     assert [p["symbol"] for p in f["plan"]["picks"]] == ["AAA", "BBB"] and f["plan"]["random_picks"] == 1
     assert "cannot trade" in f["plan"]["options_line"]["words"]
     L = f["lines"]
-    assert any("Expiry day for BANKNIFTY" in x for x in L["watch"]) and any("above 22,756" in x for x in L["watch"])
+    assert any("Expiry day for Bank Nifty options" in x for x in L["watch"]) and any("above 22,756" in x for x in L["watch"])
     assert "practice" in L["plan"][0] and "not your money" in L["plan"][0]
     assert "not an edge" in L["chances"][0] and "daily call" not in L["chances"][0]     # 24 Nov (flag 236): the call is off the view
     assert "flat" in L["view"][0], "a 0.0% move reads as flat"

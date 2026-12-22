@@ -34,6 +34,20 @@ def test_528_the_note_uses_the_close_the_options_line_used(tmp_path, monkeypatch
     assert any("25,808.10" in x and "25,728.55" in x for x in ov["notes"])
 
 
+def test_an_official_close_on_file_is_never_replaced_by_an_older_reading(tmp_path, monkeypatch):
+    """22 Dec 2026 (flag 550, the breaker's C19): the options line read the last trade at 07:31 in India, the official close came to file at 08:00, and the note
+    gave the line's older number, as final."""
+    late = {"made_at": "2026-12-23T07:31:10+05:30", "overnight": {"NIFTY": {"prev_date": "2026-12-22", "prev_close": 25446.30}, "BANKNIFTY": {"prev_date": "2026-12-22", "prev_close": 62706.50}}}
+    _world(tmp_path, monkeypatch, sp1=None)
+    (tmp_path / "paper" / "sp1" / "plans").mkdir(parents=True)
+    (tmp_path / "paper" / "sp1" / "plans" / "2026-12-23.json").write_text(json.dumps(late))
+    row = {"date": "2026-12-22", "d1": -0.0038, "vs_sma50": 0.032, "vs_sma200": 0.061, "provisional": False}
+    monkeypatch.setattr(technicals, "latest_index", lambda names: {"NIFTY 50": {**row, "close": 25465.20}, "NIFTY BANK": {**row, "close": 62739.00}})
+    ov = mv.overnight({"overnight": {}}, "2026-12-23")
+    assert [(ov["india"][n]["close"], ov["india"][n]["provisional"]) for n in ("Nifty", "Bank Nifty")] == [(25465.20, False), (62739.00, False)]
+    assert "Nifty: the options line read 25,446.30 at 2026-12-23T07:31:10+05:30, before the official 2026-12-22 close of 25,465.20 was on file" in ov["notes"]
+
+
 def test_528_the_day_label_is_set_from_the_same_close(tmp_path, monkeypatch):
     _world(tmp_path, monkeypatch)
     monkeypatch.setattr(mv, "live_expiries", lambda s: {"today": [], "next": None})

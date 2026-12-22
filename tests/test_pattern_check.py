@@ -1,11 +1,15 @@
 """The morning hunt for the kinds of mistake that came back (Madhav, 20 Dec 2026). Each hunt is shown its own past case, and the clean state."""
+import datetime as dt
 import json
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import pattern_check as P  # noqa: E402
+
+TOR = ZoneInfo("America/Toronto")
 
 SAID = {"rows": [], "answers": [], "shown": 5, "held": 5, "read": "prelive/liveready_read_2026-12-20.md", "claude_tests": ["T2"], "ananta_tests": ["T2"]}
 
@@ -154,3 +158,125 @@ def test_p7_only_one_phone_rings():
     assert "3 phones" in P.too_many(None, 3)[0] and "no phone" in P.too_many(None, 0)[0]
     assert "went to 3 phones" in P.too_many({"ts": "2026-12-21T09:00", "phones": 3}, 1)[0]
     assert P.too_many({"ts": "2026-12-20T15:06", "phones": 3}, 1) == [], "before the fix is history"
+
+
+THREE = ("NIFTY 50", "NIFTY BANK", "INDIA VIX")
+
+
+def _watch(days, official):
+    """The record india.technicals keeps: the days with a close on file, and when each day's official close was first on file, per index."""
+    return {"closes": {n: {d: 1.0 for d in days} for n in THREE}, "official": {n: dict(official.get(n, official.get("all", {}))) for n in THREE}}
+
+
+def test_p4_a_close_that_was_not_official_by_the_note_is_said_550():
+    """The past case: from 3 Nov to 21 Dec Zerodha was asked once a day, at 15:50 IST, and the note gave the day's last trade."""
+    days = ["2026-12-21", "2026-12-22"]
+    wed = dt.datetime(2026, 12, 23, 8, 40, tzinfo=TOR).timestamp()
+    used = ": the scores, the stock book and the note used the day's last trade"
+    assert P.read_again(_watch(days, {}), wed) == ["the official close of Tue 22 Dec was not on file in time for the Nifty, Bank Nifty, the fear gauge" + used]
+    evening = {"2026-12-22": "2026-12-23T01:26:40+00:00"}                       # 20:26 Toronto on Tuesday
+    assert P.read_again(_watch(days, {"all": evening}), wed) == []
+    # the breaker's C3: the sign-in died after the Nifty, and the check looked at the Nifty alone
+    assert P.read_again(_watch(days, {"NIFTY 50": evening}), wed) == ["the official close of Tue 22 Dec was not on file in time for Bank Nifty, the fear gauge" + used]
+    # it came late: only those who had used the last trade by then are named (the breaker's C20: the note's own door at 08:30 in India had brought it)
+    for at, who in (("01:42:30", None), ("01:46:00", "the scores"), ("02:00:40", "the scores"), ("02:20:00", "the scores"), ("02:40:00", "the scores and the stock book"), ("03:00:30", "the scores and the stock book"),
+                    ("03:05:00", "the scores, the stock book and the note")):
+        got = P.read_again(_watch(days, {"all": {"2026-12-22": f"2026-12-23T{at}+00:00"}}), wed)
+        assert got == ([] if who is None else ["the official close of Tue 22 Dec was not on file in time for the Nifty, Bank Nifty, the fear gauge: " + who + " used the day's last trade"]), at
+
+
+def test_p4_the_day_that_is_not_due_yet_and_the_quiet_days_say_nothing_550():
+    evening = {"2026-12-22": "2026-12-23T01:26:40+00:00", "2026-12-24": "2026-12-25T01:26:40+00:00"}
+    tue = dt.datetime(2026, 12, 22, 21, 0, tzinfo=TOR).timestamp()              # Tuesday evening: 07:30 on Wednesday in India, the note has not gone yet
+    assert P.read_again(_watch(["2026-12-22"], {}), tue) == []
+    sun = dt.datetime(2026, 12, 27, 8, 40, tzinfo=TOR).timestamp()              # after Christmas and into the weekend: Thursday is the last day due
+    assert P.read_again(_watch(["2026-12-22", "2026-12-24"], {"all": evening}), sun) == []
+    summer = dt.datetime(2027, 3, 16, 8, 40, tzinfo=TOR).timestamp()            # Toronto's summer time: 21:25 there is 06:55 in India
+    assert P.read_again(_watch(["2027-03-15"], {"all": {"2027-03-15": "2027-03-16T01:26:00+00:00"}}), summer) == []
+    assert P.read_again({}, tue) == P.read_again(None, tue) == ["no day with an index close is on file"]
+
+
+def test_p4_a_session_with_no_close_on_file_at_all_is_said_550():
+    """The breaker's C10: the 05:20 reading had failed, the newest close on file was Monday's official one, and the check had nothing to say."""
+    wed = dt.datetime(2026, 12, 23, 8, 40, tzinfo=TOR).timestamp()
+    mon = _watch(["2026-12-18", "2026-12-21"], {"all": {"2026-12-21": "2026-12-22T01:26:40+00:00"}})
+    shut = {dt.date(2026, 12, 25)}
+    assert P.read_again(mon, wed, shut) == ["no close of Tue 22 Dec is on file, though it was a session: the scores, the stock book and the note went back to Mon 21 Dec"]
+    assert P.read_again(mon, wed) == []                                         # without the exchange's calendar this cannot be known
+    xmas = _watch(["2026-12-24"], {"all": {"2026-12-24": "2026-12-25T01:26:40+00:00"}})
+    for day in (25, 26, 27, 28):
+        assert P.read_again(xmas, dt.datetime(2026, 12, day, 8, 40, tzinfo=TOR).timestamp(), shut) == [], day
+
+
+def test_p1_a_word_on_the_page_that_the_facts_do_not_say_551():
+    """The past case: "A good day leaves the paper account higher; a bad day nears the 5% loss stop." stood in the note and in no fact."""
+    own = "Sir, this is Wednesday 23 Dec before the open.\nThe view\nNifty is up."
+    ok = {"session": "2026-12-23", "words": own, "own": own, "wrong": []}
+    assert P.own_words(ok) == []
+    made_up = {**ok, "words": own + " A good day leaves the paper account higher."}
+    assert P.own_words(made_up)[0].startswith("the morning note for 2026-12-23 is not word for word what its facts say; the first difference: \"Nifty is up. A good day")
+    assert P.own_words({**ok, "words": ""}) == ["the morning note for 2026-12-23 is empty"]
+    assert P.own_words({**ok, "words": "The view\nNifty is", "wrong": ["the note ends in the middle of a sentence"]})[0].endswith("the note ends in the middle of a sentence")
+    assert P.own_words({**ok, "session": "2026-12-22", "words": "the model's last note"}) == []                  # written before the change
+    assert "could not be read" in P.own_words({"error": "KeyError"})[0] and "could not be read" in P.own_words(None)[0]
+    # the breaker's N9: the check runs after India has opened, and composed the note's first line for that hour: a false alarm every day
+    assert "late=True" in P.SAID and P.SAID.index("mv.note_by_code(f))") < P.SAID.index("late=True")
+    again = own.replace(" before the open", ", written after the open")
+    both = {**ok, "own": [own, again]}
+    assert P.own_words(both) == P.own_words({**both, "words": again}) == []
+    # and a real difference is named, not the first line's hour
+    assert P.own_words({**both, "words": again + " A good day leaves the paper account higher."})[0].endswith('the first difference: "Nifty is up. A good day leaves the paper account higher."')
+    assert P.own_words({**both, "words": own.replace("up", "down")})[0].endswith('the first difference: "Nifty is down."')
+
+
+def test_the_exchange_s_holidays_are_read_for_the_hunt(tmp_path, monkeypatch):
+    """The breaker's C10 needs the calendar: the hunt reads it the way every job does, and says nothing about a missing session when it can't."""
+    (tmp_path / "manifests").mkdir()
+    monkeypatch.setenv("INDIA_DATA_DIR", str(tmp_path))
+    assert P._shut() == set()
+    (tmp_path / "manifests/nse_holidays.json").write_text(json.dumps({"CM": [{"tradingDate": "25-Dec-2026"}, {"tradingDate": "24-Nov-2026"}]}))
+    assert {dt.date(2026, 12, 25), dt.date(2026, 11, 24)} <= P._shut()
+    import inspect
+    assert "now, _shut())" in inspect.getsource(P.look)
+
+
+def test_p1_a_close_the_note_gave_as_final_is_the_official_one_550():
+    """The breaker's C16: after a late sign-in the note said "The fear gauge is at 13.33", with no mark; the official close was 13.38, and no hunt saw it."""
+    closes = {"NIFTY 50": {"2026-12-22": 25465.20}, "NIFTY BANK": {"2026-12-22": 62739.00}, "INDIA VIX": {"2026-12-22": 13.38}}
+    good = {"Nifty": {"date": "2026-12-22", "close": 25465.20, "provisional": False}, "Bank Nifty": {"date": "2026-12-22", "close": 62739.0, "provisional": False},
+            "fear gauge": {"date": "2026-12-22", "close": 13.38, "provisional": False}}
+    view = {"session": "2026-12-23", "built_at": "2026-12-23T03:00:10+00:00", "overnight": {"india": good}}
+    watch = {"closes": closes, "changes": []}
+    assert P.note_closes(view, watch) == []
+    bad = {**view, "overnight": {"india": {**good, "fear gauge": {"date": "2026-12-22", "close": 13.33, "provisional": False}}}}
+    assert P.note_closes(bad, watch) == ["the morning note for 2026-12-23 gave the fear gauge at 13.33 as Tue 22 Dec's close; the official close is 13.38"]
+    bad["overnight"]["india"]["fear gauge"]["provisional"] = True               # said as the day's last trade: honest
+    assert P.note_closes(bad, watch) == []
+    # Zerodha corrected the close after the note had gone out: the note was right when it was written
+    later = {"closes": {**closes, "NIFTY 50": {"2026-12-22": 25470.0}},
+             "changes": [{"index": "NIFTY 50", "date": "2026-12-22", "was": 25465.20, "now": 25470.0, "seen_at": "2026-12-23T10:21:00+00:00"}]}
+    assert P.note_closes(view, later) == []
+    early = {**later, "changes": [{**later["changes"][0], "seen_at": "2026-12-23T01:26:00+00:00"}]}
+    assert P.note_closes(view, early)[0].startswith("the morning note for 2026-12-23 gave the Nifty at 25,465.20 as Tue 22 Dec's close; the official close is 25,470.00")
+    old = {**view, "overnight": {"india": {"Nifty": {"date": "2026-11-02", "close": 1.0, "provisional": False}, "Bank Nifty": {}}}}
+    assert P.note_closes(old, watch) == P.note_closes(None, watch) == P.note_closes(view, None) == []
+
+
+def test_p4_a_holiday_list_that_cannot_be_read_is_said_550():
+    wed = dt.datetime(2026, 12, 23, 8, 40, tzinfo=TOR).timestamp()
+    fine = _watch(["2026-12-21", "2026-12-22"], {"all": {"2026-12-22": "2026-12-23T01:26:40+00:00"}})
+    assert P.read_again(fine, wed, set()) == ["the exchange's holiday list could not be read, so a session with no close on file would not be seen"]
+    assert P.read_again(fine, wed) == P.read_again(fine, wed, {dt.date(2026, 12, 25)}) == []
+
+
+def test_every_hunt_is_run_in_the_morning():
+    """Found on 22 Dec by taking the two new hunts out of look(): nothing turned red, so a hunt could be lost and nobody would know."""
+    import inspect
+    import re
+    src = inspect.getsource(P.look)
+    hunts = [n for n, f in vars(P).items() if inspect.isfunction(f) and f.__module__ == P.__name__ and re.match(r"P\d", f.__doc__ or "")]
+    assert len(hunts) > 15 and {"own_words", "read_again", "closes", "gaps"} <= set(hunts)
+    assert [n for n in hunts if not re.search(rf"\b{n}\(", src)] == []
+    keys = set(re.findall(r'"(P\d:\w+)"', src + inspect.getsource(P.account)))
+    book = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
+    assert set(book["known"]) <= keys, set(book["known"]) - keys                          # a hunt an open item stands for exists

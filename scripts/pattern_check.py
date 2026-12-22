@@ -41,6 +41,17 @@ try:
     answers = [list(x) for x in j.db.execute('SELECT t, key, answer FROM owner_answers').fetchall()]
 except Exception:
     answers = []
+try:
+    import importlib.util, pathlib
+    from jarvis.india import plain, views
+    spec = importlib.util.spec_from_file_location('mv', pathlib.Path(connector.__file__).parents[2] / 'scripts' / 'india_morningview.py')
+    mv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mv)
+    f = json.loads((views.DATA / 'paper' / 'morningview' / 'latest.json').read_text())
+    own = [plain.text(mv.note_by_code(f)), plain.text(mv.note_by_code(f, late=True))]          # late: written again on purpose after India's open
+    note = {'session': f.get('session'), 'words': f.get('words') or '', 'own': own, 'wrong': mv.note_problems(f.get('words') or '', f)}
+except Exception as e:
+    note = {'error': type(e).__name__}
 w = connector.what_needs_me({})['open_list']
 g = connector.golive_checklist({})
 prelive = connector.records() / 'india' / 'registrations' / 'prelive'
@@ -51,7 +62,7 @@ for n, t in connector.TOOLS.items():
             lost[n] = connector.lost_in_the_cut(t['fn']({}))
         except Exception as e:
             lost[n] = ['it failed: ' + type(e).__name__]
-print('SAID' + json.dumps({'rows': rows, 'answers': answers, 'shown': len(w['you']) + len(w['work']) + len(w['dated']),
+print('SAID' + json.dumps({'rows': rows, 'answers': answers, 'note': note, 'shown': len(w['you']) + len(w['work']) + len(w['dated']),
       'held': sum(1 for r in openlist._board(j, j.now()) + openlist._due(j) if r['kind'] != 'PARKED'),
       'lost': lost, 'read': (g.get('latest_read') or {}).get('source', ''), 'claude_tests': sorted(connector._prelive_tests()['failed']),
       'ananta_tests': sorted(ask.latest_tests(prelive)['failed'])}))
@@ -107,6 +118,92 @@ def closes(view: dict | None, sp1: dict | None) -> list[str]:
         return []
     return [f"the morning note of {view.get('session')} gives the {n['date']} Nifty close as {float(n['close']):,.2f}; the options line used "
             f"{float(o['prev_close']):,.2f}"]
+
+
+NOTE_BY_CODE_FROM = "2026-12-23"     # the first session whose note is Ananta's own lines (flag 551)
+
+
+def own_words(note: dict | None) -> list[str]:
+    """P1 (flag 551, 22 Dec 2026): the morning note on the page is Ananta's own lines, word for word. A model wrote it until 21 Dec: a made-up line on
+    31 of 35 mornings, cut off nine times. The note is composed again here from the facts on file; any other word on the page is a finding."""
+    n = note or {}
+    if n.get("error") or not n.get("session"):
+        return [f"the morning note could not be read beside its facts ({n.get('error') or 'no session on file'})"]
+    if n["session"] < NOTE_BY_CODE_FROM:
+        return []
+    if not n["words"]:
+        return [f"the morning note for {n['session']} is empty"]
+    out = [f"the morning note for {n['session']}: {x}" for x in n["wrong"]]
+    own = [n["own"]] if isinstance(n["own"], str) else n["own"]
+    if n["words"].strip() not in [x.strip() for x in own]:
+        a = n["words"].split("\n")
+        b = own[1 if len(own) > 1 and "written after the open" in a[0] else 0].split("\n")
+        first = next((x for x, y in zip(a, b) if x != y), (a if len(a) > len(b) else b)[min(len(a), len(b)):][:1] or "")
+        out.append(f"the morning note for {n['session']} is not word for word what its facts say; the first difference: \"{str(first)[:90]}\"")
+    return out
+
+
+def note_closes(view: dict | None, watch: dict | None) -> list[str]:
+    """P1 (flag 550, 22 Dec 2026): a close the morning note gives as final is the exchange's official one. After a late sign-in the note took its number from the
+    day plan and its mark from the index file: "The fear gauge is at 13.33", and the official close was 13.38. A number said as the day's last trade
+    is honest, and a close Zerodha corrects after the note has gone out was right when it was written."""
+    v, w, out = view or {}, watch or {}, []
+    for name, key, short in (("NIFTY 50", "Nifty", "the Nifty"), ("NIFTY BANK", "Bank Nifty", "Bank Nifty"), ("INDIA VIX", "fear gauge", "the fear gauge")):
+        said = ((v.get("overnight") or {}).get("india") or {}).get(key) or {}
+        day, official = str(said.get("date") or ""), ((w.get("closes") or {}).get(name) or {}).get(str(said.get("date") or ""))
+        if said.get("close") is None or official is None or said.get("provisional"):
+            continue
+        since = [c for c in w.get("changes") or [] if c.get("index") == name and c.get("date") == day and str(c.get("seen_at")) > str(v.get("built_at"))]
+        then = float(since[0]["was"]) if since else float(official)
+        if abs(float(said["close"]) - then) >= 0.01:
+            d = dt.date.fromisoformat(day)
+            out.append(f"the morning note for {v.get('session')} gave {short} at {float(said['close']):,.2f} as {d:%a} {d.day} {d:%b}'s close; the official close is {then:,.2f}")
+    return out
+
+
+def _shut() -> set:
+    """The exchange's holidays on file (india.dayplan, as every job reads them); an empty set when they can't be read."""
+    r = subprocess.run([sys.executable, "-c", "from india import dayplan; print('SHUT' + ' '.join(sorted(map(str, dayplan.holidays(refresh=False)))))"],
+                       cwd=ROOT, capture_output=True, text=True, timeout=30)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("SHUT")), "SHUT")
+    return {dt.date.fromisoformat(x) for x in line[4:].split()}
+
+
+def read_again(watch: dict | None, now: float, shut: set | None = None) -> list[str]:
+    """P4 (flag 550, 22 Dec 2026): a day's official index close is on file before the note that uses it (08:30 IST the next day). From 3 Nov to
+    21 Dec nobody read it in the evening: the stock book, the note and the scores used the day's last trade, wrong on 14 of 36 evenings, once by 179
+    points, and five repairs were made where it showed. watch: manifests/index_close_watch.json, where india.technicals keeps when each
+    day's official close was first on file (its is_final decides what is official; this only reads the times). shut: the exchange's holidays; with
+    them a session that has no close on file at all is said too (the breaker's C10)."""
+    w = watch or {}
+    days, t = sorted((w.get("closes") or {}).get("NIFTY 50") or {}), dt.datetime.fromtimestamp(now, IST)
+    by = lambda d: dt.datetime.combine(d + dt.timedelta(days=1), dt.time(8, 30), IST)          # noqa: E731
+    due = [d for d in map(dt.date.fromisoformat, days) if by(d) <= t]
+    if not days:
+        return ["no day with an index close is on file"]
+    if shut is not None and not shut:
+        return ["the exchange's holiday list could not be read, so a session with no close on file would not be seen"]
+    if shut:
+        s = t.date()
+        while by(s) > t or s.weekday() >= 5 or s in shut:
+            s -= dt.timedelta(days=1)
+        if str(s) > days[-1]:
+            d = dt.date.fromisoformat(days[-1])
+            return [f"no close of {s:%a} {s.day} {s:%b} is on file, though it was a session: the scores, the stock book and the note went back to {d:%a} {d.day} {d:%b}"]
+    if not due:
+        return []
+    d, out, users = max(due), [], {}
+    # each of them asks before it uses a close (technicals.official_first), so the hour the close came says who had to do without
+    doors = (("the scores", dt.time(7, 15)), ("the stock book", dt.time(8, 3)), ("the note", dt.time(8, 33)))
+    for name, short in (("NIFTY 50", "the Nifty"), ("NIFTY BANK", "Bank Nifty"), ("INDIA VIX", "the fear gauge")):
+        at = ((w.get("official") or {}).get(name) or {}).get(str(d))
+        late = [who for who, t0 in doors if at is None or dt.datetime.fromisoformat(at) > dt.datetime.combine(d + dt.timedelta(days=1), t0, IST)]
+        if late:
+            out.append(short)
+            users.update(dict.fromkeys(late))
+    who = [x for x, _ in doors if x in users]
+    return [f"the official close of {d:%a} {d.day} {d:%b} was not on file in time for {', '.join(out)}: "
+            f"{' and '.join([', '.join(who[:-1]), who[-1]] if len(who) > 1 else who)} used the day's last trade"] if out else []
 
 
 def gaps(m: dict | None) -> list[str]:
@@ -463,6 +560,9 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P1:voice": one_voice(said, [p.name for p in (REG / "prelive").glob("*_read_*.md")]),
         "P1:closes": closes(view := _load(DATA / "paper" / "morningview" / "latest.json"),
                             _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
+        "P1:note": own_words(said.get("note")),
+        "P4:close": read_again(watch := _load(DATA / "manifests" / "index_close_watch.json"), now, _shut()),
+        "P1:final": note_closes(view, watch),
         "P1:gaps": gaps((_load(DATA / "readmodel" / "latest.json") or {}).get("market")),
         "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),

@@ -138,7 +138,7 @@ def test_one_line_for_each_holding_that_filed_since_the_close(monkeypatch, tmp_p
     assert h["since"] == "2026-11-06 15:30" and [r["symbol"] for r in h["rows"]] == ["TATACHEM", "MARICO"]            # results first
     assert "TATACHEM: filed its results for the period ended September 30 (Outcome of Board Meeting, Sat 7 Nov 17:10 IST)" in h["lines"][0]
     assert "2 filings" in h["lines"][1] and "old" not in h["lines"][1]                                                 # before the close: not news
-    assert any("from the other 2: IRFC, NATIONALUM" in x for x in h["lines"])                                          # routine filings are not a line
+    assert any("from the other 2 since Fri 6 Nov's close: IRFC, NATIONALUM" in x for x in h["lines"])                     # routine filings are not a line (words of 22 Dec, 551)
     assert any("Moved 2% or more" in x and "IRFC +3.8%" in x for x in h["lines"])
     assert any("Results meetings ahead for your stocks: IRFC on Wed 11 Nov" in x for x in h["lines"]) and "ZZZ" not in " ".join(h["lines"])
 

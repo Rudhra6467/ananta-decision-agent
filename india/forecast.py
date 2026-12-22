@@ -193,4 +193,7 @@ def score(as_of: str | None = None) -> dict:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "verify"
+    if cmd == "score":                       # flag 550: the scores are the first to use a day's close, so they make sure it is the official one
+        from india import technicals
+        print("closes:", technicals.official_first(), flush=True)
     print(json.dumps(verify() if cmd == "verify" else score(sys.argv[2] if len(sys.argv) > 2 else None), indent=1))

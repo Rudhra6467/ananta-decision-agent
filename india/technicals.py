@@ -221,7 +221,8 @@ def words(p: dict) -> str:
     vol = p.get("volume") or {}
     vw = f"; volume {vol['ratio']:.1f}x its 20-day average" if vol.get("ratio") else ""
     jw = f" (note: a {_dw(p['big_jump'])} price jump over 35% looks like a corporate action, so averages across it are unreliable)" if p.get("big_jump") else ""
-    return (f"{p['name']} closed at {p['close']:,.2f} on {_dw(p['as_of'])} ({_pc(p['change_1d'])}): {pos}; {xs}; RSI {p['rsi14']:.0f} ({p['rsi_zone']}); {ms}; "
+    nf = f"; {NOT_FINAL}" if p.get("provisional") else ""          # flag 550: the chart page takes its words from here
+    return (f"{p['name']} closed at {p['close']:,.2f} on {_dw(p['as_of'])} ({_pc(p['change_1d'])}{nf}): {pos}; {xs}; RSI {p['rsi14']:.0f} ({p['rsi_zone']}); {ms}; "
             f"{sr}; {_pc(p['vs_high_52w'])} from its 52-week high{vw}.{jw}")
 
 
@@ -250,9 +251,8 @@ def latest_index(names: list[str] | None = None) -> dict:
                    "vs_sma200": float(c.iloc[-1] / c.tail(200).mean() - 1) if len(c) >= 200 else None}
     # 8 Dec 2026 (flag 351): a close fetched the same afternoon is provisional (Kite raised 30 Nov's Nifty close from 25,971.55 to 26,150.55 and
     # 7 Dec's from 25,846 to 25,921 after the 15:50 IST fetch); each reader says so, and a close that changed between two reads is kept.
-    prov = provisional_day()
-    for v in out.values():
-        v["provisional"] = bool(prov and v["date"] == prov)
+    for nm, v in out.items():
+        v["provisional"] = not is_final(nm, v["date"], v["close"])
     if not os.environ.get("PYTEST_CURRENT_TEST"):     # tests never write the real record
         try:
             watch_closes(df)
@@ -263,38 +263,107 @@ def latest_index(names: list[str] | None = None) -> dict:
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 CLOSE_WATCH = "index_close_watch.json"
-PROVISIONAL_WORDS = "provisional: fetched the same afternoon, Zerodha can still revise it"
+ANSWERS = "kite_index.jsonl"          # every answer Zerodha gave (india.kite_index), in the same folder
+NOT_FINAL = "not final yet: the day's last trade, before Zerodha's official close"      # the words for it, wherever it is said
 
 
 def _day_file() -> Path:
-    return paths.data_dir() / "silver/kite_index/day/day.parquet"
+    return paths.data_dir() / "silver/kite_index/day/day.parquet"          # named as a source by the morning view
 
 
-def provisional_day(mtime: float | None = None) -> str | None:
-    """The session whose index close is provisional (flag 351): the Indian date on which the daily index file was last written. The 15:50 IST
-    fetch writes that day's close; Kite's final close arrives later and is read by the next day's fetch, which rewrites the file."""
-    if mtime is None:
+SETTLED = dt.time(6, 0)                        # in India, on the NEXT day: at 23:00 the day candle still held the last trade on 16 of 16 evenings
+#                                                (30 Nov to 18 Dec 2026), at 06:55 the official close on 16 of 16. No answer before this hour proves a close
+LIVE_PROVEN = ("NIFTY 50", "NIFTY BANK")       # their live number equalled the close that stands on 60 of 60 mornings (paper/preopen, 6 Nov to 21 Dec 2026)
+
+
+def answers(name: str = "NIFTY 50", path: Path | None = None) -> list[dict]:
+    """Every answer Zerodha gave for this index's daily candles, oldest first (the record india.kite_index writes): "asked", its time in India; "day" and
+    "close", the newest day it held (None on lines from before 22 Dec 2026, which did not keep it); "live", its live number of that minute. A line cut
+    short by a crash is passed over."""
+    path = path or paths.manifest_dir() / ANSWERS
+    try:
+        lines = path.read_text(errors="replace").splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        if '"interval": "day"' not in line or f'"symbol": "{name}"' not in line:
+            continue
         try:
-            mtime = _day_file().stat().st_mtime
-        except OSError:
-            return None
-    return dt.datetime.fromtimestamp(mtime, IST).date().isoformat()
+            r = json.loads(line)
+            if r.get("status") != "ok" or not r.get("n"):
+                continue
+            day, close = r.get("last") or (None, None)
+            live = r.get("live")
+            out.append({"asked": dt.datetime.fromisoformat(r["fetched_at"]).astimezone(IST), "day": day, "close": float(close) if close is not None else None,
+                        "live": float(live) if isinstance(live, (int, float)) else None})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return out
+
+
+def settled(day: str) -> dt.datetime:
+    """The hour from which Zerodha's answers for this day count."""
+    return dt.datetime.combine(dt.date.fromisoformat(str(day)[:10]) + dt.timedelta(days=1), SETTLED, IST)
+
+
+def is_final(name: str, day: str, close: float, rows: list[dict] | None = None) -> bool:
+    """Is this number the exchange's official close of that day? The one place that decides it (flag 550, 22 Dec 2026). Only what is proven counts,
+    and everything else is "not final yet":
+    - Zerodha gave this very number for this day, asked from 06:00 in India on the next day on. So a file that was written again without asking, or
+      not written after an answer, never makes a last trade look final (18 to 21 Dec: 25,808.10 stood all weekend; it was 25,728.55); and
+    - its own live number of that minute was the same. Without a live number (and for the fear gauge, whose live number is not proven yet), the
+      close must have moved away from the day's last trade, which was read before that hour."""
+    rows = answers(name) if rows is None else rows
+    from_then = settled(day)
+    of_day = [r for r in rows if r["day"] == str(day)[:10] and r["close"] is not None]
+    last_trades = [r["close"] for r in of_day if r["asked"] < from_then]
+    for r in of_day:
+        if r["asked"] < from_then or abs(r["close"] - close) >= 0.005:
+            continue
+        if r["live"] is not None and abs(r["live"] - close) < 0.01:
+            return True
+        if (r["live"] is None or name not in LIVE_PROVEN) and any(abs(x - close) >= 0.005 for x in last_trades):
+            return True
+    return False
+
+
+def official_first() -> str:
+    """For whoever is about to use a close: the scores (20:42 Toronto), the stock book (21:30) and the morning note's facts (22:00). Until 21 Dec 2026 all
+    three used the day's last trade. Zerodha is asked only while a close is not official (india.kite_index close); when it can't be had they go on, and
+    the mark stays."""
+    from india import kite_index
+    try:
+        got = kite_index.close()
+        if got["official"]:
+            return "official" + (f" (not read again: {', '.join(got['left'][:5])}{' and others' if len(got['left']) > 5 else ''})" if got.get("left") else "")
+        return f"not official yet: {got.get('why')}"
+    except Exception as exc:  # noqa: BLE001  nobody waits for this
+        return f"could not be read: {type(exc).__name__}: {str(exc)[:80]}"
+
+
+def closes_came_after(moment: float) -> bool:
+    """The file of index closes was written after this moment (seconds since 1970): what was built before it needs its closes again."""
+    from india import kite_index
+    f = kite_index._day_file()
+    return f.exists() and f.stat().st_mtime > moment
 
 
 def watch_closes(df: pd.DataFrame, now: dt.datetime | None = None, path: Path | None = None) -> list[dict]:
     """Keep the last ten closes of each index as read, and record every close that changed between two reads (flag 351). Returns the changes
-    found by this read. The record: manifests/index_close_watch.json {"closes": {index: {date: close}}, "changes": [...] (the last 40)}."""
+    found by this read. The record: manifests/index_close_watch.json {"closes": {index: {date: close}}, "changes": [...] (the last 40),
+    "official": {index: {date: when its official close was first on file}}} (flag 550). A read of one index leaves what is kept of the others alone."""
     path = path or paths.manifest_dir() / CLOSE_WATCH
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
         rec = json.loads(path.read_text())
     except (OSError, ValueError):
         rec = {}
-    closes, changes, found = rec.get("closes") or {}, rec.get("changes") or [], []
+    closes, changes, found, official = rec.get("closes") or {}, rec.get("changes") or [], [], rec.get("official") or {}
     for nm, g in df.groupby("index_name"):
         g = g.dropna(subset=["close"]).sort_values("date").tail(10)
         have = closes.get(nm) or {}
-        new = {}
+        new: dict[str, float] = {}
         for d, c in zip(g["date"], g["close"]):
             day, c = str(pd.Timestamp(d).date()), round(float(c), 2)
             was = have.get(day)
@@ -302,14 +371,19 @@ def watch_closes(df: pd.DataFrame, now: dt.datetime | None = None, path: Path | 
                 found.append({"index": nm, "date": day, "was": float(was), "now": c, "seen_at": now.isoformat(timespec="seconds")})
             new[day] = c
         closes[nm] = new
+        if new and is_final(nm, newest := max(new), float(g["close"].iloc[-1]), answers(nm, path.with_name(ANSWERS))):
+            official.setdefault(nm, {}).setdefault(newest, now.isoformat(timespec="seconds"))
+            official[nm] = dict(sorted(official[nm].items())[-10:])
     changes = (changes + found)[-40:]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"closes": closes, "changes": changes, "updated": now.isoformat(timespec="seconds"), "flag": 351}, indent=1))
+    paths.put_whole(path, json.dumps({"closes": closes, "changes": changes, "official": official, "updated": now.isoformat(timespec="seconds"), "flag": 351}, indent=1))
     return found
 
 
 def close_changes(days: int = 4, now: dt.datetime | None = None, path: Path | None = None) -> list[dict]:
-    """The closes that changed between two reads in the last `days` days, each with its words (the morning view names them, flag 351)."""
+    """The closes Zerodha changed after they had been official, in the last `days` days, each with its words (the morning view names them, flag 351). An
+    official close that took the place of the day's last trade is no correction (flag 550): whether the old number had been official is worked out from
+    Zerodha's own answers up to that minute, so nothing has to be marked in the record, and nothing is lost when an older code writes it again."""
     path = path or paths.manifest_dir() / CLOSE_WATCH
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
@@ -317,13 +391,20 @@ def close_changes(days: int = 4, now: dt.datetime | None = None, path: Path | No
     except (OSError, ValueError):
         return []
     short = {"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty", "INDIA VIX": "the fear gauge"}
-    out = []
+    out: list[dict] = []
+    asked: dict[str, list[dict]] = {}
     for ch in rec.get("changes") or []:
         try:
             seen = dt.datetime.fromisoformat(ch["seen_at"])
         except (KeyError, ValueError):
             continue
         if (now - seen).days > days:
+            continue
+        try:
+            before = [r for r in asked.setdefault(ch["index"], answers(ch["index"], path.with_name(ANSWERS))) if r["asked"] <= seen.astimezone(IST)]
+            if not is_final(ch["index"], ch["date"], float(ch["was"]), before):
+                continue
+        except (KeyError, ValueError, TypeError):
             continue
         d = dt.date.fromisoformat(ch["date"])
         out.append({**ch, "words": f"Zerodha revised {short.get(ch['index'], ch['index'])}'s close of {d:%a} {d.day} {d:%b} "
@@ -387,7 +468,10 @@ def run() -> dict:
     try:
         ix = index_rows(INDICES)
         for nm, g in ix.groupby("index_name"):
-            out["indices"][nm] = panel(nm, g.assign(open=g["close"], high=g["close"], low=g["close"], volume=0), "index")
+            p = out["indices"][nm] = panel(nm, g.assign(open=g["close"], high=g["close"], low=g["close"], volume=0), "index")
+            if p.get("status") == "ok":
+                p["provisional"] = not is_final(nm, p["as_of"], float(g.sort_values("date")["close"].iloc[-1]))
+                p["words"] = words(p)
     except Exception as e:  # noqa: BLE001  the panel says what failed, never guesses
         out["errors"].append(f"indices: {type(e).__name__}: {e}"[:200])
     try:
@@ -406,7 +490,7 @@ def run() -> dict:
             out["errors"].append(f"stocks: {type(e).__name__}: {e}"[:200])
     as_of = sorted({p.get("as_of") for p in list(out["indices"].values()) + list(out["stocks"].values()) if p.get("as_of")})
     out["as_of"] = as_of[-1] if as_of else None
-    _out().write_text(json.dumps(out, indent=1, default=str))
+    paths.put_whole(_out(), json.dumps(out, indent=1, default=str))
     return out
 
 
@@ -425,7 +509,7 @@ def section(refresh: bool = True) -> dict:
         j = run()
     if not j:
         return {"status": "missing", "source": str(p)}
-    keep = ("name", "kind", "status", "as_of", "close", "change_1d", "sma", "vs_sma", "cross_50_200", "cross_20_50", "rsi14", "rsi_zone", "macd", "high_52w", "low_52w",
+    keep = ("name", "kind", "status", "as_of", "close", "provisional", "change_1d", "sma", "vs_sma", "cross_50_200", "cross_20_50", "rsi14", "rsi_zone", "macd", "high_52w", "low_52w",
             "vs_high_52w", "vs_low_52w", "support", "resistance", "sr_basis", "volume", "big_jump", "role", "words")
     trim = lambda d: {k: d.get(k) for k in keep if k in d}   # noqa: E731
     return {"status": "ok", "source": str(p), "rules": j.get("rules"), "built_at": j.get("built_at"), "as_of": j.get("as_of"), "basis": j.get("basis"),

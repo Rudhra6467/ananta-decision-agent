@@ -20,11 +20,10 @@ def _rows(nifty_7dec: float) -> pd.DataFrame:
                          "close": [26186.45, nifty_7dec, 25960.55, 64118.75, 64265.60, 64164.00]})
 
 
-def test_the_day_the_file_was_written_is_the_provisional_day():
-    written = dt.datetime(2026, 12, 8, 15, 50, 57, tzinfo=IST).timestamp()      # the 15:50 IST fetch of Tue 8 Dec
-    assert tx.provisional_day(written) == "2026-12-08"
-    late = dt.datetime(2026, 12, 9, 15, 50, tzinfo=IST).timestamp()            # the next day's fetch rewrote it: 8 Dec is final
-    assert tx.provisional_day(late) == "2026-12-09"
+def test_the_file_s_own_date_no_longer_decides():
+    """22 Dec 2026 (flag 550): this rule of 8 Dec was the fault. The nightly writes the file again at 02:30 without asking Zerodha, and a last trade
+    looked final from then on. technicals.is_final decides now, from Zerodha's own answers (tests/test_close_read_again_550.py)."""
+    assert not hasattr(tx, "provisional_day")
 
 
 def test_a_close_changed_between_two_reads_is_recorded_and_named(tmp_path):
@@ -35,6 +34,10 @@ def test_a_close_changed_between_two_reads_is_recorded_and_named(tmp_path):
     found = tx.watch_closes(_rows(25921.0), now=t2, path=p)                     # Kite revised Monday's close
     assert [(f["index"], f["date"], f["was"], f["now"]) for f in found] == [("NIFTY 50", "2026-12-07", 25846.0, 25921.0)]
     assert tx.watch_closes(_rows(25921.0), now=t2, path=p) == []                # the same read again finds nothing new
+    # 22 Dec (flag 550): it is named as Zerodha's correction only when the first number had been official; until then it was the day's last trade
+    assert tx.close_changes(now=t2, path=p) == []
+    (tmp_path / "kite_index.jsonl").write_text(json.dumps({"symbol": "NIFTY 50", "interval": "day", "fetched_at": "2026-12-08T01:25:00+00:00", "n": 3, "status": "ok",
+                                                           "last": ["2026-12-07", 25846.0], "live": 25846.0}) + "\n")
     ch = tx.close_changes(now=t2, path=p)
     assert len(ch) == 1 and ch[0]["words"] == "Zerodha revised Nifty's close of Mon 7 Dec from 25,846.00 to 25,921.00 after it was first read."
     assert tx.close_changes(now=t2 + dt.timedelta(days=6), path=p) == []        # old changes leave the morning view
@@ -48,7 +51,8 @@ def test_no_record_means_no_changes(tmp_path):
 
 def test_the_morning_view_says_provisional_and_names_a_change():
     import inspect
-    from india import morningview
+    from india import marketcontext, morningview
     src = inspect.getsource(morningview)
-    assert "provisional: fetched the same afternoon, Zerodha can still revise it" in src
+    assert "NOT_FINAL" in src and "NOT_FINAL" in inspect.getsource(marketcontext)          # 22 Dec (flag 550): one set of words, kept in one place
+    assert tx.NOT_FINAL == "not final yet: the day's last trade, before Zerodha's official close"
     assert "close_changes" in src

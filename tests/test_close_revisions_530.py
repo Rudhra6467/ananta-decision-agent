@@ -94,7 +94,7 @@ def test_531_the_read_model_keeps_the_decided_close_and_says_the_final_one(monke
     assert got["close"] == 25728.55 and got["revised"]["decided"] == 25808.10 and "25,728.55" in got["revised"]["words"]
     assert readmodel.final_close("2026-12-17", 25660.25)["revised"] is None, "an unrevised close is not called revised"
     monkeypatch.setattr(sealed, "read_index", lambda *a: (_ for _ in ()).throw(OSError("no index")))
-    assert readmodel.final_close("2026-12-18", 25808.10) == {"close": 25808.10, "revised": None}, "no index file: the decided close stands"
+    assert readmodel.final_close("2026-12-18", 25808.10) == {"close": 25808.10, "revised": None, "final": False}, "no index file: the decided close stands, and nothing proves it final"
 
 
 def test_531_the_brief_says_the_final_close_and_names_the_first_read():

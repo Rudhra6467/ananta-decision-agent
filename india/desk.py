@@ -23,6 +23,7 @@ import gzip
 import json
 import re
 import sys
+import zlib
 from pathlib import Path
 
 from india import dayplan, paths
@@ -114,7 +115,7 @@ def news(files: list[Path] | None = None) -> tuple[dict, dict]:
     for f in files if files is not None else _announce_files():
         try:
             rows = json.loads(gzip.open(f).read())
-        except (OSError, ValueError, EOFError):
+        except (OSError, ValueError, EOFError, zlib.error):
             continue
         for x in rows if isinstance(rows, list) else []:
             sym = str(x.get("symbol") or "").upper()
@@ -203,8 +204,47 @@ def _dw(day: str) -> str:
         return str(day)
 
 
+def _filings_file_ok(day: str) -> bool:
+    """That day's filings are on file, whole, as a list. The record says when they were fetched; the note reads the file (the breaker's N10)."""
+    f = paths.data_dir() / "bronze" / "announce_api" / day[:4] / f"{day.replace('-', '')}.json.gz"
+    try:
+        return isinstance(json.loads(gzip.open(f).read()), list)
+    except (OSError, ValueError, EOFError, zlib.error):
+        return False
+
+
+def filings_read_to(since: str, now: dt.datetime | None = None) -> dt.datetime | None:
+    """How far NSE's filings were read without a gap from `since` on, in India's time (manifests/announce_api.jsonl, and the day's own file); None when
+    nothing after it was read. 22 Dec 2026 (flag 551): with no filings on file at all the note said "None of your 13 stocks has filed results"."""
+    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).replace(tzinfo=None)
+    best: dict[str, tuple[dt.datetime, bool]] = {}
+    try:
+        lines = (_man() / "announce_api.jsonl").read_text(errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in lines[-400:]:
+        try:
+            r = json.loads(line)
+            if r.get("status") == 200:
+                at = dt.datetime.fromisoformat(r["fetched_at"]).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30))).replace(tzinfo=None)
+                best[str(r["date"])[:10]] = (at, bool(r.get("complete")))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    start = dt.datetime.fromisoformat(since)
+    day, until = start.date(), None
+    while day <= now.date():
+        at, whole = best.get(day.isoformat(), (None, False))
+        if at is None or at <= start or not _filings_file_ok(day.isoformat()):
+            break
+        until = dt.datetime.combine(day, dt.time(23, 59)) if whole else at
+        if not whole:
+            break
+        day += dt.timedelta(days=1)
+    return until
+
+
 def holdings_news(since: str | None = None, held: list[str] | None = None, by_sym: dict | None = None, ahead: dict | None = None, qb: dict | None = None,
-                  numbers: dict | None = None) -> dict:
+                  numbers: dict | None = None, now: dt.datetime | None = None) -> dict:
     """One line for each stock in the account that has filed something since the last session's close, the day's move of each, and the
     results meetings ahead (9 Nov 2026; Madhav: "yes, lets complete", the readiness review's fix 3: holdings first). The morning view opens
     with this. What was filed is NSE's own heading. For a results filing the line also gives the filing's own headline figures (the top
@@ -220,6 +260,8 @@ def holdings_news(since: str | None = None, held: list[str] | None = None, by_sy
     since = since or (f"{through} 15:30" if through else "0000")
     if held is None:
         held = sorted((_json(paths.data_dir() / "paper" / "account" / "state.json", {}) or {}).get("positions") or {})
+    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).replace(tzinfo=None)
+    read_to = now if by_sym is not None or since == "0000" else filings_read_to(since, now)        # filings handed in are taken as read
     if by_sym is None:
         by_sym, _ = news(_announce_files(DAYS_NEWS + 3))
     if ahead is None:
@@ -277,11 +319,17 @@ def holdings_news(since: str | None = None, held: list[str] | None = None, by_sy
     movers = sorted(((round(100 * (q.get(s) or {}).get("chg_1d"), 1), s) for s in quiet if isinstance((q.get(s) or {}).get("chg_1d"), (int, float))
                      and abs((q.get(s) or {}).get("chg_1d")) >= 0.02), reverse=True)
     lines = [r["line"] for r in rows]
-    if quiet:
-        lines.append((f"No results, order, deal or dividend filing since {_dw(since)}'s close from the other {len(quiet)}: " if rows
-                      else f"None of your {len(held)} stocks has filed results, an order, a deal or a dividend since {_dw(since)}'s close: ") + ", ".join(quiet) + ".")
+    far = ""                                       # said when the last filings read are more than three hours old
+    if read_to is not None and now - read_to > dt.timedelta(hours=3):
+        h = read_to.hour % 12 or 12
+        far = f", as far as the filings were read (to {h} {'am' if read_to.hour < 12 else 'pm'} in India on {_dw(str(read_to.date()))})"
+    if quiet and read_to is None:
+        lines.append(f"What your {'other ' + str(len(quiet)) + ' ' if rows else ''}stocks filed since {_dw(since)}'s close could not be read.")
+    elif quiet:
+        lines.append((f"No results, order, deal or dividend filing from the other {len(quiet)} since {_dw(since)}'s close{far}: " if rows
+                      else f"None of your {len(held)} stocks has filed results, an order, a deal or a dividend since {_dw(since)}'s close{far}: ") + ", ".join(quiet) + ".")
     if movers:
-        lines.append(f"Moved 2% or more on {_dw(moved_on)} with no filing: " + ", ".join(f"{s} {m:+.1f}%" for m, s in movers) + ".")
+        lines.append(f"Moved 2% or more on {_dw(moved_on)}{' with no filing' if read_to is not None else ''}: " + ", ".join(f"{s} {m:+.1f}%" for m, s in movers) + ".")
     if due:
         lines.append("Results meetings ahead for your stocks: " + ", ".join(f"{s} on {_dw(d)}" for d, s in due) + ".")
     return {"since": since, "through": through, "held": len(held), "rows": rows, "quiet": quiet, "ahead": [{"symbol": s, "date": d} for d, s in due], "lines": lines,
@@ -316,7 +364,7 @@ def build(write: bool = True) -> dict:
                                   "read from the company announcements feed only (a meeting date named in the filing); NSE's own board-meetings "
                                   "calendar has not been fetched yet, so this list is incomplete"),
            "movers": movers(qb, by_sym),
-           "holdings_news": holdings_news(by_sym=news(_announce_files(DAYS_NEWS + 3))[0], ahead=due, qb=qb),
+           "holdings_news": holdings_news(ahead=due, qb=qb),
            "feeds": feeds(), "inventory": inventory()}
     if write:
         (_man() / "desk.json").write_text(json.dumps(out, indent=1, default=str, ensure_ascii=False))

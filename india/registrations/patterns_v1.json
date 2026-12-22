@@ -17,9 +17,10 @@
     530,
     531,
     470,
-    559
+    559,
+    551
    ],
-   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec)"
+   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec); the morning note on the page is word for word Ananta's own lines from that morning's facts (551)"
   },
   {
    "id": "P2",
@@ -76,9 +77,10 @@
     541,
     544,
     545,
-    546
+    546,
+    550
    ],
-   "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546)"
+   "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546); the official closes of the last session, for the Nifty, Bank Nifty and the fear gauge, were on file before the morning note (550)"
   },
   {
    "id": "P5",
@@ -151,7 +153,10 @@
   "P5:model": 543,
   "P4:until": 546,
   "P2:kind": 547,
-  "P1:clocks": 559
+  "P1:clocks": 559,
+  "P4:close": 550,
+  "P1:final": 550,
+  "P1:note": 551
  },
  "may_be_cut": {
   "evidence": [

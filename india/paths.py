@@ -89,3 +89,14 @@ def ensure() -> Path:
     for ds in DATASETS:
         bronze(ds).mkdir(parents=True, exist_ok=True)
     return root
+
+
+def put_whole(target: Path, text: str) -> None:
+    """Written beside the old file, then put in its place in one move (flag 550, 22 Dec 2026): a reader finds the old file or the new one, never half of
+    one, also when two jobs that woke late build it at once."""
+    beside = target.with_name(f".{target.name}.{os.getpid()}.new")
+    try:
+        beside.write_text(text)
+        os.replace(beside, target)
+    finally:
+        beside.unlink(missing_ok=True)

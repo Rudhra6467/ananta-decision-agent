@@ -82,6 +82,45 @@ def _pct(x, nd=1) -> str:
     return "n/a" if x is None else f"{100 * float(x):+.{nd}f}%"
 
 
+def _move(x, nd=1) -> str:
+    """A day's move: 'unchanged' when it rounds to nothing (the note of 18 Dec said "-0.0%")."""
+    return "unchanged" if x is not None and abs(100 * float(x)) < 0.5 / 10 ** nd else _pct(x, nd)
+
+
+def _said_day(d) -> str:
+    """A day said by its name, 'Fri 18 Dec', from an ISO day or NSE's own form (18-Dec-2026); '' when it cannot be read."""
+    for form in ("%Y-%m-%d", "%d-%b-%Y"):
+        try:
+            x = dt.datetime.strptime(str(d or "")[:11 if form[1] == "d" else 10], form)
+            return f"{x:%a} {x.day} {x:%b}"
+        except ValueError:
+            continue
+    return ""
+
+
+def flow_words(fl: dict) -> str:
+    """What the institutions did, with the day it was (22 Dec 2026, flag 551: the line said "Yesterday" for Friday's figures on a Monday, and
+    for the day before a holiday; the model that rewrote it had dropped the word, so nobody saw it)."""
+    fl = {k: x for k, x in fl.items() if isinstance(x.get("net_crore"), (int, float))}          # a figure NSE did not give is left out, never "₹0"
+    if not fl:
+        return ""
+    said = {k: f"{k} {'bought' if x['net_crore'] >= 0 else 'sold'} ₹{abs(x['net_crore']):,.0f} crore" for k, x in fl.items()}
+    days = {k: _said_day(x.get("date")) for k, x in fl.items()}
+    if len(set(days.values())) == 1:
+        day = next(iter(days.values()))
+        return (f"On {day} " if day else "On the last day NSE has published, ") + " and ".join(said.values()) + "."
+    out = " and ".join(v + (f" ({days[k]})" if days[k] else " (NSE gave no day)") for k, v in said.items()) + "."
+    return out[:1].upper() + out[1:]
+
+
+SUGGESTS = {"ADD": "add to {}", "TIDY": "tidy up {} (too small to matter)"}
+
+
+def suggest_words(x: dict) -> str:
+    a = str(x.get("action") or "")
+    return SUGGESTS.get(a.upper(), a.lower() + " {}").format(x.get("symbol"))
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ sections
 
 # 21 Nov 2026 (the variable map, india/variablemap.py; Madhav's yes to "the sizing changes and others we found"): last night's Nasdaq is the
@@ -136,8 +175,12 @@ def overnight(plan: dict, session: str | None = None) -> dict:
             out["india"][name] = {**f, "plan_close": have.get("close"), "plan_date": have.get("date")}
         elif f and have and str(f.get("date")) == str(have.get("date")):
             # flag 429 (14 Dec 2026): the plan's row for the same day never carried flag 351's mark, so the note said a same-afternoon close
-            # as final four mornings running (8, 9, 10 and 11 Dec closes). The mark now comes from the fresh read of the same day.
-            have["provisional"] = bool(f.get("provisional"))
+            # as final four mornings running (8, 9, 10 and 11 Dec closes). 22 Dec (flag 550): the number and its mark come from the same reading,
+            # the file's own. When the official close came after the plan was written, the plan's last trade had stood there without a mark.
+            moved = have.get("close") is not None and abs(float(have["close"]) - float(f["close"])) >= 0.005
+            if moved:
+                out["notes"].append(f"{name}: the day plan had {float(have['close']):,.2f} for the {f['date']} close, the day's last trade; it is {float(f['close']):,.2f}")
+            out["india"][name] = {**f, **({"plan_close": have.get("close"), "plan_date": have.get("date")} if moved else {})}
     day_candle(out, session)                     # flag 528 (21 Dec 2026)
     try:    # flag 351 (8 Dec 2026): a close Zerodha changed after it was first read is named, not silently replaced
         from india import technicals
@@ -190,7 +233,12 @@ def day_candle(out: dict, session: str | None, read=None) -> None:
         if not have or o.get("prev_close") is None or str(o.get("prev_date")) != str(have.get("date")):
             continue
         new, old = float(o["prev_close"]), float(have.get("close") or 0)
-        have["provisional"] = False
+        if have.get("provisional") is False:                 # 22 Dec 2026 (flag 550): an official close on file is never replaced by an older reading
+            if old > 0 and abs(new - old) >= 0.005:
+                out.setdefault("notes", []).append(f"{name}: the options line read {new:,.2f} at {made_at}, before the official {have.get('date')} close of {old:,.2f} was on file")
+            continue
+        # flag 550 (22 Dec 2026): the line's number proves the close only when it moved away from the last trade on file, or the file's own is final
+        have["provisional"] = bool(have.get("provisional")) and abs(new - old) < 0.005
         have["close_source"] = f"Zerodha's day candle, as the options line read it at {made_at}"
         if old <= 0 or abs(new - old) < 0.005:
             continue
@@ -491,7 +539,10 @@ def _chances_words(rec: dict, call: dict, book: dict, opt_sessions: int) -> str:
     if closed:
         net = sum(b.get("realised_inr", 0) for b in book.values())
         bits.append(f"the research book has closed {closed} practice trades for {'+' if net >= 0 else '−'}₹{abs(net):,.0f} net")
-    bits.append(f"the options line has {opt_sessions} session{'s' if opt_sessions != 1 else ''} on record")
+    if opt_sessions:                       # none on file means it could not be read: the line has traded on paper since 26 Oct
+        bits.append(f"the options line has {opt_sessions} session{'s' if opt_sessions != 1 else ''} on record")
+    if not bits:
+        bits = ["the practice record could not be read this morning"]
     return "; ".join(bits)[0].upper() + "; ".join(bits)[1:] + ". No rule has proved itself yet, so every chance here is a chance, not an edge."
 
 
@@ -735,26 +786,27 @@ def lines(f: dict) -> dict:
         view.append(f"US: the S&P 500 closed {fmt(sp.get('ret'))} ({_dw(sp.get('date'))})" + (f", the Nasdaq {fmt(nq.get('ret'))}" if nq else "") + ".")
         if ov.get("us_lean"):
             view.append(ov["us_lean"]["words"])
+    from india.technicals import NOT_FINAL
     ind = ov.get("india") or {}
     n = ind.get("Nifty") or {}
     if n:
-        tr = {"above_both": "in an uptrend", "below_both": "in a downtrend", "mixed": "with no clear trend"}.get(s.get("trend_state"), "")
-        prov = " (provisional: fetched the same afternoon, Zerodha can still revise it)" if n.get("provisional") else ""
-        view.append(f"Nifty closed at {n['close']:,.0f} on {_dw(n.get('date'))}{prov} ({_pct(n.get('d1'))}), {tr}: {_pct(n.get('vs_sma50'))} against its ten-week average, {_pct(n.get('vs_sma200'))} against its long-term average; "
-                    f"{100 * (s.get('breadth_200d') or 0):.0f}% of the 250 most-traded stocks are above their long-term average.")
+        tr = {"above_both": ", in an uptrend:", "below_both": ", in a downtrend:", "mixed": ", with no clear trend:"}.get(s.get("trend_state"), ":")
+        prov = f" ({NOT_FINAL})" if n.get("provisional") else ""
+        view.append(f"Nifty closed at {n['close']:,.0f} on {_dw(n.get('date'))}{prov} ({_move(n.get('d1'))}){tr} {_pct(n.get('vs_sma50'))} against its ten-week average, {_pct(n.get('vs_sma200'))} against its long-term average"
+                    + (f"; {100 * s['breadth_200d']:.0f}% of the 250 most-traded stocks are above their long-term average." if s.get("breadth_200d") is not None else "."))
     for ch in ov.get("close_changes") or []:     # flag 351
         view.append(ch["words"])
     if (ov.get("since_last_session") or {}).get("words"):
         view.append(ov["since_last_session"]["words"])
     v = ind.get("fear gauge") or {}
     if v:
-        view.append(f"The fear gauge is at {v['close']}, {_pct(v.get('vs_sma50'), 0)} against its ten-week average" + (" — options are pricing more movement than usual." if (v.get("vs_sma50") or 0) > 0.15 else "."))
+        view.append(f"The fear gauge is at {v['close']}{f' ({NOT_FINAL})' if v.get('provisional') else ''}, {_pct(v.get('vs_sma50'), 0)} against its ten-week average" + (" — options are pricing more movement than usual." if (v.get("vs_sma50") or 0) > 0.15 else "."))
     km = (f.get("kind_of_market") or {}).get("words")     # 15 Dec 2026 (flag 453): background only, said as the fact block gives it
     if km:
         view.append(km)
     fl = ov.get("flows") or {}
     if fl:
-        view.append("Yesterday " + " and ".join(f"{k} {'bought' if (x.get('net_crore') or 0) >= 0 else 'sold'} ₹{abs(x.get('net_crore') or 0):,.0f} crore" for k, x in fl.items()) + ".")
+        view += [x for x in [flow_words(fl)] if x]
     pm = f.get("premarket") or {}
     gift = pm.get("gift") or {}
     if gift.get("words") and str(gift.get("taken_at") or "")[:10] == str(f.get("session")):
@@ -766,14 +818,14 @@ def lines(f: dict) -> dict:
     picks = p.get("picks") or []
     if picks:
         by = p.get("picks_by_family") or {}
-        plan.append(f"Ananta's research book makes {len(picks)} practice buys at the open ({', '.join(f'{v} {k}{'s' if v != 1 else ''}' for k, v in by.items())}): " + ", ".join(x["symbol"] for x in picks[:8]) + (" and more" if len(picks) > 8 else "") + ". Practice trades, not your money: a rule must prove itself before it buys for your account.")
+        plan.append(f"Ananta's research book makes {len(picks)} practice buy{'s' if len(picks) != 1 else ''} at the open ({', '.join(f'{v} {k}{'s' if v != 1 else ''}' for k, v in by.items())}): " + ", ".join(x["symbol"] for x in picks[:8]) + (" and more" if len(picks) > 8 else "") + ". Practice trades, not your money: a rule must prove itself before it buys for your account.")
     else:
         plan.append("Ananta's research book has no new practice buy at this open.")
     plan.append((p.get("options_line") or {}).get("words", ""))
     if p.get("moves_today"):
         plan.append("Your money: " + p["moves_today"][0] + ".")
     if p.get("holdings_suggestions"):
-        plan.append("On your holdings it suggests: " + "; ".join(f"{x['action'].lower()} {x['symbol']}" for x in p["holdings_suggestions"][:3]) + ".")
+        plan.append("On your holdings it suggests: " + "; ".join(suggest_words(x) for x in p["holdings_suggestions"][:3]) + ".")
     mb = p.get("managed_book") or {}          # 30 Oct: the managed book acts on those suggestions on paper and buys replacements
     if mb.get("brief"):
         plan.append("The managed book (your holdings with the cuts replaced, on paper): " + mb["brief"])
@@ -788,7 +840,8 @@ def lines(f: dict) -> dict:
     watch = []
     ex = s.get("expiry") or {}
     if ex.get("today"):
-        watch.append(f"Expiry day for {', '.join(ex['today'])} options: moves can be sharp in the last hour.")
+        said = [dict(OPTION_INDICES).get(k, k) for k in ex["today"]]
+        watch.append(f"Expiry day for {' and '.join([', '.join(said[:-1]), said[-1]] if len(said) > 1 else said)} options: moves can be sharp in the last hour.")
     if ex.get("by_index"):            # flag 294: each index the options line trades, named on its own
         idx_names = dict(OPTION_INDICES)
         parts = [f"{idx_names[k]} {_dw(v['date'])} ({'monthly' if v.get('monthly') else 'weekly'})" for k, v in ex["by_index"].items()
@@ -813,8 +866,11 @@ def lines(f: dict) -> dict:
     lv = s.get("scenario_levels") or {}
     if lv.get("up_above"):
         stale_lines = n.get("plan_date") and lv.get("set_from_date") and str(lv["set_from_date"]) < str(n.get("date"))
+        moved_lines = (not stale_lines and n.get("plan_close") is not None and lv.get("set_from_close") is not None and not n.get("provisional")
+                       and str(lv.get("set_from_date")) == str(n.get("date")) and abs(float(lv["set_from_close"]) - float(n["close"])) >= 1)
         watch.append(f"The lines that decide the day's label: above {lv['up_above']:,.0f} is an up day, below {lv['down_below']:,.0f} a down day"
-                     + (f" (set when the day's forecast was written, from the {_dw(lv['set_from_date'])} close of {lv['set_from_close']:,.0f}, not the newer {_dw(n.get('date'))} close)." if stale_lines else "."))
+                     + (f" (set when the day's forecast was written, from the {_dw(lv['set_from_date'])} close of {lv['set_from_close']:,.0f}, not the newer {_dw(n.get('date'))} close)." if stale_lines
+                        else f" (set when the day's forecast was written, from the day's last trade of {lv['set_from_close']:,.0f}, before the official close of {n['close']:,.0f})." if moved_lines else "."))
     # 9 Nov 2026 (the strip list): the open-interest line (puts/calls open, max pain, the walls) is gone from the view: F03 found no edge
     # in it and it read as a signal. The numbers stay in the facts (premarket.option_chain) for a question about them.
     rt = pm.get("results_today") or {}
@@ -824,7 +880,7 @@ def lines(f: dict) -> dict:
         watch.append(f"Results today: {', '.join(names[:8])}{' and more' if len(names) > 8 else ''}" + (f" - held in the practice book or your account: {', '.join(held)}" if held else "") + ". A results day can gap either way; no rule in the practice book reads results yet.")
     if rt.get("held_with_results_published"):
         # 2 Nov independent audit: "held names" read as Madhav's stocks; these are the practice book's open trades plus the account copy
-        watch.append(f"Results came out after yesterday's close for names held in the practice book or your account: {', '.join(rt['held_with_results_published'][:8])}.")
+        watch.append(f"Results came out after the last close for names held in the practice book or your account: {', '.join(rt['held_with_results_published'][:8])}.")
     bl = (pm.get("ban_list") or {}).get("symbols")
     if bl:
         watch.append(f"F&O ban list today: {', '.join(bl[:8])} (no new futures or options positions in these; the cash book is not affected).")
@@ -922,17 +978,32 @@ def show() -> None:
     print(page(f) if f else "no morning view yet: run `python -m india.morningview build`")
 
 
-if __name__ == "__main__":
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "show"
-    if cmd == "build":
-        from india import dayplan as _dp
-        arg = sys.argv[2] if len(sys.argv) > 2 else None
-        if arg is None and _dp.own_morning() is None:
-            # 9 Nov 2026: Monday's view was built on Saturday, Sunday and Monday (three phone notes, facts two days old). One build, on the
-            # session's own morning; the scheduled job runs every day and says so here on the other days. A named session still builds.
-            print(f"morning view: not built; the view for {_dp.next_session()} is built on its own morning in India (today there is {_dp.ist_today()})")
-        else:
-            f = build(arg)
-            print(f["lines"]["headline"])
-    else:
+def main(argv: list[str]) -> int:
+    if (argv[0] if argv else "show") != "build":
         show()
+        return 0
+    from india import dayplan as _dp
+    arg = argv[1] if len(argv) > 1 else None
+    if arg is None and _dp.own_morning() is None:
+        # 9 Nov 2026: Monday's view was built on Saturday, Sunday and Monday (three phone notes, facts two days old). One build, on the
+        # session's own morning; the scheduled job runs every day and says so here on the other days. A named session still builds.
+        print(f"morning view: not built; the view for {_dp.next_session()} is built on its own morning in India (today there is {_dp.ist_today()})")
+        return 0
+    if arg is None:                          # flag 550: the last chance before the note for the official close; nothing is asked when it is on file
+        from india import technicals
+        print("closes:", technicals.official_first(), flush=True)
+    try:
+        f = build(arg)
+    except Exception:  # noqa: BLE001
+        # 22 Dec 2026 (flag 551): the job stops at a failed step, and then nobody told the phone. The script that comes next finds no facts for
+        # today's session, says so on the phone and ends the job as failed.
+        import traceback
+        traceback.print_exc()
+        print("morning view: the facts could not be built; the note's script tells the phone")
+        return 0
+    print(f["lines"]["headline"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

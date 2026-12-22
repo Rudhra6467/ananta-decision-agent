@@ -1,5 +1,5 @@
 """Flag 453 (15 Dec 2026; Madhav's "Yes to all", 11 Dec): the morning note carries the facts' kind-of-market sentence word for word, background
-only; the writer and the reviewer both see the block, and the code checks the sentence beside the reviewer. Made-up facts."""
+only. Since flag 551 (22 Dec 2026) the note is written by code from the same line, and the code still checks the sentence. Made-up facts."""
 import importlib.util
 import json
 from pathlib import Path
@@ -14,11 +14,10 @@ S = ("Today's market: uptrend, calm, middling breadth (at the 15 Dec close). On 
 FACTS = {"session": "2026-12-16", "lines": {"view": [S]}, "kind_of_market": {"status": "ok", "state": "up | low | middle", "words": S}}
 
 
-def test_the_block_reaches_the_writer_and_the_reviewer():
+def test_the_block_reaches_the_second_reader_whole():
     got = json.loads(mv._facts_for_prompt(FACTS))
     assert got["kind_of_market"]["words"] == S and got["lines"]["view"] == [S]
-    assert "Today's market:" in mv.WRITER and "word for word" in mv.WRITER and "background only" in mv.WRITER
-    assert "kind_of_market" in mv.REVIEWER and "is a correction" in mv.REVIEWER
+    assert S in mv.note_by_code(FACTS)
 
 
 def test_the_sentence_word_for_word_passes():

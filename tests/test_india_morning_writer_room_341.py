@@ -1,6 +1,6 @@
-"""Flag 341 (Madhav in chat, 4 Dec ~13:20 Toronto: "Yes to all"): India's morning note came back cut off on 7 of 12 sessions in November
-because the writer's room was 3,000 tokens and the model thinks inside it. The writer's room is now 5,000 tokens; the reviewer and the
-opening line keep theirs."""
+"""Flag 341 (4 Dec 2026) gave the morning note's writer 5,000 tokens because the model thinks inside its room and the note came back cut off. Since
+flag 551 (22 Dec 2026) no model writes the note (tests/test_india_note_by_code_551.py), so nothing can be cut that way; this keeps the one call
+that is left, the second reader's, asking the API for the room it is given."""
 import importlib.util
 import inspect
 from pathlib import Path
@@ -15,25 +15,23 @@ def _mod():
     return m
 
 
-def test_the_writer_gets_5000_tokens():
-    m = _mod()
-    assert m.WRITER_TOKENS == 5000
-    src = inspect.getsource(m)
-    assert "write_note(WRITER.format(lessons=lessons, facts=_facts_for_prompt(f)))" in src and "note = claude(prompt, MODEL, WRITER_TOKENS)" in src   # flag 494
+def test_there_is_no_writer():
+    src = inspect.getsource(_mod())
+    assert "WRITER" not in src and "write_note" not in src and "max_tokens\": max_tokens" in src
 
 
-def test_the_writer_call_passes_the_room_to_the_api(monkeypatch):
+def test_the_second_reader_s_room_reaches_the_api(monkeypatch):
     m = _mod()
     seen = {}
 
     def fake_post(url, body, headers=None, timeout=30):
         seen["max_tokens"] = body["max_tokens"]
-        return {"content": [{"type": "text", "text": "A whole note."}], "stop_reason": "end_turn", "usage": {}}
+        return {"content": [{"type": "text", "text": '{"scenarios": {"bull": 0.4, "bear": 0.3, "neutral": 0.3}, "basis": "b"}'}], "stop_reason": "end_turn", "usage": {}}
 
     from jarvis.india import costlog
 
     monkeypatch.setattr(costlog, "record", lambda *a, **k: None)          # nothing lands in the real cost log
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
     monkeypatch.setattr(m, "_post", fake_post)
-    assert m.claude("facts", "a-model", m.WRITER_TOKENS) == "A whole note."
-    assert seen["max_tokens"] == 5000 and m.LAST_STOP == "end_turn"
+    assert m.second_reader({"session": "2026-12-23"})[0] == {"bull": 0.4, "bear": 0.3, "neutral": 0.3}
+    assert seen["max_tokens"] == 4000

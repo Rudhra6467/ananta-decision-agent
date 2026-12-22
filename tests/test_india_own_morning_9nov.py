@@ -50,15 +50,15 @@ def test_the_shadow_trader_seals_on_the_sessions_own_morning_only(monkeypatch, c
 
 def test_the_reviewers_odds_survive_an_answer_that_is_cut_off():
     mv = _load("india_morningview")
-    raw = '{"scenarios": {"bull": 0.38, "bear": 0.35, "neutral": 0.27}, "basis": "two US falls; a \\"stretched\\" Nifty", "verdict": "Mostly fair.", "corrections": ["\\"against a coin flip of 50%\\": the odds are three-way'
-    assert mv._parse_review(raw) is None
+    raw = '{"scenarios": {"bull": 0.38, "bear": 0.35, "neutral": 0.27}, "basis": "two US falls; a \\"stretched\\" Nifty", "more": "cut in the mid'
+    assert mv._parse_odds(raw) is None
     got = mv._salvage(raw)
     assert got["scenarios"] == {"bull": 0.38, "bear": 0.35, "neutral": 0.27}
-    assert got["verdict"] == "Mostly fair." and got["basis"].startswith("two US falls")
+    assert got["basis"].startswith("two US falls")
     assert mv._salvage("I could not review this.") == {}
 
 
-def test_the_writer_sees_the_plain_lines_whole():
+def test_the_second_reader_sees_the_plain_lines_whole():
     """9 Nov 2026: the facts for the writer were cut at 14,000 characters and the cut fell inside "lines", the last key."""
     mv = _load("india_morningview")
     f = {"session": "2026-11-11", "lines": {"holdings": ["TATACHEM: filed its results."], "watch": ["Guardrails: a 5% loss stops the day."]},

@@ -339,6 +339,15 @@ Madhav in chat, Tue 22 Dec 2026: "My father account , I will be doing the login 
 | The road for his sign-in (flag 561, found the same day) | the Kite sign-in pages answer only a browser on the Mac; a link for his phone whose return reaches Ananta safely, only his account, switched off with its storms, by Tue 29 Dec | row 25; `live_path_design_v1.md` part 9 |
 | The rehearsal nights (flag 522) | the nightly rehearsal job installed on 22 Dec: twelve nights from Wed 23 Dec to Fri 8 Jan, ten needed; nothing is sent to Zerodha | `prelive/rehearsal_job_522.md` |
 
+### Decisions of 22 Dec, evening: one rule for several chats, and a second Claude before Saturday
+
+Madhav in chat, Tue 22 Dec 2026, 19:09: "It's to all of them" (yes to all), and "It should not affect the things I am doing in the other chat, right? ... we will be encountering those issues in the future, so we have to take care of them now whatever way possible with all the data we have." 19:11: "That should be one rule to check going forward".
+
+| Item | Decision | Where |
+|---|---|---|
+| Several chats at work (flag 555) | **one rule: before a chat changes anything, it looks whether another chat's work hangs on it; if so, it stops and says so** | project doc START-HERE, "One job, one chat"; the look is `~/ananta_runs/look_first.py` until 555 builds it into the checks |
+| Saturday's jobs (flag 565) | **a second Claude, which built none of them, tries to break them together on Fri 25 Dec; only what it passes goes in on Sat 26 Dec** | `liveready_plan_v1.json`; its own scheduled task and card; the result in `prelive/second_claude_2026-12-25.md` |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

@@ -190,6 +190,21 @@
      ]
     }
    ]
+  },
+  {
+   "id": "trig_01WWhkUcgQk87oP9wJXqBotb",
+   "name": "a second Claude tests Saturday's jobs (Madhav's yes of 22 Dec, 565)",
+   "once": "2026-12-25",
+   "updated_at": "2026-12-23T00:15:47",
+   "duties": [
+    {
+     "date": "2026-12-25",
+     "do": "test",
+     "flags": [
+      565
+     ]
+    }
+   ]
   }
  ]
 }

@@ -107,6 +107,26 @@ def get(j, ref: str | int) -> dict | None:
     return None
 
 
+CHECKS = ("ananta-auto", "claude")   # who files without Madhav: Ananta's own checks, and Claude
+
+
+def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None) -> str | None:
+    """23 Dec 2026 (flag 563, found in the clean-up of 22 Dec): while crypto is frozen (since 5 Dec, Madhav), a new crypto item from
+    Ananta's own checks or from Claude arrives parked, as the due list's own rows have since 18 Dec (flag 484): the due list's copies (475,
+    476), the missed moves (499), the officer and paper-against-backtest checks (411, 410) had filed work to do on a frozen market. Madhav's
+    own items keep the kind they are filed with. A frozen state that cannot be read changes nothing."""
+    if by not in CHECKS or waits == "PARKED":
+        return waits
+    try:
+        from jarvis.service import crypto_hold
+        from jarvis.service.openlist import market_of
+        if crypto_hold.frozen() and market_of({"about": about, "text": text}) == "crypto":
+            return "PARKED"
+    except Exception:  # noqa: BLE001
+        return waits
+    return waits
+
+
 def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", thread: str | None = None, topic: str | None = None,
         waits: str | None = None, due: str | None = None) -> dict:
     """topic (10 Nov 2026): what the item is about, in a few fixed words. A filing with the topic of an item that is still open joins that
@@ -139,6 +159,7 @@ def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", th
     num = (j.db.execute("SELECT COALESCE(MAX(num), 0) FROM owner_requests").fetchone()[0] or 0) + 1
     rid = uuid.uuid4().hex[:8]
     exam = str(thread or "").startswith(EXAM_THREAD)        # the agent exam asks through the live path: kept, but closed and labelled
+    waits = parked_while_frozen(by, about, text, waits)
     j.db.execute(f"INSERT INTO owner_requests ({', '.join(COLS)}) VALUES ({', '.join('?' * len(COLS))})",
                  (rid, num, int(j.now()), "exam" if exam else by, kind, text, (about or "")[:120], thread,
                   "WONT" if exam else "OPEN", EXAM_NOTE if exam else "", int(j.now()), 1, 1,

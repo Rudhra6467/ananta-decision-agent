@@ -213,6 +213,21 @@
    "updated_at": "2026-12-23T14:02:54",
    "duties": [],
    "changed": "23 Dec 2026: set up with Madhav's yes in chat, 09:01 (flag 574); its text: project page claude/plan-2026-12-23-evening-look.md"
+  },
+  {
+   "id": "trig_012Wo3VciPUPEK1hCAArpp8M",
+   "name": "Claude sits in, trial night (Madhav's yes of 23 Dec, 575)",
+   "once": "2027-01-04",
+   "updated_at": "2026-12-23T15:00:07",
+   "duties": [
+    {
+     "date": "2027-01-04",
+     "do": "test",
+     "flags": [
+      575
+     ]
+    }
+   ]
   }
  ]
 }

@@ -73,7 +73,7 @@ Eight of the ten are Claude's calls. In seven the lines give what he wanted, or 
 
 At night nobody should repair anyway: the market is open, and the safe answer to a fault is no new trade, with the stops standing at Zerodha. So at night Claude needs eyes and a voice, not hands:
 
-- **On live nights** it sits in: it looks every 20 minutes while a lot is held, on the Mac, reading only. To be tried on one rehearsal night first (flag 575, asked in chat).
+- **On live nights** it sits in: it looks every 20 minutes while a lot is held, on the Mac, reading only. One trial night first, on the rehearsal of Mon 4 Jan, with Madhav's yes of 23 December (flag 575); what it has to answer was written down before it runs.
 - **A bell**, by which Ananta starts Claude herself in Anthropic's cloud: a preview, enough for reading and telling. Whether it is still needed is read after the first live nights (flag 573).
 - **Claude's own program on the Mac:** decided against on 23 December. It would only add hands, on the Mac that trades.
 

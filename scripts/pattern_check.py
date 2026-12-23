@@ -507,6 +507,52 @@ def dead_nights(root: Path) -> list[str]:
     return out
 
 
+FLOOR_TRIGGER = 0.10                                   # two price steps, as the live path's orders.FLOOR_TRIGGER
+
+
+def floor_stops(root: Path, since: str | None) -> list[str]:
+    """P3, 23 Dec 2026 (flag 572): a backstop at the price floor counts as a stop by its letter and never fires. The first rehearsal night
+    put the only stop of a Rs 514.55 call at 0.05; the storms and the reconcile check counted it. Every rehearsal night started on or after
+    `since` (the live path's newest commit, so a night on older code is history) is read: a GTT sent at two price steps or less on an
+    option worth more when it was placed is named, with its night."""
+    out = []
+    for f in sorted(root.glob("*/rehearsal.json")):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue                                   # dead_nights names a file that cannot be read
+        if since and str(d.get("started_at") or "") < since:
+            continue
+        led = f.parent / "live_india" / "live" / "orders.jsonl"
+        try:
+            rows = [json.loads(x) for x in led.read_text().splitlines() if x.strip()] if led.exists() else []
+        except (OSError, ValueError):
+            out.append(f"the rehearsal night of {f.parent.name}: its order record cannot be read, so its stops are not known")
+            continue
+        for r in rows:
+            if r.get("step") != "before" or r.get("what") not in ("gtt", "gtt_again"):
+                continue
+            try:
+                cond = json.loads((r.get("data") or {}).get("condition") or "{}")
+                trig, last = min(float(v) for v in cond.get("trigger_values") or []), float(cond.get("last_price"))
+            except (TypeError, ValueError):
+                out.append(f"the rehearsal night of {f.parent.name}: a backstop whose trigger cannot be read")
+                continue
+            if trig <= FLOOR_TRIGGER < last:
+                out.append(f"the rehearsal night of {f.parent.name} set its backstop at {trig} on an option at {last}: at the price floor it "
+                           "never fires, so the lot had no real stop at Zerodha")
+    return out
+
+
+def _commit_time(ref: str) -> str | None:
+    """The commit time of ref in UTC, as the nights write their started_at (isoformat with +00:00); None if git cannot say."""
+    try:
+        t = _git("show", "-s", "--format=%ct", ref).strip()
+        return dt.datetime.fromtimestamp(int(t), dt.timezone.utc).isoformat()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def dropped(said: dict, may_be_cut: dict | None = None) -> list[str]:
     """P6: cut or overwritten in silence."""
     out = [f"Claude's '{tool}' loses {', '.join(gone)} at its size limit" for tool, ks in sorted((said.get("lost") or {}).items())
@@ -791,6 +837,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P5:book": red_book(*_book_test()),
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P6:nights": dead_nights(REHEARSAL),
+        "P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF)),
         "P6:cut": cut_sentences(cut),
         **alarms(_load(Path.home() / "ananta_data" / "selfcheck.json"), said["rows"], went_in(book_lines, here)),
         "P10:hooks": commit_check.installed(),

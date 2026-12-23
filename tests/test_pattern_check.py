@@ -298,3 +298,30 @@ def test_every_hunt_is_run_in_the_morning():
     keys = set(re.findall(r'"(P\d:\w+)"', src + inspect.getsource(P.account)))
     book = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
     assert set(book["known"]) <= keys, set(book["known"]) - keys                          # a hunt an open item stands for exists
+
+
+def test_p3_a_rehearsal_backstop_at_the_price_floor_is_named_572(tmp_path):
+    """23 Dec 2026 (flag 572): the first rehearsal night put the only stop of a Rs 514.55 call at 0.05; every check counted it a stop."""
+    night = tmp_path / "2026-12-24"
+    (night / "live_india" / "live").mkdir(parents=True)
+    (night / "rehearsal.json").write_text(json.dumps({"day": "2026-12-24", "running": True, "started_at": "2026-12-24T03:38:03+00:00"}))
+    cond = json.dumps({"exchange": "NFO", "tradingsymbol": "BANKNIFTY26DEC62600CE", "trigger_values": [0.05], "last_price": 514.55})
+    row = {"step": "before", "what": "gtt", "method": "POST", "path": "/gtt/triggers", "data": {"type": "single", "condition": cond}}
+    led = night / "live_india" / "live" / "orders.jsonl"
+    led.write_text(json.dumps(row) + "\n")
+    found = P.floor_stops(tmp_path, "2026-12-23T20:00:00+00:00")
+    assert len(found) == 1 and "2026-12-24" in found[0] and "0.05" in found[0]
+    assert P.floor_stops(tmp_path, "2026-12-24T05:00:00+00:00") == []          # a night on older code is history
+    real = json.dumps({"exchange": "NFO", "tradingsymbol": "BANKNIFTY26DEC62600CE", "trigger_values": [62.95], "last_price": 514.55})
+    led.write_text(json.dumps({**row, "data": {"condition": real}}) + "\n")
+    assert P.floor_stops(tmp_path, None) == []
+    cheap = json.dumps({"exchange": "NFO", "tradingsymbol": "X", "trigger_values": [0.05], "last_price": 0.10})
+    led.write_text(json.dumps({**row, "what": "gtt_again", "data": {"condition": cheap}}) + "\n")
+    assert P.floor_stops(tmp_path, None) == []                                  # an option already at its floor: nothing sits under it
+    led.write_text("{half\n")
+    assert "cannot be read" in P.floor_stops(tmp_path, None)[0]                 # never a pass when the record cannot be read
+
+
+def test_p3_the_floor_hunt_is_run_every_morning_572():
+    import inspect
+    assert '"P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF))' in inspect.getsource(P.look)

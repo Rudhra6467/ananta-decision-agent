@@ -38,7 +38,7 @@
   "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar. Decided 22 Dec: the first real trade is on his father's account (547), and his father signs in by hand each trading day (538). Before any live day: Zerodha's yes in writing and his father's signed consent (560), futures and options switched on in that account (539), one fixed address registered for Ananta's orders (537), and a road for his father's sign-in to reach Ananta (561).",
   "next_read": {
     "date": "2027-01-10",
-    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten rehearsal nights of the twelve from Wed 23 Dec (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 560, 561; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
+    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten rehearsal nights of the eleven from Thu 24 Dec (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 560, 561; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
   },
   "days": [
     {
@@ -313,22 +313,23 @@
     {
       "date": "2026-12-23",
       "day": "Wed 23 Dec",
-      "what": "the first evening of the official closes (550) and the first note written by code (551) read, and both closed; the first rehearsal night (522, installed Tue 22 with Madhav's yes): 09:08 to 15:35 IST, read the next morning against the paper line, and 522 closed by its file; the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557); the US figures read again, since FRED stopped answering on 11 Dec (562, found 22 Dec); three loose ends of 550 and 551 tied up in the first morning (566); the book of mistakes asks its questions before a change and counts the repeats (568); who takes the call when two things collide; a short look by Claude every evening at 6:20 pm, asked in chat, starts with Madhav's yes (574)",
+      "what": "the first evening of the official closes (550) and the first note written by code (551) read, and both closed; the first rehearsal night (522, installed Tue 22 with Madhav's yes): 09:08 IST, its lot held to Thursday's open, so read Thu 24 Dec; the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557); the US figures read again, since FRED stopped answering on 11 Dec (562, found 22 Dec); three loose ends of 550 and 551 tied up in the first morning (566); the book of mistakes asks its questions before a change and counts the repeats (568); who takes the call when two things collide; a short look by Claude every evening at 6:20 pm, asked in chat, starts with Madhav's yes (574); found reading the first rehearsal night: its only stop at Zerodha, the GTT backstop, sat at 5 paise under a Rs 514.55 call, where it never fires (9 of 36 past paper trades the same); fixed switched off, the backstop from the option valued at the stop, and a stop at the price floor counts as none; the storms then found the stop's put-back tried once only, fixed too (572, live-path b932076c, 2,240 nights); that night does not count, so the ten rehearsal nights are counted from Thu 24 Dec, eleven to Fri 8 Jan, one spare; the US figures come in again and every morning names an input past its usual wait (562, records c0ccd673)",
       "flags": [
-        522,
         555,
         557,
         562,
         566,
         568,
-        574
+        574,
+        572
       ]
     },
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552)",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552)",
       "flags": [
+        522,
         510,
         552
       ]
@@ -375,7 +376,7 @@
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the rehearsal nights go on to Fri 8 Jan (twelve from Wed 23 Dec, ten needed); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
+      "what": "the rehearsal nights go on to Fri 8 Jan (eleven from Thu 24 Dec, ten needed: the night of Wed 23 ran the 5-paise backstop (572)); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
       "flags": [
         507,
         515

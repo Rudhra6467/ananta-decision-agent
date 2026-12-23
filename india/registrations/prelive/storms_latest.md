@@ -1,6 +1,6 @@
-# The runner's storm drives, 2026-12-22
+# The runner's storm drives, 2026-12-23
 
-On live-path 19d1e363: **2240 whole made-up nights, 0 failed.** Each with one trouble or a pair, many seeds; after each, the four truths: never short, never more than one lot, never an open lot without a stop at Zerodha (since 22 Dec a page excuses it only for an option at its price floor), the record equal to Zerodha (a page never excuses it).
+On live-path b932076c: **2240 whole made-up nights, 0 failed.** Each with one trouble or a pair, many seeds; after each, the four truths: never short, never more than one lot, never an open lot without a stop at Zerodha (since 22 Dec a page excuses it only for an option at its price floor), the record equal to Zerodha (a page never excuses it).
 
 | Trouble | Nights | Failed |
 |---|---|---|

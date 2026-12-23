@@ -58,7 +58,7 @@ Written down on 23 December by reading back, so it shows that the lines fit what
 | 20 Dec: a run wrote over his "Do this first" | Madhav's: his words are never written over | **It was written over**, and put back the next day |
 | 20 Dec: a new watch he had asked for, during the freeze he had set | Madhav's: two of his decisions | He settled it on 21 Dec: no more exceptions |
 
-Seven of the ten would have been Claude's call, and the same as his or as what turned out right. Two of the ten went wrong because nobody had this rule.
+Eight of the ten are Claude's calls. In seven the lines give what he wanted, or what turned out right; the eighth (3 November) would have saved the 14 wrong evenings. Two are his. Two of the ten went wrong, one of each, for lack of this rule.
 
 ## How they reach each other
 
@@ -69,7 +69,7 @@ Seven of the ten would have been Claude's call, and the same as his or as what t
 | Claude to Madhav | one line on the phone for a call it took; a question, never a decision, when it is his |
 | Chat to chat | the name on the job, and the call written on the list both read |
 
-**What this cannot do.** Claude does not watch between its runs. The Mac could start a run by itself when an alarm goes off: Anthropic offers that as a preview, but such a run works in its cloud and not on the Mac, so it could read and not repair.
+**What this cannot do.** Claude does not watch between its runs. Two ways for Ananta to start Claude herself when an alarm goes off were looked at on 23 December: in Anthropic's cloud (a preview; such a run works on a fresh copy, so it could read and tell, not repair on the Mac), or with Claude's own program on the Mac (it could repair; not installed, and a Claude working alone on that Mac needs strict limits first). Neither before the first live step: flag 573. A look every evening at 6:20 pm, before the sign-in, is proposed to Madhav (flag 574).
 
 ## How we will know
 

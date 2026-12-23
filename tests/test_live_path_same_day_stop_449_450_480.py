@@ -176,7 +176,10 @@ def test_449_after_the_fill_the_same_day_stop_gets_its_backstop(monkeypatch):
     p = rules.plan_from_decision(_row("NEXTOPEN"))
     out = orders.after_fill(object(), p, 900.0)
     assert out["done"] and out["trigger_id"] == 77 and sent[0]["what"] == "gtt"
-    assert out["trigger"] == orders.backstop_trigger(900.0, p.extra["delta"], p.extra["index_entry"], p.extra["intraday_stop"])
+    # 23 Dec 2026 (flag 572): from the option valued at the stop (stop_share), no longer the straight line on the delta
+    assert "stop_share" in p.extra
+    assert out["trigger"] == orders.backstop_at_share(900.0, p.extra["stop_share"])
+    assert orders.TICK < out["trigger"] < 900.0
 
 
 def test_449_the_amo_goes_first_then_the_backstop_is_deleted(monkeypatch):

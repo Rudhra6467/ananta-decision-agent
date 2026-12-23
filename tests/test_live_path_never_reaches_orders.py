@@ -74,6 +74,8 @@ SAMPLES = {
     "orders.amo_window_open": lambda k, p: orders.amo_window_open(dt.time(16, 0)),
     "orders.ist_clock": lambda k, p: orders.ist_clock(dt.datetime(2026, 12, 7, 14, 0, tzinfo=dt.timezone.utc)),
     "orders.backstop_trigger": lambda k, p: orders.backstop_trigger(1000.0, 0.5, 63400.0, 63000.0),
+    "orders.backstop_at_share": lambda k, p: orders.backstop_at_share(1000.0, 0.6),                       # flag 572
+    "orders.floor_trigger": lambda k, p: orders.floor_trigger(0.05, 514.55),                               # flag 572
     "orders.index_stop_hit": lambda k, p: orders.index_stop_hit("CE", 1.0, 2.0),
     "orders.index_stop_touched": lambda k, p: orders.index_stop_touched("CE", (3.0, 3.0, 1.0), 2.0),     # flag 486
     "orders.watch_stop": lambda k, p: orders.watch_stop(BN),                                              # flag 449
@@ -132,6 +134,7 @@ SAMPLES = {
     "rules.stop_inputs": lambda k, p: rules.stop_inputs({"choice": {"exit": "ATRSTOP", "dir": 1}, "entry_estimate": 63000.0,
                                                         "state": {"atr14_prev": 1200.0}}),     # flag 430
     "rules.option_delta": lambda k, p: rules.option_delta(800.0, 63200.0, 63000.0, 0.05, True),   # flag 430
+    "rules.stop_share": lambda k, p: rules.stop_share(800.0, 63200.0, 63000.0, 0.05, True, -400.0),  # flag 572
     "orders.index_token": lambda k, p: orders.index_token("2026-12-14", data=p.parent),         # flag 430
     "orders.index_minutes": lambda k, p: orders.index_minutes(k, "2026-12-14", 260105),         # flag 430 (GET only)
     "orders.opening_range": lambda k, p: orders.opening_range(k, "2026-12-14", 260105),         # flag 430 (GET only)

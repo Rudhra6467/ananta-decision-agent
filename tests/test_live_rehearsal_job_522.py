@@ -71,3 +71,12 @@ def test_522_the_job_starts_the_night_in_its_own_session_and_returns_at_once(tmp
     (args, kw), = calls
     assert kw.get("start_new_session") is True and "--detach" not in args
     assert args[args.index("--day") + 1] == "2026-12-23" and args[args.index("--out") + 1] == out
+
+
+def test_572_a_night_names_the_code_it_started_on_even_if_the_worktree_moves(tmp_path, monkeypatch):
+    """23 Dec 2026 (flag 572): nights overlap, and the worktree may move between them; the night's file names the commit it started on."""
+    calls = iter(["aaaa-the-start", "bbbb-moved-in-the-night"])
+    monkeypatch.setattr(R, "_commit", lambda: next(calls, "cccc"))
+    _drive(tmp_path, None, start=dt.time(9, 5), until=dt.time(9, 20))
+    written = json.loads((R.REHEARSAL_ROOT / DAY / "rehearsal.json").read_text())
+    assert written["commit"] == "aaaa-the-start"

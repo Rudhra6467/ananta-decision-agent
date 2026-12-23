@@ -323,7 +323,10 @@ def _run(day: str, out: Path, real, clock, until: dt.time, decisions_path: Path 
     folder.mkdir(parents=True, exist_ok=True)
     arm(folder / "live_india")
     started = clock.now().isoformat()
-    (folder / "rehearsal.json").write_text(json.dumps({"day": day, "running": True, "started_at": started, "commit": _commit(),
+    # 23 Dec 2026 (flag 572): the commit is read once, at the start. Nights overlap (a lot held to the next open), and the worktree may be
+    # moved between them (outside 22:40-23:55): read again at the end, a night would name code it did not run
+    commit = _commit()
+    (folder / "rehearsal.json").write_text(json.dumps({"day": day, "running": True, "started_at": started, "commit": commit,
                                                        "nothing_sent_to_zerodha": True}, indent=1) + "\n")
     decisions_path = decisions_path or DATA / "paper" / "sp1" / "decisions.jsonl"
     ex = Exchange(real, now=clock.now)
@@ -365,7 +368,7 @@ def _run(day: str, out: Path, real, clock, until: dt.time, decisions_path: Path 
             clock.sleep(poll_s)
         res = {"day": day}
     res.update({"running": False, "started_at": started, "ended_at": clock.now().isoformat(),
-                "made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "commit": _commit(),
+                "made_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "commit": commit,
                 "form": "rehearsal: the real runner, the real clock and the paper line's decisions; a paper exchange priced by GET",
                 "decisions": [{"index": d["index"], "point": d["point"], "decided_at": d["decided_at"], "tradingsymbol": p.tradingsymbol,
                                "exit": p.exit, "quote": p.price} for _, p, d in seen.values()],

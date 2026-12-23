@@ -166,7 +166,7 @@ def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
 
 def test_the_book_is_whole():
     b = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
-    assert [p["id"] for p in b["patterns"]] == ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
+    assert [p["id"] for p in b["patterns"]] == [f"P{i}" for i in range(1, 15)], "the seven of 20 Dec, and the seven of 23 Dec (557)"
     assert all(p["cases"] and p["hunt"] and p["plain"] for p in b["patterns"])
     assert {k.split(":")[0] for k in b["known"]} <= {p["id"] for p in b["patterns"]}
 

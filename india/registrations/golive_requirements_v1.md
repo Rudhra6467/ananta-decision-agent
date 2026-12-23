@@ -25,7 +25,7 @@ This page holds every requirement in one place. The check of Sun 10 Jan reads ev
 | 17 | The live code asks before every entry whether rows 11, 14, 15 and 16 hold | 21 Dec | open: before the second outside review; `live_path_design_v1.md` part 9 | 540 |
 | 18 | Registering the program with the exchange | 16 and 20 Oct | not needed at up to 10 orders a second; Ananta sends a few a day | - |
 | 19 | Market protection on market orders (Zerodha, since 1 Apr 2026) | 16 Oct | not needed: the live code sends limit orders only and refuses any other kind | - |
-| 20 | Power or internet at home failing | 19 Oct | the backup stop and the next-open order stand at Zerodha without the Mac, and the old MacBook's alarm is drilled; the phone's hotspot as the second road is open, and works for orders only with row 15's server | 537 |
+| 20 | Power or internet at home failing | 19 Oct | the backup stop and the next-open order stand at Zerodha without the Mac, and the old MacBook's alarm is drilled; the phone's hotspot as the second road is open, and works for orders only with row 15's server. For the check: a small battery (UPS) for the modem and the router, proposed on 11 Oct, 25 Oct and 17 Dec and never answered, and his phone on mobile data on live days, since both Macs hang on one home line | 537, 400 |
 | 21 | The money: Rs 75,000 in the account that trades, from its owner's own bank account | 12 Dec | his step, only after the check says ready. The stocks to be sold are in his father's account | 462, 547 |
 | 22 | NSE's 2027 holidays on file | 26 Nov | asked every day; not published on 21 Dec | 516 |
 | 23 | The step-by-step sheet for the live day | 20 Dec | written for the check of 10 Jan | 400 |

@@ -348,6 +348,16 @@ Madhav in chat, Tue 22 Dec 2026, 19:09: "It's to all of them" (yes to all), and 
 | Several chats at work (flag 555) | **one rule: before a chat changes anything, it looks whether another chat's work hangs on it; if so, it stops and says so** | project doc START-HERE, "One job, one chat"; the look is `~/ananta_runs/look_first.py` until 555 builds it into the checks |
 | Saturday's jobs (flag 565) | **a second Claude, which built none of them, tries to break them together on Fri 25 Dec; only what it passes goes in on Sat 26 Dec** | `liveready_plan_v1.json`; its own scheduled task and card; the result in `prelive/second_claude_2026-12-25.md` |
 
+### Decisions of 23 Dec: nothing found is left, and who takes the call
+
+Madhav in chat, Wed 23 Dec 2026, 07:45 Toronto: "Yes , let's do that . I have added to project instructions. Let's do a complete job. If we analyze something, found something that needs attention. Do not leave it unattended. We have some things left like that . It should not repeat again, we are entering a market where every mistake can turn out to be disastrous effects, so let's take them seriously." At 08:11: "It should be dealt in such a way , where nothing gets effected, but the job is also done , contacts you when needed , me through notifications, someone to take a call in case of conflicts, how to set that up to Claude, so Claude can take decisions in that scenario which are aligned with Ananta's goal ."
+
+| Item | Decision | Where |
+|---|---|---|
+| What is found (flags 555, 557, 568) | **whatever is found ends the same day in one of four places:** repaired, with its proof; on the open list, with a day and its kind; decided against, with the reason; or put to Madhav. Every morning Ananta's own alarms are read, and one that no item names is said | `patterns_v1.json` (nothing_found_is_left), `scripts/pattern_check.py`; project doc START-HERE |
+| The book of repeated mistakes | one book, asked before every change (at most three questions) and counted from the list by itself; Ananta's own answers and the app read it after the first live trade (flag 154) | `patterns_v1.json`, `scripts/look_first.py`, `scripts/commit_check.py` |
+| Two things collide | **the chat that meets the conflict takes the call**, by six lines in a fixed order, writes it down with the way back and tells him in one line. Real money, the locked rules and marks, the live day, accounts, spending, his family and whatever cannot be undone stay his | `who_decides_v1.md`; app `jarvis/service/openlist.py`, rule 11 |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

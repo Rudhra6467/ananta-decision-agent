@@ -128,3 +128,22 @@ def test_the_real_cards_are_whole():
         assert t["name"] and all(L.d(x["date"]) and x["do"] for x in t["duties"]) and (t.get("updated_at") or not t.get("id"))
         assert t.get("once") or t.get("when"), t["name"]
     assert copy.deepcopy(cards)["standing"] == {"279": "restart"}
+
+
+def test_a_branch_made_this_morning_has_not_landed(tmp_path):
+    """23 Dec 2026: four jobs were taken in hand on a branch with no commit yet, and the check said of each that its branch had already landed."""
+    import subprocess
+
+    rows = {566: {"flag": 566, "status": "PLANNED", "text": "Three loose ends", "note": "In hand, on branch memory-1223"}}
+    at = dt.date(2026, 12, 23)
+    says = lambda b: [x for x in L.check_branches(rows, {"memory-1223": b}, at) if "landed" in x]          # noqa: E731
+    assert says({"ahead": 0, "last": "2026-12-23", "begun": False}) == []
+    assert "has already landed" in says({"ahead": 0, "last": "2026-12-23", "begun": True})[0] and says({"ahead": 0, "last": "2026-12-22"}), "a landed one is still said"
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], capture_output=True, text=True, check=True)     # noqa: E731
+    git("init", "-q", "-b", "jarvis-4")
+    git("commit", "-q", "--allow-empty", "-m", "home")
+    git("branch", "memory-1223")
+    git("checkout", "-q", "-b", "times-1226")
+    git("commit", "-q", "--allow-empty", "-m", "work")
+    got = L.read_branches(tmp_path)
+    assert got["memory-1223"]["begun"] is False and got["times-1226"]["begun"] is True and got["times-1226"]["ahead"] == 1

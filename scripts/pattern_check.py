@@ -7,6 +7,9 @@ still there, the line turns into a finding by itself, so an item can never be cl
 
     python3 scripts/pattern_check.py      exit 0: nothing new; 1: something to look at; 2: it could not read (never a pass)
 
+It also reads Ananta's own alarms (23 Dec 2026): that morning it said "0 to look at" while two of them had been red since the night. An alarm is known
+when an open item carries its name, "[alarm: firewall static_scan]", in its words or its note.
+
 What it cannot do: it hunts for the kinds written down. A new kind of mistake goes into the pattern book the day it is found."""
 from __future__ import annotations
 
@@ -18,6 +21,10 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import commit_check  # noqa: E402
+import look_first as L  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REG = ROOT / "india" / "registrations"
@@ -37,7 +44,8 @@ from jarvis.service import connector, core, openlist, requests_log
 from jarvis.india import ask
 j = core.from_env()
 rows = [{'flag': r['num'] - 81, 'status': r['status'], 'kind': r.get('waits'), 'line': r.get('line') or '', 'text': r['text'][:400], 'note': r.get('note') or '',
-         'closed_by': r.get('closed_by') or '', 'updated': r.get('updated_t') or 0} for r in requests_log._select(j)]
+         'closed_by': r.get('closed_by') or '', 'updated': r.get('updated_t') or 0, 'opened': r.get('t') or 0, 'due': r.get('due') or '',
+         'held': r.get('held') or '', 'mistake': r.get('mistake') or '', 'whole': r['text']} for r in requests_log._select(j)]
 try:
     answers = [list(x) for x in j.db.execute('SELECT t, key, answer FROM owner_answers').fetchall()]
 except Exception:
@@ -144,22 +152,36 @@ def own_words(note: dict | None) -> list[str]:
     return out
 
 
-def note_closes(view: dict | None, watch: dict | None) -> list[str]:
+def note_closes(view: dict | None, watch: dict | None, later: list[dict] | None = None) -> list[str]:
     """P1 (flag 550, 22 Dec 2026): a close the morning note gives as final is the exchange's official one. After a late sign-in the note took its number from the
     day plan and its mark from the index file: "The fear gauge is at 13.33", and the official close was 13.38. A number said as the day's last trade
-    is honest, and a close Zerodha corrects after the note has gone out was right when it was written."""
+    is honest, and a close Zerodha corrects after the note has gone out was right when it was written. later: those corrections, as india.technicals
+    says them (close_changes, the one owner of that question). Until 23 Dec this read every change of the record as one, also the official close taking
+    the place of the day's last trade, and said of a right note (Tue 22 Dec: 25,562.55) that "the official close is 25,553.70" (557)."""
     v, w, out = view or {}, watch or {}, []
     for name, key, short in (("NIFTY 50", "Nifty", "the Nifty"), ("NIFTY BANK", "Bank Nifty", "Bank Nifty"), ("INDIA VIX", "fear gauge", "the fear gauge")):
         said = ((v.get("overnight") or {}).get("india") or {}).get(key) or {}
         day, official = str(said.get("date") or ""), ((w.get("closes") or {}).get(name) or {}).get(str(said.get("date") or ""))
         if said.get("close") is None or official is None or said.get("provisional"):
             continue
-        since = [c for c in w.get("changes") or [] if c.get("index") == name and c.get("date") == day and str(c.get("seen_at")) > str(v.get("built_at"))]
+        since = [c for c in (w.get("changes") if later is None else later) or [] if c.get("index") == name and c.get("date") == day
+                 and str(c.get("seen_at")) > str(v.get("built_at"))]
         then = float(since[0]["was"]) if since else float(official)
         if abs(float(said["close"]) - then) >= 0.01:
             d = dt.date.fromisoformat(day)
             out.append(f"the morning note for {v.get('session')} gave {short} at {float(said['close']):,.2f} as {d:%a} {d.day} {d:%b}'s close; the official close is {then:,.2f}")
     return out
+
+
+def _corrections() -> list[dict]:
+    """The closes Zerodha changed after they had been official, read with the records' own python; an error here stops the hunt, never passes."""
+    py = LAKE_PY if LAKE_PY.exists() else Path(sys.executable)
+    r = subprocess.run([str(py), "-B", "-c", "import json; from india import technicals as t; print('LATER' + json.dumps(t.close_changes(days=6)))"], cwd=ROOT,
+                       capture_output=True, text=True, timeout=40)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("LATER")), None)
+    if line is None:
+        raise RuntimeError("the later corrections of a close could not be read: " + (r.stderr.strip().splitlines() or ["no answer"])[-1][:120])
+    return json.loads(line[5:])
 
 
 def _shut() -> set:
@@ -322,7 +344,7 @@ def storms(result: dict | None, head: str, truths_src: str | None = None) -> lis
 
 
 def ages(limits: dict[str, float], mtimes: dict[str, float | None], now: float) -> list[str]:
-    """P4: a file Ananta speaks from that nobody has refreshed."""
+    """P4: a file Ananta speaks from that nobody has refreshed; and P10: a check whose own result is older than its rhythm sees nothing."""
     out = []
     for f, h in sorted(limits.items()):
         t = mtimes.get(f)
@@ -516,13 +538,189 @@ def too_many(last_note: dict | None, listed: int) -> list[str]:
     return out
 
 
-def sort_out(found: dict[str, list[str]], known: dict[str, int], open_flags: set[int]) -> tuple[list[str], list[str]]:
-    """(findings, known): a thing an open item covers is known; once that item is closed it is a finding again."""
+ALARM = re.compile(r"\[alarm:\s*([^\]]+)\]", re.I)
+NEW_THINGS = ("firewall", "fact map")                    # the checks that go red when something new arrives and nobody told them (P8)
+
+
+def went_in(changes: list[dict], today: dt.date) -> str:
+    """What went in since the day before, for the reader of an alarm: a repair can bring its own fault (P13)."""
+    last = [c for c in changes if c.get("status") == "live" and str(c.get("date")) >= str(today - dt.timedelta(days=1))]
+    flags = sorted({int(e["num"] if isinstance(e, dict) else e) - 81 for c in last for e in c.get("closes") or []})
+    return (f"{len(last)} change(s) went in since the day before" + (f", for flags {', '.join(map(str, flags))}" if flags else "")) if last else "nothing went in since the day before"
+
+
+def alarms(sc: dict | None, rows: list[dict], went: str = "") -> dict[str, list]:
+    """P8 and P14 (23 Dec 2026): every alarm of Ananta's own self-check that stands this morning, with the open item that names it. On 23 Dec the
+    firewall had been red since 02:43 and the fact map since 00:30 over new files of our own, and this hunt said that there was nothing to look at.
+    The small ones (severity low) are left to the self-check, but for the night's wrong answers."""
+    out: dict[str, list] = {"P8:told": [], "P14:alarms": []}
+    if not isinstance((sc or {}).get("items"), list):
+        out["P14:alarms"].append("Ananta's own self-check could not be read, so an alarm of the night would not be seen")
+        return out
+    named = {}
+    for r in rows:
+        if r["status"] not in CLOSED:
+            for x in ALARM.findall(f"{r.get('whole') or r['text']} {r['note']} {r['line']}"):
+                named.setdefault(" ".join(x.lower().split()), r["flag"])
+    for x in sc["items"]:
+        src = str(x.get("source") or "")
+        if x.get("severity") == "low" and src != "nightly replay" or x.get("market") == "crypto" and x.get("severity") != "high":
+            continue
+        for name in [f"{src} {p}" for p in x.get("parts") or []] or [src]:
+            flag = named.get(name.lower())
+            what = " ".join(str(x.get("what") or "").split())
+            out["P8:told" if src in NEW_THINGS else "P14:alarms"].append(
+                (f"an alarm of Ananta's own stands: {what[:200].rsplit(' ', 1)[0] if len(what) > 200 else what}"
+                 + ("" if flag else f". {went}. No open item names it: repair it, or put [alarm: {name}] on the item that covers it"), flag))
+    return out
+
+
+STAND_H = 14                    # hours: a chat may stop at 8:30 pm and go on at 8 am
+
+
+def stands(rows: list[dict], work: dict[str, float], now: float) -> list[str]:
+    """P12: a job in somebody's hands, due by tomorrow, that nothing has moved since the day before: neither the job nor the folder it is built in.
+    On 22 Dec 550 and 551 stood finished and not in for three hours, and no one was told that their chat had stopped. work: {folder or branch: its last work}."""
+    out, by = [], str(dt.datetime.fromtimestamp(now).date() + dt.timedelta(days=1))
+    for r in rows:
+        if r["status"] in CLOSED or r["kind"] == "PARKED" or (r.get("due") or by) > by or not (h := L.hand(r)):
+            continue
+        moved = max([r["updated"], h.get("since") or 0, *(t for n, t in work.items() if n and n in str(h.get("where") or h.get("words") or ""))])
+        if now - moved > STAND_H * 3600:
+            out.append(f"flag {r['flag']} ({r['line'][:70]}) is with {h['who']} and has not moved since {L.when(moved)}: ask that chat, or take it over on Madhav's word")
+    return out
+
+
+def two_hands(rows: list[dict], cards: dict, today: dt.date) -> list[str]:
+    """P12: a job in one chat's hands that a scheduled task is set to do as well. On 22 Dec six jobs stood on two lists. A task that only lands finished
+    work, or reads what a chat built, is no second hand."""
+    by, out = {r["flag"]: r for r in rows if r["status"] not in CLOSED}, []
+    for t in cards.get("tasks") or []:
+        for x in t.get("duties") or []:
+            if str(x.get("date")) < str(today) or x.get("do") in ("land", "read", "restart", "exam"):
+                continue
+            for f in x.get("flags") or []:
+                if f in by and (h := L.hand(by[f])) and not L.same_chat(h, t["name"]):
+                    out.append(f"flag {f} is with {h['who']}, and the scheduled task '{t['name']}' is set to {x['do']} it on {x['date']}")
+    return out
+
+
+def left_work(rows: list[dict], todo: list[dict]) -> list[str]:
+    """P12 and P14: work in a side copy that is not in yet and that no open item names, so nobody will bring it in (564, promised in a chat's notes only)."""
+    words = " ".join(" ".join(str(r.get(k) or "") for k in ("whole", "text", "line", "note", "held")) for r in rows if r["status"] not in CLOSED)
+    return [f"{p['name']} holds {len(p['files'])} changed file(s) that are {'not in yet' if p['saved'] else 'not even saved there'} (last work {L.when(p['at'])}), and no open "
+            "item names it" for p in todo if not p["live"] and not any(re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", words) for n in {p["name"], p["folder"]} - {""})]
+
+
+UNDONE = re.compile(r"\b(?:not (?:yet )?(?:built|done|wired|connected|tested|checked|fixed|covered|scheduled|installed|run again)|never (?:built|run|tested|checked|wired|read)"
+                    r"|still (?:open|to (?:do|build|test|come))|to[- ]do\b|left (?:open|undone)|needs? (?:a |an )?(?:test|fix|check|owner|decision)"
+                    r"|recommend(?:ed|ation)?|worth (?:testing|building|checking)|known gap|blind spot|no (?:job|check|test) (?:runs|reads|looks|covers))", re.I)
+NAMED = re.compile(r"\b(?:flags?|items?)\s*#?\d{2,3}|\b[1-9]\d\d\b(?!\s*(?:%|days|trades|sessions|names|points|stocks))|\b(?:done|closed|fixed|decided against)\b", re.I)
+
+
+def left_on_pages(pages: dict[str, str]) -> list[str]:
+    """P14 (Sundays): a line of the week's run notes, reviews and reads that says something is still to be done, or is recommended, and names no flag. The run
+    note of 18 Dec said "Never read the open list from a checkout that holds unlanded change-book lines: it closes their items", and it stood on no list
+    until 23 Dec. A word list finds the lines; whoever reads this decides."""
+    out = []
+    for name, text in sorted(pages.items()):
+        for i, x in enumerate(text.splitlines(), 1):
+            x = x.strip()
+            if len(x) > 30 and not x.startswith("#") and "Open list:" not in x and UNDONE.search(x) and not NAMED.search(x):
+                out.append(f"{name}:{i} says that something is left and names no flag: \"{x[:170].rsplit(' ', 1)[0] if len(x) > 170 else x}\"")
+    return out
+
+
+def _pages_of_the_week(today: dt.date) -> dict[str, str]:
+    """The pages the runs wrote in the last eight days, by the day in their names; read on Sundays only."""
+    if today.weekday() != 6:
+        return {}
+    since = str(today - dt.timedelta(days=8))
+    files = [*(REG / "reviews").glob("2*.md"), *(REG / "prelive").glob("*_2*.md")]
+    return {str(p.relative_to(REG)): p.read_text(errors="ignore") for p in files if (m := re.search(r"2\d{3}-\d\d-\d\d", p.name)) and m.group(0) >= since}
+
+
+COPY_DAYS = 2
+
+
+def old_copies(behind: list[tuple[str, float]], now: float) -> list[str]:
+    """P2 (flag 555, 22 Dec 2026): the live order code runs its own copy of the shared code. It ran on 27 November's copy until 22 Dec, with an older holiday
+    calendar, and nobody was told. behind: the shared files it holds in an older version, and when the records' own last changed."""
+    old = sorted(Path(f).name for f, t in behind if now - t > COPY_DAYS * 86400)
+    return [f"the live order code, and so every rehearsal night, runs {len(old)} shared file(s) in an older version for more than {COPY_DAYS} days: {', '.join(old[:12])}"] if old else []
+
+
+def _behind() -> list[tuple[str, float]]:
+    base = _git("merge-base", "records", LIVE_REF).strip()
+    own = set(_git("diff", "--name-only", base, LIVE_REF, "--", "india").split())
+    return [(f, float(_git("log", "-1", "--format=%ct", "records", "--", f) or 0)) for f in _git("diff", "--name-only", base, "records", "--", "india").split()
+            if f.endswith(".py") and f not in own and _git("ls-tree", "--name-only", LIVE_REF, "--", f).strip()]
+
+
+# every sentence on India's pages, as the phone gets them; a bracket that does not close is a sentence cut in two
+CUT = """
+import json, re
+from jarvis.india import places as P, plain, screenmap as SM
+out, n, lost = {}, 0, []
+def walk(where, x):
+    global n
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k not in ('to', 'ask', 'q', 'key', 'id', 'route', 'url', 'before'):
+                walk(where, v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            walk(where, v)
+    elif isinstance(x, str) and len(x) > 12:
+        n += 1
+        if x.count('(') != x.count(')') and not re.search(r'[:;]-?[)(]', x) and '\u2026' not in x:
+            out.setdefault(' '.join(x.split())[:160], where)
+for name in sorted(P.PLACES):
+    try:
+        page = plain.scrub(P.PLACES[name](full=True))
+        walk(name, page)
+        for one in SM._pages(page):
+            walk(name + ' > ' + str(one.get('title')), one)
+    except Exception as e:
+        lost.append(name + ' (' + type(e).__name__ + ')')
+print('CUT' + json.dumps({'cut': [[w, s] for s, w in out.items()], 'read': n, 'lost': lost}))
+"""
+
+
+def cut_sentences(d: dict | None) -> list[str]:
+    """P6 (flag 566, 23 Dec 2026): the Nifty page said "Closed at 25,459.95 on Wed 23 Dec (-0.0%" and, as a line of its own, "Not final yet: ... close)". The
+    app cuts a text into lines at semicolons and full stops, also inside brackets."""
+    if not d or not d.get("read"):
+        return ["the sentences on India's pages could not be read"]
+    out = [f"a sentence on the page {w} is cut in two: \"{x}\"" for w, x in d.get("cut") or []]
+    return out + ([f"these pages could not be built, so nobody read them: {', '.join(d['lost'])}"] if d.get("lost") else [])
+
+
+def _service(code: str, mark: str, seconds: int = 55) -> dict | None:
+    r = subprocess.run([sys.executable, str(ENV_RUN), code], cwd=APP, capture_output=True, text=True, timeout=seconds)
+    line = next((x for x in r.stdout.splitlines() if x.startswith(mark)), None)
+    return json.loads(line[len(mark):]) if line else None
+
+
+def met_again(rows: list[dict], now: float, days: int = 14) -> list[str]:
+    """The kinds of mistake that were met at least twice in the last two weeks, counted from the list itself (flag 568)."""
+    by: dict[str, list[int]] = {}
+    for r in rows:
+        if r.get("mistake") and r["mistake"] != "none" and now - (r.get("opened") or 0) <= days * 86400:
+            by.setdefault(r["mistake"], []).append(r["flag"])
+    return [f"{k} {len(v)} times (flags {', '.join(map(str, sorted(v)))})" for k, v in sorted(by.items(), key=lambda x: -len(x[1])) if len(v) > 1]
+
+
+def sort_out(found: dict[str, list], known: dict[str, int], open_flags: set[int], late: set[int] = frozenset()) -> tuple[list[str], list[str]]:
+    """(findings, known): a thing an open item covers is known; once that item is closed, or past its day (late), it is a finding again. A thing can bring
+    its own item with it (words, flag); else the book's "known" says which one covers its kind."""
     new, old = [], []
     for key, xs in found.items():
-        f = known.get(key)
         for x in xs:
-            (old if f in open_flags else new).append(f"{key.split(':')[0]} {x}" + (f" (flag {f})" if f in open_flags else f" (flag {f} is closed, and it is still so)" if f else ""))
+            x, f = x if isinstance(x, tuple) else (x, known.get(key))
+            ok = f in open_flags and f not in late
+            (old if ok else new).append(f"{key.split(':')[0]} {x}" + (f" (flag {f})" if ok else f" (flag {f} is past its day, and it is still so)" if f in open_flags
+                                                                     else f" (flag {f} is closed, and it is still so)" if f else ""))
     return new, old
 
 
@@ -549,6 +747,13 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
     if line is None:
         raise RuntimeError("what the app says could not be read: " + (r.stderr.strip().splitlines() or ["no answer"])[-1][:160])
     said = json.loads(line[4:])
+    try:
+        cut = _service(CUT, "CUT")
+    except Exception:  # noqa: BLE001  said as a finding, never a pass
+        cut = None
+    todo, here = L.pieces(), dt.datetime.fromtimestamp(now).date()
+    work = {n: p["at"] for p in todo for n in (p["name"], p["folder"])}
+    book_lines = [json.loads(x) for x in (APP / "docs/knowledge/changes.jsonl").read_text().splitlines()[-40:] if x.strip()]
     live = [f for f in _git("ls-tree", "-r", "--name-only", LIVE_REF, "--", "india", "scripts").splitlines() if f.endswith(".py")]
     files = {f: src for f in live if "orders" in (src := _git("show", f"{LIVE_REF}:{f}"))}
     storm = REG / "prelive" / "storms_latest.json"
@@ -566,14 +771,15 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
                             _load(DATA / "paper" / "sp1" / "plans" / f"{(view or {}).get('session')}.json")),
         "P1:note": own_words(said.get("note")),
         "P4:close": read_again(watch := _load(DATA / "manifests" / "index_close_watch.json"), now, _shut()),
-        "P1:final": note_closes(view, watch),
+        "P1:final": note_closes(view, watch, _corrections()),
         "P1:gaps": gaps((_load(DATA / "readmodel" / "latest.json") or {}).get("market")),
         "P1:scores": scores(sc_found, time.strftime("%Y-%m-%d", time.localtime(now)), sc_err),
         "P2:steps": ([f"no job runs these steps of a live night: {', '.join(gone)}"] if (gone := callers(files, book["live_steps"])) else []),
         "P2:join": join_order((REG / "live_path_design_v1.md").read_text()),
         "P3:storms": storms(json.loads(storm.read_text()) if storm.exists() else None, _git("rev-parse", LIVE_REF).strip(),
                             _git("show", f"{LIVE_REF}:tests/storm_drives.py")),
-        "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := DATA / f).exists() else None) for f in book["ages_hours"]}, now),
+        "P2:copies": old_copies(_behind(), now),
+        "P4:ages": ages(book["ages_hours"], {f: (p.stat().st_mtime if (p := Path(f).expanduser() if f.startswith("~") else DATA / f).exists() else None) for f in book["ages_hours"]}, now),
         **account((_load(snaps[-1]) or {}).get("account") if (snaps := sorted((DATA / "bronze" / "ledger").glob("2*.json"))) else None, decided.get("live_account"), now),
         "P4:model": model_year(_load(DATA / "manifests" / "sp1paper_model.json"), day, decided.get("options_model")),
         "P4:events": open_events((_load(REG / "calendar_ahead.json") or {}).get("rows"), day),
@@ -585,8 +791,21 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P5:book": red_book(*_book_test()),
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P6:nights": dead_nights(REHEARSAL),
+        "P6:cut": cut_sentences(cut),
+        **alarms(_load(Path.home() / "ananta_data" / "selfcheck.json"), said["rows"], went_in(book_lines, here)),
+        "P10:hooks": commit_check.installed(),
+        "P12:stands": stands(said["rows"], work, now),
+        "P12:hands": two_hands(said["rows"], json.loads((REG / "scheduled_tasks_v1.json").read_text()), here),
+        "P14:work": left_work(said["rows"], todo),
+        "P14:pages": left_on_pages(_pages_of_the_week(here)),
         "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
-    return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED})
+    global MET
+    MET = met_again(said["rows"], now)
+    return sort_out(found, book.get("known") or {}, {x["flag"] for x in said["rows"] if x["status"] not in CLOSED},
+                    {x["flag"] for x in said["rows"] if x["status"] not in CLOSED and x["kind"] != "PARKED" and x.get("due") and x["due"] < str(here)})
+
+
+MET: list[str] = []
 
 
 def main() -> int:
@@ -600,6 +819,8 @@ def main() -> int:
         print(f"- {x}")
     for x in old:
         print(f"  known: {x}")
+    if MET:
+        print("  met again in two weeks: " + "; ".join(MET) + ". The second time, find where it was born before repairing it (patterns_v1.json, second_time).")
     return 1 if new else 0
 
 

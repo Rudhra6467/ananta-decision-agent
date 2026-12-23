@@ -111,7 +111,8 @@ def check_order(rows: dict[int, dict], plan: dict) -> list[str]:
 
 
 def check_branches(rows: dict[int, dict], branches: dict[str, dict], today: dt.date) -> list[str]:
-    """The branches a fix waits on. branches: {name: {"ahead": commits not landed, "last": date}}."""
+    """The branches a fix waits on. branches: {name: {"ahead": commits not landed, "last": date, "begun": it has had a commit of its own}}. A branch made this
+    morning has nothing ahead either, and has not landed: on 23 Dec 2026 that was said of the four jobs just taken in hand."""
     out, named = [], set()
     for f, r in sorted(rows.items()):
         if r["status"] in CLOSED:
@@ -120,7 +121,7 @@ def check_branches(rows: dict[int, dict], branches: dict[str, dict], today: dt.d
             named.add(b)
             if b not in branches:
                 out.append(f"{name(r)} names the branch {b}, which does not exist")
-            elif not branches[b]["ahead"]:
+            elif not branches[b]["ahead"] and branches[b].get("begun", True):
                 out.append(f"{name(r)} is open, and its branch {b} has already landed")
     for b, x in sorted(branches.items()):
         if b not in named and x["ahead"] and (last := d(x["last"])) and (today - last).days <= LOOK_AHEAD:
@@ -202,7 +203,9 @@ def read_branches(app: Path = APP) -> dict[str, dict]:
     for line in git("for-each-ref", "--format=%(refname:short) %(committerdate:short)", "refs/heads").splitlines():
         b, last = line.split()
         if b not in skip:
-            out[b] = {"ahead": int(git("rev-list", "--count", f"jarvis-4..{b}")), "last": last}
+            did = git("reflog", "show", "--format=%gs", b).splitlines()
+            out[b] = {"ahead": int(git("rev-list", "--count", f"jarvis-4..{b}")), "last": last,
+                      "begun": not did or any(not x.startswith("branch: ") for x in did)}           # no reflog any more: it has stood for long
     return out
 
 

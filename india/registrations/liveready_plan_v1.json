@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-22",
+  "as_of": "2026-12-23",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -30,7 +30,9 @@
     "The weekly exam's answer key (Madhav, 21 Dec, flag 552): tested on every old answer before it marks a new one; the pass marks stay as they are.",
     "A fault seen a second time (Madhav, 21 Dec, flag 557): stop repairing where it shows; find where it began and how far it reaches, then fix it there, watch it or remove it.",
     "The account (Madhav in chat, Tue 22 Dec 2026: \"My father account , I will be doing the login daily .\", then \"will make sure my Dad does the login for us daily until we switch to my account . He will do the login and he will give permission and sign to let Ananta operate .\"): the first real trade is on his father's account, a resident one; his father signs in by hand each trading morning in India, until they move to Madhav's own account. First Zerodha's yes in writing, his father's signed consent and SEBI's family rule (560); his father's sign-in gets a road to Ananta, which today answers only a browser on the Mac itself (561).",
-    "The rehearsal nights (Madhav in chat, Tue 22 Dec 2026: \"Why can't we get it done now\", then \"yes to that . Please add that to my mac\"): the nightly rehearsal job is installed on 22 Dec (522); twelve rehearsal nights from Wed 23 Dec to Fri 8 Jan, ten needed before the check of 10 Jan."
+    "The rehearsal nights (Madhav in chat, Tue 22 Dec 2026: \"Why can't we get it done now\", then \"yes to that . Please add that to my mac\"): the nightly rehearsal job is installed on 22 Dec (522); twelve rehearsal nights from Wed 23 Dec to Fri 8 Jan, ten needed before the check of 10 Jan.",
+    "Nothing found is left (Madhav, 23 Dec, flags 555, 557, 568): whatever is found ends the same day repaired with its proof, on the open list with a day and its kind of mistake, decided against with the reason, or put to him. Before a change, the book of repeated mistakes asks at most three questions.",
+    "When two things collide (Madhav, 23 Dec: \"someone to take a call in case of conflicts\"): the Claude chat that meets the conflict decides by six lines in a fixed order (who_decides_v1.md), writes the call down and tells him in one line. Real money, the locked rules, the live day, accounts, spending, his family and whatever cannot be undone stay his."
   ],
   "live_date": null,
   "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar. Decided 22 Dec: the first real trade is on his father's account (547), and his father signs in by hand each trading day (538). Before any live day: Zerodha's yes in writing and his father's signed consent (560), futures and options switched on in that account (539), one fixed address registered for Ananta's orders (537), and a road for his father's sign-in to reach Ananta (561).",
@@ -311,12 +313,14 @@
     {
       "date": "2026-12-23",
       "day": "Wed 23 Dec",
-      "what": "the first evening of the official closes (550) and the first note written by code (551) read, and both closed; the first rehearsal night (522, installed Tue 22 with Madhav's yes): 09:08 to 15:35 IST, read the next morning against the paper line, and 522 closed by its file; the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557); the US figures read again, since FRED stopped answering on 11 Dec (562, found 22 Dec)",
+      "what": "the first evening of the official closes (550) and the first note written by code (551) read, and both closed; the first rehearsal night (522, installed Tue 22 with Madhav's yes): 09:08 to 15:35 IST, read the next morning against the paper line, and 522 closed by its file; the safety check before a change runs in every folder Claude works in and names what a new file, job or branch still has to be told to, before Saturday's landings (555); the pattern book gets the three kinds of mistakes it was missing, and the rule that a fault seen a second time is traced to where it began (557); the US figures read again, since FRED stopped answering on 11 Dec (562, found 22 Dec); three loose ends of 550 and 551 tied up in the first morning (566); the book of mistakes asks its questions before a change and counts the repeats (568); who takes the call when two things collide",
       "flags": [
         522,
         555,
         557,
-        562
+        562,
+        566,
+        568
       ]
     },
     {

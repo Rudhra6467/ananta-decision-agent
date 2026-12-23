@@ -1,7 +1,16 @@
 {
  "name": "patterns_v1",
- "what": "The pattern book: the kinds of mistake that came back, each with its past cases and the check that hunts for it every morning (scripts/pattern_check.py). A finding is closed only when (1) its own case is fixed, (2) the same pattern was looked for everywhere and the result is written, and (3) the morning check would catch the next one.",
+ "what": "The pattern book: the kinds of mistake that came back, each with its past cases, the check that hunts for it every morning (scripts/pattern_check.py) and the question to ask before a change (scripts/look_first.py and scripts/commit_check.py print at most three that fit it). A finding is closed only when (1) its own case is fixed, (2) the same pattern was looked for everywhere and the result is written, and (3) the morning check would catch the next one.",
  "approved": "Madhav in chat, 20 Dec 2026: 'What bothers me is that we keep finding similar and same simple patterns of things again and again. How to avoid that going forward ... keep a check and fix it before hand. Like attack it before it attacks us. Like a good driver who knows his car'",
+ "second_time": "The second time a fault is seen, stop repairing where it shows. Ask: when was it born, what changed that day, how many days and how far does it reach, and is it better fixed, watched or removed? (Madhav, 21 Dec 2026: 'Yes to all your recommendations, let's lock them'; flag 557.) An item filed under the topic of a closed one says by itself that it came back (jarvis/service/openlist.py, open_item).",
+ "nothing_found_is_left": "Whatever is found ends the same day in one of four places: repaired, with its proof; on the open list, with a day and its kind of mistake; decided against, with the reason written; or put to Madhav. (Madhav, 23 Dec 2026: 'If we analyze something, found something that needs attention. Do not leave it unattended ... we are entering a market where every mistake can turn out to be disastrous effects, so let's take them seriously.')",
+ "words": {
+  "ask": "the one question before a change",
+  "fits": "what a change looks like when the question fits: new (a new file's name), files (a changed code file's name), added and removed (its lines), many_removed (that many lines taken out)",
+  "weight": "how much a fit counts when more than three questions fit",
+  "last": "the last case, in a few words",
+  "cases": "flags; a new one is counted from the list by itself, when its item carries its kind (mistake)"
+ },
  "patterns": [
   {
    "id": "P1",
@@ -20,7 +29,13 @@
     559,
     551
    ],
-   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec); the morning note on the page is word for word Ananta's own lines from that morning's facts (551)"
+   "hunt": "a go-live day or aim written by hand in the app's code; the connector and Ananta must give the same newest read and the same test results; the morning note's previous close is the one the options line used (528); every standing forecast and daily-call score agrees with the index closes as Zerodha gives them now, so a revised close is re-scored (530); the distance from an average said beside a revised close is worked out on that close (531); an item that waits for the first live step is not due before the plan's earliest day for it, and nothing is due before what it needs (link_check.py, 21 Dec); the morning note on the page is word for word Ananta's own lines from that morning's facts (551)",
+   "ask": "Where else is this fact written or said? Look for the old words and numbers before one copy changes.",
+   "weight": 1.0,
+   "fits": {
+    "removed": "[\\\"'][^\\\"']{12,}[\\\"']|\\b\\d{3,}\\b|\\b\\d+\\.\\d+\\b"
+   },
+   "last": "the close beside a distance worked out from the older one (531)"
   },
   {
    "id": "P2",
@@ -40,9 +55,17 @@
     539,
     547,
     522,
-    561
+    561,
+    562,
+    564
    ],
-   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order; the real Zerodha account may do what the live path will ask of it: futures and options on, the decided kind of account, an address registered for a program's orders, and a decision on who signs in on live days (536 to 539); a sign-in by hand on live days has a road to Ananta when its owner signs in away from the Mac (561)"
+   "hunt": "every step of the live path has a caller that is not a test or a rehearsal; every money stop has its switch in the live-day steps before the first order; the real Zerodha account may do what the live path will ask of it: futures and options on, the decided kind of account, an address registered for a program's orders, and a decision on who signs in on live days (536 to 539); a sign-in by hand on live days has a road to Ananta when its owner signs in away from the Mac (561)",
+   "ask": "Who calls this on the real road, and what feeds it? Name the job or the page.",
+   "weight": 1.2,
+   "fits": {
+    "added": "^\\s*(?:async )?def [a-z]\\w+\\("
+   },
+   "last": "a freshness check that no job ran for eight weeks (562)"
   },
   {
    "id": "P3",
@@ -60,7 +83,13 @@
     510,
     556
    ],
-   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit"
+   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit",
+   "ask": "Has the whole journey been driven once with this in it, from the first step to the last?",
+   "weight": 1.6,
+   "fits": {
+    "files": "(?:^|/)(?:orders|runner|rehearsal\\w*|paper|sp1paper|sp1live|kite|live_\\w+)\\.py$|/live/"
+   },
+   "last": "a lot sold twice, found only by driving a night (518)"
   },
   {
    "id": "P4",
@@ -78,9 +107,16 @@
     544,
     545,
     546,
-    550
+    550,
+    562
    ],
-   "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546); the official closes of the last session, for the Nifty, Bank Nifty and the fear gauge, were on file before the morning note (550)"
+   "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546); the official closes of the last session, for the Nifty, Bank Nifty and the fear gauge, were on file before the morning note (550)",
+   "ask": "How old can this get, and who says so when it is old?",
+   "weight": 1.0,
+   "fits": {
+    "added": "read_text\\(|read_parquet\\(|json\\.load|latest\\.json|_latest\\b|st_mtime"
+   },
+   "last": "US figures of 11 Dec under a file written every night (562)"
   },
   {
    "id": "P5",
@@ -92,7 +128,13 @@
     515,
     535
    ],
-   "hunt": "an item closed with no proof named; a question closed by a Done tap; a pre-live test that still reads FAIL with no open item naming it; India's answers came only from the models the exam and the clean days have proven (decided, below)"
+   "hunt": "an item closed with no proof named; a question closed by a Done tap; a pre-live test that still reads FAIL with no open item naming it; India's answers came only from the models the exam and the clean days have proven (decided, below)",
+   "ask": "What was shown to pass, by whom, and did the test go red when the thing was broken on purpose?",
+   "weight": 0.8,
+   "fits": {
+    "added": "\\bcloses\\b|status=.DONE"
+   },
+   "last": "seven tests still reading FAIL after their repairs (515)"
   },
   {
    "id": "P6",
@@ -107,9 +149,17 @@
     524,
     536,
     537,
-    522
+    522,
+    555,
+    566
    ],
-   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py); a rehearsal night that died: its file still says running and no process holds its lock (522, since 22 Dec, when the nightly job began to start each night in a process of its own)"
+   "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py); a rehearsal night that died: its file still says running and no process holds its lock (522, since 22 Dec, when the nightly job began to start each night in a process of its own)",
+   "ask": "What falls off here when it is too long or missing, and who would know?",
+   "weight": 1.4,
+   "fits": {
+    "added": "\\[:\\s*-?\\w+\\]|\\[-\\d+:\\]|\\bclip\\(|whole_clip\\(|\\.split\\(|re\\.split\\(|\\bcap\\b|\\blimit="
+   },
+   "last": "the Nifty page cut 'not final yet' in two (566)"
   },
   {
    "id": "P7",
@@ -118,7 +168,189 @@
    "cases": [
     525
    ],
-   "hunt": "the last phone note went to one phone, and the phone list holds one"
+   "hunt": "the last phone note went to one phone, and the phone list holds one",
+   "ask": "Who gets this? Only Madhav, once, and in his words?",
+   "weight": 1.8,
+   "fits": {
+    "added": "\\bpush\\(|ntfy|expo_push|notify\\(|send_message|sendmail"
+   },
+   "last": "three phones rang for one note (525)"
+  },
+  {
+   "id": "P8",
+   "name": "Something new arrives and the checks are not told",
+   "plain": "A new file, job, branch or rule goes in, and one of Ananta's own checks goes red over it that night, or does not watch it at all.",
+   "cases": [
+    201,
+    202,
+    213,
+    251,
+    310,
+    325,
+    362,
+    394,
+    418,
+    437,
+    458,
+    465,
+    472,
+    473,
+    482,
+    522,
+    563,
+    566
+   ],
+   "hunt": "before a change goes in, the sealed-data firewall's own patterns are read on the changed files, a new job must stand in the job lists, India's files stand on no other branch, and a new data file is named (scripts/look_first.py, called by the commit check in every folder); every morning, the firewall and the fact map red over something new (selfcheck.json), with what went in the day before",
+   "ask": "Which of Ananta's checks, lists and pages has to be told of what is new here?",
+   "weight": 1.8,
+   "fits": {
+    "new": "\\.(?:py|plist|sh|json|jsonl)$",
+    "added": "mkdir\\(|\\.plist\\b|StartCalendarInterval"
+   },
+   "last": "two alarms red over a new test and two new files (566)"
+  },
+  {
+   "id": "P9",
+   "name": "The wrong day, session or hour",
+   "plain": "A day is taken from the wrong clock or the wrong calendar: Toronto's for India's, a holiday for a session, last year for this one.",
+   "cases": [
+    135,
+    147,
+    223,
+    224,
+    229,
+    252,
+    288,
+    289,
+    293,
+    294,
+    419,
+    466,
+    501,
+    516,
+    544,
+    554,
+    559
+   ],
+   "hunt": "Toronto's clock written by hand as one offset (559, P1:clocks); from Sat 26 Dec every reader of the calendar is driven through the next ten days (554); dates that cannot be (link_check.py)",
+   "ask": "Whose day is this, India's or Toronto's, and is it right on a holiday, after midnight and at the turn of the year?",
+   "weight": 1.8,
+   "fits": {
+    "added": "date\\.today\\(\\)|datetime\\.now\\(|fromtimestamp\\(|gmtime\\(|localtime\\(|timedelta\\(|weekday\\(\\)|strptime\\("
+   },
+   "last": "every page time one hour late since 1 Nov (559)"
+  },
+  {
+   "id": "P10",
+   "name": "The checker itself is wrong or blind",
+   "plain": "A check marks right things wrong, passes wrong ones, or is run by nobody, and we trust it.",
+   "cases": [
+    122,
+    165,
+    169,
+    214,
+    276,
+    285,
+    286,
+    300,
+    301,
+    302,
+    313,
+    314,
+    315,
+    317,
+    318,
+    319,
+    331,
+    366,
+    384,
+    397,
+    399,
+    433,
+    459,
+    477,
+    483,
+    490,
+    492,
+    552,
+    556,
+    562
+   ],
+   "hunt": "a check whose own result is older than its rhythm (ages_hours holds the checks too); the two hooks that check a change are the ones on file; a thing said as known whose item is past its day is said again as new, since nobody looks twice at a known line (two lines of 22 Dec were wrong and stood there)",
+   "ask": "Can this check tell 'nothing wrong' from 'could not read', and has it been shown its own past case?",
+   "weight": 1.5,
+   "fits": {
+    "files": "check|hunt|audit|verify|firewall|integrity|factmap|judge|exam|guard|look_first"
+   },
+   "last": "the morning hunt said 0 while two alarms were red (23 Dec)"
+  },
+  {
+   "id": "P11",
+   "name": "Silence taken for an answer",
+   "plain": "A source does not answer, and Ananta says none, 0 or official instead of 'I could not read it'.",
+   "cases": [
+    535,
+    550,
+    551,
+    562
+   ],
+   "hunt": "the newest day inside each source against its own longest usual wait, not the file's date (562, from its landing); the drill beside pre-live test T3 on Mon 28 Dec (515): each source unplugged once",
+   "ask": "What does this say when the source does not answer?",
+   "weight": 1.2,
+   "fits": {
+    "added": "^\\s*except\\b|return (?:\\[\\]|\\{\\}|None|\\\"\\\"|0)\\s*(?:#.*)?$|\\bor (?:\\[\\]|\\{\\}|0|\\\"\\\")|errors=\\\"ignore\\\""
+   },
+   "last": "13 failed requests reported as a success (562)"
+  },
+  {
+   "id": "P12",
+   "name": "Two chats on one job",
+   "plain": "Two chats build, find or promise the same thing, or each believes that the other has it.",
+   "cases": [
+    550,
+    551,
+    558,
+    562,
+    564
+   ],
+   "hunt": "the chat's name stands on the job, and another chat is refused (jarvis/service/openlist.py take); every morning: a job in hand that has not moved since the day before, a job in one chat's hands that a scheduled task is set to do, and work in a side copy that no open item names",
+   "ask": "Who else has this job or this file in hand? (look_first.py answers it itself)"
+  },
+  {
+   "id": "P13",
+   "name": "A repair that brings its own fault",
+   "plain": "The repair is right, and breaks something beside it, or takes out something that protected us.",
+   "cases": [
+    351,
+    550,
+    551,
+    566
+   ],
+   "hunt": "every alarm of the morning is said together with what went in since the day before; a second Claude that did not build it tries the changes that touch money or the answers (514, 532, 565)",
+   "ask": "What did the lines you take out protect? Read it again after its first real run.",
+   "weight": 1.3,
+   "fits": {
+    "removed": "^\\s*(?:async )?def [a-z]\\w+\\(|^\\s*(?:assert|raise|if)\\b",
+    "many_removed": 25
+   },
+   "last": "a 'duplicate' reading taken out on 3 Nov was the official close (550)"
+  },
+  {
+   "id": "P14",
+   "name": "Found, and left",
+   "plain": "Somebody finds or recommends something, writes it on a page or says it in a chat, and it reaches no list.",
+   "cases": [
+    534,
+    536,
+    537,
+    538,
+    549,
+    562,
+    564,
+    567
+   ],
+   "hunt": "every morning: an alarm of Ananta's own that no open item names, work past its day (link_check.py and the list itself), and sentences on India's pages that are cut in two; a new item that does not say its kind; on Sundays the week's pages are read for findings that name no flag",
+   "ask": "What did you find beside it, and where does it stand now? (the last line of every look)"
   }
  ],
  "ages_hours": {
@@ -126,7 +358,9 @@
   "manifests/firewall.json": 30,
   "manifests/r2_verify.json": 30,
   "manifests/nse_holidays.json": 72,
-  "manifests/exam_latest.json": 204
+  "manifests/exam_latest.json": 204,
+  "~/ananta_data/selfcheck.json": 3,
+  "~/code/ananta-agent-research/docs/repair_shop/factmap/latest.json": 30
  },
  "live_steps": [
   "enter",
@@ -156,7 +390,8 @@
   "P1:clocks": 559,
   "P4:close": 550,
   "P1:final": 550,
-  "P1:note": 551
+  "P1:note": 551,
+  "P2:copies": 540
  },
  "may_be_cut": {
   "evidence": [

@@ -1083,9 +1083,13 @@ def ask_flags(today: dt.date | None = None) -> dict:
     through = str(rm.get("data_through") or "")[:10]
     try:
         d0 = dt.date.fromisoformat(through)
-        gap = sum(1 for i in range(1, (today - d0).days) if (d0 + dt.timedelta(days=i)).weekday() < 5)
+        # 23 Dec 2026 (flag 554): sessions by the one calendar (livesession.is_session, NSE's holidays), not by the weekday alone; from Sat 26
+        # to Mon 28 Dec the weekday count called Friday's holiday a missing session under every India answer
+        from jarvis.india import livesession
+        hol = livesession._holidays()
+        gap = sum(1 for i in range(1, (today - d0).days) if livesession.is_session(d0 + dt.timedelta(days=i), hol))
         if gap:
-            out.append(f"The market data stops on {_day_words(through)}; {gap} weekday session{'s' if gap != 1 else ''} since then {'are' if gap != 1 else 'is'} not in it yet, so the answer may be out of date.")
+            out.append(f"The market data stops on {_day_words(through)}; {gap} session{'s' if gap != 1 else ''} since then {'are' if gap != 1 else 'is'} not in it yet, so the answer may be out of date.")
     except ValueError:
         out.append("The daily summary has no market date, so the age of the data is unknown.")
     age = _health(rm)["checked_s_ago"]

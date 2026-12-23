@@ -389,7 +389,7 @@ def test_ask_flags_name_old_data_mixed_signals_and_an_unusual_day(monkeypatch):
     monkeypatch.setattr(views, "readmodel", lambda: rm)
     f = views.ask_flags(today=dt.date(2026, 10, 24))["flags"]
     words = " ".join(f)
-    assert "stops on 21 Oct" in words and "2 weekday sessions" in words, "Wednesday's data on Saturday: Thursday and Friday are missing"
+    assert "stops on 21 Oct" in words and "2 sessions" in words, "Wednesday's data on Saturday: Thursday and Friday are missing"
     assert "'research'" in words and "Mixed signals" in words and "India VIX" in words and "8 of 20" in words
     assert all(". " not in s and s.endswith(".") for s in f), "each flag is one sentence"
     assert views.ROUTES["ask/flags"] is views.ask_flags

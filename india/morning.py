@@ -466,12 +466,36 @@ def build(now: dt.datetime | None = None, launchctl_text: str | None = None, age
     lost += reconstruction_problems(D)
     lost += sp1_late_problems(D)
     lost += book_problems(D, ctx["hol"])
+    lost += stale_inputs()
     res = {"at": now, "jobs": jobs, "lost": lost, "missed_line": missed_line, "others_line": others_line, "missed_session": str(mday), "replay": replay, "signin": ctx["signin"]}
     reg.mkdir(parents=True, exist_ok=True)
     md = markdown(res)
     (reg / "india_morning.md").write_text(md)
     res["markdown"] = md
     return res
+
+
+def stale_inputs(rows: list[dict] | None = None) -> list[str]:
+    """23 Dec 2026 (flag 562): the freshness check of 29 Oct (india/datacheck.py freshness) was built and never run by a job, so the US
+    figures stood still from 11 Dec for 11 days with no line anywhere. Here it runs every morning: an input whose newest day (read inside
+    the file, not the file's own date) is older than its source's usual wait is named. Each limit is the source's own (the dollar and the
+    rupee 7 days, the other FRED series 3), so a weekend does not set it off. All the US figures come in one line; a check that cannot run
+    says so."""
+    if rows is None:
+        try:
+            from india import datacheck
+            rows = datacheck.freshness()
+        except Exception as exc:  # noqa: BLE001
+            return [f"the freshness check could not run ({type(exc).__name__}): no input's age was checked"]
+    late = [r for r in rows if r.get("ok") is False and r.get("as_of")]
+    us = [r for r in late if str(r.get("input", "")).startswith("market context: ") and r["input"][16:].isupper()]
+    out = []
+    if us:
+        out.append(f"US figures from FRED past their usual wait ({len(us)}): "
+                   + ", ".join(f"{r['input'][16:]} newest {r['as_of']} ({r['age_days']} days)" for r in us))
+    out += [f"an input past its usual wait: {r['input']}, newest {r['as_of']} ({r['age_days']} days; usually at most {r['expected']})"
+            for r in late if r not in us]
+    return out
 
 
 def book_problems(D: Path, hol: set | None = None) -> list[str]:

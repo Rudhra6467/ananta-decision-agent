@@ -87,6 +87,13 @@ def chain(day: str | None = None) -> dict:
     return out
 
 
+def ban_day(header: str) -> str | None:
+    """23 Dec 2026: the trade date in NSE's header ('Securities in Ban For Trade Date 23-DEC-2026:'). The last eleven characters were
+    taken before, and the header ends with a colon, so the words said '3-DEC-2026:' for 23 December: a wrong day beside a right list."""
+    m = re.search(r"(\d{1,2}-[A-Za-z]{3}-\d{4})", header or "")
+    return m.group(1).upper() if m else None
+
+
 def ban() -> dict:
     from india import nse
     f = nse.Fetcher(rate_s=1.0)
@@ -110,7 +117,7 @@ def ban() -> dict:
             syms.append(sym)
     out["header"] = lines[0] if lines else ""
     out["symbols"] = syms
-    out["words"] = (f"F&O ban list ({out['header'][-11:] if out['header'] else today}): " + ", ".join(syms)) if syms else "no stock in the F&O ban list"
+    out["words"] = (f"F&O ban list ({ban_day(out['header']) or today}): " + ", ".join(syms)) if syms else "no stock in the F&O ban list"
     (_man() / "fo_ban.json").write_text(json.dumps(out, indent=1))
     return out
 

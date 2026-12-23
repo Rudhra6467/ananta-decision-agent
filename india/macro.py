@@ -27,23 +27,38 @@ SERIES = {
 }
 
 
+STOP_AFTER = 2       # flag 562: two failures in a row and FRED is not asked again that run
+TIMEOUT_S = 30
+
+
 def pull() -> dict:
     paths.ensure()
     out = paths.data_dir() / "bronze" / "macro"
     out.mkdir(parents=True, exist_ok=True)
     res = {}
     man = paths.manifest_dir() / "macro.jsonl"
+    failed_in_a_row = 0
     for sid in SERIES:
         url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=1990-01-01"
         line = {"series": sid, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+        if failed_in_a_row >= STOP_AFTER:
+            # 23 Dec 2026 (flag 562): FRED that does not answer twice in a row is not asked 11 more times (13 minutes of the midday build)
+            line.update({"status": f"skipped: FRED did not answer {STOP_AFTER} times in a row"})
+            with man.open("a") as fh:
+                fh.write(json.dumps(line) + "\n")
+            res[sid] = line["status"]
+            continue
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (research; personal use)"})
-            body = urllib.request.urlopen(req, timeout=60).read()
+            # 23 Dec 2026 (flag 562): no browser name. From 11 Dec FRED stopped answering 'Mozilla/5.0 (research; personal use)'
+            # (each of 13 series timed out after a minute, for 11 days); the plain request is answered in about 3 seconds.
+            body = urllib.request.urlopen(urllib.request.Request(url), timeout=TIMEOUT_S).read()
             (out / f"{sid}.csv").write_bytes(body)
             df = pd.read_csv(io.BytesIO(body))
             line.update({"status": "ok", "rows": len(df), "first": str(df.iloc[0, 0]), "last": str(df.iloc[-1, 0])})
+            failed_in_a_row = 0
         except Exception as e:
             line.update({"status": f"error {type(e).__name__}: {e}"})
+            failed_in_a_row += 1
         with man.open("a") as fh:
             fh.write(json.dumps(line) + "\n")
         res[sid] = line.get("status")

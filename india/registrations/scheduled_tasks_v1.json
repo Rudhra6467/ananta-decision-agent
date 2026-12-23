@@ -80,6 +80,22 @@
     },
     {
      "date": "2026-12-26",
+     "do": "land",
+     "branch": "holiday-1226",
+     "flags": [
+      554
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "crypto-parked-1226",
+     "flags": [
+      563
+     ]
+    },
+    {
+     "date": "2026-12-26",
      "do": "restart",
      "flags": [
       279

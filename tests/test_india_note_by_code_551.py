@@ -626,3 +626,20 @@ def test_through_the_real_page_and_back(mv, monkeypatch, tmp_path):
     rows = back["words"].split("\n")
     assert [x for x in rows if x in [t for t, _ in mv.PARTS]] == [t for t, _ in mv.PARTS]
     assert "IST" not in back["words"] and "Indian time" in back["words"]
+
+
+def test_the_names_come_from_the_apps_one_data_folder(mv, tmp_path, monkeypatch):
+    """23 Dec 2026 (flag 566): the script named India's data folder itself, a second place for the same fact, and the firewall's scan was red from
+    02:43. It reads the folder that jarvis/india/views.py names; the setting still comes first, as every test here uses it."""
+    from jarvis.india import views
+    assert "ananta_data" not in (ROOT / "scripts" / "india_morningview.py").read_text()
+    (tmp_path / "a" / "manifests").mkdir(parents=True)
+    (tmp_path / "b" / "manifests").mkdir(parents=True)
+    (tmp_path / "a" / "manifests" / "quotebook_names.json").write_text(json.dumps({"ZZTEST": {"name": "Zeta Test Limited", "kind": "stock"}}))
+    (tmp_path / "b" / "manifests" / "quotebook_names.json").write_text(json.dumps({"ZZTEST": {"name": "Other Test Limited", "kind": "stock"}}))
+    f = {"plan": {"picks": [{"symbol": "ZZTEST"}]}}
+    monkeypatch.setattr(views, "DATA", tmp_path / "a")
+    monkeypatch.delenv("ANANTA_INDIA_DATA", raising=False)
+    assert mv.stock_names(f).get("ZZTEST") == "Zeta Test"
+    monkeypatch.setenv("ANANTA_INDIA_DATA", str(tmp_path / "b"))
+    assert mv.stock_names(f).get("ZZTEST") == "Other Test"

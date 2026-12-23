@@ -38,6 +38,9 @@ BUILD_READERS = [RECORDS / "india" / n for n in ("readmodel.py", "morningview.py
 INTERNAL = [
     ("manifests/*.jsonl", "an ingest or run log; the data it records reaches Ananta through the built tables"),
     ("manifests/*_build.json", "a build receipt"),
+    # 23 Dec 2026 (flag 566): the close's repair of 22 Dec (flag 550) left one of each, and the fact map failed from 00:30 that night
+    ("manifests/*.before_*", "a copy kept so a change can be taken back; nothing reads it"),
+    ("manifests/*.lock", "a file lock: one reader of Zerodha's closes at a time (records india/kite_index.py)"),
     ("manifests/quotebook_names.json", "the name list behind the quote book"),
     ("manifests/data_inventory.json", "ops: the data inventory (read by lineage and the morning review)"),
     ("manifests/datacheck.json", "ops: freshness check (morning review)"), ("manifests/firewall.json", "ops: sealed-data firewall"),

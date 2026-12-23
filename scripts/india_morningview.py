@@ -235,10 +235,10 @@ def _cased(said: str, full: str) -> str:
 def stock_names(f: dict) -> dict:
     """Exchange code -> company name, for the note. The voice's list, and the exchange's own name where that list has none (LT, 360ONE) or
     leaves a bare or broken word (M&M was "Mahindra", OIL was "Oil"). {} when no list could be read."""
-    from jarvis.india import askwords
+    from jarvis.india import askwords, views
     out = dict(askwords.company_names())
-    try:
-        raw = json.loads((Path(os.getenv("ANANTA_INDIA_DATA", os.path.expanduser("~/ananta_data/india"))) / "manifests" / "quotebook_names.json").read_text())
+    try:                          # where India's data lives is said in one place, jarvis/india/views.py (flag 566: the firewall's scan names a second one)
+        raw = json.loads((Path(os.getenv("ANANTA_INDIA_DATA") or views.DATA) / "manifests" / "quotebook_names.json").read_text())
     except (OSError, ValueError):
         return out
     for code in {s for s in _strings({k: v for k, v in f.items() if k != "lines"}) if CODE.fullmatch(s)}:

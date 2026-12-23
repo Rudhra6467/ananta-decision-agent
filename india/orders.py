@@ -1123,15 +1123,22 @@ def backstop_again(kite, plan: Plan, why: str = "the lot could not be sold: its 
     if ref is None or trig is None or not 0 < _tick_down(trig) < ref:
         note(plan, "stop_again_unpriced", "the lot is held with no stop and its backstop could not be priced", held=held)
         return {"done": False, "why": "the backstop could not be priced", "alert": alert_step(plan)}
-    try:
-        ans = send(kite, gtt_request(plan, trig, ref, what="gtt_again"), plan, why)
-    except NotHeld:
-        return {"done": True, "held": 0}
-    except SellWorking as e:
-        return {"done": True, "covered": "a sell is working at Zerodha", "orders": e.order_ids}
-    except Exception as e:  # noqa: BLE001  refused, absent or unknown: Madhav has the step
-        return {"done": False, "why": f"the backstop could not be put back ({type(e).__name__})",
-                "alert": alert_step(plan)}
+    # 23 Dec 2026 (flag 572, found by the storm drives on 0ca61a0d: the sign-in dead in the day, then the Wi-Fi gone 40 s at the morning's
+    # put-back): a put-back that did not reach Zerodha (absent) is sent again, as after_fill does, up to GTT_TRIES times GTT_RETRY_S apart;
+    # refused or unknown is not retried. Before, one lost send left the lot with no stop until the night's end.
+    for attempt in range(GTT_TRIES):
+        try:
+            ans = send(kite, gtt_request(plan, trig, ref, what="gtt_again"), plan, why)
+            break
+        except NotHeld:
+            return {"done": True, "held": 0}
+        except SellWorking as e:
+            return {"done": True, "covered": "a sell is working at Zerodha", "orders": e.order_ids}
+        except Exception as e:  # noqa: BLE001  absent: tried again after a pause; refused, unknown or the last try: Madhav has the step
+            if isinstance(e, (Unknown, Refused, switches.OrdersOff)) or attempt + 1 >= GTT_TRIES:
+                return {"done": False, "why": f"the backstop could not be put back ({type(e).__name__})",
+                        "alert": alert_step(plan)}
+            PAUSE(GTT_RETRY_S)
     return {"done": True, "again": True, "trigger_id": ans.get("trigger_id"), "trigger": _tick_down(trig)}
 
 

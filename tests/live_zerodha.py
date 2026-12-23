@@ -190,7 +190,10 @@ class Zerodha:
             cond, ords = json.loads(data["condition"]), json.loads(data["orders"])
             self.n += 1
             self.gtt[self.n] = {"id": self.n, "status": "active", "trigger": float(cond["trigger_values"][0]), "price": float(ords[0]["price"]),
-                                "quantity": int(ords[0]["quantity"]), "condition": {"tradingsymbol": cond["tradingsymbol"]}}
+                                "quantity": int(ords[0]["quantity"]),
+                                # 23 Dec 2026 (flag 572): the condition as Kite gives it back, trigger and price at placing included
+                                "condition": {"tradingsymbol": cond["tradingsymbol"], "trigger_values": list(cond.get("trigger_values") or []),
+                                              "last_price": cond.get("last_price")}}
             ans = {"trigger_id": self.n}
         elif method == "DELETE" and path.startswith("/gtt/triggers/"):
             g = self.gtt.get(int(path.rsplit("/", 1)[-1]))

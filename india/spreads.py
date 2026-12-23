@@ -89,6 +89,15 @@ def snapshot(k: kite.Kite, keys: list[str], meta: dict) -> int:
     return len(out)
 
 
+def _is_session(day: dt.date) -> bool:
+    """The one calendar (india/dayplan.py holidays). A calendar that cannot be read counts the day as a session, as before."""
+    try:
+        from india import dayplan
+        return day not in dayplan.holidays(refresh=False)
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def sample(interval_s: int = 60) -> dict:
     try:
         k = kite.Kite(rate_per_s=1.0)
@@ -97,8 +106,11 @@ def sample(interval_s: int = 60) -> dict:
         return {"ok": False, "why": str(e)}
     while dt.datetime.now(IST).time() < START:
         time.sleep(20)
-    if dt.datetime.now(IST).weekday() >= 5:
+    today = dt.datetime.now(IST).date()
+    if today.weekday() >= 5:
         return {"ok": True, "why": "weekend"}
+    if not _is_session(today):        # 23 Dec 2026 (flag 554): an NSE holiday is no session either (it recorded a shut market on 10 and 24 Nov)
+        return {"ok": True, "why": "an NSE holiday"}
     keys, meta = universe(k)
     n_snap, n_rows, fails = 0, 0, 0
     while dt.datetime.now(IST).time() <= END:

@@ -195,6 +195,21 @@ def _shut() -> set:
     return {dt.date.fromisoformat(x) for x in line[4:].split()}
 
 
+def calendar_readers(day: dt.date) -> list[str]:
+    """P9, 23 Dec 2026 (flag 554): every India reader that decides for itself whether a day is a session, driven through the next ten days
+    against the one calendar (scripts/calendar_readers.py, with the records' own python). A reader that cannot be driven is said."""
+    py = LAKE_PY if LAKE_PY.exists() else Path(sys.executable)
+    try:
+        r = subprocess.run([str(py), "-B", str(ROOT / "scripts" / "calendar_readers.py"), day.isoformat()], cwd=ROOT, capture_output=True,
+                           text=True, timeout=50)
+    except Exception as e:  # noqa: BLE001
+        return [f"the session readers could not be driven through the next ten days ({type(e).__name__})"]
+    lines = r.stdout.splitlines()
+    if not any(x.startswith("READERS ") for x in lines):
+        return ["the session readers could not be driven through the next ten days: " + ((r.stderr.strip().splitlines() or ["no answer"])[-1])[:160]]
+    return [x for x in lines if not x.startswith("READERS ")]
+
+
 def read_again(watch: dict | None, now: float, shut: set | None = None) -> list[str]:
     """P4 (flag 550, 22 Dec 2026): a day's official index close is on file before the note that uses it (08:30 IST the next day). From 3 Nov to
     21 Dec nobody read it in the evening: the stock book, the note and the scores used the day's last trade, wrong on 14 of 36 evenings, once by 179
@@ -838,6 +853,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P6:nights": dead_nights(REHEARSAL),
         "P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF)),
+        "P9:readers": calendar_readers(day),
         "P6:cut": cut_sentences(cut),
         **alarms(_load(Path.home() / "ananta_data" / "selfcheck.json"), said["rows"], went_in(book_lines, here)),
         "P10:hooks": commit_check.installed(),

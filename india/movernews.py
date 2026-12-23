@@ -28,10 +28,12 @@ WORDS = {"results": "results", "order_win": "an order win", "usfda_adverse": "a 
 
 
 def _holidays() -> set[dt.date]:
+    """23 Dec 2026 (flag 554): the one calendar (india/dayplan.py holidays), not a list of its own. Its own read of NSE's file had no
+    Republic Day 2027 and would forget 25 Dec 2026 the day NSE's list turns to 2027."""
     try:
-        d = json.loads((paths.manifest_dir() / "nse_holidays.json").read_text())
-        return {dt.datetime.strptime(x["tradingDate"], "%d-%b-%Y").date() for x in d.get("CM", [])}
-    except (OSError, ValueError, KeyError, TypeError):
+        from india import dayplan
+        return dayplan.holidays(refresh=False)
+    except Exception:  # noqa: BLE001
         return set()
 
 

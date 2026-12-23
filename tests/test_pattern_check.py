@@ -325,3 +325,24 @@ def test_p3_a_rehearsal_backstop_at_the_price_floor_is_named_572(tmp_path):
 def test_p3_the_floor_hunt_is_run_every_morning_572():
     import inspect
     assert '"P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF))' in inspect.getsource(P.look)
+
+
+# ---------------------------------------------------------------- the Mac the night runs on (flag 576)
+def test_a_mac_that_may_restart_itself_at_night_is_said_and_an_unread_switch_too():
+    """23 Dec 2026: automatic macOS updates on, one waiting that needs a restart; on 30 Sept one had restarted the Mac at 5:04 am Toronto."""
+    assert "may restart at night" in P.own_restart("1")[0]
+    assert P.own_restart("0") == []
+    assert "could not be read" in P.own_restart(None)[0] and "could not be read" in P.own_restart("")[0]
+
+
+def test_the_switch_is_asked_of_the_system_itself(monkeypatch):
+    seen = []
+
+    class Done:
+        returncode, stdout = 0, "1\n"
+    monkeypatch.setattr(P.subprocess, "run", lambda a, **k: seen.append(a) or Done())
+    assert P._auto_updates() == "1" and seen[0][-1] == "AutomaticallyInstallMacOSUpdates"
+    Done.returncode = 1
+    assert P._auto_updates() is None
+    monkeypatch.setattr(P.subprocess, "run", lambda a, **k: (_ for _ in ()).throw(OSError("no such command")))
+    assert P._auto_updates() is None

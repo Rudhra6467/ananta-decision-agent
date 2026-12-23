@@ -82,9 +82,10 @@
     520,
     510,
     556,
-    572
+    572,
+    576
    ],
-   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit; and no rehearsal night on the newest live code set its backstop at the price floor (P3:floor, 572)",
+   "hunt": "the storm drives (whole made-up live nights with trouble put in) must have passed on the live path's newest commit; and no rehearsal night on the newest live code set its backstop at the price floor (P3:floor, 572); the main Mac's own switch for automatic macOS updates (P3:restart, 576)",
    "ask": "Has the whole journey been driven once with this in it, from the first step to the last?",
    "weight": 1.6,
    "fits": {
@@ -394,7 +395,8 @@
   "P4:close": 550,
   "P1:final": 550,
   "P1:note": 551,
-  "P2:copies": 540
+  "P2:copies": 540,
+  "P3:restart": 576
  },
  "may_be_cut": {
   "evidence": [

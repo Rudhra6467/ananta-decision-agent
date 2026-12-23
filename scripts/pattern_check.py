@@ -404,6 +404,26 @@ def account(acc: dict | None, decided: dict | None, now: float | None = None) ->
     return out
 
 
+def own_restart(auto: str | None) -> list[str]:
+    """P3, 23 Dec 2026 (flag 576): the live night was driven through 2,240 storms, and nobody had asked the Mac it runs on. macOS updates went in by themselves,
+    one waited that needs a restart, and on 30 Sept one had restarted the Mac at 5:04 am Toronto, inside India's session. After a restart the Mac
+    waits for the password at its screen, and nothing of Ananta runs until it is typed. auto: the system's own switch as `defaults read` gives it."""
+    if auto == "0":
+        return []
+    if auto != "1":
+        return ["whether the main Mac installs macOS updates by itself could not be read"]
+    return ["the main Mac installs macOS updates by itself and may restart at night; it then waits for the password, and nothing of Ananta runs until it is typed"]
+
+
+def _auto_updates() -> str | None:
+    try:
+        r = subprocess.run(["/usr/bin/defaults", "read", "/Library/Preferences/com.apple.SoftwareUpdate", "AutomaticallyInstallMacOSUpdates"],
+                           capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() if r.returncode == 0 else None
+    except Exception:  # noqa: BLE001  not readable is said, never a pass
+        return None
+
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 EVENT_KINDS = ("rbi_policy", "union_budget", "election")     # what the options line's model was taught as a scheduled event (india/scenario.py SCHEDULED)
 SAY_AHEAD = 10                  # days: an event day still marked "expected" is said this long before it
@@ -853,6 +873,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P6:nights": dead_nights(REHEARSAL),
         "P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF)),
+        "P3:restart": own_restart(_auto_updates()),
         "P9:readers": calendar_readers(day),
         "P6:cut": cut_sentences(cut),
         **alarms(_load(Path.home() / "ananta_data" / "selfcheck.json"), said["rows"], went_in(book_lines, here)),

@@ -327,11 +327,12 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552)",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576)",
       "flags": [
         522,
         510,
-        552
+        552,
+        576
       ]
     },
     {
@@ -406,6 +407,14 @@
       "what": "NSE's 2027 holidays on file, or said to be still missing; the options line goes into 2027 with its 2026 model, by Madhav's decision of 21 Dec (534), and the morning hunt knows it",
       "flags": [
         516
+      ]
+    },
+    {
+      "date": "2027-01-02",
+      "day": "Sat 2 Jan",
+      "what": "the main Mac restarted once by hand, with Madhav, right after the 14:00 restart of the services: does everything of Ananta come back by itself, and in how many minutes (577)",
+      "flags": [
+        577
       ]
     },
     {

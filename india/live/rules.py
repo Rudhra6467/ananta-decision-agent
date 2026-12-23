@@ -104,8 +104,8 @@ def _black76(F: float, K: float, T: float, sig: float, call: bool) -> tuple[floa
     return df * (K * _ncdf(-d2) - F * _ncdf(-d1)), df * (_ncdf(d1) - 1.0)
 
 
-def option_delta(price: float, F: float, K: float, T: float, call: bool) -> float | None:
-    """The delta implied by the option's own quote (bisection on the volatility, as india/greeks.py); None when it cannot be solved."""
+def _implied_vol(price: float, F: float, K: float, T: float, call: bool) -> float | None:
+    """The volatility implied by the option's own quote (bisection, as india/greeks.py); None when it cannot be solved."""
     try:
         price, F, K, T = float(price), float(F), float(K), float(T)
     except (TypeError, ValueError):
@@ -120,10 +120,36 @@ def option_delta(price: float, F: float, K: float, T: float, call: bool) -> floa
         else:
             hi = mid
     iv = 0.5 * (lo + hi)
-    val, delta = _black76(F, K, T, iv, call)
-    if abs(val - price) > max(0.05, 0.01 * price) or iv > 4.99 or iv < 1.1e-4:
+    if abs(_black76(F, K, T, iv, call)[0] - price) > max(0.05, 0.01 * price) or iv > 4.99 or iv < 1.1e-4:
         return None
-    return round(delta, 4)
+    return iv
+
+
+def option_delta(price: float, F: float, K: float, T: float, call: bool) -> float | None:
+    """The delta implied by the option's own quote (bisection on the volatility, as india/greeks.py); None when it cannot be solved."""
+    iv = _implied_vol(price, F, K, T, call)
+    if iv is None:
+        return None
+    return round(_black76(float(F), float(K), float(T), iv, call)[1], 4)
+
+
+STOP_WINDOW_YEARS = 6.25 / 24.0 / 365.0      # a stop or backstop lives at most one session: the option is valued a whole session later
+
+
+def stop_share(price: float, F: float, K: float, T: float, call: bool, index_move: float) -> float | None:
+    """23 Dec 2026 (flag 572, found reading the first rehearsal night): the option's value with the index at its stop, as a share of its
+    value at the decision: the same implied volatility, the future moved by the index's move to the stop, and a whole session of time gone
+    (so the estimate is never above what the option is worth there). The delta alone is a straight line: for an at-the-money option with a
+    stop one ATR away it ran past zero, and the backstop fell to one price step (0.05) on 9 of 36 past paper trades, where it never fires.
+    None when the volatility cannot be solved."""
+    iv = _implied_vol(price, F, K, T, call)
+    if iv is None:
+        return None
+    F2 = float(F) + float(index_move)
+    if F2 <= 0:
+        return None
+    T2 = max(float(T) - STOP_WINDOW_YEARS, 0.5 / 24.0 / 365.0)
+    return round(max(0.0, _black76(F2, float(K), T2, iv, call)[0]) / float(price), 4)
 
 
 def _years_to_expiry(decided_at: str | None, expiry: str | None) -> float | None:
@@ -180,6 +206,11 @@ def stop_inputs(d: dict, or_range: tuple[float, float] | None = None, entry_open
         dl = option_delta(p, F, opt["strike"], T, opt["type"] == "CE")
         if dl is not None:
             out["delta"] = dl
+        lvl = out.get("index_stop", out.get("intraday_stop", out.get("time_backstop_index")))
+        if lvl is not None:                                # flag 572: the option valued at the stop, not a straight line from the delta
+            sh = stop_share(p, F, opt["strike"], T, opt["type"] == "CE", float(lvl) - entry)
+            if sh is not None:
+                out["stop_share"] = sh
     return out
 
 

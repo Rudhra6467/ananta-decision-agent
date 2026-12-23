@@ -718,7 +718,29 @@ def backstop_for(plan: Plan, option_price: float) -> float | None:
     lvl = backstop_index(plan)
     if lvl is None or plan.extra.get("delta") is None or plan.extra.get("index_entry") is None:
         return None
+    if plan.extra.get("stop_share") is not None:          # flag 572: the option valued at the stop (rules.stop_share)
+        return backstop_at_share(option_price, plan.extra["stop_share"])
     return backstop_trigger(option_price, plan.extra["delta"], plan.extra["index_entry"], lvl)
+
+
+def backstop_at_share(option_price: float, share: float, widen: float = BACKSTOP_WIDEN) -> float:
+    """23 Dec 2026 (flag 572): the backstop from the option's own value at the index stop (share of its price, rules.stop_share), placed
+    `widen` times further from the fill than that value, so the broker's GTT fires only if the Mac has missed the stop. Never under one
+    price step; a backstop at the floor is no stop, and reconcile.unguarded says so."""
+    p = float(option_price)
+    loss = p * (1.0 - min(1.0, max(0.0, float(share))))
+    return _tick_down(max(TICK, p - loss * float(widen)))
+
+
+FLOOR_TRIGGER = 2 * TICK        # flag 572: a trigger at or under two price steps on an option worth more is no stop at all
+
+
+def floor_trigger(trigger: float, last_price: float) -> bool:
+    """Is this GTT trigger at the price floor while the option was worth more when it was placed? Then it never fires: no stop."""
+    try:
+        return float(trigger) <= FLOOR_TRIGGER < float(last_price)
+    except (TypeError, ValueError):
+        return False
 
 
 def alert_step(plan: Plan) -> str:

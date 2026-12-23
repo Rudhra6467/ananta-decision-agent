@@ -75,6 +75,18 @@ def differences(ledger: list[dict], trades: list[dict], positions: dict | list, 
 DONE = ("COMPLETE", "CANCELLED", "REJECTED")
 
 
+FLOOR_TRIGGER = 0.10            # two price steps; the same line as orders.FLOOR_TRIGGER (a test holds them equal)
+
+
+def _at_floor(cond: dict) -> bool:
+    """A GTT condition whose trigger sits at the price floor while the option was worth more when it was placed (flag 572)."""
+    try:
+        trig = min(float(v) for v in cond.get("trigger_values") or [])
+        return trig <= FLOOR_TRIGGER < float(cond.get("last_price"))
+    except (TypeError, ValueError):
+        return False
+
+
 def unguarded(ledger: list[dict], positions: dict | list, gtts: list[dict], orders: list[dict]) -> list[str]:
     """22 Dec 2026 (flag 556): the third truth, read from Zerodha: every lot the ledger entered and Zerodha shows held has a stop there, an
     active trigger or sells working for all of it. Not a difference between the record and Zerodha (both can agree that a lot has no stop),
@@ -89,7 +101,10 @@ def unguarded(ledger: list[dict], positions: dict | list, gtts: list[dict], orde
         if str(o.get("transaction_type") or "").upper() == "SELL" and str(o.get("status") or "").upper() not in DONE:
             left = int(o.get("quantity") or 0) - int(o.get("filled_quantity") or 0)
             selling[o.get("tradingsymbol")] = selling.get(o.get("tradingsymbol"), 0) + max(0, left)
-    guarded = {(g.get("condition") or {}).get("tradingsymbol") for g in gtts or [] if str(g.get("status", "active")) == "active"}
+    # 23 Dec 2026 (flag 572): a trigger at the price floor (two price steps or less) on an option that was worth more when it was placed
+    # never fires, so it is no stop (the first rehearsal night's backstop sat at 0.05 under a Rs 514 option)
+    guarded = {(g.get("condition") or {}).get("tradingsymbol") for g in gtts or []
+               if str(g.get("status", "active")) == "active" and not _at_floor(g.get("condition") or {})}
     return [f"{s} is held ({q} units) with no stop at Zerodha: no active trigger, and sells working for {selling.get(s, 0)} of them"
             for s, q in sorted(qty.items()) if q > 0 and s in entered and s not in guarded and selling.get(s, 0) < q]
 

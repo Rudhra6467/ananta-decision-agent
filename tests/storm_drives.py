@@ -61,7 +61,9 @@ def market(rng: random.Random):
 def plan(exit_: str) -> rules.Plan:
     return rules.Plan(date=DAY, index="BANKNIFTY", point="D1", exit=exit_, tradingsymbol=SYM, lot=30, price=900.0, expiry="2026-12-29",
                       extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0, "intraday_stop": 63000.0,
-                             "time_backstop_index": 63000.0, "next_session": NXT})
+                             "time_backstop_index": 63000.0, "next_session": NXT,
+                             # flag 572: the backstop from the option valued at the stop, as rules.stop_inputs gives it live
+                             "stop_share": rules.stop_share(900.0, 63450.0, 63400.0, 6 / 365, True, -400.0)})
 
 
 # ---------------------------------------------------------------- the troubles, each a function (zerodha, clock, rng) -> a word on what

@@ -64,12 +64,18 @@ Eight of the ten are Claude's calls. In seven the lines give what he wanted, or 
 
 | From, to | How |
 |---|---|
-| Ananta to Claude | her own alarms and every collision are read by the morning hunt (`scripts/pattern_check.py`, 8:37 am), and by every chat before a change (`scripts/look_first.py`) |
+| Ananta to Claude | her own alarms and every collision are read by the morning hunt (`scripts/pattern_check.py`, 8:37 am), by the evening look (6:20 pm, Sunday to Thursday, since 23 Dec, flag 574), and by every chat before a change (`scripts/look_first.py`). In between, Madhav writes "Ananta rang" in any chat of the project |
 | Ananta to Madhav | the phone, at once, when something is not right (as before) |
 | Claude to Madhav | one line on the phone for a call it took; a question, never a decision, when it is his |
 | Chat to chat | the name on the job, and the call written on the list both read |
 
-**What this cannot do.** Claude does not watch between its runs. Two ways for Ananta to start Claude herself when an alarm goes off were looked at on 23 December: in Anthropic's cloud (a preview; such a run works on a fresh copy, so it could read and tell, not repair on the Mac), or with Claude's own program on the Mac (it could repair; not installed, and a Claude working alone on that Mac needs strict limits first). Neither before the first live step: flag 573. A look every evening at 6:20 pm, before the sign-in, is proposed to Madhav (flag 574).
+**What this cannot do.** Claude does not watch between its runs. How much that matters was read back on 23 December from the phone's own record. In the 30 nights since 23 November, connections that came back by themselves left out, Ananta rang five times for something real: four times the firewall's scan of the app's code (6, 7, 13 and 23 Dec), once the empty Claude credit (16 Dec). None touched that night's trading, and none could have been repaired by Claude that night: three waited for Madhav's yes, one for his top-up, one for the morning. The scan now runs before a change goes in (flag 555).
+
+At night nobody should repair anyway: the market is open, and the safe answer to a fault is no new trade, with the stops standing at Zerodha. So at night Claude needs eyes and a voice, not hands:
+
+- **On live nights** it sits in: it looks every 20 minutes while a lot is held, on the Mac, reading only. To be tried on one rehearsal night first (flag 575, asked in chat).
+- **A bell**, by which Ananta starts Claude herself in Anthropic's cloud: a preview, enough for reading and telling. Whether it is still needed is read after the first live nights (flag 573).
+- **Claude's own program on the Mac:** decided against on 23 December. It would only add hands, on the Mac that trades.
 
 ## How we will know
 

@@ -1026,7 +1026,7 @@ def call(j, who: str, what: str, decided: str, because: str, undo: str, flags=()
     j.db.commit()
     c = calls(j, 1, now)[0]
     if push:
-        push("Claude took a call", f"Call {n}: {call_words(c)}"[:480])
+        c["told"] = push("Claude took a call", f"Call {n}: {call_words(c)}"[:480])
     return c
 
 

@@ -73,6 +73,20 @@ def test_the_script_writes_a_call_and_his_word(j, capsys):  # noqa: F811
     assert "call 1: he says right" in capsys.readouterr().out and openlist.calls(j)[0]["flags"] == [551, 522]
 
 
+def test_a_told_call_really_reaches_his_phone_and_a_lost_one_is_said(j, monkeypatch, capsys):  # noqa: F811
+    """23 Dec 2026, 08:41: the first drive of the whole road came back "skipped": the phone's own default level is one that is never sent."""
+    from scripts import open_list
+    from src.intelligence import paper_watch
+
+    sent = []
+    monkeypatch.setattr(paper_watch, "_send_now", lambda title, body, level, topic, post, wanted=True: sent.append((title, level, wanted)) or ("sent" if wanted else "skipped"))
+    monkeypatch.delenv("ANANTA_NTFY_LEVELS", raising=False)
+    args = ["--call", CASE["what"], "--decided", CASE["decided"], "--because", "both", "--undo", CASE["undo"], "--who", BRIEF, "--tell"]
+    assert open_list.run(j, args) == 0 and sent == [("Claude took a call", "EVENT", True)] and "his phone has it" in capsys.readouterr().out
+    monkeypatch.setattr(paper_watch, "_send_now", lambda *a, **k: "failed: URLError")
+    assert open_list.run(j, args) == 0 and "HIS PHONE DOES NOT HAVE IT (failed: URLError)" in capsys.readouterr().out
+
+
 # ------------------------------------------------------------------------------------------------- no sentence is cut inside a bracket
 def test_a_text_is_never_cut_inside_a_bracket():
     nifty = "closed at 25,459.95 on Wed 23 Dec (-0.0%; not final yet: the day's last trade, before Zerodha's official close): above its 50-day average; RSI 54 (neutral)"

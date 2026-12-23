@@ -70,10 +70,14 @@ def run(j, a: list[str]) -> int:
     elif "--call" in a:
         push = None
         if "--tell" in a:
-            from src.intelligence.paper_watch import push_phone as push
+            from src.intelligence.paper_watch import push_phone
+
+            push = lambda title, body: push_phone(title, body, level="EVENT")          # noqa: E731  its default level reaches no phone (found 23 Dec by driving it)
         c = openlist.call(j, who, arg(a, "--call"), arg(a, "--decided"), arg(a, "--because"), arg(a, "--undo"), session=session, push=push,
                           flags=[x for x in arg(a, "--flags").replace(" ", "").split(",") if x])
         print(f"call {c['num']}: {openlist.call_words(c)}")
+        if push:
+            print("his phone has it" if c["told"] == "sent" else f"HIS PHONE DOES NOT HAVE IT ({c['told']}): tell him in your answer")
     elif "--his-word" in a:
         i = a.index("--his-word")
         c = openlist.call_answer(j, int(a[i + 1]), a[i + 2], a[i + 3] if len(a) > i + 3 else "")

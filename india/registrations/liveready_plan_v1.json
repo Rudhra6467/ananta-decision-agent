@@ -335,7 +335,7 @@
     {
       "date": "2026-12-25",
       "day": "Fri 25 Dec",
-      "what": "no session (Christmas); Saturday's branch made ready (india-ask-1226 brought up to date with jarvis-4, both suites run); by noon every job due on Saturday built, on its branch; from 12:10 a second Claude, which built none of them, tries to break them put together, what it finds is repaired and tried again, and only what it passes goes in on Saturday (565, Madhav's yes of 22 Dec)",
+      "what": "no session (Christmas); Saturday's branch made ready (india-ask-1226 brought up to date with jarvis-4, both suites run); by noon every job due on Saturday built, on its branch; from 12:10 a second Claude, which built none of them, tries to break them put together, what it finds is repaired and tried again, and only what it passes goes in on Saturday (565, Madhav's yes of 22 Dec); what went in on Wed 23 Dec is tried with them: the look before a change, the commit check, the names on the jobs, the calls",
       "flags": [
         565
       ]
@@ -365,15 +365,16 @@
     {
       "date": "2026-12-27",
       "day": "Sun 27 Dec",
-      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week",
+      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week; the project's pages of November and early December read for advice that never got an answer (570)",
       "flags": [
-        537
+        537,
+        570
       ]
     },
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the rehearsal nights go on to Fri 8 Jan (twelve from Wed 23 Dec, ten needed); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507)",
+      "what": "the rehearsal nights go on to Fri 8 Jan (twelve from Wed 23 Dec, ten needed); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
       "flags": [
         507,
         515

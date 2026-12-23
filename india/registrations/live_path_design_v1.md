@@ -109,6 +109,8 @@ After every storm four things must be true: never short, never more than one lot
 
 **Why.** Parts 1 to 8 were built and driven against a stand-in Zerodha. On 21 Dec the real one was asked, read only, what the connected account may do: a resident account (his father's), no futures and options, and no address on file for a program's orders. The first live order would have been refused, and no storm could show it (`golive_requirements_v1.md`, rows 11 to 17).
 
+**First** (found 22 Dec, written here 23 Dec): the live path is brought up to date with the records. It holds older copies of ten shared files, and the question "is yesterday's close the official one?" needs the newer ones. The morning hunt names every shared file that stands older for more than two days (`P2:copies`).
+
 **Before every entry**, after the money stops and before the margin check, four questions. Any "no", or no answer, is no entry, and one note to Madhav with the step:
 1. Zerodha's profile answer lists NFO for this account.
 2. The account is of the decided kind (`patterns_v1.json`, decided, live_account).

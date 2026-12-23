@@ -221,7 +221,9 @@ def words(p: dict) -> str:
     vol = p.get("volume") or {}
     vw = f"; volume {vol['ratio']:.1f}x its 20-day average" if vol.get("ratio") else ""
     jw = f" (note: a {_dw(p['big_jump'])} price jump over 35% looks like a corporate action, so averages across it are unreliable)" if p.get("big_jump") else ""
-    nf = f"; {NOT_FINAL}" if p.get("provisional") else ""          # flag 550: the chart page takes its words from here
+    # flag 550: the chart page takes its words from here. A comma, never a semicolon (flag 566, 23 Dec 2026): the app cuts these words into lines at
+    # each semicolon (jarvis/india/places.py), and the Nifty page said "Closed at 25,459.95 on Wed 23 Dec (-0.0%" and "Not final yet: ... close)"
+    nf = f", {NOT_FINAL}" if p.get("provisional") else ""
     return (f"{p['name']} closed at {p['close']:,.2f} on {_dw(p['as_of'])} ({_pc(p['change_1d'])}{nf}): {pos}; {xs}; RSI {p['rsi14']:.0f} ({p['rsi_zone']}); {ms}; "
             f"{sr}; {_pc(p['vs_high_52w'])} from its 52-week high{vw}.{jw}")
 

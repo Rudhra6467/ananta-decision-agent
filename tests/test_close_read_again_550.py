@@ -981,13 +981,13 @@ def test_the_chart_page_s_words_say_that_a_close_is_not_final(lake, monkeypatch)
     monkeypatch.setattr(tx, "history_crosses", lambda ix: [p.update(words=tx.words(p)) for p in ix.values()])
     p = tx.run()["indices"]
     assert p[N]["provisional"] is True and p[B]["provisional"] is False
-    assert f"NIFTY 50 closed at 25,446.30 on Tue 22 Dec (" in p[N]["words"] and f"; {tx.NOT_FINAL}): " in p[N]["words"]
+    assert f"NIFTY 50 closed at 25,446.30 on Tue 22 Dec (" in p[N]["words"] and f", {tx.NOT_FINAL}): " in p[N]["words"]
     assert "final" not in p[B]["words"] and "25,465.20" in p[B]["words"]
     got = tx.section(refresh=False)["indices"]                                  # what the app, the voice and the connector are given
     assert [got[n]["provisional"] for n in (N, B)] == [True, False] and got[N]["words"] == p[N]["words"]
     # also when the dates of the old crosses can't be read, and the words of the panel stand as they were first made
     monkeypatch.setattr(tx, "history_crosses", lambda ix: (_ for _ in ()).throw(KeyError("x")))
-    assert f"; {tx.NOT_FINAL}): " in tx.run()["indices"][N]["words"]
+    assert f", {tx.NOT_FINAL}): " in tx.run()["indices"][N]["words"]
 
 
 # ------------------------------------------------------------------------------------------------- the mark on its way to the readers

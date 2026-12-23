@@ -55,6 +55,8 @@ ALLOWED_REFS = {
     ("scripts/run_india_exam.py", r"ananta-records"): "the weekly India exam runner imports the records checkout's exam judges and asks the India Ask (25 Oct)",
     ("scripts/commit_records.py", r"ananta-records"): ("the 06:50 daily records job (10 Nov) commits the records checkout's own generated pages, each added by name from its allowlist; it reads no India data and imports nothing from india"),
     ("tests/test_india_exam_runner.py", r"INDIA_DATA_DIR"): "a test that points the India data folder at a temporary folder",
+    # 23 Dec 2026 (flag 566): the note by code (551) went in without this line, and the scan was red from 02:43 that night
+    ("tests/test_india_note_by_code_551.py", r"INDIA_DATA_DIR"): "a test that points the India data folder at a temporary folder",
     ("jarvis/service/runcheck_parts.py", r"bronze/ledger"): "the job watch checks that the India ledger snapshot file exists and its size (no read of its contents)",
     # 29 Oct audit (Phase 2.1): the India Ask files added 25-29 Oct, each read-only on the manifests/read model or writing only under its own folder
     ("jarvis/india/lookup.py", r"ananta_data/india"): "the Ask's lookup reads manifests/quotebook*.json and mf_schemes.json and keeps its own NAV cache under mf_cache/",

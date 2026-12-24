@@ -327,7 +327,7 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare; 510 closed as built (its storms and rehearsal mode), its ten nights opened as 583",
       "flags": [
         522,
         510,
@@ -348,7 +348,7 @@
     {
       "date": "2026-12-26",
       "day": "Sat 26 Dec",
-      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records); the grey lines on Activity and Markets are sent as whole sentences (533, app branch words-fit-1221; the app's half went out in build 31 on 21 Dec); the alarm for an empty Claude credit asks the current small model and says when a model itself is refused (535), and the app's tests hold after 1 January (544), app branch year-turn-1226; the exam's question about the Nifty's close on 31 December 2026, which has an answer from 1 January, asks about the last trading day of next year (545, Madhav's yes of 21 Dec); a card in the app shows its whole question and advice or is not sent (553); Friday's holiday is known everywhere, and a check looks ten days ahead every morning (554), and Ananta's guide looks whether the day has passed (year-turn-1226); the app's times that are an hour late since 1 November are read from one clock, and every time says whose clock it is, with the restart (559); crypto's own checks stop adding to-dos while crypto is frozen: their new items arrive parked, and the due list no longer copies its rows to the board (563, found in the clean-up of the open list on 22 Dec); Home and the voice say 'not final yet' beside the day's last trade (564); only the jobs the second Claude passed on Fri 25 Dec go in (565)",
+      "what": "the two real misses of the 19 Dec exam land before 13:30 (Madhav's yes, 19 Dec), built and tested on app branch india-ask-1226: why the latest picks are marked is answered straight away (505), and the jobs are read as they stand now, not as they stood in the morning (506); live after the 14:00 restart; the weekly exam that night, with the judges' two gaps closed (records 63f17f63): its 'why' part must reach 4 of 5 for the exam line of the go-live checklist to be met; the two sentences that still aim live money at early January read the plan instead (519); Claude's answer about the last session no longer loses its end (523); Ananta's answer about the market right now says plainly that the session is open (529); the app, Ananta's answers and Claude's connector give an index close as Zerodha revised it, and name the first read (531, app branch close-final-1226); the exam's close question already takes either figure (records); the grey lines on Activity and Markets are sent as whole sentences (533, app branch words-fit-1221; the app's half went out in build 31 on 21 Dec); the alarm for an empty Claude credit asks the current small model and says when a model itself is refused (535), and the app's tests hold after 1 January (544), app branch year-turn-1226; the exam's question about the Nifty's close on 31 December 2026, which has an answer from 1 January, asks about the last trading day of next year (545, done Thu 24 in the records; the app tests' copy lands with year-turn-1226); a card in the app shows its whole question and advice or is not sent (553); Friday's holiday is known everywhere, and a check looks ten days ahead every morning (554), and Ananta's guide looks whether the day has passed (year-turn-1226); the app's times that are an hour late since 1 November are read from one clock, and every time says whose clock it is, with the restart (559); crypto's own checks stop adding to-dos while crypto is frozen: their new items arrive parked, and the due list no longer copies its rows to the board (563, found in the clean-up of the open list on 22 Dec); Home and the voice say 'not final yet' beside the day's last trade (564); only the jobs the second Claude passed on Fri 25 Dec go in (565); the back arrow in the app's sheets (582, held by the morning review's chat, branch sheet-back-1226), if Friday's second Claude passes it; the cards shown whole (553, branch cards-whole-1226)",
       "flags": [
         505,
         506,
@@ -359,12 +359,12 @@
         533,
         535,
         544,
-        545,
         553,
         554,
         559,
         563,
-        564
+        564,
+        582
       ]
     },
     {
@@ -431,8 +431,9 @@
     {
       "date": "2027-01-08",
       "day": "Fri 8 Jan",
-      "what": "the last rehearsal night; futures and options switched on in the account that makes the first real trade (539, its owner's step, about 10 minutes): the last day that still fits the January window; Zerodha's yes in writing to Ananta trading on his father's account, his father's signed consent on file, and SEBI's family rule (560)",
+      "what": "the last rehearsal night, the tenth of ten from Mon 28 Dec, none spare (583); futures and options switched on in the account that makes the first real trade (539, its owner's step, about 10 minutes): the last day that still fits the January window; Zerodha's yes in writing to Ananta trading on his father's account, his father's signed consent on file, and SEBI's family rule (560)",
       "flags": [
+        583,
         539,
         560
       ]
@@ -536,7 +537,8 @@
       539,
       540,
       545,
-      547
+      547,
+      583
     ],
     "238": [
       400

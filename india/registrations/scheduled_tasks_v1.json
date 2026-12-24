@@ -96,6 +96,22 @@
     },
     {
      "date": "2026-12-26",
+     "do": "land",
+     "branch": "cards-whole-1226",
+     "flags": [
+      553
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
+     "branch": "sheet-back-1226",
+     "flags": [
+      582
+     ]
+    },
+    {
+     "date": "2026-12-26",
      "do": "restart",
      "flags": [
       279

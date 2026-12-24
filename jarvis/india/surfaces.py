@@ -102,7 +102,57 @@ def _index_page(name: str, last: float, prev: float | None, when: str) -> dict:
     pts = (last - prev) if isinstance(prev, (int, float)) and prev else None
     pct = 100 * pts / prev if pts is not None else None
     return {"label": name, "value": f"{last:,.0f}", "tone": _tone(pts), "focus": "options",
-            "sub": (f"{_signed(pts)} ({_signed(pct, 1)}%)" if pts is not None else ""), "sub2": when}
+            "sub": (f"{_signed(pts)} ({_signed(pct, 1)}%)" if pts is not None else ""), "sub2": when,
+            "num": float(last), "prev": float(prev) if isinstance(prev, (int, float)) and prev else None}
+
+
+NOT_FINAL = "not final yet"
+
+
+def tech_file() -> dict:
+    """The index panels of the technicals file the screens read (manifests/technicals.json): {name: panel}; {} if it cannot be read."""
+    try:
+        return json.loads((DATA / "manifests" / "technicals.json").read_text()).get("indices") or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def proven_close(key: str, day: str | None, tech: dict | None = None) -> float | None:
+    """24 Dec 2026 (flag 564): the exchange's official close of that index and day, when the records have proven it (records india/technicals.py
+    is_final, flag 550: Zerodha's figure read from 06:00 India time the next day); None while it is the day's last trade, or not known."""
+    t = (tech if tech is not None else tech_file()).get(key) or {}
+    if day and str(t.get("as_of") or "")[:10] == str(day)[:10] and t.get("provisional") is False and isinstance(t.get("close"), (int, float)):
+        return float(t["close"])
+    return None
+
+
+def not_final(key: str, day: str | None, tech: dict | None = None) -> bool:
+    """24 Dec 2026 (flag 564): do the records say that the close on file for this index and day is the day's last trade, not yet proven official?"""
+    t = (tech if tech is not None else tech_file()).get(key) or {}
+    return bool(day) and str(t.get("as_of") or "")[:10] == str(day)[:10] and t.get("provisional") is True
+
+
+def one_close(page: dict, key: str, day: str | None, tech: dict | None = None) -> dict:
+    """24 Dec 2026 (flag 564): from about 5 am to 8:25 pm Toronto on a trading day the screens showed two closes of one day, Zerodha's figure
+    on top and the day's last trade below (23 Dec: 25,526 and 25,459.95), and neither said which was final. A box at the close of a day
+    shows the official close when it is proven, and otherwise says "not final yet" beside its figure. A live box is left as it is."""
+    if not page.get("num") or not day:
+        return page
+    tech = tech if tech is not None else tech_file()
+    official = proven_close(key, day, tech)
+    head = f"{_dw(day)} close"
+    if official is not None:
+        if abs(official - page["num"]) >= 0.005:            # the proven close replaces a read taken before it was proven
+            keep = {k: page[k] for k in ("focus",) if k in page}
+            page = {**_index_page(page["label"], official, page.get("prev"), str(page.get("sub2") or head)), **keep}
+        page["final"] = True
+        return page
+    if not not_final(key, day, tech):                     # the records say nothing of that day's close: it is left as it was
+        return page
+    page["final"] = False
+    if str(page.get("sub2") or "").startswith(head):
+        page["sub2"] = f"{_dw(day)}, {NOT_FINAL}" + str(page["sub2"])[len(head):]
+    return page
 
 
 def _shared_fetch(clk: dict | None):
@@ -151,6 +201,8 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                 r = rows.get(key) or {}
                 if r.get("last") is not None:
                     pages[key] = _index_page(name, r["last"], r.get("prev_close"), when)
+                    if clk["state"] != "open" and not muhurat and not kind.startswith("in the pre-open"):
+                        pages[key] = one_close(pages[key], key, clk.get("latest_session"))       # flag 564
                     m = sp.get(key) or {}
                     if m.get("last") is not None:
                         mp = 100 * (m["last"] / r["last"] - 1)
@@ -192,7 +244,7 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
         close, d1, day = (n.get("close"), n.get("d1"), n.get("date")) if n.get("close") else (t.get("close"), t.get("change_1d"), t.get("as_of"))
         if isinstance(close, (int, float)):
             prev = close / (1 + d1) if isinstance(d1, (int, float)) else None
-            pages[key] = _index_page(name, close, prev, f"{_dw(day)} close")
+            pages[key] = one_close(_index_page(name, close, prev, f"{_dw(day)} close"), key, day)       # flag 564
         else:
             pages[key] = {"label": name, "value": "—", "sub": "no price on file", "focus": "options"}
     return {"id": "market", "pages": [pages["NIFTY 50"], pages["NIFTY BANK"]], "vix": vix}

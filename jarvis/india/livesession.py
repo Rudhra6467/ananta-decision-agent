@@ -451,6 +451,27 @@ def _closing_bars(clk: dict) -> dict | None:
                      "so the day's open, high and low are not in this line): " + "; ".join(parts) + "."}
 
 
+def _say_final(out: dict, clk: dict) -> dict:
+    """24 Dec 2026 (flag 564): at the close of a day the index line says which close is not final yet (the day's last trade, before the official
+    close is proven, surfaces.proven_close), as Home's boxes do; before, the voice said 25,263.65 as the close while the page said it was not."""
+    if clk.get("state") in ("open", "pre_open", "before_open") and not out.get("rows_are_closing_bars"):
+        return out
+    try:
+        from jarvis.india import surfaces as IS
+        tech = IS.tech_file()
+        day = clk.get("latest_session")
+        names = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k in ("NIFTY 50", "NIFTY BANK")
+                 if k in (out.get("rows") or {}) and IS.not_final(k, day, tech)]
+    except Exception:  # noqa: BLE001  never in the way of the prices themselves
+        return out
+    if names and out.get("words"):
+        both = " and ".join(names)
+        out["words"] = (out["words"].rstrip() + f" {both}'s close{' is' if len(names) == 1 else 's are'} not final yet: the day's last trade, "
+                        "before the official close.")
+        out["not_final"] = names
+    return out
+
+
 def index_now(clk: dict, fetch=None) -> dict:
     # 2 Nov round: before the open (and on a day with no session) Kite still gives the latest session's close, high and low; only the label
     # changes ("no live prices" before the open made Ananta say it had no high or low for the day that had just finished)
@@ -460,9 +481,9 @@ def index_now(clk: dict, fetch=None) -> dict:
         if fb and q.get("paused"):                            # flag 447: what it is, not "signed out"
             fb["words"] = fb["words"].replace("the live feed is signed out until the morning sign-in", f"{PAUSED_WORDS}, Zerodha's daily reset")
             fb["kind"] = f"at the close of {clk['latest_session_words']} (from the closing bars on file; {PAUSED_WORDS})"
-            return fb | {"error": q["error"], "paused": True}
+            return _say_final(fb | {"error": q["error"], "paused": True, "rows_are_closing_bars": True}, clk)
         if fb:
-            return fb | {"error": q["error"]}
+            return _say_final(fb | {"error": q["error"], "rows_are_closing_bars": True}, clk)
         if q.get("paused"):
             return {"live": False, "error": q["error"], "paused": True, "words": f"{PAUSED_WORDS[0].upper() + PAUSED_WORDS[1:]} (Zerodha's daily reset); say so, do not guess."}
         return {"live": False, "error": q["error"], "words": "I could not reach the live prices from Kite just now (" + q["error"][:60] + "); say so, do not guess."}
@@ -493,7 +514,7 @@ def index_now(clk: dict, fetch=None) -> dict:
                                          "words": f"{sp['day_words']}'s Muhurat hour ({sp['open']}-{sp['close']} IST, {sp['phase']}): " + ("; ".join(prints) + "." if prints else "no print yet.")
                                                   + f" These are Muhurat-hour prints, not {clk['latest_session_words']}'s close; the paper books did not trade in it."}
                 fb["words"] += " " + fb["special_session"]["words"]
-            return fb
+            return _say_final(fb | {"rows_are_closing_bars": True}, clk)
     rows = {}
     for name, sym in INDEX.items():
         r = q["rows"].get(sym) or {}
@@ -508,8 +529,8 @@ def index_now(clk: dict, fetch=None) -> dict:
         # 2 Nov moment harness: one turn said 23,440 and the next 23,441 for 23,440.80; give the one rounded figure to say
         say = f", say {round(r['last']):,}" if label != "India VIX" else ""
         parts.append(f"{label} {r['last']:,.2f}{say}" + (f" ({'+' if ch >= 0 else ''}{ch:.2f}% on the previous close {r['prev_close']:,.2f}; opened {r['open']:,.2f})" if ch is not None else ""))
-    return {"live": clk["state"] == "open", "as_of": at, "kind": kind, "rows": rows,
-            "words": f"{clk['latest_session_words']}, {kind}: " + "; ".join(parts) + "." if parts else "No index prices came back from Kite."}
+    return _say_final({"live": clk["state"] == "open", "as_of": at, "kind": kind, "rows": rows,
+                       "words": f"{clk['latest_session_words']}, {kind}: " + "; ".join(parts) + "." if parts else "No index prices came back from Kite."}, clk)
 
 
 def _jsonl(p: Path) -> list[dict]:

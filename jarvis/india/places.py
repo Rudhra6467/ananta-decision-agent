@@ -1371,7 +1371,21 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
             bars = [b for b in allb if day(b) in keep]
         if not bars:
             raise ValueError("no candles came back")
-        out = CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(bars[-1]) == end, note=FEED_NOTE, base=CK.before(allb, bars))
+        base, official, final, behind = CK.before(allb, bars), None, None, None
+        clk = _clk() if r == "1D" else {}
+        if r == "1D" and key in ("NIFTY 50", "NIFTY BANK"):          # flag 564: one close for the day, as the top of the page
+            base, official, final, behind = _day_base(key, bars, allb, base, clk.get("latest_session"))
+        out = CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(bars[-1]) == end, note=FEED_NOTE, base=base)
+        if behind:                                    # the top keeps its own day's change; the chart says which day it draws
+            out.pop("since_words", None)
+            out["over"] = f"on {IS._dw(behind)}: Zerodha's candles of {IS._dw(clk.get('latest_session'))} are not in yet"
+        elif official is not None and out.get("first"):
+            out.update({"last": official, "change": round(official - out["first"], 2),
+                        "change_pct": round(100 * (official / out["first"] - 1), 2)})
+        elif final is False and not (day(bars[-1]) == end and clk.get("state") == "open"):
+            out["over"] = f"{out.get('over') or 'over the day'}, {IS.NOT_FINAL}"      # the words beside the change: the day's last trade
+            if out.get("since_words"):
+                out["since_words"] = f"{out['since_words']}, {IS.NOT_FINAL}"
         if key == "INDIA VIX":                        # a falling fear gauge is calmer, not a loss: no green or red on its change
             out["neutral"] = True
         return out
@@ -1636,6 +1650,38 @@ def _vix_change(v: dict) -> str | None:
     return (("+" if c > 0 else "−" if c < 0 else "") + f"{abs(c):.1f}%") if isinstance(c, (int, float)) else None
 
 
+def _last_close_row(tech: dict, p: dict) -> dict:
+    """24 Dec 2026 (flag 564): the page's "Last close" is the figure at its top when both are of the same day (23 Dec: 25,526 on top and
+    25,459.95 here, the day's last trade), and it says "not final yet" until the official close is proven (surfaces.one_close)."""
+    day = str(tech.get("as_of") or "")[:10]
+    same = bool(day) and isinstance(p.get("num"), (int, float)) and p.get("final") is not None and IS._dw(day) in str(p.get("sub2") or "")
+    v = p["num"] if same else tech.get("close")
+    final = p.get("final") if same else (tech.get("provisional") is False if "provisional" in tech else None)
+    sub = (IS._dw(day) + ("" if final else f", {IS.NOT_FINAL}" if final is False else "")) if day else None
+    return K.kvrow("Last close", _num(v), v_sub=sub)
+
+
+def _day_base(key: str, bars: list, allb: list, base: float | None, latest: str | None = None) -> tuple:
+    """24 Dec 2026 (flag 564): a one-day chart counts its change from the previous session's official close and, once it is proven, to the
+    day's official close, as the top of the page does; before, both ends were last trades (23 Dec: +0.05% beside +0.2%). Returns (base, close,
+    final, behind): close is the proven official close of the chart's day, or None; final False when that day's close is not proven yet;
+    behind the chart's own day when Zerodha's candles stop before the latest session (latest, the market clock's), else None."""
+    import datetime as _dt
+    from jarvis.india import livesession as L
+
+    t = (_tech().get(key) or {})
+    if not bars:
+        return base, None, None, None
+    d = _dt.datetime.fromtimestamp(bars[-1][0], L.IST).date().isoformat()
+    if latest and d < str(latest)[:10]:
+        return base, None, None, d
+    as_of = str(t.get("as_of") or "")[:10]
+    if as_of == d and isinstance(t.get("prev_close"), (int, float)):
+        base = float(t["prev_close"])                       # the previous session's close as the records hold it (the top's own base)
+    official = IS.proven_close(key, d, {key: t})
+    return base, official, (True if official is not None else False if IS.not_final(key, d, {key: t}) else None), None
+
+
 def index_page(slug: str, full: bool = True) -> dict:
     """An index's page (flag 460, 14 Dec 2026: like Wealthsimple's asset page): the level and the day's change, the chart (1D 1W 1M 3M 1Y
     5Y; the app writes the chosen range's change in words under the price), the numbers in two columns, what it says, and Ask Ananta pinned.
@@ -1673,7 +1719,7 @@ def index_page(slug: str, full: bool = True) -> dict:
         kv = [K.kvrow("52-week high", _num(tech.get("high_52w"))), K.kvrow("52-week low", _num(tech.get("low_52w"))),
               K.kvrow("50-day average", _num(sma.get("50"))), K.kvrow("200-day average", _num(sma.get("200"))),
               K.kvrow("Support", _num(sup.get("swing_low") or sup.get("round"))), K.kvrow("Resistance", _num(res.get("swing_high") or res.get("round"))),
-              K.kvrow("Last close", _num(tech.get("close")), v_sub=IS._dw(tech.get("as_of")) if tech.get("as_of") else None),
+              _last_close_row(tech, p),
               K.kvrow("RSI, 14 days", f"{tech['rsi14']:.0f}" if isinstance(tech.get("rsi14"), (int, float)) else "—", v_sub=tech.get("rsi_zone"))] if tech else []
         words = re.sub(r"^NIFTY (50|BANK) ", "", str(tech.get("words") or ""))
         pts = [K.clip(x[:1].upper() + x[1:], 22, 160) for x in re.split(r";\s+|:\s+(?=above|below)", words.rstrip(".")) if x.strip()][:4]

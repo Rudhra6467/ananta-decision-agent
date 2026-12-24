@@ -579,6 +579,98 @@ def floor_stops(root: Path, since: str | None) -> list[str]:
     return out
 
 
+LIVE_WT = Path.home() / "code" / "ananta-records-live"   # the worktree the rehearsal nights run from (flag 522)
+SP1_DECISIONS = Path.home() / "ananta_data" / "india" / "paper" / "sp1" / "decisions.jsonl"
+VALUE_AT = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from india.live import rules
+d = json.loads(sys.stdin.read())
+si = rules.stop_inputs(d)
+opt = (d.get("contracts") or {}).get("option") or {}
+q = d.get("quotes_at_decision") or {}
+fut = ((d.get("contracts") or {}).get("future") or {}).get("tradingsymbol")
+lvl = si.get("index_stop", si.get("intraday_stop", si.get("time_backstop_index")))
+T = rules._years_to_expiry(d.get("decided_at"), opt.get("expiry"))
+p, F = q.get("NFO:" + str(opt.get("tradingsymbol"))), q.get("NFO:" + str(fut))
+ok = None not in (lvl, T, p, F) and "index_entry" in si
+print(json.dumps(rules.stop_share(p, F, opt["strike"], T, opt["type"] == "CE", (float(lvl) - si["index_entry"]) * 1.25) if ok else None))
+"""
+
+
+def _value_at(decision: dict) -> float | None:
+    """The option's value 1.25 stops away as a share of its price at the decision, by the live code's own rules.stop_share (flag 578),
+    read in the records' python from the worktree the nights run on; None when it cannot be said."""
+    import subprocess
+    try:
+        r = subprocess.run([str(LAKE_PY), "-I", "-c", VALUE_AT, str(LIVE_WT)], input=json.dumps(decision), capture_output=True,
+                           text=True, timeout=60)
+        return json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 and r.stdout.strip() else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def far_stops(root: Path, since: str | None, decisions: Path = SP1_DECISIONS, value_at=_value_at) -> list[str]:
+    """P10, 24 Dec 2026 (flag 578): a backstop far under where the design puts it passes every floor check and fires only after a much
+    bigger move. The fix of 23 Dec (572) widened the rupee loss: on the night of Thu 24 Dec a Rs 368.55 put, worth about Rs 50 with the
+    index 1.25 stops away, had its backstop at Rs 7.25; the test of 572 only asked that the trigger be under the value at the stop. Every
+    rehearsal night started on or after `since` is read: each first backstop (what 'gtt') is held against the paper decision it came
+    from, valued 1.25 stops away by the live code itself; under that by more than two price steps, it is named."""
+    out = []
+    try:
+        rows = [json.loads(x) for x in decisions.read_text().splitlines() if x.strip()]
+    except (OSError, ValueError):
+        rows = None
+    for f in sorted(root.glob("*/rehearsal.json")):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue                                   # dead_nights names a file that cannot be read
+        if since and str(d.get("started_at") or "") < since:
+            continue
+        led = f.parent / "live_india" / "live" / "orders.jsonl"
+        try:
+            sent = [json.loads(x) for x in led.read_text().splitlines() if x.strip()] if led.exists() else []
+        except (OSError, ValueError):
+            continue                                   # floor_stops names an order record that cannot be read
+        for r in sent:
+            if r.get("step") != "before" or r.get("what") != "gtt":
+                continue
+            dec = r.get("decision") or {}
+            if rows is None:
+                out.append(f"the rehearsal night of {f.parent.name}: the paper line's decisions cannot be read, so its backstop is not checked")
+                break
+            row = next((x for x in rows if x.get("date") == dec.get("date") and x.get("index") == dec.get("index")
+                        and x.get("point") == dec.get("point")
+                        and ((x.get("contracts") or {}).get("option") or {}).get("tradingsymbol") == dec.get("tradingsymbol")), None)
+            try:
+                cond = json.loads((r.get("data") or {}).get("condition") or "{}")
+                trig, last = min(float(v) for v in cond.get("trigger_values") or []), float(cond.get("last_price"))
+            except (TypeError, ValueError):
+                continue                               # floor_stops names a trigger that cannot be read
+            share = value_at(row) if row else None
+            if share is None:
+                out.append(f"the rehearsal night of {f.parent.name}: the backstop at {trig} could not be held against its decision's value "
+                           "1.25 stops away")
+            elif trig < last * float(share) - 2 * 0.05:
+                out.append(f"the rehearsal night of {f.parent.name} set its backstop at {trig} on an option at {last}, under its value 1.25 "
+                           f"stops away ({last * float(share):.2f}): it fires only after a much bigger move")
+    return out
+
+
+def key_unread(cases: Path | None = None, ask: Path | None = None) -> list[str]:
+    """P10, 24 Dec 2026 (flag 552): the exam's key marked right answers wrong in four of its eight fails since 30 October, and nobody
+    tested it on the old answers before the next exam. Every run whose answers are not yet among the key's cases
+    (india/registrations/exam_key_cases_v1.json, held by tests/test_india_exam_key_552.py) is named until they are read against the
+    questions and added (scripts/exam_key_cases.py add), so a change to the judges is tested on them too."""
+    import datetime as _dt
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import exam_key_cases as K
+    left = K.unread(cases or K.CASES, ask or K.ASK)
+    return [f"the exam of {_dt.datetime.fromtimestamp(t, _dt.timezone.utc):%a %d %b} has answers the key was never tested on: read its "
+            "fails against the questions, then scripts/exam_key_cases.py add (552)" for t in left]
+
+
 def _commit_time(ref: str) -> str | None:
     """The commit time of ref in UTC, as the nights write their started_at (isoformat with +00:00); None if git cannot say."""
     try:
@@ -878,6 +970,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P6:dropped": dropped(said, book.get("may_be_cut")),
         "P6:nights": dead_nights(REHEARSAL),
         "P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF)),
+        "P10:far": far_stops(REHEARSAL, _commit_time(LIVE_REF)),
+        "P10:key": key_unread(),
         "P3:restart": own_restart(_auto_updates()),
         "P9:readers": calendar_readers(day),
         "P6:cut": cut_sentences(cut),

@@ -327,6 +327,35 @@ def test_p3_the_floor_hunt_is_run_every_morning_572():
     assert '"P3:floor": floor_stops(REHEARSAL, _commit_time(LIVE_REF))' in inspect.getsource(P.look)
 
 
+def test_p10_a_rehearsal_backstop_far_under_the_design_is_named_578(tmp_path):
+    """24 Dec 2026 (flag 578): the second rehearsal night put the backstop of a Rs 368.55 put at 7.25, near its value at two stops; the
+    floor hunt passed it. The value 1.25 stops away (a share 0.1345 of the decision's price) is the stand-in's here."""
+    night = tmp_path / "2026-12-24"
+    (night / "live_india" / "live").mkdir(parents=True)
+    (night / "rehearsal.json").write_text(json.dumps({"day": "2026-12-24", "running": True, "started_at": "2026-12-24T03:38:05+00:00"}))
+    dec = {"date": "2026-12-24", "index": "BANKNIFTY", "point": "D3", "tradingsymbol": "BANKNIFTY26DEC62900PE"}
+    cond = json.dumps({"exchange": "NFO", "tradingsymbol": "BANKNIFTY26DEC62900PE", "trigger_values": [7.25], "last_price": 368.55})
+    row = {"step": "before", "what": "gtt", "decision": dec, "data": {"type": "single", "condition": cond}}
+    led = night / "live_india" / "live" / "orders.jsonl"
+    led.write_text(json.dumps(row) + "\n")
+    decisions = tmp_path / "decisions.jsonl"
+    decisions.write_text(json.dumps({**{k: dec[k] for k in ("date", "index", "point")},
+                                     "contracts": {"option": {"tradingsymbol": dec["tradingsymbol"]}}}) + "\n")
+    found = P.far_stops(tmp_path, None, decisions, value_at=lambda d: 0.1345)
+    assert len(found) == 1 and "7.25" in found[0] and "49.57" in found[0]
+    good = json.dumps({"exchange": "NFO", "tradingsymbol": "BANKNIFTY26DEC62900PE", "trigger_values": [49.55], "last_price": 368.55})
+    led.write_text(json.dumps({**row, "data": {"condition": good}}) + "\n")
+    assert P.far_stops(tmp_path, None, decisions, value_at=lambda d: 0.1345) == []
+    assert P.far_stops(tmp_path, "2026-12-24T05:00:00+00:00", decisions, value_at=lambda d: 0.9) == []   # older code is history
+    assert "could not be held" in P.far_stops(tmp_path, None, decisions, value_at=lambda d: None)[0]    # never a pass unread
+    assert "cannot be read" in P.far_stops(tmp_path, None, tmp_path / "none.jsonl", value_at=lambda d: 0.1)[0]
+
+
+def test_p10_the_far_hunt_is_run_every_morning_578():
+    import inspect
+    assert '"P10:far": far_stops(REHEARSAL, _commit_time(LIVE_REF))' in inspect.getsource(P.look)
+
+
 # ---------------------------------------------------------------- the Mac the night runs on (flag 576)
 def test_a_mac_that_may_restart_itself_at_night_is_said_and_an_unread_switch_too():
     """23 Dec 2026: automatic macOS updates on, one waiting that needs a restart; on 30 Sept one had restarted the Mac at 5:04 am Toronto."""
@@ -346,3 +375,27 @@ def test_the_switch_is_asked_of_the_system_itself(monkeypatch):
     assert P._auto_updates() is None
     monkeypatch.setattr(P.subprocess, "run", lambda a, **k: (_ for _ in ()).throw(OSError("no such command")))
     assert P._auto_updates() is None
+
+
+def test_p10_an_exam_run_the_key_was_never_tested_on_is_named_552(tmp_path):
+    """24 Dec 2026 (flag 552): four of eight exam fails were the key's; the key is now held to every old answer, and a new run's answers
+    are named until they are read and added to the cases."""
+    ask = tmp_path / "ask"
+    ask.mkdir()
+    for t in (1797714464, 1798300000):
+        (ask / f"exam-{t}-1.jsonl").write_text(json.dumps({"role": "user", "text": "q"}) + "\n" +
+                                                json.dumps({"role": "assistant", "answer": "a"}) + "\n")
+    cases = tmp_path / "cases.json"
+    cases.write_text(json.dumps({"cases": [{"t": 1797714464, "id": "u_dec"}]}))
+    found = P.key_unread(cases, ask)
+    assert len(found) == 1 and "exam_key_cases.py add" in found[0]
+    cases.write_text(json.dumps({"cases": [{"t": 1797714464, "id": "u_dec"}, {"t": 1798300000, "id": "u_dec"}]}))
+    assert P.key_unread(cases, ask) == []
+    cases.write_text("{half")
+    assert len(P.key_unread(cases, ask)) == 2                                     # never a pass when the cases cannot be read
+
+
+def test_p10_every_saved_exam_run_is_in_the_cases_today_552():
+    assert P.key_unread() == []
+    import inspect
+    assert '"P10:key": key_unread()' in inspect.getsource(P.look)

@@ -166,7 +166,7 @@ def test_a_known_thing_turns_into_a_finding_when_its_item_is_closed():
 
 def test_the_book_is_whole():
     b = json.loads((ROOT / "india/registrations/patterns_v1.json").read_text())
-    assert [p["id"] for p in b["patterns"]] == [f"P{i}" for i in range(1, 15)], "the seven of 20 Dec, and the seven of 23 Dec (557)"
+    assert [p["id"] for p in b["patterns"]] == [f"P{i}" for i in range(1, 16)], "the seven of 20 Dec, the seven of 23 Dec (557), and the one of 24 Dec (593)"
     assert all(p["cases"] and p["hunt"] and p["plain"] for p in b["patterns"])
     assert {k.split(":")[0] for k in b["known"]} <= {p["id"] for p in b["patterns"]}
 
@@ -399,3 +399,54 @@ def test_p10_every_saved_exam_run_is_in_the_cases_today_552():
     assert P.key_unread() == []
     import inspect
     assert '"P10:key": key_unread()' in inspect.getsource(P.look)
+
+
+OLD_PAGE = """# The lock book
+One page for every lock. A lock that is not on this page does not exist.
+## Strict locks
+| Lock | What it protects | What it does not stop | Who opens it |
+|---|---|---|---|
+| No real money before 60 paper sessions have passed their test | Real money | Any work on paper | Madhav |
+| No early looks at the crypto measuring books' results | The crypto forward test | Counting their trades | Ends by itself on 15 Dec 2026 |
+## Test locks
+| Lock | Where it is kept | What it protects | What it does not stop | Ends |
+|---|---|---|---|---|
+| The crypto lock (10 pins) | crypto_lock.json | The crypto rules | Repairs | 14 Dec 2026 |
+| The India lock (13 pins) | india_lock.json | India's paper rules | Repairs | The options line: 25 Nov 2026. The rest: about the end of January 2027 |
+| The managed book's rules for 60 sessions | the India lock | The portfolio test | Repairs | About the end of January 2027 |
+## No longer locks (dropped on 13 Nov 2026)
+- India's feature freeze to 23 Nov 2026.
+"""
+DECIDED = "### Decisions of 26-29 Nov\n\n### Decision of 4 Dec: crypto frozen\n\n### Decisions of 23 Dec: nothing found is left\n"
+
+
+def test_p15_a_lock_page_that_fell_behind_is_said_593():
+    """Its own past case: the page as it stood on 24 Dec, with the ends that had passed and no word on which decisions it had been read against."""
+    got = P.old_locks(OLD_PAGE, DECIDED, dt.date(2026, 12, 24))
+    assert len(got) == 4 and "up to which day" in got[0]
+    assert [x.split('"')[1][:14] for x in got[1:]] == ["No early looks", "The crypto loc", "The India lock"]
+    assert P.old_locks(OLD_PAGE, DECIDED, dt.date(2026, 11, 25))[1:] == []                      # the day itself is not past; on 26 Nov the options line's end is
+    assert len(P.old_locks(OLD_PAGE, DECIDED, dt.date(2026, 11, 26))) == 2
+
+
+def test_p15_a_newer_decision_and_an_end_are_said_on_their_day_593():
+    page = OLD_PAGE.split("## Strict")[0] + "**Read against the decisions up to 23 Dec 2026.** More words.\n| Lock | Ends |\n|---|---|\n| A freeze | when read, 9 Jan 2027 |\n"
+    page += "## No longer locks\n| Lock | Ends |\n|---|---|\n| Long gone | 14 Dec 2026 |\n"                                 # history is not a lock
+    assert P.old_locks(page, DECIDED, dt.date(2026, 12, 24)) == [] == P.old_locks(page, DECIDED, dt.date(2027, 1, 9))
+    assert "\"A freeze\", whose end was 9 Jan" in P.old_locks(page, DECIDED, dt.date(2027, 1, 10))[0]
+    later = DECIDED + "\n### Decision of 24 Dec: a pause after 20 live trades\n"
+    assert "decided something on Thu 24 Dec" in P.old_locks(page, later, dt.date(2026, 12, 25))[0]
+    assert "decided something on Sat 2 Jan" in P.old_locks(page, later + "### Decisions of 2 Jan\n", dt.date(2027, 1, 3))[0]      # the year turns
+
+
+def test_p15_a_page_that_cannot_be_read_is_never_a_pass_593():
+    assert "could not be read" in P.old_locks(None, DECIDED, dt.date(2026, 12, 24))[0] and "could not be read" in P.old_locks(OLD_PAGE, "", dt.date(2026, 12, 24))[0]
+    assert "could not be held" in P.old_locks(OLD_PAGE, "no headings here", dt.date(2026, 12, 24))[0]
+
+
+def test_p15_the_real_lock_page_is_read_every_morning_593():
+    src = (ROOT / "scripts/pattern_check.py").read_text()
+    assert '"P15:locks": old_locks(' in src and "docs/knowledge/LOCKS.md" in src
+    page = "**Read against the decisions up to 1 Jan 2030.**\n| Lock | Ends |\n|---|---|\n| One | with the test |\n"
+    assert P.old_locks(page, (ROOT / "docs/INDIA_LOCK.md").read_text(), dt.date(2026, 12, 24)) == []                                  # its headings are found
+    assert "no lock's end was looked at" in P.old_locks(page.replace("Ends", "Until"), DECIDED, dt.date(2026, 12, 24))[0]                 # a table renamed is no pass

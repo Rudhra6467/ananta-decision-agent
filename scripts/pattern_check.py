@@ -313,6 +313,13 @@ def _scores_now() -> tuple[dict | None, str | None]:
     return json.loads(line[6:]), None
 
 
+def _words(p: Path) -> str | None:
+    try:
+        return p.read_text()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def _load(p: Path):
     try:
         return json.loads(p.read_text())
@@ -711,6 +718,44 @@ def too_many(last_note: dict | None, listed: int) -> list[str]:
     return out
 
 
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+WHOLE_DAY = re.compile(rf"\b(\d{{1,2}}) ({'|'.join(MONTHS)})[a-z]* (20\d\d)\b")
+
+
+def _days(words: str) -> list[dt.date]:
+    return [dt.date(int(y), MONTHS.index(m) + 1, int(d)) for d, m, y in WHOLE_DAY.findall(words)]
+
+
+def old_locks(page: str | None, decisions: str | None, day: dt.date) -> list[str]:
+    """P15 (flag 593, 24 Dec 2026): the one page that lists every lock must not fall behind. On 24 Dec 8 of its 12 rows of 13 Nov were over or replaced: it still
+    said "no real money before 60 paper sessions", which Madhav had replaced on 23 Nov, and no lock made since stood on it. page: the app's
+    docs/knowledge/LOCKS.md; decisions: docs/INDIA_LOCK.md, whose headings "### Decision(s) of <day> <month>" are his decisions in their order. A lock is past its end
+    when the last whole date in its "Ends" column is over; what is written under "No longer locks" is history."""
+    if not page or not decisions:
+        return ["the lock page (LOCKS.md) or the decisions (INDIA_LOCK.md) could not be read, so a lock past its end would not be seen"]
+    heads = [(int(d), MONTHS.index(m) + 1) for d, m in re.findall(rf"^### Decisions? of (?:\d{{1,2}}-)?(\d{{1,2}}) ({'|'.join(MONTHS)})", decisions, re.M)]
+    if not heads:
+        return ["no decision with its day was found in INDIA_LOCK.md, so the lock page could not be held against them"]
+    newest = max(dt.date(day.year if (m, d) <= (day.month, day.day) else day.year - 1, m, d) for d, m in heads)      # the headings name no year
+    read = _days(m.group(0)) if (m := re.search(r"Read against the decisions up to [^.]*", page)) else []
+    out = []
+    if not read:
+        out.append("the lock page does not say up to which day's decisions it was read")
+    elif max(read) < newest:
+        out.append(f"Madhav decided something on {newest:%a} {newest.day} {newest:%b}, and the lock page was last read against his decisions up to {max(read).day} "
+                   f"{max(read):%b}: read it again, and look where an older rule still stands")
+    ends, tables = False, 0
+    for x in page.split("## No longer locks")[0].splitlines():
+        cells = [c.strip() for c in x.strip().strip("|").split("|")] if x.startswith("|") else []
+        if not cells:
+            ends = False
+        elif cells[-1].lower() == "ends":
+            ends, tables = True, tables + 1
+        elif (ends or cells[-1].startswith("Ends")) and (on := _days(cells[-1])) and max(on) < day:
+            out.append(f"the lock page still holds \"{cells[0][:80]}\", whose end was {max(on).day} {max(on):%b}: Madhav renews it, or it goes to the locks that are over")
+    return out + ([] if tables else ["no table of the lock page has a last column \"Ends\", so no lock's end was looked at"])
+
+
 ALARM = re.compile(r"\[alarm:\s*([^\]]+)\]", re.I)
 NEW_THINGS = ("firewall", "fact map")                    # the checks that go red when something new arrives and nobody told them (P8)
 
@@ -981,6 +1026,7 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P12:hands": two_hands(said["rows"], cards, here),
         "P14:work": left_work(said["rows"], todo),
         "P14:pages": left_on_pages(_pages_of_the_week(here)),
+        "P15:locks": old_locks(_words(APP / "docs/knowledge/LOCKS.md"), _words(ROOT / "docs/INDIA_LOCK.md"), here),
         "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}
     global MET
     MET = met_again(said["rows"], now)

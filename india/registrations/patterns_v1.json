@@ -358,6 +358,26 @@
    ],
    "hunt": "every morning: an alarm of Ananta's own that no open item names, work past its day (link_check.py and the list itself), and sentences on India's pages that are cut in two; a new item that does not say its kind; on Sundays the week's pages are read for findings that name no flag",
    "ask": "What did you find beside it, and where does it stand now? (the last line of every look)"
+  },
+  {
+   "id": "P15",
+   "name": "A rule that outlived its reason",
+   "plain": "A lock, a wait or a goal stays written after its reason is gone, its end has passed or a newer decision took its place. It stops the work, or part of Ananta goes on following the old one.",
+   "cases": [
+    133,
+    149,
+    425,
+    548,
+    593,
+    594
+   ],
+   "hunt": "every morning: a lock on the one lock page (the app's docs/knowledge/LOCKS.md) that is past its end, and a decision in INDIA_LOCK.md newer than the day that page was last read against them (593); a rule or a decision with an end is said ten days before (546, under P4)",
+   "ask": "Is the reason for this rule still there, and on which day does it end? When it takes the place of an older rule: where does the old one still stand?",
+   "weight": 1.1,
+   "fits": {
+    "added": "\\b(?:frozen|freeze|locked until|not before|only after)\\b"
+   },
+   "last": "the lock page still said 'no real money before 60 paper sessions' a month after that rule was replaced (593)"
   }
  ],
  "ages_hours": {

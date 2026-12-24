@@ -50,7 +50,7 @@ From the paper line's 31 Bank Nifty trades to 16 Dec (`prep_liveready_2026-12-19
 - At 10 and 20 trades the review asks only whether live matched paper.
 - At 30 trades: if the total after costs is below zero, or behind "always buy" on the same trades, it goes back to paper.
 - A pass means "carry on at one lot", never "proven". Proof would take about 80 to 115 trades.
-- Expect the 40% pause. It came in 60% of the made-up 30-trade runs even when the line was good. The money stops can end the test first.
+- Expect the 40% pause. It came in 60% of the made-up 30-trade runs even when the line was good. The money stops can end the test first. (Corrected 24 Dec: 60% counted a fixed Rs 30,000 under the high. By the live code's own rule, 40% of the high, it is 31%, and 79% if there is no edge; `prep_liveready_2026-12-19.md`.)
 
 ## The nine checklist lines (`../pass_marks_v1.md`)
 

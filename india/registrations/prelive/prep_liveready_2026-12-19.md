@@ -23,6 +23,8 @@ From the paper line's 31 Bank Nifty trades (26 Oct to 16 Dec), one lot, after co
 3. A pass at 30 means "carry on at one lot". It never means "proven".
 4. Madhav should expect the 40% pause: it comes in more than half of the 30-trade runs even when the line is good. The money stops can end the test before 30 trades.
 
+**Corrected 24 Dec 2026.** The pause was counted here as Rs 30,000 under the high, whatever the high. The live code reads it as 40% of the high, and the high grows with what is won. By that rule, the same 31 trades redrawn 400,000 times: after 20 trades the pause was reached in 25% of the runs if paper is right and in 69% if there is no edge; after 30 trades in 31% and 79%. So the pause says more than this page thought: if it comes, no edge is the likelier reason.
+
 Limits: 31 trades in two months of mostly one kind of market, and redrawing at random ignores losing streaks that come together. Script: `~/ananta_runs/rr19_cost_rule2.py`.
 
 ## Flag 253: Claude and Ananta side by side

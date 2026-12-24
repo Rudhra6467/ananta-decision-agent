@@ -30,7 +30,8 @@ A written review: did live match paper (fills, stops, costs, alerts), and were t
 - **What the pause judges:** whether live matched paper. Whether the line earns its place is read at 30 live trades (20 Dec), and even 30 say little about luck.
 - **The 20th trade is made:** no new live buy until he says yes again, in his words. A lot that is held is watched and sold as always; the paper line runs on, so nothing is missed while live waits.
 - **His yes** says up to which trade it holds. If he names none, it is the next 20, with a reminder five trades before.
-- About 25 sessions for 20 trades, 19 for 15 (31 paper trades in 39 sessions under the live rules, to 21 Dec). The money stops can pause it earlier.
+- About 25 sessions for 20 trades, 19 for 15 (31 paper trades in 39 sessions under the live rules, to 21 Dec).
+- **The 40% stop can come first:** before the 20th trade in about 1 of 4 such runs if live does as paper did, and in about 2 of 3 if the method has no edge (`prelive/prep_liveready_2026-12-19.md`, corrected 24 Dec). So when it comes, it is a reason to look hard, not bad luck by default.
 
 ## Every week
 

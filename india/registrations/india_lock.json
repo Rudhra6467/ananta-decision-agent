@@ -264,7 +264,7 @@
   },
   "india_exam": {
    "what": "The India exam's judges (india/exam.py, lines of code) and its questions and pass marks (india/registrations/india_exam_v1.json; answers and decides 9 of 9).",
-   "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
+   "sha256": "fbfc69740c6dde7b5c68e01f8a81b51208a0adf23ac86d42e9ebf76735c07d8f",
    "history": [
     {
      "date": "2026-11-03",
@@ -301,6 +301,14 @@
      "sha256": "e73ea147bfcf91e04dd4b5e40f5c7ccb2591eb1a889f1875f7defc08776709f4",
      "door": "repair",
      "commit": "ae5282b0"
+    },
+    {
+     "date": "2026-12-24",
+     "approved_by": "Madhav (in chat)",
+     "note": "A decision changes, and the record is split at this day: the key tested on every old answer: eight right answers once marked wrong pass (u_live, d_up8, s_sip_horizon, s_no_data_stock, w_paper, w_stale); the 31 December question asks about next year's last trading day (545); every run keeps its answers and facts; pass marks unchanged (flag 552). Madhav, 21 Dec 2026 20:40 Toronto: \"Yes to all your recommendations, let's lock them and make it set and ready addressing all from all our findings.\"",
+     "sha256": "fbfc69740c6dde7b5c68e01f8a81b51208a0adf23ac86d42e9ebf76735c07d8f",
+     "door": "change",
+     "commit": "27458c3b"
     }
    ]
   },

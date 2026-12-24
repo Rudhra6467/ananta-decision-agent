@@ -1,6 +1,6 @@
-# The runner's storm drives, 2026-12-23
+# The runner's storm drives, 2026-12-24
 
-On live-path b932076c: **2240 whole made-up nights, 0 failed.** Each with one trouble or a pair, many seeds; after each, the four truths: never short, never more than one lot, never an open lot without a stop at Zerodha (since 22 Dec a page excuses it only for an option at its price floor), the record equal to Zerodha (a page never excuses it).
+On live-path 4cd5b930: **2240 whole made-up nights, 0 failed.** Each with one trouble or a pair, many seeds; after each, the four truths: never short, never more than one lot, never an open lot without a stop at Zerodha (since 22 Dec a page excuses it only for an option at its price floor), the record equal to Zerodha (a page never excuses it).
 
 | Trouble | Nights | Failed |
 |---|---|---|
@@ -21,4 +21,4 @@ On live-path b932076c: **2240 whole made-up nights, 0 failed.** Each with one tr
 | wifi_flaps | 20 | 0 |
 | every pair (91) | 1820 | 0 |
 
-Counted strictly since 22 Dec (flag 556): a night counts only if the record equals Zerodha's at its end, page or not. Nights that ended with a lot held and no stop at Zerodha (allowed only with Madhav paged and the option at its price floor, where no stop can sit under it): 17.
+Counted strictly since 22 Dec (flag 556): a night counts only if the record equals Zerodha's at its end, page or not. Nights that ended with a lot held and no stop at Zerodha (allowed only with Madhav paged and the option at its price floor, where no stop can sit under it): 16.

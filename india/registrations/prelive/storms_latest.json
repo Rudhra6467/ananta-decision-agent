@@ -1,9 +1,9 @@
 {
- "commit": "b932076c68501c2a5da37bc958c4db7676d5e54f",
- "at": "2026-12-23T14:28:00+00:00",
+ "commit": "4cd5b930c9c59c275bb61c110154f1d6ac2b749d",
+ "at": "2026-12-24T14:16:19+00:00",
  "drives": 2240,
  "failed": [],
- "naked_paged": 17,
+ "naked_paged": 16,
  "by_trouble": {
   "asleep_200": {
    "drives": 20,

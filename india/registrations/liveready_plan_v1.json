@@ -1,6 +1,6 @@
 {
   "name": "The live-ready plan for Ananta India (v1)",
-  "as_of": "2026-12-23",
+  "as_of": "2026-12-24",
   "source": "project doc claude/plan-2026-12-04-live-ready-plan.md (Madhav's yes in chat, 4 Dec ~13:35 and ~13:55 Toronto); its copy in records india/registrations/liveready_plan_v1.md. The readiness run keeps this file in step with the plan the same day a day or an item moves.",
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
@@ -38,7 +38,7 @@
   "live_date_words": "There is no live date yet. Madhav locked the next live-ready check for Sun 10 Jan (20 Dec). A live day can follow from about Thu 14 Jan, only if every line of the checklist is met, and only with his written yes on that day. Go-live follows readiness, not the calendar. Decided 22 Dec: the first real trade is on his father's account (547), and his father signs in by hand each trading day (538). Before any live day: Zerodha's yes in writing and his father's signed consent (560), futures and options switched on in that account (539), one fixed address registered for Ananta's orders (537), and a road for his father's sign-in to reach Ananta (561).",
   "next_read": {
     "date": "2027-01-10",
-    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten rehearsal nights of the eleven from Thu 24 Dec (510, 522), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 560, 561; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
+    "words": "Sun 10 Jan: the live-ready check again (400), locked by Madhav on 20 Dec, with the live-day sheet: every checklist line, the runner's storm drives and ten rehearsal nights of the ten from Mon 28 Dec, none spare (510; the nights of Wed 23 and Thu 24 ran a backstop that was not the design's, 572 and 578), the second outside review (514) and its second look at later changes (532, Sat 9 Jan), the exam line, the five clean days (444), and the account itself (537 to 540, 560, 561; every row of golive_requirements_v1.md). Before it, Sun 27 Dec: the exam of Sat 26 Dec is read."
   },
   "days": [
     {
@@ -327,12 +327,14 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the repair door (552); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576)",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare",
       "flags": [
         522,
         510,
         552,
-        576
+        576,
+        578,
+        545
       ]
     },
     {
@@ -377,7 +379,7 @@
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the rehearsal nights go on to Fri 8 Jan (eleven from Thu 24 Dec, ten needed: the night of Wed 23 ran the 5-paise backstop (572)); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
+      "what": "the rehearsal nights go on to Fri 8 Jan (ten from Mon 28 Dec, ten needed, none spare: the nights of Wed 23 and Thu 24 ran a backstop that was not the design's, 572 and 578; if Fri 1 Jan is not a session, nine fit); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
       "flags": [
         507,
         515

@@ -117,8 +117,11 @@ def _asks(j) -> list[dict]:
     for r in reversed(requests_log.list_(j, include_done=False)):
         if r.get("waits") != "YOU":
             continue
+        # 24 Dec 2026, flag 553: a card is shown whole or not sent (the list's problems say which, and why); before, a long one was cut
+        if openlist.card_misfit(openlist.card_words(r), openlist.advice_of(r.get("note"), whole=True)):
+            continue
         out.append({"id": f"ask:{r['num']}", "market": openlist.market_of(r), "kind": "ask", "count": 1, "t": r.get("t"), "on_yes": r.get("on_yes"),
-                    "title": r["label"].capitalize(), "line": r.get("line") or openlist.plain(r["text"], 190), "route": "flags", "say": f"yes or no to {r['label']}",
+                    "title": r["label"].capitalize(), "line": openlist.card_words(r), "route": "flags", "say": f"yes or no to {r['label']}",
                     "review": {"words": str(r.get("note") or "")[:600], "proposal": openlist.advice_of(r.get("note")), "settled": False}})
     return out
 

@@ -92,10 +92,44 @@ def plain(text: str, n: int = 170) -> str:
     return head.rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
 
 
-def advice_of(note: str | None) -> str | None:
-    """The advice written on an item ("Advice: ..."), without the older note kept after it."""
+# 24 Dec 2026, flag 553 (one question, one place, one answer; Madhav's yes in chat, 21 Dec): a card (a YOU item) is shown whole or not
+# at all. The app's sheet cut longer ones in silence. Its question fits in CARD_QUESTION characters with its question mark, its advice in
+# CARD_ADVICE; its words never change once filed (close it as replaced and file a new one); at most MAX_CARDS are open at once.
+CARD_QUESTION = 190
+CARD_ADVICE = 240
+MAX_CARDS = 3
+
+
+def card_words(r: dict) -> str:
+    """The question a card shows: its plain line, or its text without the bracket label, never cut."""
+    return (r.get("line") or re.sub(r"^\[[^\]]*\]\s*", "", " ".join(str(r.get("text") or "").split()))).strip()
+
+
+def card_misfit(question: str | None, advice: str | None) -> list[str]:
+    """What keeps a card from being shown whole: empty when it fits."""
+    out = []
+    q = (question or "").strip()
+    if len(q) > CARD_QUESTION:
+        out.append(f"its question is {len(q)} characters, at most {CARD_QUESTION} fit whole")
+    if advice and len(advice.strip()) > CARD_ADVICE:
+        out.append(f"its advice is {len(advice.strip())} characters, at most {CARD_ADVICE} fit whole")
+    return out
+
+
+def open_cards(j) -> list[dict]:
+    from jarvis.service import requests_log
+
+    return [r for r in requests_log.list_(j, include_done=False) if r.get("waits") == "YOU"]
+
+
+class CardRefused(ValueError):
+    """A card that would not be shown whole, a fourth card, or a card's words changed: its words say what to do instead."""
+
+
+def advice_of(note: str | None, whole: bool = False) -> str | None:
+    """The advice written on an item ("Advice: ..."), without the older note kept after it. whole: never cut (flag 553 measures it)."""
     m = re.search(r"Advice:\s*(.+?)(?:\s\|\s|$)", " ".join(str(note or "").split()))
-    return m.group(1).strip()[:240] if m else None
+    return (m.group(1).strip() if whole else m.group(1).strip()[:CARD_ADVICE]) if m else None
 
 
 def _day(t) -> str:
@@ -478,6 +512,13 @@ def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None 
         raise ValueError("the plain line carries a file path or a code: write it for Madhav, in plain words")
     mistake = _mistake(mistake)
     market = market if market in ("crypto", "india", "both") else "crypto"
+    joins = bool(topic) and bool(requests_log._select(j, "WHERE topic=? AND status IN ('OPEN','PLANNED')", (topic[:120],)))
+    if waits == "YOU" and not joins:                      # flag 553: a card is shown whole or not filed, and never a fourth
+        bad = card_misfit(line or card_words({"text": text}), advice)
+        if bad:
+            raise CardRefused("a card must fit whole: " + "; ".join(bad) + ". Shorten it, or file it as WORK and ask in the chat")
+        if len(open_cards(j)) >= MAX_CARDS:
+            raise CardRefused(f"{MAX_CARDS} cards already wait for Madhav: answer or close one first, or file this as WORK")
     before = [x["num"] for x in requests_log._select(j, "WHERE topic=? AND status='DONE'", (topic[:120],))] if topic else []
     where = {"india": "[Indian market · list] ", "crypto": "[Crypto · list] ", "both": "[Both markets · list] "}[market]
     r = requests_log.add(j, "idea", where + text.strip(), about=f"list:{market}", by=by, topic=topic, waits=waits, due=due)
@@ -823,6 +864,14 @@ def set_kind(j, num: int, waits: str, due: str | None = None, topic: str | None 
     r = _get(j, num)
     if not r:
         raise ValueError(f"no item {num}")
+    if r.get("waits") == "YOU" and line and line.strip() != (r.get("line") or "").strip():      # flag 553: a card's words never change
+        raise CardRefused("a card's words never change once filed: close it as replaced and file a new one")
+    if waits == "YOU" and r.get("waits") != "YOU":                                               # flag 553: becoming a card, whole, never a fourth
+        bad = card_misfit(line or card_words(r), advice or advice_of(r.get("note")))
+        if bad:
+            raise CardRefused("a card must fit whole: " + "; ".join(bad) + ". Shorten its line first")
+        if len(open_cards(j)) >= MAX_CARDS:
+            raise CardRefused(f"{MAX_CARDS} cards already wait for Madhav: answer or close one first")
     j.db.execute("UPDATE owner_requests SET waits=?, due=COALESCE(?, due), topic=COALESCE(?, topic), seen=COALESCE(?, seen) WHERE id=?",
                  (waits, due, topic, seen, r["id"]))
     if advice:
@@ -1059,6 +1108,16 @@ def problems(j, board: list[dict] | None = None) -> list[str]:
         for num, state, status in j.db.execute("SELECT f.num, f.state, r.status FROM fix_flow f JOIN owner_requests r ON r.num=f.num "
                                                "WHERE r.status IN ('DONE','WONT') AND f.state NOT IN ('deployed','cancelled','noted')").fetchall():
             out.append(f"{requests_log.label(num)} is closed but its fix flow still says '{state}'")
+    except Exception:  # noqa: BLE001
+        pass
+    try:                                                        # flag 553: a card that cannot be shown whole is not sent; say so
+        cards = open_cards(j)
+        for r in cards:
+            bad = card_misfit(card_words(r), advice_of(r.get("note"), whole=True))
+            if bad:
+                out.append(f"{r['label']} is not shown to Madhav, because {bad[0]}: close it as replaced and file a shorter one")
+        if len(cards) > MAX_CARDS:
+            out.append(f"{len(cards)} cards are open, at most {MAX_CARDS}: answer or close the oldest")
     except Exception:  # noqa: BLE001
         pass
     for x in board:

@@ -135,6 +135,7 @@ def test_his_answer_in_the_app_is_kept_and_does_what_it_says(j, tmp_path, monkey
     flags list"."""
     from jarvis.service import places
 
+    monkeypatch.setattr(openlist, "MAX_CARDS", 4)     # 24 Dec 2026 (flag 553): three at most has its own test; this scenario of 10 Nov holds four
     look = openlist.open_item(j, "Look at build 0.4.0 (14) on your iPhone; say yes or what to change.", "YOU", market="both", on_yes="done")
     dec = openlist.open_item(j, "Include the options line's result in the account total?", "YOU", market="india", advice="yes, as its own line")
     step = openlist.open_item(j, "Phone notes need your Apple sign-in once: your step.", "YOU", market="both")

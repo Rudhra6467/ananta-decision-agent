@@ -22,6 +22,15 @@ The real-time dry run stops when the first live day starts.
 
 A written review: did live match paper (fills, stops, costs, alerts), and were the losses ordinary ups and downs or a fault? It is the only door to the one refill, and Madhav decides that in writing.
 
+## After 15 and after 20 live trades (Madhav, 24 Dec 2026, flag 590)
+
+"I like your suggestion, let’s put the pause after 20 trades with a reminder after 15th trade , So we can discuss about it here as well."
+
+- **The 15th trade is closed:** one note on his phone, "15 of 20 live trades done". The morning review lays the fifteen beside paper, trade by trade: fills, stops, costs, alerts, and what is left of the money. He writes in the chat, and the talk is about one question: go on after the 20th, change something, or go back to paper.
+- **The 20th trade is made:** no new live buy until he says yes again, in his words. A lot that is held is watched and sold as always; the paper line runs on, so nothing is missed while live waits.
+- **His yes** says up to which trade it holds. If he names none, it is the next 20, with a reminder five trades before.
+- About 25 sessions for 20 trades, 19 for 15 (31 paper trades in 39 sessions under the live rules, to 21 Dec). The money stops can pause it earlier.
+
 ## Every week
 
 - Friday evening: the loss review, by itself.

@@ -360,6 +360,17 @@ Madhav in chat, Wed 23 Dec 2026, 07:45 Toronto: "Yes , let's do that . I have ad
 | A look every evening (flag 574) | **yes, Sunday to Thursday at 18:20 Toronto** (Madhav in chat, 09:01: "yes to Want me to set up that evening run on your Mac, Sunday to Thursday, allowed to settle collisions by these rules and make small tested repairs?"). Never money, Zerodha, a paper rule, the exam, the Ask, the live code or a restart; everything in by 19:45 | scheduled task "Ananta India: evening look"; `scheduled_tasks_v1.json` |
 | Claude sits in on live nights (flag 575) | **one trial night first, Mon 4 Jan, on the rehearsal** (Madhav in chat, 09:49: "yes to Want me to set up one trial night on Monday 4 January, during that night's rehearsal, with Claude only reading on your Mac and messaging you if something is wrong"). Whether it sits in on the live nights is decided with the live-day sheet (400) | scheduled task "Ananta India: Claude sits in, trial night"; the look and its tests in `~/ananta_runs/sit_in/` |
 
+### Decision of 24 Dec: a pause after 20 live trades
+
+Madhav in chat, Thu 24 Dec 2026, 18:16 Toronto. He was asked whether live buying should stop after the first ten trades until he says yes again: "I like your suggestion, let’s put the pause after 20 trades with a reminder after 15th trade , So we can discuss about it here as well."
+
+| Item | Decision | Where |
+|---|---|---|
+| The pause (flag 590) | **After the 20th live trade Ananta makes no new live buy until Madhav says yes again.** Counted in live buys, an open one included. What is held is watched and sold as always, and the paper line runs on | the live path, switched off, with its test, by Tue 29 Dec; `golive_requirements_v1.md` row 29 |
+| The reminder | **After the 15th live trade is closed: one note on his phone,** and Claude lays the fifteen trades beside paper in the chat, so the talk comes before the pause | `live_running_v1.md` |
+| His new yes | In his own words, through the change door, as the refill's. It says up to which trade it holds; when he names none, it is the next 20, with the reminder five trades before (Claude's reading, the stricter one; his to change) | flag 590 |
+| What stays as it was | The written review after every ten live trades (12 Dec) is still written; it stops nothing by itself, since he was offered a pause at ten and chose twenty. The money stops (40% under the high, Rs 40,000 left, no second entry after a bad first) and the read at 30 live trades stop live buying on their own, also before the 20th | "Decision of 12 Dec"; "Decisions of 20 Dec" |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

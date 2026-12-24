@@ -327,14 +327,15 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare; 510 closed as built (its storms and rehearsal mode), its ten nights opened as 583",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare; 510 closed as built (its storms and rehearsal mode), its ten nights opened as 583; the main Mac restarted by Madhav's hand with macOS 27.3.1 (577): everything of Ananta back within two minutes, but not the rehearsal that was running (586); the update switched automatic updates on again, his step once more (576)",
       "flags": [
         522,
         510,
         552,
         576,
         578,
-        545
+        545,
+        577
       ]
     },
     {
@@ -389,11 +390,12 @@
     {
       "date": "2026-12-29",
       "day": "Tue 29 Dec",
-      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms)",
+      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms); a small starter that brings the live runner back within a minute after a crash or a restart of the Mac, with its storm (586)",
       "flags": [
         444,
         540,
-        561
+        561,
+        586
       ]
     },
     {
@@ -410,14 +412,6 @@
       "what": "NSE's 2027 holidays on file, or said to be still missing; the options line goes into 2027 with its 2026 model, by Madhav's decision of 21 Dec (534), and the morning hunt knows it",
       "flags": [
         516
-      ]
-    },
-    {
-      "date": "2027-01-02",
-      "day": "Sat 2 Jan",
-      "what": "the main Mac restarted once by hand, with Madhav, right after the 14:00 restart of the services: does everything of Ananta come back by itself, and in how many minutes (577)",
-      "flags": [
-        577
       ]
     },
     {

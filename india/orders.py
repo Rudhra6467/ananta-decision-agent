@@ -718,6 +718,8 @@ def backstop_for(plan: Plan, option_price: float) -> float | None:
     lvl = backstop_index(plan)
     if lvl is None or plan.extra.get("delta") is None or plan.extra.get("index_entry") is None:
         return None
+    if plan.extra.get("backstop_share") is not None:      # flag 578: the option valued 1.25 stops away, widened on the index
+        return backstop_at_value(option_price, plan.extra["backstop_share"])
     if plan.extra.get("stop_share") is not None:          # flag 572: the option valued at the stop (rules.stop_share)
         return backstop_at_share(option_price, plan.extra["stop_share"])
     return backstop_trigger(option_price, plan.extra["delta"], plan.extra["index_entry"], lvl)
@@ -730,6 +732,14 @@ def backstop_at_share(option_price: float, share: float, widen: float = BACKSTOP
     p = float(option_price)
     loss = p * (1.0 - min(1.0, max(0.0, float(share))))
     return _tick_down(max(TICK, p - loss * float(widen)))
+
+
+def backstop_at_value(option_price: float, share: float) -> float:
+    """24 Dec 2026 (flag 578): the backstop at the option's own value with the index BACKSTOP_WIDEN times as far as its stop
+    (rules.stop_inputs 'backstop_share'), so the widening is on the index and the GTT fires soon after a stop the Mac missed.
+    backstop_at_share widened the rupee loss and put the trigger near the value at two stops. Never under one price step."""
+    return _tick_down(max(TICK, float(option_price) * min(1.0, max(0.0, float(share)))))
+
 
 
 FLOOR_TRIGGER = 2 * TICK        # flag 572: a trigger at or under two price steps on an option worth more is no stop at all

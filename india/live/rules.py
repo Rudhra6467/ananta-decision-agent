@@ -36,6 +36,11 @@ SKIP_EXPIRES_TODAY = "skip: the option expires today and would be held overnight
 # is set from the index level 1 x ATR(14) against the entry (the paper line's own next-open intraday stop distance), placed
 # orders.BACKSTOP_WIDEN (1.25) times further away on the option, as the index-stop exits' backstops are.
 TIME_BACKSTOP_ATR = 1.0
+# 24 Dec 2026 (flag 578, found reading the second rehearsal night): the backstop sits where the option is worth its value with the index
+# BACKSTOP_WIDEN_INDEX times as far as its stop (1.25 stops), widened on the index. The fix of 23 Dec (572) widened the rupee loss
+# instead: 1.25 x a loss of 79% of the premium put the trigger near the value at two stops (Rs 7.25 under a Rs 368.55 put).
+# orders.BACKSTOP_WIDEN is the same number (a test holds them together).
+BACKSTOP_WIDEN_INDEX = 1.25
 TIME_EXITS = ("T1130", "T1515")
 
 
@@ -211,6 +216,9 @@ def stop_inputs(d: dict, or_range: tuple[float, float] | None = None, entry_open
             sh = stop_share(p, F, opt["strike"], T, opt["type"] == "CE", float(lvl) - entry)
             if sh is not None:
                 out["stop_share"] = sh
+                wide = stop_share(p, F, opt["strike"], T, opt["type"] == "CE", (float(lvl) - entry) * BACKSTOP_WIDEN_INDEX)
+                if wide is not None:                       # flag 578: the value 1.25 stops away, widened on the index
+                    out["backstop_share"] = wide
     return out
 
 

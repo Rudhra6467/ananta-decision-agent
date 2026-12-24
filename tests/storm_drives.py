@@ -63,7 +63,40 @@ def plan(exit_: str) -> rules.Plan:
                       extra={"delta": 0.5, "index_entry": 63400.0, "index_stop": 63000.0, "intraday_stop": 63000.0,
                              "time_backstop_index": 63000.0, "next_session": NXT,
                              # flag 572: the backstop from the option valued at the stop, as rules.stop_inputs gives it live
-                             "stop_share": rules.stop_share(900.0, 63450.0, 63400.0, 6 / 365, True, -400.0)})
+                             "stop_share": STOP_SHARE,
+                             # flag 578: and the option valued 1.25 stops away, widened on the index, where the backstop sits
+                             "backstop_share": BACKSTOP_SHARE})
+
+
+STOP_SHARE = rules.stop_share(900.0, 63450.0, 63400.0, 6 / 365, True, -400.0)
+BACKSTOP_SHARE = rules.stop_share(900.0, 63450.0, 63400.0, 6 / 365, True, -400.0 * rules.BACKSTOP_WIDEN_INDEX)
+
+
+def too_far(trigger: float, option_price: float, backstop_share: float) -> bool:
+    """24 Dec 2026 (flag 578): is the backstop under the option's value 1.25 stops away (backstop_share, rules.stop_inputs), by more
+    than two price steps of rounding? Then it fires only after a bigger move than the design allows. A check of the storms (the morning
+    hunt has its own, P10:far), never a live step. (A first look at 1.5 stops let the storms' own deep option pass with the fault.)"""
+    try:
+        return float(trigger) < float(option_price) * float(backstop_share) - 2 * orders.TICK
+    except (TypeError, ValueError):
+        return False
+
+
+def far_backstops(ledger: list[dict]) -> list[str]:
+    """Flag 578: a first backstop (what 'gtt') under the option's value 1.25 stops away fires only after a bigger move than designed."""
+    import json as _json
+    out = []
+    for r in ledger:
+        if r.get("what") != "gtt" or r.get("step") != "before":
+            continue
+        try:
+            c = _json.loads((r.get("data") or {}).get("condition") or "{}")
+            trig, last = float(c["trigger_values"][0]), float(c["last_price"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        if too_far(trig, last, BACKSTOP_SHARE):
+            out.append(f"the backstop at {trig} on an option at {last} is under its value 1.25 stops away ({last * BACKSTOP_SHARE:.2f})")
+    return out
 
 
 # ---------------------------------------------------------------- the troubles, each a function (zerodha, clock, rng) -> a word on what
@@ -186,6 +219,7 @@ def truths(z: Zerodha, pages: list[str]) -> list[str]:
         bad.append("an open lot with no stop at Zerodha and no page to Madhav")
     elif naked and not at_floor:
         bad.append(f"a lot held with no stop at Zerodha at the night's end, though Madhav was paged: {naked[0]}")
+    bad += far_backstops(orders.read_ledger())                    # flag 578: the backstop where it fires soon after a missed stop
     diffs = reconcile.differences(orders.read_ledger(), z.trades(), z.positions(), z.get("/gtt/triggers"), z.orders())
     # 22 Dec 2026 (flag 556; Madhav's yes of 21 Dec): counted strictly, as the design says. A night counts as good only if the record equals
     # Zerodha's at its end; a page to Madhav no longer lets a difference pass (31 of 2,240 nights did on e999f626, all a lot held with no stop)

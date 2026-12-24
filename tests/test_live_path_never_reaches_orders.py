@@ -76,6 +76,7 @@ SAMPLES = {
     "orders.backstop_trigger": lambda k, p: orders.backstop_trigger(1000.0, 0.5, 63400.0, 63000.0),
     "orders.backstop_at_share": lambda k, p: orders.backstop_at_share(1000.0, 0.6),                       # flag 572
     "orders.floor_trigger": lambda k, p: orders.floor_trigger(0.05, 514.55),                               # flag 572
+    "orders.backstop_at_value": lambda k, p: orders.backstop_at_value(1000.0, 0.4),                       # flag 578
     "orders.index_stop_hit": lambda k, p: orders.index_stop_hit("CE", 1.0, 2.0),
     "orders.index_stop_touched": lambda k, p: orders.index_stop_touched("CE", (3.0, 3.0, 1.0), 2.0),     # flag 486
     "orders.watch_stop": lambda k, p: orders.watch_stop(BN),                                              # flag 449

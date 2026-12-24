@@ -30,9 +30,20 @@ def test_572_the_night_that_failed_now_keeps_all_four_truths():
     assert d["ok"], d["bad"]
 
 
+# 24 Dec 2026 (flag 578): with the backstop 1.25 stops away (no longer widened on the rupee loss) the night above fires its backstop
+# earlier and no longer needs the put-back; this night of the same pair does (found by ~/ananta_runs/prelive/seek_578.py), so the
+# deliberate break still has a night to turn red, and the night itself passes with the tries as they are.
+NIGHT_BREAK = ([S.signin_dies, S.drop_at_send], 2054189)
+
+
+def test_572_the_break_night_keeps_all_four_truths_as_it_is():
+    d = S.night(*NIGHT_BREAK)
+    assert d["ok"], d["bad"]
+
+
 def test_572_deliberate_break_one_try_only_and_the_night_fails(monkeypatch):
     monkeypatch.setattr(S.orders, "GTT_TRIES", 1)
-    d = S.night(*NIGHT)
+    d = S.night(*NIGHT_BREAK)
     assert not d["ok"] and "no stop at Zerodha" in d["bad"][0]
 
 

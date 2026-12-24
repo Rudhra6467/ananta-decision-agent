@@ -178,7 +178,10 @@ def test_449_after_the_fill_the_same_day_stop_gets_its_backstop(monkeypatch):
     assert out["done"] and out["trigger_id"] == 77 and sent[0]["what"] == "gtt"
     # 23 Dec 2026 (flag 572): from the option valued at the stop (stop_share), no longer the straight line on the delta
     assert "stop_share" in p.extra
-    assert out["trigger"] == orders.backstop_at_share(900.0, p.extra["stop_share"])
+    # 24 Dec 2026 (flag 578): at the option's value 1.25 stops away, widened on the index, no longer on the rupee loss
+    assert "backstop_share" in p.extra
+    assert out["trigger"] == orders.backstop_at_value(900.0, p.extra["backstop_share"])
+    assert out["trigger"] > orders.backstop_at_share(900.0, p.extra["stop_share"])
     assert orders.TICK < out["trigger"] < 900.0
 
 

@@ -659,12 +659,17 @@ def alarms(sc: dict | None, rows: list[dict], went: str = "") -> dict[str, list]
 STAND_H = 14                    # hours: a chat may stop at 8:30 pm and go on at 8 am
 
 
-def stands(rows: list[dict], work: dict[str, float], now: float) -> list[str]:
+def stands(rows: list[dict], work: dict[str, float], now: float, cards: dict | None = None) -> list[str]:
     """P12: a job in somebody's hands, due by tomorrow, that nothing has moved since the day before: neither the job nor the folder it is built in.
-    On 22 Dec 550 and 551 stood finished and not in for three hours, and no one was told that their chat had stopped. work: {folder or branch: its last work}."""
-    out, by = [], str(dt.datetime.fromtimestamp(now).date() + dt.timedelta(days=1))
+    On 22 Dec 550 and 551 stood finished and not in for three hours, and no one was told that their chat had stopped. work: {folder or branch: its last work}.
+    A job in the name of a scheduled task whose day has not passed is not standing: it waits for its day (24 Dec 2026: 565, due Fri 25 Dec 12:10, was named for nothing)."""
+    today = dt.datetime.fromtimestamp(now).date()
+    out, by = [], str(today + dt.timedelta(days=1))
+    waits = [(t.get("name") or "", f) for t in (cards or {}).get("tasks") or [] for x in t.get("duties") or [] if str(x.get("date") or "") >= str(today) for f in x.get("flags") or []]
     for r in rows:
         if r["status"] in CLOSED or r["kind"] == "PARKED" or (r.get("due") or by) > by or not (h := L.hand(r)):
+            continue
+        if any(f == r["flag"] and L.same_chat(h, name) for name, f in waits):
             continue
         moved = max([r["updated"], h.get("since") or 0, *(t for n, t in work.items() if n and n in str(h.get("where") or h.get("words") or ""))])
         if now - moved > STAND_H * 3600:
@@ -878,8 +883,8 @@ def look(now: float | None = None) -> tuple[list[str], list[str]]:
         "P6:cut": cut_sentences(cut),
         **alarms(_load(Path.home() / "ananta_data" / "selfcheck.json"), said["rows"], went_in(book_lines, here)),
         "P10:hooks": commit_check.installed(),
-        "P12:stands": stands(said["rows"], work, now),
-        "P12:hands": two_hands(said["rows"], json.loads((REG / "scheduled_tasks_v1.json").read_text()), here),
+        "P12:stands": stands(said["rows"], work, now, cards := json.loads((REG / "scheduled_tasks_v1.json").read_text())),
+        "P12:hands": two_hands(said["rows"], cards, here),
         "P14:work": left_work(said["rows"], todo),
         "P14:pages": left_on_pages(_pages_of_the_week(here)),
         "P7:phones": too_many(json.loads(notes.read_text().splitlines()[-1]) if notes.exists() else None, len(json.loads(phones.read_text())) if phones.exists() else 0)}

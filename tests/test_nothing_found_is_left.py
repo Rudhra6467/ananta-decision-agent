@@ -83,6 +83,18 @@ def test_a_job_that_has_stood_since_yesterday_is_named_550():
     assert len(P.stands([old_way], {}, NOW)) == 1 and P.stands([old_way], {"ananta-records-fx1222": NOW}, NOW) == []
 
 
+def test_a_job_that_waits_for_the_day_of_its_own_task_does_not_stand_565():
+    """24 Dec 2026, 07:29: the second Claude's job of Fri 25 Dec, 12:10, taken in its task's name on Wed, was said to stand still."""
+    name = "a second Claude tests Saturday's jobs (Madhav's yes of 22 Dec, 565)"
+    cards = {"tasks": [{"name": name, "duties": [{"date": "2026-12-25", "do": "test", "flags": [565]}, {"do": "test", "flags": [566]}]}, {"name": "daily review", "duties": []}]}
+    job = _r(565, held={**ME, "who": name, "session": ""}, updated=NOW - 24 * H, due="2026-12-24")
+    assert P.stands([job], {}, NOW, cards) == [] and len(P.stands([job], {}, NOW)) == 1
+    assert len(P.stands([job], {}, NOW + 72 * H, cards)) == 1, "its day has passed and the job is still open"
+    assert len(P.stands([{**job, "flag": 550}], {}, NOW, cards)) == 1, "the task's day is for 565 only"
+    assert len(P.stands([{**job, "flag": 566}], {}, NOW, cards)) == 1, "a duty without a day waits for nothing"
+    assert len(P.stands([_r(565, held=ME, updated=NOW - 24 * H, due="2026-12-24")], {}, NOW, cards)) == 1, "another chat holds it"
+
+
 def test_a_job_in_two_hands_is_named_558():
     cards = {"tasks": [{"name": "the build of 22 Dec", "duties": [{"do": "build", "date": "2026-12-23", "flags": [558, 551]}, {"do": "land", "date": "2026-12-26", "flags": [558]}]},
                        {"name": "readiness run", "duties": [{"do": "build", "date": "2026-12-22", "flags": [558]}]}]}
@@ -186,6 +198,7 @@ def test_every_new_hunt_is_run_in_the_morning():
     look = src[src.index("def look("):src.index("def main(")]
     for f in ("alarms(", "went_in(", "stands(", "two_hands(", "left_work(", "left_on_pages(", "old_copies(", "cut_sentences(", "commit_check.installed()", "met_again("):
         assert f in look, f"{f} is built and nobody runs it (P2)"
+    assert 'stands(said["rows"], work, now, cards' in look and 'two_hands(said["rows"], cards, here)' in look, "both read the tasks' cards (565)"
     assert "'before'" in P.CUT, "a page that quotes the old, cut sentence of a repair is no fault"
 
 

@@ -383,7 +383,7 @@
     {
       "date": "2026-12-28",
       "day": "Mon 28 Dec",
-      "what": "the rehearsal nights go on to Fri 8 Jan (ten from Mon 28 Dec, ten needed, none spare: the nights of Wed 23 and Thu 24 ran a backstop that was not the design's, 572 and 578; if Fri 1 Jan is not a session, nine fit); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag",
+      "what": "the rehearsal nights go on to Fri 8 Jan (ten from Mon 28 Dec, ten needed, none spare: the nights of Wed 23 and Thu 24 ran a backstop that was not the design's, 572 and 578; if Fri 1 Jan is not a session, nine fit); seven pre-live tests run again (515); one rule book for the scheduled tasks, its texts to Madhav first (507); the rule book also says who takes the call when two things collide (who_decides_v1.md), and that every Sunday the project's pages of the week are read for findings without a flag; the drill beside test T3, each source unplugged once, written as a table: each number live money hangs on, its one owner, its age limit, what happens without it (both outside reviewers, 24 Dec)",
       "flags": [
         507,
         515
@@ -392,20 +392,22 @@
     {
       "date": "2026-12-29",
       "day": "Tue 29 Dec",
-      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms); a small starter that brings the live runner back within a minute after a crash or a restart of the Mac, with its storm (586)",
+      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms); a small starter that brings the live runner back within a minute after a crash or a restart of the Mac, with its storm (586); no live buy while the written review after ten live trades is due (590)",
       "flags": [
         444,
         540,
         561,
-        586
+        586,
+        590
       ]
     },
     {
       "date": "2026-12-30",
       "day": "Wed 30 Dec",
-      "what": "the second outside review of the finished live code, by someone who did not build it (Rule A)",
+      "what": "the second outside review of the finished live code, by someone who did not build it (Rule A); from this day every read of a stock trial gives random picks of the same day beside its mark (591)",
       "flags": [
-        514
+        514,
+        591
       ]
     },
     {
@@ -447,11 +449,12 @@
     {
       "date": "2027-01-10",
       "day": "Sun 10 Jan",
-      "what": "the live-ready check again, locked by Madhav, with the live-day sheet (400); then his decision (238); before it, everyone but Madhav signed out of Ananta and his password changed on his iPhone 17 Pro, then checked (526); it reads every row of golive_requirements_v1.md, the account itself first (537 to 540, 547)",
+      "what": "the live-ready check again, locked by Madhav, with the live-day sheet (400); then his decision (238); before it, everyone but Madhav signed out of Ananta and his password changed on his iPhone 17 Pro, then checked (526); it reads every row of golive_requirements_v1.md, the account itself first (537 to 540, 547); for Madhav that day: which comes first once the live test runs, the risk desk or new trading studies? (592)",
       "flags": [
         238,
         400,
-        526
+        526,
+        592
       ]
     },
     {

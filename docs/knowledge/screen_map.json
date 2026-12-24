@@ -1,7 +1,8 @@
 {
   "about": "The India app's screen map (the app change checklist, point 4; Madhav, 12 Dec 2026: 'We kept missing some while applying changes'). Each screen's sections in order, where each kind of row goes when tapped, and which pages can minimise. Updated before any code; read by jarvis/india/screenmap.py and checked on every screen by tests/test_whole_app_taps.py.",
-  "updated": "2026-12-14",
-  "changes_since": [{"flag": 498, "what": "Home's What Ananta did and the Morning view as one list; More's Proof is three items", "lands": "Sat 19 Dec, his named exception of 18 Dec"}],
+  "updated": "2026-12-24",
+  "changes_since": [{"flag": 498, "what": "Home's What Ananta did and the Morning view as one list; More's Proof is three items", "lands": "Sat 19 Dec, his named exception of 18 Dec"},
+                    {"flag": 582, "what": "a back arrow on a sheet page opened from another sheet page", "lands": "Sat 26 Dec, if the second Claude passes it on Fri 25 (565)"}],
   "last_change": {"flag": 460, "what": "Markets in Madhav's order of 12 Dec; four new index pages; stock and index pages like Wealthsimple's", "lands": "Sat 19 Dec before 13:30, his named exception to the scope freeze (flag 435)"},
   "row_kinds": {
     "trade": {"opens": "page", "titles": ["Options trade", "Trade", "Position", "Practice trade"], "never_places": ["options", "holdings"], "minimise": true,
@@ -18,6 +19,10 @@
                  "holdings": "Your Zerodha holdings, reached from the header of its section"},
   "minimise": {"only": "trade pages", "titles": ["Options trade", "Trade", "Position", "Practice trade"],
                "why": "build 29 (Madhav, 10 Dec): 'Not everything needs that action'; every other sheet closes when dragged down"},
+  "back": {"flag": 582, "where": "a sheet page opened from another sheet page that is up: a place or a page in the sheet (Home's boxes, the options line, a trade, a stock, an index, a watchlist)",
+           "how": "a back arrow at the top left, beside a trade's minimise; it, Android's back, a swipe in from the left edge and Escape go one step back, to the stop and the place on the page he left; the X, the dimmed screen and a drag or fling down close the whole sheet",
+           "not": "the open list's cards, pages pushed as screens, a sheet opened from the screen behind while a trade's page is minimised",
+           "why": "Madhav, 24 Dec 2026, with five photos from Home to one trade: 'There is no way back from that trade page, I can either close it or minimise it'"},
   "screens": {
     "markets": {
       "search": "pinned at the top (flag 440)",

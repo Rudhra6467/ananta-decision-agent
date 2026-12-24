@@ -1764,7 +1764,8 @@ def options_pnl_page(full: bool = True) -> dict:
                     f"join{'s' if len(later) == 1 else ''} at the next close.") if later else None,
              K.pricechart("OPTIONSPNL", "Options profit/loss", kind="line", private=True),
              K.kv(kv, title="Wins and losses") if kv else None,
-             K.rows("Trades on paper", [_trade_row(r) for r in trades[:3]], count=len(trades),
+             # 24 Dec 2026 (flag 582, found drawing his journey from Home to a trade): these three rows opened nothing; a trade row opens its trade
+             K.rows("Trades on paper", [_with_page(r) for r in trades[:3]], count=len(trades),
                     more=K.to_page(option_trades_page(trades)) if len(trades) > 3 else None) if trades and full else None,
              K.trust("Paper only, realistic fills, one option lot a trade. Too few sessions to judge yet: graded after 20.")]
     return K.page("Options profit/loss", parts,

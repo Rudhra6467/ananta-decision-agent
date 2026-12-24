@@ -16,6 +16,7 @@ import { AnantaMark } from "./logo";
 import { goTab } from "./context";
 import { type Market, setMarket, useMarket } from "./market";
 import { ChevDown, ChoiceSheet } from "./choicesheet";
+import { back as trailBack, backWords, opened, startFrom, startStop } from "./sheettrail";
 import { TileArt, hasArt } from "./tileart";
 import { useData } from "./useData";
 import { soft, tap } from "./haptics";
@@ -282,7 +283,7 @@ function Hero({ p, needs, sym }: { p: any; needs?: number; sym?: string }) {
       {rc ? (
         <Text style={[T.row, { color: toneColor(rcTone) ?? C.text, ...NUM }]} accessibilityLabel={`${rcText} ${rc.words}`}>{rcText} <Text style={{ color: C.dim, fontWeight: "500" }}>{rc.words}</Text></Text>
       ) : p.change || p.since ? (
-        <Text style={[T.row, { color: toneColor(p.tone) ?? C.text }]}>{p.change ? m(p.change) + " " : ""}<Text style={{ color: C.dim, fontWeight: "500" }}>{p.since}</Text></Text>
+        <Text style={[T.row, { color: toneColor(p.tone) ?? C.text }]}>{p.change ? m(p.change) + " " : ""}<Text style={{ color: C.dim, fontWeight: "500" }}>{m(p.since)}</Text></Text>
       ) : null}
     </View>
   );
@@ -448,6 +449,8 @@ function CardRow({ r }: { r: any }) {
   return r.to ? <Pressable onPress={() => go(r.to)} accessibilityRole="button" style={({ pressed }) => [...style, { opacity: pressed ? 0.85 : 1 }]}>{body}</Pressable> : <View style={style}>{body}</View>;
 }
 function Section({ p, rows, needs }: { p: any; rows?: any[]; needs?: number }) {
+  const m = useMask();
+  if (p.sub) p = { ...p, sub: m(p.sub) };              // 24 Dec 2026 (flag 582's picture check): the eye hides an amount in a heading's note too
   const rs = rows ?? p.rows ?? [];
   if (!rs.length) return null;
   const n = needs ?? p.count;
@@ -646,7 +649,7 @@ function Bars({ p }: { p: any }) {
             <View accessibilityLabel={`${b.done} of ${b.need}`} style={{ height: 6, borderRadius: 3, backgroundColor: C.card2 }}>
               {f > 0 ? <View style={{ width: `${Math.round(100 * f)}%`, height: 6, borderRadius: 3, backgroundColor: C.text }} /> : null}
             </View>
-            {b.note ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{b.note}</Text> : null}
+            {b.note ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{m(b.note)}</Text> : null}
           </View>
         );
       })}
@@ -744,7 +747,7 @@ function Chart({ p }: { p: any }) {
           ))}
         </View>
       ) : null}
-      {p.caption ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{p.caption}</Text> : null}
+      {p.caption ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{m(p.caption)}</Text> : null}
     </View>
   );
 }
@@ -966,8 +969,11 @@ function Notices({ p }: { p: any }) {
 // ---------------------------------------------------------------------------------------------------- 11 · bottom sheet (one thing at a time)
 let sheet: any = null;
 const sheetSubs = new Set<() => void>();
-export function openSheet(s: any) { sheet = s; sheetSubs.forEach((f) => f()); }
+// 24 Dec 2026 (flag 582; Madhav: "There is no way back from that trade page, I can either close it or minimise it"): a sheet page opened from
+// another sheet page that is up keeps the one it came from (src/sheettrail.ts), so it can go back to it; closing the sheet lets the trail go.
+export function openSheet(s: any) { sheet = opened(sheet, s); sheetSubs.forEach((f) => f()); }
 export function closeSheet() { if (sheet) { sheet = null; sheetSubs.forEach((f) => f()); } }
+export function backSheet(): boolean { const b = trailBack(sheet); if (!b) return false; sheet = b; sheetSubs.forEach((f) => f()); return true; }
 function minimiseSheet(v: boolean) { if (sheet && !!sheet.mini !== v) { sheet.mini = v; sheetSubs.forEach((f) => f()); } }   // 10 Dec 2026: the small bar above the tabs
 export function SheetHost() {
   const [, bump] = useState(0);
@@ -991,6 +997,7 @@ const LIFT = 48;                                       // the sheet runs on belo
 const ROUND = () => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: C.card2 });
 const OPEN = { stiffness: 240, damping: 26, mass: 1 };
 const BACK = { stiffness: 280, damping: 26, mass: 1 };
+const SLIDE = { stiffness: 300, damping: 34, mass: 1, overshootClamping: true };   // a sheet page sliding in from the page before it, or back (flag 582)
 
 // The screen behind a tall sheet: it steps back a little, with rounded corners, on black.
 export function SheetStage({ children }: { children: React.ReactNode }) {
@@ -1037,6 +1044,10 @@ function Fade() {
 // 11 Dec 2026 (build 29; Madhav, 10 Dec: "doesn't need minimise, when dragged down, it closes. Not everything needs that action"):
 // minimising is only for a trade's own page (the server marks it "sheet": "mini"); every other sheet, a stock, an index, a holding, the
 // options line, a watchlist, Home's numbers, rests at full or 78% and closes when dragged down past the 78% stop, as on 10 Nov.
+// 24 Dec 2026 (flag 582; Madhav: "there is no proper way to go back and forth between the sheet pages"): a sheet page opened from another
+// sheet page has a back arrow at the top left (beside a trade's minimise); it, Android's back, a swipe in from the left edge and Escape go
+// one step back, to the stop and the place on the page he left; the page slides and the sheet stays up. The X, the dimmed screen and a drag
+// or fling down still close the whole sheet.
 const MINI_H = 60;
 const TABS_UP = 58 + 12;                               // the tab bar's pill (app/new/_layout.tsx BAR_H) and a gap above it
 function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: any; peek?: any; full?: boolean; mini?: boolean }) {
@@ -1056,8 +1067,19 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
   const miniA = useRef(new Animated.Value(0)).current;
   const edgeX = useRef(new Animated.Value(0)).current;
   const miniX = useRef(new Animated.Value(0)).current;
+  // 24 Dec 2026 (flag 582): this sheet page's own entry in the sheet: the pages it came from, how it came, its stop and how far down it was read
+  const me = useRef<any>(sheet).current;
+  const trail: any[] = me?.trail || [];
+  const via: string | undefined = me?.via;
+  const W = Math.min(useWindowDimensions().width, 720);
+  const slideX = useRef(new Animated.Value(via === "push" ? W : via === "back" ? -Math.round(W * 0.3) : 0)).current;   // the page slides; the sheet stays up
+  const slideO = useRef(new Animated.Value(via === "back" ? 0 : 1)).current;
+  const scroller = useRef<ScrollView>(null);
+  const backY = useRef<number>(via === "back" ? Math.max(0, Number(me?.y) || 0) : 0);   // back where he had read to
   const canMini = page?.sheet === "mini";               // only a trade's own page can be minimised
   const at = useRef<number>(full ? 0 : BIG);            // the stop it rests at (1 when minimised)
+  const placed = useRef(false);
+  if (!placed.current) { placed.current = true; if (via) at.current = startStop(me, !!full, BIG); }   // coming back: the stop it was left at
   const from = useRef<number>(0);
   const leaving = useRef(false);
   const dismiss = (v = 0) => {
@@ -1070,6 +1092,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
   const settle = (to: number, v = 0) => {
     if (to >= 1) {                                      // minimised: the sheet goes down, the bar comes up
       at.current = 1;
+      if (me) me.at = 1;
       soft();
       Animated.spring(SHEET_Y, { toValue: 1, velocity: v, stiffness: 320, damping: 34, mass: 1, overshootClamping: true, useNativeDriver: NATIVE }).start();
       miniX.setValue(0);
@@ -1078,25 +1101,56 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
     }
     if (at.current !== to) soft();
     at.current = to;
+    if (me) me.at = to;
     Animated.spring(SHEET_Y, { toValue: to, velocity: v, ...BACK, useNativeDriver: NATIVE }).start();
   };
   const restore = () => {
     if (leaving.current) return;
     tap();
     at.current = BIG;
+    if (me) me.at = BIG;
     minimiseSheet(false);
     Animated.spring(SHEET_Y, { toValue: BIG, ...OPEN, useNativeDriver: NATIVE }).start();
   };
-  const keep = useKeepRef({ dismiss, settle, restore, U, BIG, canMini, bigPx: big });
-  useEffect(() => {
-    SHEET_Y.setValue(1);
+  // 24 Dec 2026 (flag 582): one step back along the trail (the arrow, Android's back, a swipe in from the left edge, Escape); false when there is none
+  const goBack = (): boolean => {
+    if (leaving.current || !trail.length) return false;
+    leaving.current = true;
     tap();
-    Animated.spring(SHEET_Y, { toValue: at.current, ...OPEN, useNativeDriver: NATIVE }).start();
-    const esc = (e: any) => { if (e.key === "Escape") keep.current.dismiss(0); };
+    Animated.timing(slideX, { toValue: W, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE }).start(() => backSheet());
+    return true;
+  };
+  const keep = useKeepRef({ dismiss, settle, restore, goBack, back: trail.length > 0, W, U, BIG, canMini, bigPx: big });
+  useEffect(() => {
+    if (me) me.at = at.current;
+    if (via) {                                          // from one sheet page to the next, or back to it: the sheet stays where it was, the page slides
+      const was = startFrom(me);
+      SHEET_Y.setValue(was ?? at.current);
+      if (was !== undefined && was !== at.current) Animated.spring(SHEET_Y, { toValue: at.current, ...BACK, useNativeDriver: NATIVE }).start();
+      Animated.parallel([Animated.spring(slideX, { toValue: 0, ...SLIDE, useNativeDriver: NATIVE }),
+                         Animated.timing(slideO, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE })]).start();
+    } else {
+      SHEET_Y.setValue(1);
+      tap();
+      Animated.spring(SHEET_Y, { toValue: at.current, ...OPEN, useNativeDriver: NATIVE }).start();
+    }
+    const esc = (e: any) => { if (e.key === "Escape" && !keep.current.goBack()) keep.current.dismiss(0); };
     const web = !NATIVE && typeof window !== "undefined";
     if (web) window.addEventListener("keydown", esc);
-    const back = BackHandler.addEventListener("hardwareBackPress", () => { keep.current.dismiss(0); return true; });
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { if (!keep.current.goBack()) keep.current.dismiss(0); return true; });
     return () => { if (web) window.removeEventListener("keydown", esc); back.remove(); SHEET_Y.stopAnimation(); SHEET_Y.setValue(1); };
+  }, []);
+  // coming back, the page is read on from where he left it: tried until it is there (its content may still be laying out; the web gives no
+  // size at once), and never against his finger (flag 582)
+  const restoreY = (h?: number) => {
+    const y = backY.current;
+    if (y <= 0 || (h !== undefined && h <= y)) return;
+    scroller.current?.scrollTo({ y, animated: false });
+  };
+  useEffect(() => {
+    if (backY.current <= 0) return;
+    const ts = [0, 60, 160, 320, 640, 1000].map((ms) => setTimeout(() => restoreY(), ms));
+    return () => ts.forEach(clearTimeout);
   }, []);
   useEffect(() => { if (got.data) Animated.timing(shown, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start(); }, [!!got.data]);
   useEffect(() => { Animated.timing(miniA, { toValue: mini ? 1 : 0, duration: mini ? 220 : 140, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start(); }, [!!mini]);
@@ -1127,16 +1181,19 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => keep.current.settle(at.current),
   })).current;
-  // a swipe in from the left edge is "going back": it closes the sheet
+  // a swipe in from the left edge is "going back": one step back when the page came from another sheet page (flag 582: the page follows
+  // the finger), otherwise it closes the sheet
   const edge = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_e, g) => g.dx > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-    onPanResponderMove: (_e, g) => edgeX.setValue(Math.max(0, g.dx)),
+    onPanResponderMove: (_e, g) => (keep.current.back ? slideX : edgeX).setValue(Math.max(0, g.dx)),
     onPanResponderRelease: (_e, g) => {
-      if (g.dx > 90 || g.vx > 0.6) Animated.timing(edgeX, { toValue: 600, duration: 180, useNativeDriver: NATIVE }).start(() => closeSheet());
-      else Animated.spring(edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start();
+      if (g.dx > 90 || g.vx > 0.6) {
+        if (keep.current.back) keep.current.goBack();
+        else Animated.timing(edgeX, { toValue: 600, duration: 180, useNativeDriver: NATIVE }).start(() => closeSheet());
+      } else Animated.spring(keep.current.back ? slideX : edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start();
     },
-    onPanResponderTerminate: () => Animated.spring(edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start(),
+    onPanResponderTerminate: () => Animated.spring(keep.current.back ? slideX : edgeX, { toValue: 0, ...BACK, useNativeDriver: NATIVE }).start(),
   })).current;
   // the small bar: a tap or a swipe up opens the sheet again; a swipe down or sideways closes it
   const miniPan = useRef(PanResponder.create({
@@ -1159,6 +1216,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
   // the main button stays at the bottom of the screen at the 78% stop (the sheet's own bottom is then below the screen)
   const pinY = SHEET_Y.interpolate({ inputRange: [0, BIG, 1], outputRange: [0, -(H - big), -(H - big)], extrapolate: "clamp" });
   const title = String(data?.title || peek?.label || "");
+  const titleOf = (s: any) => (s?.place ? SHEET_CACHE.get(`${mk}:${s.place}`)?.title : undefined);   // the page before, by name, for VoiceOver
   const hero = (data?.parts || []).find((p: any) => p.t === "hero");
   const line = [hero?.value, hero?.label && hero.label !== title ? hero.label : ""].filter(Boolean).join(" · ");
   return (
@@ -1176,18 +1234,29 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
             <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center" }}>
               <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.faint, opacity: 0.7 }} />
             </View>
+            {/* 24 Dec 2026 (flag 582): back to the sheet page this one was opened from; the X still closes the whole sheet */}
+            {trail.length ? (
+              <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel={backWords(me, titleOf)} hitSlop={6} style={ROUND()}>
+                <Icon name="back" size={18} color={C.text} stroke={2} />
+              </Pressable>
+            ) : null}
             {canMini ? (
               <Pressable onPress={() => settle(1)} accessibilityRole="button" accessibilityLabel="Minimise" hitSlop={6} style={ROUND()}>
                 <ChevDown color={C.text} size={18} />
               </Pressable>
-            ) : <View style={{ width: 36 }} />}
+            ) : trail.length ? null : <View style={{ width: 36 }} />}
             <Text numberOfLines={1} style={{ flex: 1, textAlign: "center", color: C.text, fontSize: 15, fontWeight: "600" }}>{page ? title : ""}</Text>
+            {trail.length && canMini ? <View style={{ width: 36 }} /> : null}
             <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
               <Icon name="close" size={17} color={C.text} stroke={2} />
             </Pressable>
           </View>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 28 + (H - big), gap: 16 }} showsVerticalScrollIndicator={false}
-            scrollEventThrottle={16} onScroll={(e) => { if (e.nativeEvent.contentOffset.y > 12 && at.current > 0 && at.current < 1) settle(0); }}   // reading on at 78% takes it to full, as the iPhone's sheets do
+          <Animated.View style={{ flex: 1, opacity: slideO, transform: [{ translateX: slideX }] }}>
+          <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 28 + (H - big), gap: 16 }} showsVerticalScrollIndicator={false}
+            onContentSizeChange={(_w, h) => restoreY(h)} onScrollBeginDrag={() => { backY.current = 0; }}
+            scrollEventThrottle={16} onScroll={(e) => { if (me && me !== sheet) return;   // a late scroll of a page that has gone (the web sends one at 0) changes nothing
+              const sy = e.nativeEvent.contentOffset.y; if (me) me.y = sy; if (backY.current > 0 && Math.abs(sy - backY.current) < 2) backY.current = 0;
+              if (e.nativeEvent.contentOffset.y > 12 && at.current > 0 && at.current < 1) settle(0); }}   // reading on at 78% takes it to full, as the iPhone's sheets do
             onScrollEndDrag={(e) => {
               if (e.nativeEvent.contentOffset.y >= -64) return;
               if (at.current <= 0 && BIG > 0.01) settle(BIG); else if (canMini) settle(1); else dismiss(0);   // a pull down past the top steps it down, then closes
@@ -1204,6 +1273,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
             )}
           </ScrollView>
           <Animated.View style={{ paddingBottom: Math.max(ins.bottom, 8), transform: [{ translateY: pinY }] }}><Fade /><Pinned p={data?.pinned} add={data && data.ready !== false ? pinnedAdd(data) : null} /></Animated.View>
+          </Animated.View>
         </View>
         <View {...edge.panHandlers} style={{ position: "absolute", left: 0, top: 58, bottom: LIFT, width: 16 }} />
       </Animated.View>
@@ -1249,7 +1319,7 @@ function SheetCards({ cards }: { cards: any[] }) {
           paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.card2 }}>
           <Text style={[T.meta, { color: C.dim }]}>{r[0].label}</Text>
           <Text style={[T.row, { color: C.text, flexShrink: 1, textAlign: "right" }]}>{m(r[0].value)}
-            {r[0].sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{`  ·  ${r[0].sub}`}</Text> : null}</Text>
+            {r[0].sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{`  ·  ${m(r[0].sub)}`}</Text> : null}</Text>
         </View>
       ) : (
         <View key={i} style={{ flexDirection: "row", gap: 10 }}>
@@ -1265,7 +1335,7 @@ function SheetCards({ cards }: { cards: any[] }) {
                     {f > 0 ? <View style={{ width: `${Math.round(100 * f)}%`, height: 6, borderRadius: 3, backgroundColor: C.gold }} /> : null}
                   </View>
                 ) : null}
-                {n || c.sub ? <Text style={[T.small, { color: C.dim }]}>{n ? `${d} of ${n} done${c.sub ? ` · ${c.sub}` : ""}` : c.sub}</Text> : null}
+                {n || c.sub ? <Text style={[T.small, { color: C.dim }]}>{m(n ? `${d} of ${n} done${c.sub ? ` · ${c.sub}` : ""}` : c.sub)}</Text> : null}
               </View>
             );
           })}

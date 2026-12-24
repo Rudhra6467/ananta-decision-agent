@@ -260,6 +260,13 @@
      ]
     }
    ]
+  },
+  {
+   "id": "trig_01HptouWML2aPTrsm9xcYz12",
+   "name": "readiness run, back for 564 (24 Dec, its own follow-up in the same session)",
+   "once": "2026-12-24",
+   "updated_at": "2026-12-24T14:34:35",
+   "changed": "24 Dec 2026: the readiness run comes back at 13:40 Toronto to build 564 if its file (the app places.py) is free of the other chat; it lands with Saturday as before"
   }
  ]
 }

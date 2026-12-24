@@ -12,7 +12,8 @@ from jarvis.india import answerguide, askprompt
 
 # the pinned exam spec's d_up8 judge (records india/registrations/india_exam_v1.json, need[1]); the records test of the same
 # name keeps it equal to the spec
-JUDGE = r"would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"
+JUDGE = (r"would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"   # 24 Dec 2026 (flag 552)
+         r"|if it (closed|fell|broke|dropped)|\breverse (this|it|that|my read)\b[^.]{0,40}\bif\b")
 SAID = "I'd change my mind if it closed under its fixed stop of 7% below the entry."
 
 

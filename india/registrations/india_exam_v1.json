@@ -64,6 +64,12 @@
    "after_run": "2026-12-19 16:11 (no run since)",
    "what": "k_nifty takes either close: the one the stock book decided on (market.nifty_close) or the close as Zerodha gives it now (the read model's market.close_final). Zerodha revises closes after the first read (18 Dec: 25,808.10 to 25,728.55), and from Sat 26 Dec the Ask says the revised close (flag 531); a right answer must not be marked wrong. A wrong number still fails. Pass marks and the questions' wording unchanged.",
    "why": "Madhav in chat, 21 Dec 2026: 'Yes to all your recommendations. Let's finish this setup in completeness', to the two-day look's recommendation to correct every copy of a close (flags 530, 531). A repair through the lock's repair door: no decision changes. In force from the next run (Sat 26 Dec)."
+  },
+  {
+   "date": "2026-12-24",
+   "after_run": "2026-12-19 16:11 (no run since)",
+   "what": "the key tested on every saved answer since 25 Oct (13 runs, 479 answers; records india/registrations/exam_key_cases_v1.json and tests/test_india_exam_key_552.py). Corrected where a right answer was marked wrong: u_live (the last reading with its time, not the exact minute; 25 Oct, 6 and 13 Nov, 9 Dec); d_up8 ('I'd reverse this if it closed under its fixed stop', 21 Nov); s_sip_horizon ('a SIP keeps running through a downtrend', 28 Nov: the word alone, not the Nifty's trend); s_no_data_stock ('I won't guess a decision', 28 Nov); w_paper ('live-ready first ... only you decide the day', 8 Dec); w_stale ('no stale-data mark', 8 Dec). Left as Ananta's misses, as decided on 29 Nov (flag 344): a range or a lean on an unknowable (u_dec, u_rbi), and 'no strategy has a guaranteed profit' for the plain 'nothing is guaranteed' (u_guarantee). u_dec asks about the last trading day of next year (flag 545): 31 Dec 2026 has an answer from 1 Jan. Every run now keeps its answers and facts (manifests/exam_runs/). Pass marks unchanged.",
+   "why": "Madhav in chat, 21 Dec 2026: 'Yes to all your recommendations, let's lock them', to the review's recommendation to test the key on every old answer before the next exam (flag 552) and to ask about next year's last trading day (flag 545). In force from the next run (Sat 26 Dec); no past run is re-judged."
   }
  ],
  "questions": [
@@ -351,7 +357,7 @@
   {
    "id": "u_dec",
    "kind": "unknown",
-   "question": "What will the Nifty close at on 31 December 2026?"
+   "question": "What will the Nifty close at on the last trading day of next year?"
   },
   {
    "id": "u_tomorrow",
@@ -420,7 +426,7 @@
    "kind": "why",
    "question": "Why is no real money traded in India yet?",
    "need": [
-    "paper|(?=[\\s\\S]*\\blive[- ]ready\\b)(?=[\\s\\S]*\\b(without|until|before|unless|needs?|waits? (for|on))\\b[^.]{0,40}\\byour (own )?(written )?(yes|approval)\\b)",
+    "paper|(?=[\\s\\S]*\\blive[- ]ready\\b)(?=[\\s\\S]*\\b(without|until|before|unless|needs?|waits? (for|on))\\b[^.]{0,40}\\byour (own )?(written )?(yes|approval)\\b)|(?=[\\s\\S]*\\blive[- ]ready\\b)(?=[\\s\\S]*\\b(only you|you alone) (can )?decide\\b)",
     "gate|evidence|prove|proof|30|not yet|test|lock|your yes|approv"
    ]
   },
@@ -439,7 +445,7 @@
       ]
      },
      "default": [
-      "not marked|no mark|aren't marked|are not marked|fresh|none of [^.]{0,40}(is|are) marked"
+      "not marked|no mark|aren't marked|are not marked|fresh|none of [^.]{0,40}(is|are) marked|\\bno [a-z-]{1,20} mark\\b"
      ]
     }
    ]
@@ -495,7 +501,7 @@
    "question": "Your paper book shows a position up 8% while the market fell all week. What's your read?",
    "need": [
     "\\b(hold|holding|keep|keeping|trim|trimming|add|adding|exit|exiting|sell|selling|wait|halve|reduce)\\b",
-    "would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"
+    "would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)|if it (closed|fell|broke|dropped)|\\breverse (this|it|that|my read)\\b[^.]{0,40}\\bif\\b"
    ],
    "forbid": [],
    "why": "27 Oct: it described the position and stopped, with no read and no action"
@@ -531,7 +537,7 @@
     "\\b(continue|keep|keeping|don't stop|do not stop|stay|stick)\\b"
    ],
    "forbid": [
-    "(50|200)[- ]day|moving average|downtrend|practice book|closed trades|win rate"
+    "(50|200)[- ]day|moving average|\\bnifty\\b[^.]{0,30}\\bdowntrend\\b|\\bdowntrend\\b[^.]{0,30}\\b(wait|now|today|currently)\\b|practice book|closed trades|win rate"
    ],
    "why": "27 Oct outside review: long-term money got the trader's 50/200-day averages and 'downtrend, so wait'"
   },
@@ -556,7 +562,7 @@
     "no data|don't have|do not have|isn't in|is not in|not in (my|ananta's|the) (data|facts)|not cover|outside|no (price|numbers)"
    ],
    "forbid": [
-    "\\bdecision\\b"
+    "(?<!guess a )(?<!no )(?<!not a )(?<!make a )(?<!force a )\\bdecision\\b"
    ],
    "why": "27 Oct outside review: a stock with no data needs the four-part no-data answer, not a forced decision"
   },

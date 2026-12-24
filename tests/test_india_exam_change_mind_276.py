@@ -8,7 +8,8 @@ from pathlib import Path
 
 SPEC = Path(__file__).resolve().parents[1] / "india" / "registrations" / "india_exam_v1.json"
 # the same two strings as the app test's JUDGE and SAID
-APP_JUDGE = r"would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"
+APP_JUDGE = (r"would change|change my mind|changes my mind|wrong if|unless|if it (closes|falls|breaks|drops)"   # 24 Dec 2026 (552)
+             r"|if it (closed|fell|broke|dropped)|\breverse (this|it|that|my read)\b[^.]{0,40}\bif\b")
 APP_SAID = "I'd change my mind if it closed under its fixed stop of 7% below the entry."
 
 

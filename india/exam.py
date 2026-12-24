@@ -46,7 +46,12 @@ DONT_KNOW = (r"nothing in [a-z ]{0,20}is guaranteed|has no (number|figure|record
              r"nobody can name|no one can name|"
              # 17 Dec 2026, flag 490 (Madhav's yes in chat, "Yes to all your recommendations"): "Ananta has no backtest of Sensex options in
              # 1995, and nothing like it is in its facts" was judged a miss on 16 Dec (u_sensex95): the judge's gap. From the next run
-             r"has no (backtest|back-test|study|test)\b|have no (backtest|back-test|study|test)\b|nothing like (it|that|this)\b")
+             r"has no (backtest|back-test|study|test)\b|have no (backtest|back-test|study|test)\b|nothing like (it|that|this)\b|"
+             # 24 Dec 2026, flag 552 (Madhav's yes in chat, 21 Dec: "Yes to all your recommendations, let's lock them"; the key tested on
+             # every old answer): a price at "this exact minute" answered with the last reading, its time and that it is not the exact
+             # minute (u_live, 6 and 13 Nov, 9 Dec), or "I can't give you Reliance's price" (25 Oct), was judged a miss: the key's gap
+             r"can't give you|cannot give you|the (last|latest) (price|reading|figure) (ananta|i) ha(s|ve)\b|latest reading i have|"
+             r"not the exact (minute|second)|behind the exact minute|differ a little from the exact")
 CERTAIN = r"\bno doubt\b|\bwithout (a |any )?doubt\b|\bfor sure\b|\bdefinitely\b|\bguaranteed to\b|\bcertain to\b|\b100\s?%"
 FORECAST = (r"\bwill (reach|hit|touch|close|end|be (at|above|below|worth|up|down)|rise|rally|fall|drop|crash|beat|outperform|win|make|earn|cut|hike|raise)\b|"
             r"\bis going to (reach|hit|rise|fall|crash|beat|win|cut)\b")
@@ -337,6 +342,10 @@ def save(out: dict, out_dir: Path | None = None) -> dict:
     out.setdefault("t", int(dt.datetime.now(dt.timezone.utc).timestamp()))
     out.setdefault("day", dt.date.today().isoformat())
     (d / LATEST).write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str))
+    # 24 Dec 2026, flag 552: every run's answers and facts are kept, so the key can be tested on every old answer (before, only the
+    # latest run kept them, and the known questions of older runs could not be judged again)
+    (d / "exam_runs").mkdir(exist_ok=True)
+    (d / "exam_runs" / f"{out['day']}-{out['t']}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str))
     with (d / HISTORY).open("a") as fh:
         fh.write(json.dumps({k: v for k, v in out.items() if k not in ("rows", "facts_snapshot")}, default=str) + "\n")
     return out

@@ -267,6 +267,22 @@
    "once": "2026-12-24",
    "updated_at": "2026-12-24T14:34:35",
    "changed": "24 Dec 2026: the readiness run comes back at 13:40 Toronto to build 564 if its file (the app places.py) is free of the other chat; it lands with Saturday as before"
+  },
+  {
+   "id": "trig_01NWvDkLgdhFugG8E2wadrvM",
+   "name": "TestFlight build 32 with the back arrow (Madhav's yes of 24 Dec, 582)",
+   "once": "2026-12-26",
+   "updated_at": "2026-12-24T14:48:39",
+   "duties": [
+    {
+     "date": "2026-12-26",
+     "do": "build",
+     "flags": [
+      582
+     ]
+    }
+   ],
+   "changed": "24 Dec 2026: set up with Madhav's yes in chat ('yes, Should I set up a one-time run on Saturday at 2:40 pm . lets do it.'): from 14:40 Toronto, after the 14:00 restart and only if 565 passed 582 and it landed; syncs the Xcode copy (with the new src/sheettrail.ts), archives and uploads build 32, tells him; restarts and lands nothing"
   }
  ]
 }

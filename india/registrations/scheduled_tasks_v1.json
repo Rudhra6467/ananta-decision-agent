@@ -56,6 +56,14 @@
     {
      "date": "2026-12-26",
      "do": "land",
+     "branch": "close-one-1226",
+     "flags": [
+      564
+     ]
+    },
+    {
+     "date": "2026-12-26",
+     "do": "land",
      "branch": "words-fit-1221",
      "flags": [
       533
@@ -266,7 +274,8 @@
    "name": "readiness run, back for 564 (24 Dec, its own follow-up in the same session)",
    "once": "2026-12-24",
    "updated_at": "2026-12-24T14:34:35",
-   "changed": "24 Dec 2026: the readiness run comes back at 13:40 Toronto to build 564 if its file (the app places.py) is free of the other chat; it lands with Saturday as before"
+   "changed": "24 Dec 2026: the readiness run comes back at 13:40 Toronto to build 564 if its file (the app places.py) is free of the other chat; it lands with Saturday as before",
+   "duties": []
   },
   {
    "id": "trig_01NWvDkLgdhFugG8E2wadrvM",

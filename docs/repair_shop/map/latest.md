@@ -1,4 +1,4 @@
-# The one map (2026-12-20T20:50)
+# The one map (2026-12-24T20:50)
 
 The map holds 178 studies and 1551 variants. 92 mismatches between layers: 36 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 15 need Madhav's yes.
 
@@ -17,8 +17,8 @@ The map holds 178 studies and 1551 variants. 92 mismatches between layers: 36 pl
 | A planned, not done | D22 | tracker: BUILD: Macro (RBI, USDINR, crude, US yields) | SAFE | FRED pulled and typed (silver/macro: USDINR, Brent, WTI, US 10y/2y, S&P, Nasdaq, dollar index, US VIX, fed funds, India  |
 | A planned, not done | D24 | tracker: BUILD: Calls ledger (1,001 dated calls + daily scored call) | SAFE | daily scored call running from 18 Oct (india/dailycall.py); the teachers' calls carry only relative dates ("1 year ago") |
 | A planned, not done | D26 | tracker: DECISION: Historical option bid-ask and intraday option prices before 18 Oct 2026 | SAFE | not available free; stand-ins: synthetic from D13 plus a labelled spread estimate; paid source only if a study proves it |
-| A planned, not done | D27 | tracker: WAIT_MADHAV: External SSD and UPS | SAFE | data moves to the SSD when it arrives |
-| A planned, not done | D28 | tracker: WAIT_MADHAV: Residential-status answer (Zerodha, accountant) | SAFE | decides NRO conversion timing; not needed for research |
+| A planned, not done | D27 | tracker: WAIT_MADHAV: External SSD and UPS | SAFE | data moves to the SSD when it arrives; the road for live orders when the home line fails is flag 537 on the open list |
+| A planned, not done | D28 | tracker: WAIT_MADHAV: Residential-status answer (Zerodha, accountant) | SAFE | on the open list as flag 547 since 21 Dec 2026: whose account makes the first real trade (the connected one is his fathe |
 | A planned, not done | D30 | tracker: BUILD: Nifty valuation series (P/E, P/B, dividend yield) and index total-return history | SAFE | niftyindices endpoint no longer answers (18 Oct probe); another source needed; one hypothesis (OPT-H60) |
 | A planned, not done | EVC | tracker: BLOCKED: Event channel model: wars, unrest, oil and rupee shocks through GDELT conflict and unrest counts and | SAFE | build it, or mark it dropped with a reason |
 | A planned, not done | EXIT_LESSON:BRK:GAVE_BACK | an approved draft with no study answering it | SAFE | register and run it, or record why not |

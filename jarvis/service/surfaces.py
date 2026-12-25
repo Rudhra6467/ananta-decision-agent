@@ -21,6 +21,8 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from jarvis.placekit import split_outside
+
 TOR = ZoneInfo("America/Toronto")
 UTC = dt.timezone.utc
 WINDOW_START = dt.date(2026, 10, 15)          # strategy_status evidence_window (Rule A/B, Madhav 14 Oct)
@@ -92,7 +94,7 @@ def _tidy(s: str) -> str:
 
 def _sentences(text: str) -> list[str]:
     """A paragraph as its sentences, each one a point ("5.0%" and "C$439.49" are not sentence ends: a stop counts only before a space)."""
-    return [x for x in (_tidy(p) for p in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9(\"“])", str(text or "").strip())) if x]
+    return [x for x in (_tidy(p) for p in split_outside(r"(?<=[.!?])\s+(?=[A-Z0-9(\"“])", str(text or "").strip())) if x]
 
 
 CODE_WORDS = {"H07": "short dip", "BRK": "breakout", "PULL": "pullback", "RBD": "rebound", "ZONE_TOUCH": "zone touch", "BOLD": "bold book",

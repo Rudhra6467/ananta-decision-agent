@@ -274,7 +274,7 @@ def what_needs_me(args: dict) -> dict:
         due = _safe(lambda: openlist._due(j))
         rows = (board if isinstance(board, list) else []) + (due if isinstance(due, list) else [])
         rows = sorted(rows, key=lambda r: r.get("market") == "crypto")          # India and shared first; crypto is frozen
-        keep = ("id", "kind", "market", "line", "due", "since", "overdue", "stale", "advice", "source")
+        keep = ("id", "kind", "market", "line", "due", "since", "overdue", "stale", "advice", "source", "in_hand", "mistake")
         by_kind = {k: [{x: r[x] for x in keep if r.get(x) is not None} for r in rows if r.get("kind") == k] for k in openlist.KINDS}
         return {"as_of": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(now)),
                 "needs_your_yes": ({"line": w.get("line"), "count": w.get("count"),

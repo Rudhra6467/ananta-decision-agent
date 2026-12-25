@@ -25,6 +25,19 @@ MAX = {"row_title": 6, "row_sub": 9, "row_sub_page": 24, "row_sub_letters": 110,
        "home_words": 150, "markets_words": 200, "more_words": 110, "ba_label": 8, "ba_value": 14, "ba_rows": 4}
 
 
+def split_outside(pattern: str, text: str) -> list[str]:
+    """re.split, but never inside a bracket that closes further on. 23 Dec 2026 (flag 566): the Nifty page said "Closed at 25,459.95 on Wed 23 Dec
+    (-0.0%" and, as a line of its own, "Not final yet: ... close)"; a change's full record was cut in the middle of Madhav's own words."""
+    text, out, start = str(text or ""), [], 0
+    for m in re.finditer(pattern, text):
+        head = text[start:m.start()]
+        if head.count("(") > head.count(")") and ")" in text[m.end():]:
+            continue
+        out.append(head)
+        start = m.end()
+    return [*out, text[start:]]
+
+
 def nwords(s) -> int:
     return len(str(s or "").split())
 

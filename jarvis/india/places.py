@@ -1686,7 +1686,7 @@ def index_page(slug: str, full: bool = True) -> dict:
               K.kvrow("Last close", _num(tech.get("close")), v_sub=IS._dw(tech.get("as_of")) if tech.get("as_of") else None),
               K.kvrow("RSI, 14 days", f"{tech['rsi14']:.0f}" if isinstance(tech.get("rsi14"), (int, float)) else "—", v_sub=tech.get("rsi_zone"))] if tech else []
         words = re.sub(r"^NIFTY (50|BANK) ", "", str(tech.get("words") or ""))
-        pts = [K.clip(x[:1].upper() + x[1:], 22, 160) for x in re.split(r";\s+|:\s+(?=above|below)", words.rstrip(".")) if x.strip()][:4]
+        pts = [K.clip(x[:1].upper() + x[1:], 22, 160) for x in K.split_outside(r";\s+|:\s+(?=above|below)", words.rstrip(".")) if x.strip()][:4]
         src = "Candles from Zerodha's feed, read-only. Numbers from the daily closes on file. A description, never a rule."
     else:
         x = index_now(t, None, None).get(slug) or {}

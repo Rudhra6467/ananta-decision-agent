@@ -20,6 +20,10 @@ URL_RE = re.compile(r"\s*\(?(?:https?://|/Users/|~/)[^\s)]+\)?")
 
 SENTENCES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\s*:?\s*open\s+on the Mac\b", re.I), ""),
+    # 25 Dec 2026 (565, S36): "above its 50, 200-day and below its 20-day averages" read "Above its 50, long-term average and below its one-month averages"
+    (re.compile(r"\bits ((?:(?:20|50|200), )+(?:20|50|200))-day(?: averages?)?\b"),
+     lambda m: "its " + " and ".join({"20": "one-month", "50": "ten-week", "200": "long-term"}[x] for x in m.group(1).split(", ")) + " averages"),
+    (re.compile(r"\bits (20|50|200)-day averages\b"), lambda m: "its " + {"20": "one-month", "50": "ten-week", "200": "long-term"}[m.group(1)] + " average"),
     (re.compile(r"\bboth its 50- and 200-day averages\b"), "its ten-week and long-term averages"),
     (re.compile(r"\b50- and 200-day averages\b"), "ten-week and long-term averages"),
     (re.compile(r"\b(below|above) both (?:its )?averages\b"), lambda m: f"{m.group(1)} its ten-week and long-term averages"),

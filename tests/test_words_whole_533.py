@@ -158,3 +158,15 @@ def test_565_how_a_change_was_checked_reads_as_a_sentence():
     titles = lambda why: [p.get("title") for p in SP.change_page({"date": "2026-12-25", "words": "The first. The second.", "why": why, "status": "built", "market": "india"})["parts"]]          # noqa: E731
     assert "Why it was needed" in titles("Seen again at 00:30 Indian time on 25 Dec, with no candles of 24 Dec at hand.") and "Who asked for it" not in titles("Seen again at 00:30 Indian time on 25 Dec.")
     assert "Who asked for it" in titles("Madhav, 11 Nov: \"simple language\"")
+
+
+def test_565_the_averages_are_named_in_words_that_read():
+    """S36: "Above its 50, long-term average and below its one-month averages" on the Nifty's page, and "plus 5 random random-pick stocks" in an answer."""
+    from jarvis.india import askwords, plain
+
+    assert plain.scrub({"text": "Above its 50, 200-day and below its 20-day averages"})["text"] == "Above its ten-week and long-term averages and below its one-month average"
+    assert plain.scrub({"text": "Below its 20, 50, 200-day averages"})["text"] == "Below its one-month and ten-week and long-term averages"
+    assert plain.scrub({"text": "Above its 200-day averages"})["text"] == "Above its long-term average"
+    said = next(rx.sub(to, "plus 5 random control stocks") for rx, to in askwords.__dict__[next(k for k, v in askwords.__dict__.items() if isinstance(v, list) and any("random-pick" in str(x) for x in v))]
+                if rx.search("plus 5 random control stocks"))
+    assert "random random" not in said and said.startswith("plus 5 random-pick stocks")

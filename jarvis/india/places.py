@@ -79,7 +79,7 @@ def holding_page(h: dict) -> dict:
     parts = [K.pill(f"Grade {g} · {act.lower()}" if g else (f"Not graded · {act.lower()}" if ungraded else act), tone=GRADE_TONE.get(g)),
              K.hero(_name(h.get("symbol")), _rs(h.get("value_inr")), change=_pct(h.get("pnl_pct"), 1) if h.get("pnl_pct") is not None else None,
                     tone=_tone(h.get("pnl_pct")), since="on what you paid"),
-             K.line(K.clip(why[0], 20, 140) if why else "Graded by Ananta from its own studies."),
+             K.line(K.whole(re.sub(r"^Not graded: (\w)", lambda m: m.group(1).upper(), why[0]), 140) if why else "Graded by Ananta from its own studies."),   # the pill above says "Not graded"
              K.points([why[0]]) if why and K.nwords(why[0]) > 20 else None,
              K.points(why[1:3] + pts),
              K.kv([K.kvrow("Share of your stocks", f"{h['weight_pct']:.1f}%" if h.get("weight_pct") is not None else "—"),
@@ -961,10 +961,15 @@ def _move_why(why) -> str:
         return "No filing found"
     # 21 Dec 2026 (flag 533): a filing reads "<what it is>: <the company> has informed the Exchange about ...". The row already names the
     # company, so what it is stands alone, whole ("Credit Rating", not "Credit Rating: Belrise Industries…")
-    f = re.match(r"([^:]{3,70}):\s.*?\b(?:has|have|had)\b", w)
+    f = re.match(r"([^:]{3,70}):\s.*?\b(?:informed|intimated|submitted|notified)\b.{0,40}\bexchange", w, re.I)
     if f:
         t = f.group(1).strip()
+        head = re.search(r"titled\s+[\"\u201c']([^\"\u201d]{8,})", w)          # 25 Dec 2026 (565, S7): "Press Release" is no reason for a fall of 19%; its title is on file
+        if head:
+            return K.whole(head.group(1).strip(" '\u2019"), 60)
         return {"updates": "A company update"}.get(t.lower(), "Investor meeting or call" if re.match(r"(?i)analysts?/", t) else K.whole(t, 44))
+    if re.match(r"(?i)price movement:", w):
+        return "The exchange asked about the move"
     return K.whole(w or "No reason on file", 44)
 
 
@@ -981,7 +986,7 @@ def movers(mv: dict | None = None, wl: list[dict] | None = None, hs: list[dict] 
     tech = tech if tech is not None else _tech_all()
     qb = qb if qb is not None else _qb()
     nm = IS._safe(W.names) or {}
-    name = lambda s: K.clip(W._tidy(nm.get(s) or (qb.get(s) or {}).get("name") or s), 4, 26)          # noqa: E731
+    name = lambda s: K.clip(W._tidy(nm.get(s) or (qb.get(s) or {}).get("name") or s), 6, 44)          # noqa: E731  "Indian Railway Finance Corporation" whole (565, S7)
     m = desk.get("movers") or {}
     big = sorted([r for side in ("up", "down") for r in (m.get(side) or [])[:6] if r.get("symbol")], key=lambda r: -abs(r.get("chg_1d_pct") or 0))
     moves = [K.row(name(r["symbol"]), _move_why(r.get("why")), right=_sgn(r.get("chg_1d_pct")) or "—",
@@ -1083,10 +1088,13 @@ def _morning_rows(x: str) -> list[dict]:
         pct = float(vix.group(3)) if vix.group(3) else None
         sub = None if pct is None else "About its usual" if pct == 0 else f"{vix.group(3)}% {'below' if vix.group(2) == '-' else 'above'} usual"
         return [K.row("Fear gauge", sub, right=vix.group(1), icon=icon)]
-    fii = re.fullmatch(r"Foreign institutions (bought|sold) (₹[\d,.]+ cr) · domestic(?: institutions)? (bought|sold) (₹[\d,.]+ cr)", s)
-    if fii:
-        return [K.row("Foreign investors", fii.group(1).capitalize(), right=fii.group(2), icon=icon),
-                K.row("Indian institutions", fii.group(3).capitalize(), right=fii.group(4), icon=icon)]
+    # 25 Dec 2026 (565, S7): "On Wed 23 Dec foreign institutions..." stood there every day with no number: the note names its day since 22 Dec, and one
+    # side can be missing from the figures
+    who = re.findall(r"\b(foreign|domestic|indian)(?: institutions)? (bought|sold) (₹[\d,.]+ cr)", s, re.I)
+    if who:
+        on = re.search(r"\((\w{3} \d{1,2} \w{3})\)$", s)
+        return [K.row("Foreign investors" if w.lower() == "foreign" else "Indian institutions", f"{v.capitalize()}{' · ' + on.group(1) if on else ''}", right=a, icon=icon)
+                for w, v, a in who]
     return [{**_split_row(x), "icon": icon}]
 
 
@@ -1268,7 +1276,7 @@ def proof(full: bool = True) -> dict:
     m = IS.money(full)
     clock = m.get("clock") or {}
     cl = p.get("clocks") or []
-    bars = [K.bar(IS._tidy(K.clip(x.get("name"), 6, 40)), x.get("done") or 0, x.get("need") or 1, right=("done" if x.get("complete") else f"{x.get('done')} of {x.get('need')}"),
+    bars = [K.bar(IS._tidy(K.clip(re.split(r" \(", str(x.get("name") or ""))[0], 6, 40)), x.get("done") or 0, x.get("need") or 1, right=("done" if x.get("complete") else f"{x.get('done')} of {x.get('need')}"),
                   note=x.get("finish_words") or None) for x in cl]
     st, ex = p.get("studies") or {}, p.get("exam") or {}
     grade, when = _exam_grade(str(ex.get("words") or ""))

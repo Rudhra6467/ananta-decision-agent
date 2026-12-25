@@ -65,14 +65,19 @@ def clip(s, words: int = 8, chars: int = 46) -> str:
 _LEAD_CLAUSE = re.compile(r"(?i)(when|if|while|after|before|once|only|on|asked|unless|since|with|though|although|until|from|as)\b")
 _BREAK = re.compile(r"; |: | \(|, (?=(?:and|so|instead|which|with|to|in build)\b)")
 
-_BAD_NEWS = re.compile(r"(?i)\b(fail\w*|lost|loses?|losing|loss(?:es)?|worse|wrong|broke\w*|missed|too few|trail\w*|(?:did|does|do|could|can|was|were|is|are|would) ?n[o']t|cannot|nothing)\b")
+_BAD_NEWS = re.compile(r"(?i)\b(fail\w*|lost|loses?|losing|loss(?:es)?|worse|wrong|broke\w*|miss\w*|too (?:few|little|small|late|long)|trail\w*|(?:did|does|do|could|can|was|were|is|are|would|might|may|has|have|had) ?n[o']t|"
+                       r"cannot|nothing|no|never|not|none|refus\w*|skip\w*|late|delay\w*|contradict\w*|halt\w*|stopp\w*|wait\w*|still|only|risk\w*|fell|fall\w*|drop\w*|less|down|unproven|open)\b")
+# 25 Dec 2026 (565, the second Claude's S7): what follows an "and", a semicolon or a colon is a thought of its own ("... picking which holding to cut" lost
+# ", and no way of picking a replacement stock beat simply buying the index fund"), so where one is left out the line ends in "…"
+_OWN_THOUGHT = re.compile(r"; |: |, and\b")
 
 
 def whole(s, chars: int = 76) -> str:
     """The first sentence, whole when it is at most `chars` letters (about two lines of a row; 100 is under three). A longer one stops where a
     whole thought ends (a semicolon, a colon, a bracket, ", so ...", ", and ..."): never inside a leading "When ..." or "If ...", never inside
-    a list, never before a "but", and never so that a failure or a loss is left out in silence. Failing that it is cut between words with "…",
-    as clip does, so the reader sees there is more."""
+    a list, never before a "but", and never so that a failure or a loss is left out in silence. A second thought that is left out is marked with
+    "…"; only an explanation of the first (", so ...", ", which ...", a bracket) falls off without. Failing that the line is cut between words
+    with "…", as clip does, so the reader sees there is more."""
     s = re.sub(r"\s+", " ", str(s or "")).strip()
     first = re.split(r"(?<=[^0-9])\.\s|(?<=\d)\.\s(?=[A-Z])", s, maxsplit=1)[0].rstrip(".")
     if len(first) <= chars:
@@ -83,7 +88,7 @@ def whole(s, chars: int = 76) -> str:
         listed = first.startswith(", and", m.start()) and ", " in t[max(lead + 2, len(t) - 45):]
         if 12 <= len(t) <= chars and t.count("(") == t.count(")") and m.start() > lead and (lead >= 0 or not _LEAD_CLAUSE.match(first)) and not listed \
                 and ", but " not in first[m.start():] and not _BAD_NEWS.search(first[m.start():]):
-            return t
+            return t + ("…" if _OWN_THOUGHT.match(first, m.start()) else "")
     return clip(first, 40, chars)
 
 

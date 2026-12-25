@@ -302,8 +302,10 @@ def _view_points(view: list[str]) -> list[str]:
             rest.insert(0, _tidy(f"India VIX {m[1]} ({m[2]} vs usual)" + (" · bigger swings priced in" if m[3] else "")))
             continue
         fl = _re.findall(r"(foreign|domestic) institutions (bought|sold) ₹([\d,]+) crore", s)
-        if fl and s.startswith("Yesterday"):
-            rest.insert(1 if rest else 0, _tidy(" · ".join(f"{'Foreign institutions' if w == 'foreign' and i == 0 else w} {v} ₹{a} cr" for i, (w, v, a) in enumerate(fl))))
+        on = _re.match(r"On (\w{3} \d{1,2} \w{3}) ", s)              # 25 Dec 2026 (565, S7): since 22 Dec the note names the day; the line lost its number
+        if fl and (on or s.startswith("Yesterday")):
+            rest.insert(1 if rest else 0, _tidy(" · ".join(f"{'Foreign institutions' if w == 'foreign' and i == 0 else 'Indian institutions' if i == 0 else w} {v} ₹{a} cr" for i, (w, v, a) in enumerate(fl))
+                                                + (f" ({on[1]})" if on else "")))
             continue
         m = _re.match(r"Odds for today, from how Nifty has behaved since 2005: up (\d+)% \([^)]*\), down (\d+)% \([^)]*\), flat (\d+)%", s)
         if m:           # views written before 9 Nov 2026 only: the fixed odds are no longer in the view

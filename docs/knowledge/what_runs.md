@@ -23,7 +23,7 @@ it ran and did its work, is in `jarvis/service/runcheck_parts.py` (the lost-runs
 - **Self-check** (every 15 min): what is not right right now, across both markets; a HIGH item reaches the phone once a day.
 - **Clock check** (`india.schedulecheck`, 3 a day): moves India jobs after a clock change; silent unless it changes one.
 
-## 3. India: data, decisions, paper (the one job until spring: the portfolio on paper)
+## 3. India: data, decisions, paper
 | when (Toronto) | job | what |
 |---|---|---|
 | 05:20 Mon-Fri | india.postclose | index bars (the day's last trade), chart readings, first market summary |

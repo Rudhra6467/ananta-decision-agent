@@ -211,6 +211,33 @@ def test_what_the_page_says_gives_the_pages_one_figure():
     assert IS.one_panel("NIFTY 50", done, _tops()) == done                                                # the official close stands
 
 
+def test_the_pages_own_words_and_the_chart_behind_a_tap_give_it_too(monkeypatch, tmp_path):
+    """The second Claude's round 1 was right on the page; taking either of these two out left every test green (25 Dec)."""
+    import json
+
+    from jarvis.india import service
+    page = IS.one_close(IS._index_page("Nifty 50", 25310.55, 25280.4, "Mon 28 Dec close"), "NIFTY 50", "2026-12-28", MON)
+    monkeypatch.setattr(IS, "today", lambda full=True: {"tiles": [{"id": "market", "pages": [page]}]})
+    monkeypatch.setattr(P, "_tech", lambda: MON)
+    s = json.dumps(P.index_page("nifty"), ensure_ascii=False)
+    assert "25,298" not in s and "Closed at 25,310.55 on Mon 28 Dec" in s, s[:900]
+    (tmp_path / "manifests").mkdir()
+    (tmp_path / "manifests" / "technicals.json").write_text(json.dumps({"indices": MON}))
+    monkeypatch.setattr(service.india_views, "DATA", tmp_path)
+    monkeypatch.setattr(IS, "closes_now", lambda rm=None, clk=None: _tops())
+    c = service.chart("NIFTY 50", who="owner")
+    assert c["close"] == 25310.55 and "25,310.55" in c["words"] and "25,298" not in c["words"]
+
+
+def test_while_the_market_is_open_no_close_on_file_is_the_days_figure(monkeypatch):
+    """Signed out during the session, the box shows the newest close on file, under its own day; it never moves into today's words."""
+    monkeypatch.setattr(IS, "tech_file", lambda: MON)
+    monkeypatch.setattr(L, "index_now", lambda clk, fetch=None: {"rows": {}, "error": "signed out"})
+    rm = {"data_through": "2026-12-28", "market": {}, "technicals": {"status": "ok", "indices": MON}}
+    clk = {"state": "open", "latest_session": "2026-12-29", "today_india": "2026-12-29"}
+    assert IS._index_tile(rm, clk)["pages"][0].get("day") == "2026-12-28" and IS.closes_now(rm, clk) == {}
+
+
 def test_ananta_answers_with_the_figure_on_the_screen(monkeypatch):
     """One question got two closes: 25,310.55 from today's block, 25,298.10 with no mark from latest_closes and the technicals."""
     from jarvis.india import ask, technicals

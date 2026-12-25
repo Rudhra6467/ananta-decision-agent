@@ -223,6 +223,32 @@ def _close(m: dict):
     return m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close")
 
 
+def close_words(m: dict) -> str:
+    """The close as it is said: "25,280", and "25,298 (not final yet)" while the records hold it as the day's last trade (close_not_final, flag 550).
+    25 Dec 2026 (565, the second Claude's S10): nothing in the app read that mark, so a brief gave the last trade as the close."""
+    return f"{_close(m):,.0f}" + (" (not final yet)" if m.get("close_not_final") is True else "")
+
+
+def vix_close(rm: dict) -> dict | None:
+    """The fear gauge's newest daily close, once for every screen, the voice and Ananta's answers: {"close", "day", "final"}, or None.
+    25 Dec 2026 (565, S10 and S15): Zerodha corrected the gauge of 24 Dec from 12.70 to 12.66; Markets, its own page, the voice and Claude's connector
+    kept the first figure (the read model's vix_close, which the money split reads and which stays), and Ananta's answer gave the corrected one. The
+    newest day wins; for one day the market summary's figure (the index data as Zerodha gives it now) before the one the stock book decided on."""
+    rm = rm if isinstance(rm, dict) else {}
+    m = rm.get("market") or {}
+    n = m.get("newer_closes") if isinstance(m.get("newer_closes"), dict) else {}
+    n = n.get("INDIA VIX") if isinstance(n.get("INDIA VIX"), dict) else {}
+    v = (rm.get("market_context") or {}).get("india_vix") or {}
+    rows = [(str(m.get("data_through") or rm.get("data_through") or "")[:10], 0, m.get("vix_close"), None),
+            (str(n.get("date") or "")[:10], 1, n.get("close"), None if n.get("provisional") is None else not n["provisional"]),
+            (str(v.get("as_of") or "")[:10], 2, v.get("value") if v.get("status") == "ok" else None, None if v.get("provisional") is None else not v["provisional"])]
+    rows = [r for r in rows if r[0] and isinstance(r[2], (int, float))]
+    if not rows:
+        return None
+    day, _rank, close, final = max(rows, key=lambda r: (r[0], r[1]))
+    return {"close": float(close), "day": day, "final": final}
+
+
 def _gap50(m: dict):
     """The distance from the 50-day average that goes with _close(m): on the revised close, never the first read's beside it (flag 531)."""
     return m.get("vs_sma50_final") if m.get("vs_sma50_final") is not None else m.get("nifty_vs_sma50")
@@ -234,7 +260,7 @@ def plain_brief(rm: dict) -> list[str]:
     m = rm.get("market") or {}
     if _close(m):
         tr = {"above_both": "in an uptrend", "below_both": "in a downtrend", "mixed": "with no clear trend"}.get(m.get("trend_state"), "")
-        out.append(f"Nifty closed at {_close(m):,.0f} on {_day_words(m.get('data_through'))}, {tr}.")
+        out.append(f"Nifty closed at {close_words(m)} on {_day_words(m.get('data_through'))}, {tr}.")
     d = rm.get("decisions_today") or {}
     chosen = [x for x in d.get("chosen", []) if x.get("campaign") != "CTL"]
     if chosen:
@@ -337,7 +363,7 @@ def _account_sp1(rm: dict) -> dict:
     m = rm.get("market") or {}
     trend = {"above_both": "an uptrend (above its ten-week and long-term averages)", "below_both": "a downtrend (below its ten-week and long-term averages)",
              "mixed": "no clear trend"}.get(m.get("trend_state"), "trend unknown")
-    why = [f"Nifty {_close(m):,.0f} on {_day_words(m.get('data_through'))}: {trend}" if _close(m) else "no market reading yet",
+    why = [f"Nifty {close_words(m)} on {_day_words(m.get('data_through'))}: {trend}" if _close(m) else "no market reading yet",
            # 24 Nov 2026 (flag 236): the daily call is off the screens; it is still recorded and scored in the background
            (f"Guardrails: a {g['daily_loss_limit_pct']:.0f}% loss stops the day; {g['pause_drawdown_pct']:.0f}% below the peak pauses new buys"
             if g.get("daily_loss_limit_pct") is not None and g.get("pause_drawdown_pct") is not None else "Guardrails: not in the daily summary yet")]
@@ -474,7 +500,7 @@ def day_summary(rm: dict) -> dict:
     chosen = [x for x in d.get("chosen", []) if x.get("campaign") != "CTL"]
     m = rm.get("market") or {}
     tr = {"above_both": "in an uptrend, above its ten-week and long-term averages", "below_both": "in a downtrend, below its ten-week and long-term averages", "mixed": "between its ten-week and long-term averages"}.get(m.get("trend_state"), "trend unknown")
-    sentence = (f"Nifty {_close(m):,.0f} on {_day_words(m.get('data_through'))}, {tr}; {100 * (m.get('breadth_200d_liquid') or 0):.0f}% of the 250 most-traded stocks are above their long-term average."
+    sentence = (f"Nifty {close_words(m)} on {_day_words(m.get('data_through'))}, {tr}; {100 * (m.get('breadth_200d_liquid') or 0):.0f}% of the 250 most-traded stocks are above their long-term average."
                 if _close(m) else "No market reading yet.") + " Paper only: no real money is at risk."
     return {"date": dt.datetime.now(TOR).strftime("%A, %b %-d"), "paper_value": round(a["value_cad"] + lab_val, 2), "start_value": ACCOUNT_START + lab_start(), "today_change": 0.0,
             "explorer": {"value": round(lab_val, 2), "open": len(pos), "opened_today": len(chosen), "closed_today": 0},
@@ -1119,7 +1145,7 @@ def ask_flags(today: dt.date | None = None) -> dict:
     b = m.get("breadth_200d_liquid")
     if b is not None and ((trend == "above_both" and b < 0.4) or (trend == "below_both" and b > 0.6)):
         out.append(f"Mixed signals: the Nifty is {'in an uptrend' if trend == 'above_both' else 'in a downtrend'} but {100 * b:.0f}% of the 250 most-traded stocks are above their long-term average.")
-    vix = m.get("vix_close")
+    vix = (vix_close(rm) or {}).get("close")
     if isinstance(vix, (int, float)) and vix >= 20:
         out.append(f"An unusual day: the fear gauge (India VIX) is at {vix:.1f}, well above its calm range, so the usual patterns are less reliable.")
     c = rm.get("call") or {}

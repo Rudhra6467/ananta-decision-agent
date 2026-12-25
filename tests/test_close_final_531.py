@@ -3,6 +3,8 @@
 Zerodha revised Friday 18 Dec's Nifty close from 25,808.10 (the first read, which the stock book decided on) to 25,728.55. The read model
 keeps the decided close (the money split reads the trend numbers made from it) and now carries close_final and close_revised beside it.
 The app's screens, the Ask's facts and Claude's connector say close_final, and the Ask names the first read when the two differ."""
+import json
+
 from jarvis.india import ask, surfaces, views
 
 REVISED = {"status": "ok", "data_through": "2026-12-18", "nifty_close": 25808.10, "close_final": 25728.55, "trend_state": "above_both",
@@ -38,3 +40,67 @@ def test_531_the_distance_from_the_average_goes_with_the_revised_close():
     f = ask.market_facts(GAPS)
     assert (f["nifty_vs_sma50"], f["nifty_vs_sma200"], f["nifty_close"], f["close_final"]) == (0.0479, 0.0716, 25808.10, 25728.55)
     assert ask.market_facts(OLD)["nifty_vs_sma50"] == 0.051, "an unrevised day reads as before"
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S10)
+MC = {"india_vix": {"status": "ok", "as_of": "2026-12-24", "value": 12.66, "change_1": -0.0314, "provisional": False}}
+THU = {"data_through": "2026-12-24", "market": {"status": "ok", "data_through": "2026-12-24", "nifty_close": 25263.65, "close_final": 25280.40, "vix_close": 12.70,
+                                                "trend_state": "above_both", "newer_closes": {}}, "market_context": MC}
+
+
+def test_565_the_fear_gauge_is_one_figure_everywhere(monkeypatch, tmp_path):
+    """24 Dec: 12.70 on Markets, the gauge's page, the voice and Claude's connector, 12.66 in Ananta's answer; Zerodha had corrected it."""
+    from jarvis.india import livesession
+    from jarvis.service import connector
+    assert views.vix_close(THU) == {"close": 12.66, "day": "2026-12-24", "final": True}
+    assert ask.latest_closes(THU)["closes"]["INDIA VIX"]["close"] == 12.66
+    assert ask.market_facts(THU["market"], THU)["vix_close"] == 12.66
+    assert connector._market(THU)["vix_close"] == 12.66
+    assert surfaces._index_tile(THU, None)["vix"]["value"] == "12.66"
+    (tmp_path / "manifests").mkdir(); (tmp_path / "readmodel").mkdir()
+    (tmp_path / "manifests/technicals.json").write_text(json.dumps({"indices": {"NIFTY 50": {"close": 25280.4, "as_of": "2026-12-24", "prev_close": 25526.0}}}))
+    (tmp_path / "readmodel/latest.json").write_text(json.dumps(THU))
+    monkeypatch.setattr(livesession, "DATA", tmp_path)
+    fb = livesession._closing_bars({"state": "closed", "latest_session": "2026-12-24", "latest_session_words": "Thursday 24 Dec"})
+    assert fb["rows"]["INDIA VIX"]["last"] == 12.66 and "India VIX 12.66" in fb["words"]
+
+
+def test_565_the_newest_day_of_the_gauge_wins():
+    """28 Dec, 3 pm: Monday's 12.61 was on file and the box showed Thursday's 12.70 under Monday's line (S15)."""
+    mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "provisional": True}}}}
+    assert views.vix_close(mon) == {"close": 12.61, "day": "2026-12-28", "final": False}
+    t = surfaces._index_tile(mon, None)["vix"]
+    assert t["value"] == "12.61" and t["when"] == "Mon 28 Dec close"
+    assert "not_final_yet" in ask.latest_closes(mon)["closes"]["INDIA VIX"]
+    assert views.vix_close({"market": {}}) is None and views.vix_close({}) is None
+
+
+LATE = {"data_through": "2026-12-28", "market": {"status": "ok", "data_through": "2026-12-28", "nifty_close": 25298.10, "close_final": 25298.10, "close_not_final": True,
+                                                 "trend_state": "above_both", "newer_closes": {}, "breadth_200d_liquid": 0.55}}
+
+
+def test_565_a_close_that_is_not_final_says_so_wherever_it_goes():
+    """The official close comes late, as on Thu 24 Dec: Claude got the day's last trade as "close_final", and the brief gave it as the close."""
+    from jarvis.service import connector
+    m = connector._market(LATE)
+    assert "close_final" not in m and m["close_so_far"] == 25298.10 and "not final yet" in m["close_is"]
+    assert "not final yet" in ask.latest_closes(LATE)["closes"]["NIFTY 50"]["not_final_yet"] or "last trade" in ask.latest_closes(LATE)["closes"]["NIFTY 50"]["not_final_yet"]
+    assert "not final yet" in ask.market_facts(LATE["market"], LATE)["close_is"]
+    assert "25,298 (not final yet) on" in views.plain_brief(LATE)[0]
+    assert connector._market(THU)["close_final"] == 25280.40 and "close_is" not in connector._market(THU)
+    assert "not_final_yet" not in ask.latest_closes(THU)["closes"]["NIFTY 50"] and "not final" not in views.plain_brief(THU)[0]
+
+
+def test_565_every_sentence_and_distance_reads_the_revised_close(monkeypatch):
+    """The second Claude put the first read back in five places, one at a time, and no test turned red."""
+    from jarvis.service import connector
+    rm = {"data_through": "2026-12-18", "market": GAPS, "decisions_today": {}, "sp1": {}, "guardrails": {}, "stock_book": {}}
+    monkeypatch.setattr(views, "readmodel", lambda: rm)
+    said = {"brief": views.plain_brief(rm)[0], "account": json.dumps(views._account_sp1(rm), default=str), "day": json.dumps(views.day_summary(rm), default=str),
+            "exposure": json.dumps(views.exposure(), default=str), "history": json.dumps(views.history())}
+    for where, words in said.items():
+        assert "25,808" not in words and "25808" not in words and "5.1%" not in words, (where, words[:400])
+    assert all("25,729" in said[k] for k in ("brief", "account", "day")), said
+    assert "4.79" in said["exposure"], said["exposure"][:600]
+    m = connector._market(rm)
+    assert m["close_final"] == 25728.55 and m["close_revised"]["decided"] == 25808.10

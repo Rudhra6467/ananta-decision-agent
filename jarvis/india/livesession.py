@@ -438,9 +438,10 @@ def _closing_bars(clk: dict) -> dict | None:
         return None
     try:                                     # the VIX close is in the read model (NSE's file), not in the index bars; one owner for the close
         rm = json.loads((DATA / "readmodel" / "latest.json").read_text())
-        vix = (rm.get("market") or {}).get("vix_close")
-        if isinstance(vix, (int, float)) and str(rm.get("data_through") or "")[:10] == clk["latest_session"]:
-            rows["INDIA VIX"] = {"last": vix, "prev_close": None, "open": None, "high": None, "low": None, "change_pct": None, "from_open_pct": None}
+        from jarvis.india import views                     # 25 Dec 2026 (565, S10): the gauge as Zerodha gives it now, not its first figure
+        v = views.vix_close(rm)
+        if v and v["day"] == clk["latest_session"]:
+            rows["INDIA VIX"] = {"last": v["close"], "prev_close": None, "open": None, "high": None, "low": None, "change_pct": None, "from_open_pct": None}
     except Exception:  # noqa: BLE001
         pass
     parts = [f"{ {'NIFTY 50': 'Nifty', 'NIFTY BANK': 'Bank Nifty', 'INDIA VIX': 'India VIX'}[n] } {r['last']:,.2f}"

@@ -160,6 +160,23 @@ def _safe(fn: Callable[[], Any]) -> Any:
 
 # ------------------------------------------------------------------------------------------------------------------------------- tools
 
+def _market(rm: dict) -> dict | None:
+    """The market section for Claude. Flag 531 (21 Dec 2026): the close as Zerodha corrected it. 25 Dec (565, S10): a close that is still the day's last
+    trade never travels under the name close_final; and the fear gauge is the one every screen shows (views.vix_close)."""
+    m = _pick(rm.get("market"), "words", "trend_state", "nifty_close", "close_final", "close_revised", "vix_close", "newer_closes")
+    if isinstance(m, dict) and (rm.get("market") or {}).get("close_not_final") is True:
+        m["close_so_far"] = m.pop("close_final", None)
+        m["close_is"] = "not final yet: the day's last trade, before Zerodha's official close"
+    try:
+        from jarvis.india import views
+        v = views.vix_close(rm)
+        if isinstance(m, dict) and v and v["day"] == str(rm.get("data_through") or "")[:10]:
+            m["vix_close"] = v["close"]
+    except Exception:  # noqa: BLE001  the read model's own figure stands
+        pass
+    return m
+
+
 def overview(args: dict) -> dict:
     """Where Ananta stands this morning: the read model's brief and age, the market line, the jobs, the clean-session gate, what waits."""
     rm = _read_model()
@@ -170,7 +187,7 @@ def overview(args: dict) -> dict:
     return {"as_of": {"built_at": rm.get("built_at"), "age_hours": rm.get("age_hours"), "data_through": rm.get("data_through"),
                       "next_session": rm.get("next_session"), "source": rm.get("source")},
             "brief": rm.get("brief"),
-            "market": _pick(rm.get("market"), "words", "trend_state", "nifty_close", "close_final", "close_revised", "vix_close", "newer_closes"),   # flag 531
+            "market": _market(rm),                                                   # flag 531
             "options_line": (rm.get("sp1") or {}).get("words"),
             "jobs": {"problems": [j for j in jobs if not j.get("ok")], "ok": sum(1 for j in jobs if j.get("ok")), "total": len(jobs),
                      "signin": (rm.get("jobs") or {}).get("signin"), "lost": (rm.get("jobs") or {}).get("lost")},

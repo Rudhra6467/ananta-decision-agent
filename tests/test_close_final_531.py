@@ -3,6 +3,7 @@
 Zerodha revised Friday 18 Dec's Nifty close from 25,808.10 (the first read, which the stock book decided on) to 25,728.55. The read model
 keeps the decided close (the money split reads the trend numbers made from it) and now carries close_final and close_revised beside it.
 The app's screens, the Ask's facts and Claude's connector say close_final, and the Ask names the first read when the two differ."""
+import datetime as dt
 import json
 
 from jarvis.india import ask, surfaces, views
@@ -106,12 +107,18 @@ def test_565_every_sentence_and_distance_reads_the_revised_close(monkeypatch):
     assert m["close_final"] == 25728.55 and m["close_revised"]["decided"] == 25808.10
 
 
-def test_565_the_gauges_change_belongs_to_its_own_day_and_figure():
+def test_565_the_gauges_change_belongs_to_its_own_day_and_figure(monkeypatch):
     """Round 2: with either of these broken no test turned red. The market summary may still hold Thursday's change (-3.1%) beside Monday's close; and what the
     stock book decided on keeps its own day's gauge."""
+    from jarvis.service import connector
     mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "d1": 12.61 / 12.66 - 1, "provisional": True}}}}
     assert ask.latest_closes(mon)["closes"]["INDIA VIX"]["change_1d"] == -0.0039
     assert ask.latest_closes(THU)["closes"]["INDIA VIX"]["change_1d"] == -0.0314
-    assert ask.market_facts(mon["market"], mon)["vix_close"] == mon["market"]["vix_close"]            # Thursday's decision, never Monday's 12.61
+    # Thursday's decision keeps Thursday's gauge, as Zerodha gives it now (S50: from Monday's build on it was the first figure, 12.70, again); never Monday's 12.61
+    from jarvis.india import livesession
+    monkeypatch.setattr(livesession, "_holidays", lambda: {dt.date(2026, 12, 25)})
+    assert ask.market_facts(mon["market"], mon)["vix_close"] == 12.66 and connector._market(mon)["vix_close"] == 12.66
+    tue = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-29", "close": 12.55, "d1": 12.55 / 12.61 - 1, "provisional": True}}}}
+    assert ask.market_facts(tue["market"], tue)["vix_close"] == 12.70                                  # two sessions on: Thursday's own close is no longer in the file
     no_change = {"data_through": "2026-12-24", "market": {"vix_close": 12.70}}
     assert views.vix_close(no_change)["prev"] is None and ask.latest_closes(no_change)["closes"]["INDIA VIX"]["change_1d"] is None

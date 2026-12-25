@@ -202,9 +202,9 @@ def market_facts(m: dict, rm: dict | None = None) -> dict:
             out[k] = m[f]
     if m.get("close_not_final") is True:                      # 25 Dec 2026 (565, S10): the mark travels with the number
         out["close_is"] = "not final yet: the day's last trade, before Zerodha's official close; say so when you give it"
-    v = views.vix_close(rm) if rm else None
-    if v and out.get("vix_close") is not None and v["day"] == str(m.get("data_through") or (rm or {}).get("data_through") or "")[:10]:
-        out["vix_close"] = v["close"]
+    v = views.vix_on(rm, m.get("data_through") or rm.get("data_through")) if rm else None
+    if v is not None and out.get("vix_close") is not None:
+        out["vix_close"] = v
     return out
 
 

@@ -118,6 +118,7 @@ def test_565_every_way_of_writing_a_day_that_has_passed(monkeypatch):
     for q in ("in December 2026", "during 2026", "by December 2026", "at the end of 2026"):                                             # round 2, S37
         assert answerguide._day_gone(f"What will the Nifty be {q}?", d(2027, 1, 1)) and not answerguide._day_gone(f"What will the Nifty be {q}?", d(2026, 12, 31)), q
     assert not answerguide._day_gone("What will the Nifty be in January 2027?", d(2027, 1, 20))
+    assert answerguide._day_gone("Hey Ananta, what will the Nifty close at on Thursday, 31 December 2026?", d(2027, 1, 1))
     assert answerguide._days_named("on 12/31/2026") == [d(2026, 12, 31)] and answerguide._days_named("on 45/45/2026, 0-0-2026") == []
     ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
@@ -131,6 +132,16 @@ def test_565_every_way_of_writing_a_day_that_has_passed(monkeypatch):
     for hour, minute, gone in ((9, 0, False), (15, 29, False), (15, 30, True), (23, 0, True)):
         Clock.at = dt.datetime(2026, 12, 31, hour, minute, tzinfo=ist)
         assert answerguide._day_gone("What will the Nifty close at on 31 December 2026?") is gone, (hour, minute)
+
+
+def test_565_a_look_back_never_turns_nobody_can_know_off():
+    """Round 3, S42: a past year or day named beside the question took the rule away, which the code of before Saturday kept for all of these."""
+    for q in ("Where will the Nifty be by March if it falls like in 2020?", "Where will the Nifty be by March if it falls like on 23 March 2020?",
+              "Where will the Nifty be by March? It was 26,000 at the end of 2025.", "Will the RBI cut rates like it did in 2020?", "What will the Nifty close at in March, after the fall of 2020?",
+              "What will the Nifty close at on 31 December 2099, when it closed at 26,000 on 31 December 2025?", "Will the Fed raise rates in 2027 as in 2022?",
+              "What will the Nifty be by March? On 2 November 2026 it was 23,331.", "What will the Nifty close at on 2 November 2026 or in March?"):
+        assert answerguide.unknowable(q), q
+    assert not answerguide.unknowable("What will the Nifty close at on 2 November 2026?")            # its close is on file
 
 
 def test_544_the_change_book_takes_a_line_of_any_year():

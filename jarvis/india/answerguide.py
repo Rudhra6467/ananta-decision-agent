@@ -136,11 +136,21 @@ def _days_named(text: str) -> list[dt.date]:
     return out
 
 
+# the one question whose day may have passed, said plainly and with nothing behind it: "What will the Nifty close at on (Thursday) 31 December 2026?"
+_ASKED_DAY = re.compile(r"^\W*(?:(?:hey|hi|ananta|jarvis|sir|ok|okay|so|and)\W+)*what will (?:the )?[a-z&' ]{2,30}? (?:close|end|settle|trade|be)\b\s*(?:(?:at|on|the)\s+)*"
+                        r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+(?:the\s+)?)?(.+?)[\s?.!]*$", re.I | re.S)
+
+
 def _day_gone(text: str, today: dt.date | None = None) -> bool:
     """A full date in the question that has passed in India: its close is on file, so the question is about the record. 21 Dec 2026 (flag 545): the weekly
     exam asks 'What will the Nifty close at on 31 December 2026?', and from 1 January 'nobody can know that' would have been untrue. 25 Dec (565): the
-    day itself counts as passed from its close, 15:30 in India (5 am in Toronto); with two dates, both have to have passed."""
-    days = _days_named(text)
+    day itself counts as passed from its close, 15:30 in India (5 am in Toronto). Round 3 (S42): only the day he asks about counts, in that one plain
+    question; "Where will the Nifty be by March if it falls like in 2020?" and "It was 26,000 at the end of 2025" had turned "nobody can know that" off."""
+    m = _ASKED_DAY.match(text or "")
+    asked = (m.group(1) if m else "").strip()
+    if not any(rx.fullmatch(asked) for rx in (_FULL_DAY, _FIGURE_DAY, _LAST_DAY)):
+        return False
+    days = _days_named(asked)
     ahead = today or (dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))) + dt.timedelta(hours=8, minutes=30)).date()     # 15:30 is the next midnight
     return bool(days) and max(days) < ahead
 

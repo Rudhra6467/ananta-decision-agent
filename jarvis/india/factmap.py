@@ -278,20 +278,21 @@ def stale_summaries(data: Path | None = None) -> list[dict]:
 def nifty_second_source(t: dict, rm: dict) -> dict | None:
     """11 Nov 2026 (R-034, the 8 Nov audit): "Today screen Nifty = what Ananta says" passed on a wrong 24,986, because the screen and the
     voice read the same source; an agreement check cannot see a shared error. Once the nightly data holds the session, the Nifty Ananta says
-    is checked against the official close there, a second source. None while the session trades or before the nightly data has it."""
+    is checked against the official close there, a second source. None while the session trades or before the nightly data has it.
+    25 Dec 2026 (565, S35): it asked latest_closes one step too high and never looked; and latest_closes now gives the screen's own figure until the official
+    close is proven, which is no second source. It reads the proven close on file (surfaces.proven_close)."""
     clk = t.get("clock") or {}
     live = ((t.get("index_now") or {}).get("rows") or {}).get("NIFTY 50") or {}
     if live.get("last") is None or clk.get("state") == "open":
         return None
-    from jarvis.india import ask as _ask
-    off = (_ask.latest_closes(rm) or {}).get("NIFTY 50") or {}
-    if off.get("close") is None or str(off.get("date") or "")[:10] != str(clk.get("latest_session") or ""):
+    from jarvis.india import surfaces
+    o, a = surfaces.proven_close("NIFTY 50", str(clk.get("latest_session") or "")), float(live["last"])
+    if o is None:
         return None
-    o, a = float(off["close"]), float(live["last"])
     ok = abs(a - o) <= max(1.0, 0.0005 * o)
     return {"check": "Nifty Ananta says = the official close in the nightly data", "state": "PASS" if ok else "FAIL",
             "words": f"Ananta {a:,.2f} ({(t.get('index_now') or {}).get('kind')}); the nightly data {o:,.2f} for {clk.get('latest_session_words')} "
-                     f"({off.get('source')})" + ("" if ok else ": the screen and the voice can agree and both be wrong")}
+                     "(the official close on file)" + ("" if ok else ": the screen and the voice can agree and both be wrong")}
 
 
 def same_number() -> list[dict]:

@@ -147,7 +147,13 @@ def test_a_proven_close_ends_the_days_change(monkeypatch):
 def test_a_chart_a_day_behind_never_lends_its_change_to_the_top(monkeypatch):
     bars = _bars("2026-12-22", [25446.3]) + _bars("2026-12-23", [25440.0, 25459.95])     # 00:30 IST on 25 Dec: no candles of 24 Dec
     c = _chart(monkeypatch, bars, _tech(True))
-    assert "since_words" not in c and c["over"] == "on Wed 23 Dec: Zerodha's candles of Thu 24 Dec are not in yet"
+    # 565, S40: the reason stands under the chart, whole, and the line under the price keeps the day at the top; sent without words, the phone left the
+    # last range he had tapped there ("+9.31% past 3 months" with 1D chosen)
+    assert c["fell_back"] == "The chart shows Wed 23 Dec: Zerodha's candles of Thu 24 Dec are not in yet."
+    assert c["since_words"] == "on Thu 24 Dec, not final yet" and c["change_pct"] == round(100 * (25263.65 / 25526.0 - 1), 2) and c["over"].endswith("(the chart: Wed 23 Dec)")
+    monkeypatch.setattr(IS, "closes_now", lambda rm=None, clk=None: {})
+    c = P.index_candles("NIFTY 50", "1D", None)
+    assert "since_words" not in c and c["over"] == "the chart: Wed 23 Dec"
 
 
 def test_during_the_session_the_day_is_live_not_unfinished(monkeypatch):
@@ -268,7 +274,7 @@ def test_homes_box_says_not_final_yet_within_its_one_line():
     pages = [IS.one_close(IS._index_page(n, v, p, "Mon 28 Dec close"), k, "2026-12-28", {k: {"as_of": "2026-12-28", "close": v, "provisional": True}})
              for n, k, v, p in (("Nifty 50", "NIFTY 50", 25310.55, 25280.4), ("Bank Nifty", "NIFTY BANK", 55050.25, 63050.0))]
     boxes = P._index_boxes({"tiles": [{"pages": pages}]})
-    assert [b["since"] for b in boxes] == ["not final yet", "not final yet"]
+    assert [b["since"] for b in boxes] == ["not final yet", "not final yet"] and [b["label"] for b in boxes] == ["Nifty 50 · Mon", "Bank Nifty · Mon"]       # S25: whose day
     assert all(len(f"{b['change']} {b['since']}") <= 20 for b in boxes), boxes
     paused = IS.one_close(IS._index_page("Nifty 50", 25310.55, 25280.4, "Mon 28 Dec close · live prices paused until 06:40 IST"), "NIFTY 50", "2026-12-28",
                           {"NIFTY 50": {"as_of": "2026-12-28", "close": 25310.55, "provisional": False}})
@@ -291,3 +297,90 @@ def test_index_now_at_the_close_says_it_through_its_own_road(monkeypatch):
     clk = {"state": "no_session", "latest_session": "2026-12-24", "latest_session_words": "Thursday 24 Dec", "next_session_words": "Monday 28 Dec"}
     out = L.index_now(clk)
     assert out["words"].startswith("Thursday 24 Dec, at the close") and "not final yet" in out["words"]
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, the second Claude's round 2 (565)
+def test_homes_box_carries_its_own_day_whenever_it_carries_a_mark():
+    """S25: Monday's Nifty stood under "Thu, 24 Dec · Close", the account's day, from 5 am to 8:25 pm."""
+    def box(tech, when="Mon 28 Dec close"):
+        page = IS.one_close(IS._index_page("Nifty 50", 25310.55, 25280.4, when), "NIFTY 50", "2026-12-28", tech)
+        return P._index_boxes({"tiles": [{"pages": [page]}]})[0]
+    b = box({})
+    assert (b["label"], b["since"]) == ("Nifty 50 · Mon", "not checked")
+    b = box({"NIFTY 50": {"as_of": "2026-12-28", "close": 25310.55, "provisional": False}})
+    assert (b["label"], b["since"]) == ("Nifty 50", "Mon 28 Dec")
+
+
+def test_a_live_box_says_his_clock():
+    """S33: "Live · 09:40 Indian time" was cut to "Live · 09:40 …"."""
+    b = P._index_boxes({"tiles": [{"pages": [IS._index_page("Nifty 50", 25310.55, 25280.4, "Live · 09:40 IST")]}]})[0]
+    hour = dt.datetime.now(IST).replace(hour=9, minute=40).astimezone(dt.timezone.utc).astimezone().tzinfo and None
+    from zoneinfo import ZoneInfo
+    his = dt.datetime.now(IST).replace(hour=9, minute=40).astimezone(ZoneInfo("America/Toronto"))
+    assert hour is None and b["since"] == f"live, {his:%-I}:10 pm" and b["label"] == "Nifty 50"
+    assert P._box_since({"sub2": "Pre-open · 09:09 IST"}) == "before the open"
+
+
+VIX_THU = {"data_through": "2026-12-24", "market": {"vix_close": 12.70, "data_through": "2026-12-24", "newer_closes": {}},
+           "market_context": {"india_vix": {"status": "ok", "as_of": "2026-12-24", "value": 12.66, "change_1": -0.0314, "provisional": False}}}
+VIX_MON = {**VIX_THU, "market": {**VIX_THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "d1": 12.61 / 12.66 - 1, "provisional": True}}}}
+
+
+def test_the_fear_gauge_has_one_figure_with_its_own_change_and_mark(monkeypatch):
+    """S27: 12.66 with -0.36 (-2.76%), the change of 12.70; and on Mon 28 Dec 12.49 on top, "Last close 12.61" below, no word beside either."""
+    zerodha = {"num": 12.49, "prev": 12.66, "day": "2026-12-28", "source": "Zerodha's last price"}
+    g = IS.one_gauge(zerodha, VIX_MON)
+    assert (g["value"], g["change_pct"], g["when"], g["final"]) == ("12.49", -1.34, "Mon 28 Dec, not final yet", False)
+    proven = {**VIX_MON, "market": {**VIX_MON["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.52, "d1": 12.52 / 12.66 - 1, "provisional": False}}}}
+    g = IS.one_gauge(zerodha, proven)
+    assert (g["value"], g["when"], g["final"]) == ("12.52", "Mon 28 Dec close", True)
+    g = IS.one_gauge(None, VIX_THU)
+    assert (g["value"], g["change_pct"], g["when"]) == ("12.66", -3.14, "Thu 24 Dec close")
+    g = IS.one_gauge(zerodha, {"market": {}})
+    assert g["when"] == "Mon 28 Dec, not checked" and g["unchecked"] and IS.one_gauge(None, {}) is None
+    old = {"data_through": "2026-12-28", "market": {"vix_close": 12.61, "data_through": "2026-12-28"}}               # a file from before the mark
+    assert IS.one_gauge(zerodha, old)["when"] == "Mon 28 Dec · last price"
+    # its page: the top, the line under the price, the row and Ananta's answer are the one figure
+    from jarvis.india import ask
+    monkeypatch.setattr(L, "index_now", lambda clk, fetch=None: {"rows": {"INDIA VIX": {"last": 12.49, "prev_close": 12.66}}, "kind": "at today's close"})
+    clk = {"state": "closed", "latest_session": "2026-12-28", "today_india": "2026-12-28"}
+    monkeypatch.setattr(P, "_clk", lambda: clk)
+    monkeypatch.setattr(L, "clock", lambda through=None, now=None: clk)
+    monkeypatch.setattr(IS.views, "readmodel", lambda: VIX_MON)
+    monkeypatch.setattr(L, "index_bars", lambda key, tf, a, b, fetch=None: _bars("2026-12-24", [12.70]) + _bars("2026-12-28", [12.9, 12.61]))
+    c = P.index_candles("INDIA VIX", "1D", None)
+    assert (c["last"], c["first"], c["change"], c["change_pct"]) == (12.49, 12.66, -0.17, -1.34) and c["since_words"] == "on Mon 28 Dec, not final yet" and c["neutral"]
+    assert P._last_close_row({"as_of": "2026-12-28", "close": 12.61}, IS.closes_now()["INDIA VIX"])["v"].startswith("12.49")
+    n = ask.latest_closes(VIX_MON)["closes"]["INDIA VIX"]
+    assert n["close"] == 12.49 and n["not_final_yet"].startswith("not final yet") and n["change_1d"] == -0.0134
+
+
+def test_the_answers_figure_carries_its_own_change_and_a_figure_not_checked_stays(monkeypatch):
+    """Two breaks of round 2 that no test noticed."""
+    from jarvis.india import ask
+    closes = {"NIFTY 50": {"date": "2026-12-28", "close": 25298.10, "change_1d": 0.0007, "source": "x"}}
+    assert ask.one_figure(closes, _tops())["NIFTY 50"]["change_1d"] == 0.0012                         # 25,310.55 on 25,280.40, not the last trade's 0.0007
+    n = ask.one_figure(closes, _tops(final=None, unchecked=True))["NIFTY 50"]
+    assert n["close"] == 25310.55 and n["not_final_yet"].startswith("not checked")
+
+
+def test_an_older_file_proves_nothing_and_the_voice_marks_the_day_until_the_next_open(monkeypatch):
+    assert IS.close_state("NIFTY 50", "2026-12-24", {"NIFTY 50": {"as_of": "2026-12-24", "close": 1.0}}) == "older"
+    assert IS.gauge_state("2026-12-24", {"market": {"vix_close": 12.7, "data_through": "2026-12-24"}}) == "older"
+    # from 1:30 pm in Toronto (midnight in India) until the official close: Home said "not final yet", and the voice gave the same figure without a word
+    assert "not final yet" in _line(monkeypatch, "before_open", True, closing_bars=False)["words"]
+    assert "not final" not in _line(monkeypatch, "before_open", False, closing_bars=False)["words"] and "not final" not in _line(monkeypatch, "pre_open", True, closing_bars=False)["words"]
+
+
+def test_the_voice_counts_the_fear_gauge_in(monkeypatch):
+    monkeypatch.setattr(IS, "tech_file", lambda: {**_tech(True), "NIFTY BANK": {"as_of": "2026-12-24", "close": 62913.95, "provisional": True}})
+    monkeypatch.setattr(IS.views, "readmodel", lambda: {"market": {"newer_closes": {"INDIA VIX": {"date": "2026-12-24", "close": 12.7, "provisional": True}}}})
+    out = {"rows": {"NIFTY 50": {"last": 25263.65}, "NIFTY BANK": {"last": 62913.95}, "INDIA VIX": {"last": 12.7}}, "words": "Nifty 25,263.65."}
+    w = L._say_final(out, {"state": "closed", "latest_session": "2026-12-24"})["words"]
+    assert w.endswith("Nifty, Bank Nifty and India VIX's closes are not final yet: Zerodha's figure, before the official close is confirmed.")
+
+
+def test_the_phone_app_keeps_no_colour_on_the_gauge_and_no_old_range(monkeypatch):
+    from pathlib import Path as _P
+    src = (_P(P.__file__).resolve().parents[1] / "app" / "src" / "place.tsx").read_text()
+    assert "neutral: !!d.neutral" in src and "rc && !rc.neutral" in src and "else if (d) setRangeChange(p.sym, null);" in src

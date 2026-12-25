@@ -451,11 +451,25 @@ def _spark(key: str) -> list:
 
 def _box_since(p: dict) -> str | None:
     """Home's box is half a screen wide and gives this one line, with the change before it: about 19 letters in all. 25 Dec 2026 (565, S2): "+0.1% Mon 28 Dec,
-    not final yet" was cut to "+0.1% Mon 28 Dec, ..." by the phone, so the one thing he had to know never reached him. The day stands in Home's first
-    line; here the box says "not final yet", or "not checked", and else the day. Why prices stand still is said on Markets."""
+    not final yet" was cut to "+0.1% Mon 28 Dec, ..." by the phone, so the one thing he had to know never reached him. Here the box says "not final yet" or
+    "not checked" (its day stands beside its name, _box_name), and else the day. S33: "Live · 09:40 Indian time" lost its last two words, so nobody could
+    tell whose 9:40 it was: it is his clock now ("live, 11:10 pm"). Why prices stand still is said on Markets."""
     if IS.final_mark(p):
         return IS.final_mark(p)
-    return str(p.get("sub2") or "").split(" · live prices paused")[0].replace(" close", "") or None
+    s = str(p.get("sub2") or "").split(" · live prices paused")[0].replace(" close", "")
+    m = re.match(r"(Live|Pre-open) · (\d{1,2}):(\d\d)", s)
+    if m:
+        from zoneinfo import ZoneInfo
+        from jarvis.india import livesession as L
+        t = dt.datetime.now(L.IST).replace(hour=int(m[2]), minute=int(m[3]), second=0, microsecond=0).astimezone(ZoneInfo("America/Toronto"))
+        return "before the open" if m[1] == "Pre-open" else f"live, {t:%-I:%M} {t:%p}".replace("AM", "am").replace("PM", "pm")
+    return s or None
+
+
+def _box_name(name: str, p: dict) -> str:
+    """The index's name, with its own weekday while its close is not proven ("Nifty 50 · Mon"). 25 Dec 2026 (565, S25): the day was left to Home's first
+    line, and that is the account's day, which moves at about 8:50 pm: Monday's Nifty stood under "Thu, 24 Dec · Close" from 5 am to 8:25 pm."""
+    return f"{name} · {dt.date.fromisoformat(p['day']):%a}" if IS.final_mark(p) and p.get("day") else name
 
 
 def _index_boxes(t: dict) -> list[dict]:
@@ -465,7 +479,7 @@ def _index_boxes(t: dict) -> list[dict]:
         p, chg = _index_box(t, name)
         if p.get("label") != name:
             continue
-        out.append(K.box(name, p.get("value") or "—", change=chg, tone=p.get("tone"), since=_box_since(p),
+        out.append(K.box(_box_name(name, p), p.get("value") or "—", change=chg, tone=p.get("tone"), since=_box_since(p),
                          spark=_spark(key), to=K.place({"NIFTY 50": "nifty", "NIFTY BANK": "banknifty"}[key])))
     return out
 
@@ -1385,9 +1399,9 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
         if r == "1D":                                 # flag 564: one close for the day, as the top of the page
             base, behind = _day_base(key, bars, allb, base, clk.get("latest_session"))
         out = CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(bars[-1]) == end, note=FEED_NOTE, base=base)
-        if behind:                                    # the top keeps its own day's change; the chart says which day it draws
-            out.pop("since_words", None)
-            out["over"] = f"on {IS._dw(behind)}: Zerodha's candles of {IS._dw(clk.get('latest_session'))} are not in yet"
+        if behind:                                    # the line under the price keeps the top's own day; which day the chart draws is said below it, whole
+            _top_line(out, IS.closes_now(clk=clk).get(key), f"the chart: {IS._dw(behind)}")
+            out["fell_back"] = f"The chart shows {IS._dw(behind)}: Zerodha's candles of {IS._dw(clk.get('latest_session'))} are not in yet."
         elif r == "1D" and clk.get("state") not in (None, "open"):
             _end_of_day(out, IS.closes_now(clk=clk).get(key), str(day(bars[-1])))
         if key == "INDIA VIX":                        # a falling fear gauge is calmer, not a loss: no green or red on its change
@@ -1410,14 +1424,22 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
         if r == "1D":
             # 25 Dec 2026 (565, S3): from 6:30 to 8:10 pm, and signed out, the page wrote the change of a week as "today" (28 Dec: -1.67% on a day that rose).
             # The line shows the closes on file; the change is the day's own, from the figure at the top, or it is not said.
-            out.pop("since_words", None)
-            top = (IS.closes_now() or {}).get(key) or {}
-            if bars and isinstance(top.get("num"), (int, float)) and isinstance(top.get("prev"), (int, float)):
-                n = len(bars) - 1
-                out["first"] = top["prev"]
-                _end_of_day(out, top, top["day"])
-                out["over"] = f"{out['over']} (the line: the last {n + 1} closes on file)"
+            if bars:
+                _top_line(out, (IS.closes_now() or {}).get(key), f"the line: the last {len(bars)} closes on file")
+            else:
+                out.pop("since_words", None)
         return out
+
+
+def _top_line(out: dict, top: dict | None, drawn: str) -> None:
+    """A one-day chart that cannot draw the day at the top of the page: the change under the price is the top's own, never the drawn line's, or it is not
+    said. 25 Dec 2026 (565, S40): sent without words, the phone kept the last range he had tapped ("+9.31% past 3 months" with 1D chosen)."""
+    out.pop("since_words", None)
+    if top and isinstance(top.get("num"), (int, float)) and isinstance(top.get("prev"), (int, float)):
+        _end_of_day(out, top, top["day"])
+        out["over"] = f"{out['over']} ({drawn})"
+    else:
+        out["over"] = drawn
 
 
 def stock_points() -> list[tuple[str, float]]:
@@ -1683,6 +1705,8 @@ def _end_of_day(out: dict, top: dict | None, day: str) -> None:
     yet" until it is proven. 25 Dec 2026 (565, S1): the price was one close and the change under it the other's. The rule of flag 559 too: a market
     day by its date, never "today" (his evening is India's next day)."""
     if top and top.get("day") == day and isinstance(top.get("num"), (int, float)) and out.get("first"):
+        if isinstance(top.get("prev"), (int, float)):         # the top's own base, so the two never differ (the gauge's candles start from a last trade: S27)
+            out["first"] = top["prev"]
         out.update({"last": top["num"], "change": round(top["num"] - out["first"], 2), "change_pct": round(100 * (top["num"] / out["first"] - 1), 2)})
         mark = IS.final_mark(top)
     else:
@@ -1736,7 +1760,7 @@ def index_page(slug: str, full: bool = True) -> dict:
                {"text": "Ananta reads it before the open: a high reading makes the options line more careful", "icon": "info"}]
         lv = IS._safe(IX.levels, slug) or {}
         kv = [K.kvrow("52-week high", _num(lv.get("high_52w"))), K.kvrow("52-week low", _num(lv.get("low_52w"))),
-              K.kvrow("Last close", _num(lv.get("close")), v_sub=IS._dw(lv["as_of"]) if lv.get("as_of") else None),
+              _last_close_row({"as_of": lv.get("as_of"), "close": lv.get("close")}, vx or {}),                # the figure at the top, with its mark (565, S27)
               K.kvrow("RSI, 14 days", f"{lv['rsi14']:.0f}" if isinstance(lv.get("rsi14"), (int, float)) else "—")] if lv else []
         src = "Candles and numbers from Zerodha's feed, read-only. A description, never a rule."
     elif slug in ("nifty", "banknifty"):

@@ -168,7 +168,9 @@ def test_the_corrected_nights_are_read_and_drawn():
 # ---------------------------------------------------------------- R-034: the Nifty against a second source
 def test_the_fact_map_checks_the_nifty_against_the_nightly_close(monkeypatch):
     from jarvis.india import factmap
-    monkeypatch.setattr(ask, "latest_closes", lambda rm: {"NIFTY 50": {"date": "2026-11-11", "close": 25255.0, "source": "newer closes"}})
+    from jarvis.india import surfaces as isurf              # 25 Dec 2026 (565, S35): this test's own made-up shape hid that the check never looked
+    on_file = {"NIFTY 50": {"as_of": "2026-11-11", "close": 25255.0, "provisional": False}}
+    monkeypatch.setattr(isurf, "tech_file", lambda: on_file)
     t = {"clock": {"state": "closed", "latest_session": "2026-11-11", "latest_session_words": "Wed 11 Nov"},
          "index_now": {"kind": "close", "rows": {"NIFTY 50": {"last": 24986.0}}}}
     r = factmap.nifty_second_source(t, {})
@@ -177,6 +179,8 @@ def test_the_fact_map_checks_the_nifty_against_the_nightly_close(monkeypatch):
     assert factmap.nifty_second_source(t, {})["state"] == "PASS"
     assert factmap.nifty_second_source({**t, "clock": {**t["clock"], "state": "open"}}, {}) is None
     assert factmap.nifty_second_source({**t, "clock": {**t["clock"], "latest_session": "2026-11-12"}}, {}) is None
+    on_file["NIFTY 50"]["provisional"] = True                  # the day's last trade is no second source
+    assert factmap.nifty_second_source(t, {}) is None
 
 
 # ---------------------------------------------------------------- R-147: the night's value against what the fills say it holds

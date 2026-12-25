@@ -36,7 +36,10 @@ def test_the_fear_gauge_is_read_with_the_index_boxes_under_their_day(india_refer
     assert tile["pages"][0]["sub2"] == "Mon 9 Nov, not checked"      # 25 Dec 2026 (565, S14): this test's folder has no file of closes to check it by
     # 12 Nov evening (repair 2's outside check, N4): after the close Zerodha's number is called its last price, never "the close", which
     # the closing-bars path keeps for the index file's value (the voice's)
-    assert tile["vix"]["value"] == "17.56" and tile["vix"]["when"] == "Mon 9 Nov · last price" and tile["vix"]["source"] == "Zerodha's last price"
+    # 25 Dec 2026 (565, S27): with no read model to check it by, it says so, as the Nifty's box does; with an older file, one without the mark, it is named as before
+    assert tile["vix"]["value"] == "17.56" and tile["vix"]["when"] == "Mon 9 Nov, not checked" and tile["vix"]["source"] == "Zerodha's last price"
+    old = IS._index_tile({"market": {"vix_close": 17.6, "data_through": "2026-11-09"}}, clk, fetch)["vix"]
+    assert old["value"] == "17.56" and old["when"] == "Mon 9 Nov · last price" and old["source"] == "Zerodha's last price"
     assert abs(tile["vix"]["change_pct"] - (-0.4)) < 0.01
     L._CACHE.clear()
     live = L.clock("2026-11-06", dt.datetime(2026, 11, 9, 6, 0, tzinfo=UTC))             # Mon 9 Nov 11:30 IST, in the session: as before
@@ -174,7 +177,7 @@ def test_the_index_files_close_is_never_called_zerodhas_last_price(monkeypatch):
     monkeypatch.setattr(L, "index_now", lambda clk, fetch=None: json.loads(json.dumps(bars)))
     for state in ("before_open", "no_session", "closed"):
         clk = {"state": state, "latest_session": "2026-11-12", "latest_session_words": "Thu 12 Nov"}
-        vx = IS._index_tile({}, clk, None)["vix"]
+        vx = IS._index_tile({"market": {"vix_close": 17.53, "data_through": "2026-11-12"}}, clk, None)["vix"]
         assert vx["value"] == "17.53" and vx["when"] == "Thu 12 Nov close" and "source" not in vx, (state, vx)
 
 

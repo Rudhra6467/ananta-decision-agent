@@ -152,6 +152,42 @@ def final_mark(page: dict) -> str:
     return NOT_FINAL if page.get("final") is False else NOT_CHECKED if page.get("unchecked") else ""
 
 
+def gauge_state(day: str | None, rm: dict | None = None) -> str:
+    """close_state for the fear gauge, whose closes are in the read model, not in the technicals (565, S27)."""
+    v = views.vix_close(rm if rm is not None else views.readmodel())
+    if not v or not day:
+        return "unchecked"
+    if v["day"] != str(day)[:10]:
+        return "not_final" if v["day"] < str(day)[:10] else "older"
+    return {True: "proven", False: "not_final"}.get(v["final"], "older")
+
+
+def one_gauge(read: dict | None, rm: dict) -> dict | None:
+    """The fear gauge at the close of a day, by the rule of the Nifty's box (one_close): the official close once the records have proven it, until then
+    Zerodha's own figure with "not final yet" beside it, and "not checked" when they say nothing. Its change is counted to that same figure. read: what
+    Zerodha gave (num, prev, day), or None. 25 Dec 2026 (565, S27): its page showed 12.66 with the change of 12.70, -0.36 for -0.41, and on a trading day
+    two closes of one day with no word beside either."""
+    v = views.vix_close(rm)
+    if read is None and v is None:
+        return None
+    day = read["day"] if read else v["day"]
+    state = gauge_state(day, rm)
+    if read is None or state == "proven":
+        num, prev, src = v["close"], v.get("prev") or (read or {}).get("prev"), None
+    else:
+        num, prev, src = read["num"], read.get("prev") or (v.get("prev") if v and v["day"] == day else None), read.get("source")
+    out = {"label": "Fear gauge", "num": float(num), "prev": prev, "day": day, "value": f"{num:.2f}", "when": f"{_dw(day)} close",
+           "change_pct": round(100 * (num / prev - 1), 2) if isinstance(prev, (int, float)) and prev else None, **({"source": src} if src else {})}
+    if state in ("not_final", "unchecked"):
+        out.update({"final": False} if state == "not_final" else {"unchecked": True})
+        out["when"] = f"{_dw(day)}, {final_mark(out)}"
+    elif state == "proven":
+        out["final"] = True
+    elif src:                                                 # an older file without the mark: Zerodha's figure is named for what it is, as before
+        out["when"] = f"{_dw(day)} · last price"
+    return out
+
+
 def closes_now(rm: dict | None = None, clk: dict | None = None) -> dict:
     """25 Dec 2026 (565, S1): the one figure of each index's latest close, {key: the box}, as the top of its page and Home show it; {} while the market is
     open. Its page's chart, its "Last close", what the page says, the technicals and Ananta's answers read it here, so one day never has two closes:
@@ -162,8 +198,10 @@ def closes_now(rm: dict | None = None, clk: dict | None = None) -> dict:
         clk = clk or livesession.clock(rm.get("data_through"))
         if clk.get("state") == "open":
             return {}
-        by = {p.get("label"): p for p in _index_tile(rm, clk)["pages"]}
-        return {k: by[n] for k, n in INDEX_NAMES.items() if (by.get(n) or {}).get("day")}
+        tile = _index_tile(rm, clk)
+        by = {p.get("label"): p for p in tile["pages"]}
+        out = {k: by[n] for k, n in INDEX_NAMES.items() if (by.get(n) or {}).get("day")}
+        return out | ({"INDIA VIX": tile["vix"]} if (tile.get("vix") or {}).get("day") else {})          # the gauge too (565, S27)
     except Exception:  # noqa: BLE001  the callers fall back to the closes on file, with their own mark
         return {}
 
@@ -278,17 +316,15 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                 zerodha = "closing bars" not in str(ix.get("kind") or "")
                 if muhurat:
                     vix = dict(vix, source="Zerodha's last price")       # flag 147: already named as the Muhurat hour's
-                elif clk["state"] != "open" and zerodha:
-                    vix = dict(vix, when=f"{_dw(clk['latest_session'])} · last price", source="Zerodha's last price")
+                elif clk["state"] != "open" and not kind.startswith("in the pre-open"):
+                    vix = one_gauge({"num": float(v["last"]), "prev": prev, "day": str(clk["latest_session"])[:10], **({"source": "Zerodha's last price"} if zerodha else {})}, rm)
         except Exception:  # noqa: BLE001
             pass
     if vix is None and (clk or {}).get("state") != "open":
         # 18 Dec 2026 (flag 146, Q3): from midnight in India until the nightly build, the closing bars on file have no fear gauge, so it left
         # Markets and its own page showed a candle with no day. The read model's own close is shown instead, under its own day
         # 25 Dec 2026 (565, S15): Monday's gauge was on file and the box went on showing Thursday's; the newest one is read (views.vix_close)
-        v = views.vix_close(rm)
-        if v:
-            vix = {"value": f"{v['close']:.2f}", "when": f"{_dw(v['day'])} close", "change_pct": None}
+        vix = one_gauge(None, rm)
     newer = (rm.get("market") or {}).get("newer_closes") or {}
     tech = ((rm.get("technicals") or {}).get("indices")) or {}
     for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):

@@ -236,9 +236,9 @@ export function MarketChip() {
 // 16 Dec 2026 (flag 460; Madhav, 12 Dec, Wealthsimple's Solana page): on a stock or index page the line under the price says the change over
 // the range picked on the chart, in words ("+1,234.50 (+12.3%) past year"). The chart tells the price above it through this small store,
 // keyed by the chart's symbol, only when the service sends since_words (from 19 Dec); with an older service the day's change stays as before.
-const RANGE_CHG = new Map<string, { change: number; pct: number | null; words: string; ccy: string }>();
+const RANGE_CHG = new Map<string, { change: number; pct: number | null; words: string; ccy: string; neutral?: boolean }>();
 const RANGE_SUBS = new Set<() => void>();
-function setRangeChange(sym: string, v: { change: number; pct: number | null; words: string; ccy: string } | null) {
+function setRangeChange(sym: string, v: { change: number; pct: number | null; words: string; ccy: string; neutral?: boolean } | null) {
   if (v) RANGE_CHG.set(sym, v); else RANGE_CHG.delete(sym);
   RANGE_SUBS.forEach((f) => f());
 }
@@ -258,7 +258,7 @@ function Hero({ p, needs, sym }: { p: any; needs?: number; sym?: string }) {
   const rc = useRangeChange(sym);
   // 19 Nov 2026 (Madhav): Home's first line is "Paper · Mon, 16 Nov · Close" with "Needs you" on its right while something waits for him
   const wants = !!p.needs_to && !!needs;
-  const rcTone = rc ? (rc.change > 0 ? "good" : rc.change < 0 ? "bad" : undefined) : undefined;
+  const rcTone = rc && !rc.neutral ? (rc.change > 0 ? "good" : rc.change < 0 ? "bad" : undefined) : undefined;       // a falling fear gauge is calmer, not a loss (565, S27)
   const rcText = rc ? (hidden && (rc.ccy === "₹" || rc.ccy === "C$") ? `${rc.ccy}••••` : fmtAmount(rc.change, rc.ccy || "", true))
                       + (rc.pct != null ? ` (${fmtAmount(rc.pct, "%", true)})` : "") : "";
   return (
@@ -814,7 +814,8 @@ function PriceChart({ p, toHero }: { p: any; toHero?: boolean }) {
   const shown = !!(toHero && d?.since_words);            // the price above says the range's change, so the chart's own line does not repeat it
   useEffect(() => {
     if (!toHero || !p.sym) return;
-    if (d?.since_words && typeof d?.change === "number") setRangeChange(p.sym, { change: d.change, pct: typeof d.change_pct === "number" ? d.change_pct : null, words: d.since_words, ccy: d.ccy ?? "" });
+    if (d?.since_words && typeof d?.change === "number") setRangeChange(p.sym, { change: d.change, pct: typeof d.change_pct === "number" ? d.change_pct : null, words: d.since_words, ccy: d.ccy ?? "", neutral: !!d.neutral });
+    else if (d) setRangeChange(p.sym, null);              // a chart that says no change of its own never leaves the last range's words behind (565, S40)
   }, [d, toHero, p.sym]);
   useEffect(() => () => { if (toHero && p.sym) setRangeChange(p.sym, null); }, []);   // closed: the next opening starts from the day's change
   const lo = n ? Math.min(...bars.map((b) => (isLine ? b[4] : b[3])), ...(base != null ? [base] : [])) : 0;

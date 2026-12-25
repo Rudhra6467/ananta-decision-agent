@@ -70,7 +70,7 @@ def test_565_the_newest_day_of_the_gauge_wins():
     mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "d1": 12.61 / 12.66 - 1, "provisional": True}}}}
     assert views.vix_close(mon) == {"close": 12.61, "day": "2026-12-28", "final": False, "prev": 12.66}
     t = surfaces._index_tile(mon, None)["vix"]
-    assert t["value"] == "12.61" and t["when"] == "Mon 28 Dec close"
+    assert t["value"] == "12.61" and t["when"] == "Mon 28 Dec, not final yet"          # with its mark since 564 (565, S27)
     assert "not_final_yet" in ask.latest_closes(mon)["closes"]["INDIA VIX"]
     assert views.vix_close({"market": {}}) is None and views.vix_close({}) is None
 

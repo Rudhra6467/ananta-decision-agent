@@ -441,7 +441,7 @@ def _closing_bars(clk: dict) -> dict | None:
         from jarvis.india import views                     # 25 Dec 2026 (565, S10): the gauge as Zerodha gives it now, not its first figure
         v = views.vix_close(rm)
         if v and v["day"] == clk["latest_session"]:
-            rows["INDIA VIX"] = {"last": v["close"], "prev_close": None, "open": None, "high": None, "low": None, "change_pct": None, "from_open_pct": None}
+            rows["INDIA VIX"] = {"last": v["close"], "prev_close": v.get("prev"), "open": None, "high": None, "low": None, "change_pct": _pct(v["close"], v.get("prev")), "from_open_pct": None}
     except Exception:  # noqa: BLE001
         pass
     parts = [f"{ {'NIFTY 50': 'Nifty', 'NIFTY BANK': 'Bank Nifty', 'INDIA VIX': 'India VIX'}[n] } {r['last']:,.2f}"
@@ -455,26 +455,30 @@ def _closing_bars(clk: dict) -> dict | None:
 def _say_final(out: dict, clk: dict) -> dict:
     """24 Dec 2026 (flag 564): at the close of a day the index line says which close is not final yet (the day's last trade, before the official
     close is proven, surfaces.proven_close), as Home's boxes do; before, the voice said 25,263.65 as the close while the page said it was not."""
-    if clk.get("state") in ("open", "pre_open", "before_open") and not out.get("rows_are_closing_bars"):
+    # 25 Dec 2026 (565, round 2): before_open stood here too, so from 1:30 pm in Toronto the voice gave the day's figure without the mark Home had beside it
+    if clk.get("state") in ("open", "pre_open") and not out.get("rows_are_closing_bars"):
         return out
     try:
         from jarvis.india import surfaces as IS
         tech = IS.tech_file()
         day = clk.get("latest_session")
         said = {k: IS.close_state(k, day, tech) for k in ("NIFTY 50", "NIFTY BANK") if k in (out.get("rows") or {})}
-        names = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k, s in said.items() if s == "not_final"]
-        blind = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k, s in said.items() if s == "unchecked"]
+        if "INDIA VIX" in (out.get("rows") or {}):
+            said["INDIA VIX"] = IS.gauge_state(day)
+        call = {"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty", "INDIA VIX": "India VIX"}
+        names, blind = [call[k] for k, s in said.items() if s == "not_final"], [call[k] for k, s in said.items() if s == "unchecked"]
+        listed = lambda x: x[0] if len(x) == 1 else ", ".join(x[:-1]) + " and " + x[-1]          # noqa: E731
     except Exception:  # noqa: BLE001  never in the way of the prices themselves
         return out
     if names and out.get("words"):
-        both = " and ".join(names)
+        both = listed(names)
         # 25 Dec 2026 (565, S1): "the day's last trade" was said of Zerodha's own figure too, which is not that; only the closing bars on file are
         what = "the day's last trade" if out.get("rows_are_closing_bars") else "Zerodha's figure"
         out["words"] = (out["words"].rstrip() + f" {both}'s close{' is' if len(names) == 1 else 's are'} not final yet: {what}, "
                         "before the official close is confirmed.")
         out["not_final"] = names
     if blind and out.get("words"):
-        out["words"] = out["words"].rstrip() + f" I could not check whether {' and '.join(blind)}'s close{' is' if len(blind) == 1 else 's are'} the official one."
+        out["words"] = out["words"].rstrip() + f" I could not check whether {listed(blind)}'s close{' is' if len(blind) == 1 else 's are'} the official one."
         out["not_checked"] = blind
     return out
 

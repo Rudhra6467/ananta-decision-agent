@@ -104,3 +104,15 @@ def test_the_8_dec_close_watch_and_fill_check_have_a_route(tmp_path, monkeypatch
     rows = {r["pattern"]: r for r in factmap.routes(factmap.producers(time.time()))}
     assert rows["manifests/index_close_watch.json"]["route"] not in ("NONE", None)
     assert rows["manifests/sp1_fillcheck.json"]["route"] == "internal" and rows["manifests/sp1_fillcheck.json"]["why"]
+
+
+def test_a_kept_copy_and_a_file_lock_are_nobodys_news(tmp_path, monkeypatch):
+    """23 Dec 2026 (flag 566): the repair of the closing price (flag 550) left a kept copy and a lock file beside its record, and the fact map
+    failed from 00:30 that night. Whatever they stand beside, they are internal; a plain new file is still one that Ananta cannot say."""
+    monkeypatch.setattr(factmap, "DATA", tmp_path)
+    for n in ("index_close_watch.json.before_550", "kite_index.lock", "something_new.json.before_601", "a_new_view.json"):
+        _make(tmp_path, f"manifests/{n}")
+    rows = {r["pattern"]: r for r in factmap.routes(factmap.producers(time.time()))}
+    for n in ("index_close_watch.json.before_550", "kite_index.lock", "something_new.json.before_601"):
+        assert rows[f"manifests/{n}"]["route"] == "internal" and rows[f"manifests/{n}"]["why"], n
+    assert rows["manifests/a_new_view.json"]["route"] == "NONE"

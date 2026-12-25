@@ -1,13 +1,20 @@
 # The lock book: every lock Ananta works under (from 13 Nov 2026)
 
-One page for every lock. A lock that is not on this page does not exist. Madhav's yes of 13 Nov 2026 ("Yes to all") set it up; the list
-it came from and the reasons are in the project document `claude/review-2026-11-13-the-locks-and-a-plan.md`.
+One page for every lock. A lock that is not on this page stops nothing, with one exception: what Madhav has decided about real money stands
+from the moment he says it, also when this page is behind. Madhav's yes of 13 Nov 2026 ("Yes to all") set the page up; the list it came
+from and the reasons are in the project document `claude/review-2026-11-13-the-locks-and-a-plan.md`.
 
-## The three kinds
+**Read against the decisions up to 24 Dec 2026.** The decisions themselves, with their words and numbers, stand in the records'
+`docs/INDIA_LOCK.md`; a row here only says that the lock is there, what it leaves free and when it ends. On 24 Dec eight of the twelve rows of
+13 Nov were over or replaced, among them the first one, and nobody had noticed. Since then the morning hunt says when a lock here is past
+its end, and when a decision is newer than the date above (the records' `scripts/pattern_check.py`, the kind P15).
+
+## The four kinds
 
 - **A strict lock** protects something that cannot be undone. Only Madhav opens it, and no repair door opens it.
 - **A test lock** protects a rule while it is being tested on paper. It freezes the decisions, not the file they sit in. It has a repair
   door and an end date; on that date it lapses unless Madhav renews it.
+- **A lock on the work** keeps new things out while something is being proven. It never stops a fix, and it ends with what it waits for.
 - **A habit** is how the work is done. A habit never blocks a fix.
 
 ## The repair door
@@ -33,27 +40,41 @@ the same day: Madhav asked for the simplest method that still gives the proof, a
 
 ## Strict locks
 
-| Lock | What it protects | What it does not stop | Who opens it |
-|---|---|---|---|
-| No real money before 60 paper sessions have passed their test | Real money | Any work on paper | Madhav |
-| The Zerodha account is read only; no order is ever placed | The account | Reading it for the paper books | Madhav, at go-live |
-| The sealed India years (2024 on) are not looked at; India's data and crypto's stay apart | A look cannot be taken back | Research on 2000 to 2023; the paper books | Madhav |
-| No early looks at the crypto measuring books' results | The crypto forward test | Counting their trades | Ends by itself on 15 Dec 2026 |
-| Keys, passwords and tokens are never opened or printed | Safety | Nothing | Nobody |
+| Lock | What it protects | What it does not stop | Who opens it | Decided |
+|---|---|---|---|---|
+| No real money before the live-ready check finds every line met, and then only on Madhav's written yes on that day | Real money | Any work on paper; the practice nights; building the live code with its switches off | Madhav | 23 Nov (first 30 clean sessions in a row: met on 4 Dec) and 20 Dec (the check is on 10 Jan 2027; five clean days before the live day) |
+| No order goes to Zerodha before the live day. The account is only read, and the live code's two switches stay off | The account | Reading it for the paper books | Madhav, on the live day | 25 Nov, 20 Dec |
+| The money rules of the first live test: the budget, one lot, the cap, the stops, nothing that expires held overnight, no bigger bets, a pause after 20 live trades | The money once it is live | The paper line, which runs on beside it | Madhav, in writing | 4, 12, 13, 15, 20 and 24 Dec |
+| The sealed India years (2024 on) are not looked at without a purpose on record; India's data and crypto's stay apart | A look cannot be taken back | Research on 2000 to 2023; the paper books | Madhav | 17 Oct |
+| Keys, passwords and tokens are never opened or printed | Safety | Nothing | Nobody | from the start |
 
 ## Test locks
 
 | Lock | Where it is kept | What it protects | What it does not stop | Ends |
 |---|---|---|---|---|
-| The crypto lock (10 pins) | `docs/knowledge/crypto_lock.json`, `docs/LOCK.md` | The crypto rules through the evidence window | Repairs through the door; words on screens; studies on history | 14 Dec 2026 |
-| The India lock (13 pins) | the records checkout's `india/registrations/india_lock.json` | India's paper rules through their tests | Repairs through the door; words on screens | The options line: 25 Nov 2026. The rest: the managed book's 60-session judgement, about the end of January 2027 |
-| No new crypto strategy goes live in the window | `docs/LOCK.md` | The window | Studies on history, always | 14 Dec 2026 |
-| The crypto scorecard's marks are frozen | the open list | The 14 Dec review | Fixing a counting error in the scorecard itself, with a dated line | 14 Dec 2026 |
-| The options line's rule | the open list | The options test | Repairs through the door | 25 Nov 2026 |
-| The managed book's rules for 60 sessions | the India lock | The portfolio test | Repairs through the door | About the end of January 2027 |
-| The brain's own prompt and stance in the forward test | `docs/LOCK.md` | The forward test | Words shown on screens | 14 Dec 2026 |
+| The India lock: 13 pins, among them the rules of the stock book, the managed book and the options line, the costs, the exam's judges and the rule that no code may order | the records checkout's `india/registrations/india_lock.json` | India's paper rules through their tests | Repairs through the door; words on screens | With the managed book's 60-session judgement, about 27 Jan 2027. By 22 Jan Madhav says whether the pins stay until the read at 30 live trades (flag 548) |
+| The options line keeps its 2026 model | the records' `india/registrations/patterns_v1.json` (decided) | One model through the whole first live test | The 2027 refit, on paper beside it | At the read of 30 live trades, at the latest 31 Mar 2027 |
+| Claude Sonnet 5.5 writes Ananta's answers | the same place | What the exam and the clean days have proven | A newer model sitting the same exam beside it, once the check is over | 10 Jan 2027 |
 
-## No longer locks (dropped on 13 Nov 2026)
+## Locks on the work
+
+| Lock | What it protects | What it does not stop | Ends |
+|---|---|---|---|
+| Only fixes, dated reads and the items the check needs go in (flag 435) | The code the practice nights are proving | Any fix | With the first live step |
+| Crypto is frozen: no paid work, and its own jobs are off (flag 408; `crypto_hold.json`) | Attention and cost | Backups and the records | When India is live and settled, on Madhav's word |
+| No restart of the main Mac from Sunday evening, 27 Dec | The practice nights: a lot held to the next open lives in that night's own process | The Saturday restart of the services | When the last practice night is read, 9 Jan 2027 |
+
+## No longer locks
+
+Over or replaced since 13 Nov 2026 (`docs/knowledge/crypto_lock.json` and `docs/LOCK.md` keep crypto's history):
+
+- "No real money before 60 paper sessions have passed their test" (13 Nov): replaced on 23 Nov by Madhav, "let's wait for 30 clean sessions as mentioned and
+  decide after that", and on 20 Dec by the check of 10 January. This page still carried the old line on 24 Dec.
+- The options line's own end of 25 Nov: renewed on 13 Dec with the other India pins.
+- Crypto's ten pins, its window without new strategies, the scorecard's marks and the brain's fixed words: ended on 14 Dec, while crypto is frozen. The early
+  looks at its measuring books: ended on 15 Dec. When crypto comes back, Madhav renews them or they are dropped.
+
+Dropped on 13 Nov 2026:
 
 - India's feature freeze to 23 Nov. In its place, one test for new work: does it help Ananta make or explain a portfolio call, or keep
   what it says true? If not, it waits.
@@ -70,9 +91,12 @@ the same day: Madhav asked for the simplest method that still gives the proof, a
 - The tests run behind their wall; privacy checks run before every commit; the main branch is never merged into.
 - The Mac is kept light in its quiet hours, and nothing of India's goes live during India's session night.
 - Zerodha-calling code and the allocator are never run by hand.
+- What Ananta answers with (the Ask's own files) goes in on Saturdays, with the replay and the exam after it; the services restart Saturday at 14:00.
+- Before a chat changes something, it looks whether another chat's work hangs on it.
 - The open list is the only place that says what is open.
 
 ## Adding a lock
 
-A new lock goes on this page with the thing it protects, what it does not stop, who opens it and the day it ends. A caution after an
-incident is a habit, kept in the working notes, and blocks nothing.
+A new lock goes on this page with the thing it protects, what it does not stop, who opens it and the day it ends. When Madhav decides
+something, this page is read against it the same day, and the date at its top moves. When one rule takes the place of another, the old one is
+looked for everywhere it was written. A caution after an incident is a habit, kept in the working notes, and blocks nothing.

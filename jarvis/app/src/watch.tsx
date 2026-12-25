@@ -57,7 +57,7 @@ export function StockSearch({ s, onPick, autoFocus }: { s?: any; onPick?: (sym: 
               style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, borderBottomWidth: i === hits.length - 1 ? 0 : 1, borderBottomColor: C.line2 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[T.row, { color: C.text }]} numberOfLines={1}>{h.s}</Text>
-                <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={1}>{h.n}</Text>
+                <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]} numberOfLines={2}>{h.n}</Text>
               </View>
               <Icon name={onPick ? "plus" : "chev"} size={18} />
             </Pressable>
@@ -114,7 +114,7 @@ export function WatchManage({ p }: { p: any }) {
             style={{ flex: 1, height: 44, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line, color: C.text, fontSize: 17, fontWeight: "700",
               ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : {}) }} />
         ) : (
-          <Text style={[T.title, { color: C.text, flex: 1 }]} numberOfLines={1}>{p.name}</Text>
+          <Text style={[T.title, { color: C.text, flex: 1 }]} numberOfLines={2}>{p.name}</Text>
         )}
         <Pressable onPress={async () => { if (editing) { setEditing(false); if (name.trim() && name !== p.name) await watch({ action: "rename", id: p.id, name }); } else setEditing(true); }}
           accessibilityRole="button" accessibilityLabel={editing ? "Save the name" : "Rename"} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>

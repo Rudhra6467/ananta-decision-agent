@@ -139,14 +139,12 @@ BAD = ["A good day would be Nifty above 22,756 with the practice buys holding up
        "A bad day runs into the 5% loss stop."]
 
 
-def test_471_the_made_up_line_is_not_asked_for_and_is_taken_out():
+def test_471_the_made_up_line_cannot_come_back():
+    """Since flag 551 (22 Dec 2026) no model writes the note: nothing asks for the line and nothing could write it."""
     mv = _mv()
-    assert "end with what a good day" not in mv.WRITER and "Say nothing of what a" in mv.WRITER
-    for s in BAD:
-        kept, out = mv.drop_good_bad_day(f"Our chances, honestly\nThe forecast is even. {s}\nWatch today\nGuardrails: a 5% loss stops the day.")
-        assert out == [s] and s not in kept and "The forecast is even." in kept and "Watch today\nGuardrails: a 5% loss stops the day." in kept, s
-    plain = "Yesterday was a good day for banks.\nGuardrails: a 5% loss stops the day."
-    assert mv.drop_good_bad_day(plain) == (plain, [])
+    src = (ROOT / "scripts" / "india_morningview.py").read_text().split('"""', 2)[2]                # the file without its own story at the top
+    assert "good day" not in src and "WRITER" not in src
+    assert all(x not in mv.note_by_code({"session": "2026-12-23", "lines": {}}) for x in BAD)
 
 
 def test_471_what_the_reviewer_names_leaves_the_note():
@@ -161,31 +159,7 @@ def test_471_what_the_reviewer_names_leaves_the_note():
     assert service.drop_unsupported(words, nuance) == (words, [])
 
 
-@pytest.mark.parametrize("second,stop,want", [("A whole shorter note.", "end_turn", "A whole shorter note."), ("cut agai", "max_tokens", "A long note that was cut in the mid"), (None, None, "A long note that was cut in the mid")])
-def test_494_a_cut_note_is_asked_for_once_more(monkeypatch, second, stop, want):
-    mv = _mv()
-    asked = []
-
-    def claude(prompt, model, room=0):
-        asked.append((prompt, room))
-        if len(asked) == 1:
-            mv.LAST_STOP = "max_tokens"
-            return "A long note that was cut in the mid"
-        if second is None:
-            raise RuntimeError("no answer")
-        mv.LAST_STOP = stop
-        return second
-    monkeypatch.setattr(mv, "claude", claude)
-    note, why = mv.write_note("FACTS")
-    assert note == want and len(asked) == 2 and "under 280 words" in asked[1][0] and asked[1][1] > asked[0][1]
-    assert mv.note_fit(note, "", why)[0] is (stop == "end_turn")
-
-
-def test_494_a_whole_note_is_asked_for_once(monkeypatch):
-    mv = _mv()
-    asked = []
-    monkeypatch.setattr(mv, "claude", lambda *a: asked.append(a) or "A whole note.")
-    assert mv.write_note("FACTS")[0] == "A whole note." and len(asked) == 1
+# 494 (a cut note asked for once more) went with the writer: flag 551, tests/test_india_note_by_code_551.py
 
 
 @pytest.mark.parametrize("cold", [True, False])

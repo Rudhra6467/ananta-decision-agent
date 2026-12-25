@@ -23,22 +23,22 @@ it ran and did its work, is in `jarvis/service/runcheck_parts.py` (the lost-runs
 - **Self-check** (every 15 min): what is not right right now, across both markets; a HIGH item reaches the phone once a day.
 - **Clock check** (`india.schedulecheck`, 3 a day): moves India jobs after a clock change; silent unless it changes one.
 
-## 3. India: data, decisions, paper (the one job until spring: the portfolio on paper)
+## 3. India: data, decisions, paper
 | when (Toronto) | job | what |
 |---|---|---|
-| 05:20 Mon-Fri | india.postclose | index bars, chart readings, first market summary |
+| 05:20 Mon-Fri | india.postclose | index bars (the day's last trade), chart readings, first market summary |
 | 07:00 | india.sp1paper.score | the options line scored (shadow) |
 | 07:20 | india.morning | morning checks, read model |
 | 12:30 Mon-Fri | india.recorder_noon | option minutes, ledger snapshot |
 | 12:45 Mon-Fri, 02:30 | india.nightly | the official day file, technicals, quote book, desk; 02:30 is the heal run |
 | 20:10, 20:20, 20:40 | india.autologin | Zerodha sign-in (moved from 19:35 and 19:50 on 15 Nov: a token issued before about 20:10 was refused from about 20:00) |
-| 20:25 | india.evening_zerodha | account snapshot, recorder, SP1 replay check |
+| 20:25 | india.evening_zerodha | **the index closes read again, now Zerodha's official ones** (since 22 Dec; the scores, the practice book and the morning view ask again when one is still missing), account snapshot, recorder, SP1 replay check |
 | 20:42 | india.evening | flows, deals, filings, evidence and leak checks, the allocator, **the managed book** (fills, plan, score, audit), the account twin, SF1 |
 | 20:50 | india.studies | trials' clocks, tilt book, write-ups, knowledge map, data audit |
 | 21:00 | india.sp1paper | the options line's plan (shadow) |
 | 21:30 | india.paper | practice book, RX1 and RS trials, missed movers, reference traders, reconstruction, read model |
 | 21:35 Mon-Fri | india.spreads | spread samples |
-| 22:00 | india.morningview | the India morning view |
+| 22:00 | india.morningview | the India morning view: the facts, then the note made of Ananta's own lines (no model writes it since 22 Dec); a second reader's own odds for the scorecard |
 | 22:06 | india.shadowtrader | shadow trader |
 | 22:39 Mon-Fri | india.preopen | the pre-open read |
 | 23:50 | india.openingview | the opening update (goes to the phone at once) |

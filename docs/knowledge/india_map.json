@@ -1,6 +1,6 @@
 {
  "summary": {
-  "built_at": "2026-12-20T20:50:14",
+  "built_at": "2026-12-24T20:50:16",
   "studies": 178,
   "variants": 1551,
   "gap_counts": {
@@ -14,7 +14,7 @@
   },
   "gaps_total": 92,
   "needs_yes": 15,
-  "seconds": 3.3,
+  "seconds": 4.4,
   "later_looks": {
    "held_again": 11,
    "one_look": 23,
@@ -15301,7 +15301,7 @@
    "id": "D27",
    "what": "tracker: WAIT_MADHAV: External SSD and UPS",
    "lane": "SAFE",
-   "fix": "data moves to the SSD when it arrives"
+   "fix": "data moves to the SSD when it arrives; the road for live orders when the home line fails is flag 537 on the open list"
   },
   {
    "class": "A",
@@ -15309,7 +15309,7 @@
    "id": "D28",
    "what": "tracker: WAIT_MADHAV: Residential-status answer (Zerodha, accountant)",
    "lane": "SAFE",
-   "fix": "decides NRO conversion timing; not needed for research"
+   "fix": "on the open list as flag 547 since 21 Dec 2026: whose account makes the first real trade (the connected one is his fathe"
   },
   {
    "class": "A",

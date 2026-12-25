@@ -334,3 +334,5 @@ def test_565_a_place_in_the_sheet_says_its_name_and_the_eye_hides_the_small_prin
     "held: ..." and "NIFTYBEES: ..." on Your account still showed their amounts (S41)."""
     src = (ROOT / "jarvis" / "app" / "src" / "place.tsx").read_text()
     assert "{page || trail.length ? title : \"\"}" in src and "{m(r.k_sub)}" in src and "{r.k_sub}</Text>" not in src
+    small = src[src.index("function PlaceSheet("):src.index("function PlaceSheet(") + 30_000]                 # round 3, S48: a trade made small, the eye closed
+    assert "const hush = useMask();" in small and "{hush(line)}</Text>" in small and "{line}</Text>" not in small

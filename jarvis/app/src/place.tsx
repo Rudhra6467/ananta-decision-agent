@@ -1056,6 +1056,7 @@ const TABS_UP = 58 + 12;                               // the tab bar's pill (ap
 function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: any; peek?: any; full?: boolean; mini?: boolean }) {
   const { height } = useWindowDimensions();
   const ins = useSafeAreaInsets();
+  const hush = useMask();                               // the small bar's amount hides behind the eye like every other (565, S48)
   const H = Math.round(height - ins.top - 8);           // the sheet's whole height, at the full stop
   const U = H + LIFT;                                   // SHEET_Y is a share of this: 0 full, BIG the 78% stop, 1 off the screen
   const big = Math.round(Math.min(height * 0.78, H));
@@ -1289,7 +1290,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
           <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: C.faint, opacity: 0.7, position: "absolute", top: 6, left: "50%", marginLeft: -18 }} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={1} style={{ color: C.text, fontSize: 15, fontWeight: "600" }}>{title || "Page"}</Text>
-            {line ? <Text numberOfLines={1} style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{line}</Text> : null}
+            {line ? <Text numberOfLines={1} style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{hush(line)}</Text> : null}
           </View>
           <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
             <Icon name="close" size={15} color={C.text} stroke={2} />

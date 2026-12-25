@@ -177,7 +177,9 @@ def test_the_corrections_come_from_their_one_owner(monkeypatch):
 
 # ------------------------------------------------------------------------------------------------- the book, and the repeats
 def test_every_kind_has_its_cases_its_hunt_and_its_question():
-    assert [p["id"] for p in BOOK["patterns"]] == [f"P{i}" for i in range(1, 15)]
+    # 25 Dec 2026: P15 came on 24 Dec and this line still wanted fourteen, red on records since; the book's kinds are counted from the book
+    ids = [p["id"] for p in BOOK["patterns"]]
+    assert len(ids) >= 15 and ids == [f"P{i}" for i in range(1, len(ids) + 1)]
     for p in BOOK["patterns"]:
         assert p["cases"] and p["hunt"] and p["plain"] and p["ask"].rstrip(")").endswith(("?", ".", "look", "itself")), p["id"]
         assert len(p["cases"]) == len(set(p["cases"])), p["id"]

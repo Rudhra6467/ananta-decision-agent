@@ -396,13 +396,15 @@
     {
       "date": "2026-12-29",
       "day": "Tue 29 Dec",
-      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms); a small starter that brings the live runner back within a minute after a crash or a restart of the Mac, with its storm (586); no new live buy after the 20th live trade until Madhav's new yes, with one reminder after the 15th (590)",
+      "what": "the fifth clean day at the earliest (444): Tue 22, Wed 23, Thu 24, Mon 28 and Tue 29 Dec, after Mon 21 Dec's slip (528); the live code asks before every entry whether the account itself is ready: futures and options on, the decided account, the registered address, and two more on Madhav's yes of 21 Dec: is yesterday's close the official one, and is any decision of his about real money still open (540, switched off, with its storms; live_path_design_v1.md part 9), before the outside review of Wed 30 Dec; and the road for his father's sign-in by hand: a sign-in link for his phone in India whose return reaches Ananta safely, only his account accepted, with a reminder and no new trade without it (561, switched off, with its storms); a small starter that brings the live runner back within a minute after a crash or a restart of the Mac, with its storm (586); no new live buy after the 20th live trade until Madhav's new yes, with one reminder after the 15th (590); the options line's nightly re-check says so when it could rebuild nothing, instead of passing (597, found Fri 25 Dec); Mon 28 Dec's official index closes on file before 08:30 IST, or a second evening read is built (599: Thu 24 Dec's came late, the morning before a holiday)",
       "flags": [
         444,
         540,
         561,
         586,
-        590
+        590,
+        597,
+        599
       ]
     },
     {

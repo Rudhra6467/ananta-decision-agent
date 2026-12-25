@@ -129,7 +129,16 @@ def check_branches(rows: dict[int, dict], branches: dict[str, dict], today: dt.d
     return out
 
 
-def check_tasks(rows: dict[int, dict], cards: dict, today: dt.date, seen: list[dict] | None = None) -> list[str]:
+def _utc(x) -> dt.datetime | None:
+    try:
+        t = dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def check_tasks(rows: dict[int, dict], cards: dict, today: dt.date, seen: list[dict] | None = None,
+                seen_at: dt.datetime | None = None) -> list[str]:
     """The scheduled tasks' cards against the open list, against each other, and against the live tasks when the run passes them in."""
     out, duties = [], []
     for t in cards["tasks"]:
@@ -171,7 +180,13 @@ def check_tasks(rows: dict[int, dict], cards: dict, today: dt.date, seen: list[d
             s = by.pop(t["id"], None)
             # 22 Dec 2026: a one-off that already fired on its own day is done, not stopped (the run lists it with ended_reason)
             over = t.get("once") and (d(t["once"]) < today or (s or {}).get("ended_reason") == "run_once_fired")
-            if s is None or not s.get("enabled"):
+            # 25 Dec 2026 (585): the tasks were listed at 9:35 and the card's task was set up at 9:48 the same morning; the afternoon
+            # read the old list and called it missing. A list older than the card cannot say it is missing: list the tasks again.
+            made = _utc(t.get("updated_at"))
+            if s is None and seen_at and made and made > seen_at:
+                out.append(f"the scheduled task '{t['name']}' was set up after the tasks were listed (at {seen_at:%d %b %H:%M} UTC): "
+                           "list the tasks again before calling it missing")
+            elif s is None or not s.get("enabled"):
                 if not over:
                     out.append(f"the scheduled task '{t['name']}' has a card and is not running")
             elif str(s.get("updated_at"))[:19] != str(t["updated_at"])[:19]:
@@ -219,14 +234,16 @@ def main(argv: list[str] | None = None) -> int:
         cards = json.loads((REG / "scheduled_tasks_v1.json").read_text())
         rows, branches = read_rows(), read_branches()
         seen = json.loads(Path(a.tasks).read_text()) if a.tasks else None
+        seen_at = dt.datetime.fromtimestamp(Path(a.tasks).stat().st_mtime, dt.timezone.utc) if a.tasks else None
         bad = (check_plan(rows, plan, (REG / "liveready_plan_v1.md").read_text(), cards, today) + check_waiting(rows, plan) + check_order(rows, plan)
                + check_branches(rows, branches, today)
-               + check_tasks(rows, cards, today, seen))
+               + check_tasks(rows, cards, today, seen, seen_at))
     except Exception as e:  # noqa: BLE001  a check that could not read must never sound like a pass
         print(f"LINK CHECK {today}: NOT DONE, {type(e).__name__}: {str(e)[:200]}")
         return 2
     n = sum(1 for r in rows.values() if r["status"] not in CLOSED)
-    against = "the live scheduled tasks" if seen is not None else "the tasks' cards only (the live tasks were not passed in)"
+    against = (f"the live scheduled tasks as listed {seen_at.astimezone(ZoneInfo('America/Toronto')):%a %-d %b %H:%M} Toronto" if seen is not None
+               else "the tasks' cards only (the live tasks were not passed in)")
     print(f"LINK CHECK {today}: " + (f"{len(bad)} thing(s) do not agree" if bad else "everything agrees")
           + f" ({n} open items, {len(branches)} branches, {len(cards['tasks'])} tasks; checked against {against})")
     print("\n".join(f"- {x}" for x in bad) + ("\n" if bad else "") + "Next days in the plan (compare with the plan's project doc): " + " | ".join(next_days(plan, today)))

@@ -276,9 +276,12 @@ if refs:
     ix = sealed.read_index('forecast_score', (dt.date.fromisoformat(since) - dt.timedelta(days=10)).isoformat(), sorted({fcs[r]['subject'] for r in refs}))
     fx = forecast.revisions(fr, ix)
 cr = dailycall._rows()
-cx = dailycall.revisions(cr, dailycall._nifty()) if cr else []
+nx = dailycall._nifty() if cr else None
+cx = dailycall.revisions(cr, nx) if cr else []
+ix_ = [str(d.date()) for d in nx.index] if cr else []
+end = lambda d, h: ix_[ix_.index(d) + h] if d in ix_ and ix_.index(d) + h < len(ix_) else d
 print('SCORES' + json.dumps({'forecasts': [[fcs[x['ref']]['session'], x['was']['outcome'], x['outcome']] for x in fx],
-                             'calls': [[x['data_through'], x['horizon'], x['was']['score'], x['score']] for x in cx]}))
+                             'calls': [[x['data_through'], x['horizon'], x['was']['score'], x['score'], end(x['data_through'], x['horizon'])] for x in cx]}))
 """
 
 
@@ -291,7 +294,9 @@ def scores(found: dict | None, today: str, err: str | None = None) -> list[str]:
     import datetime as _dt
     edge = (_dt.date.fromisoformat(today) - _dt.timedelta(days=PENDING_DAYS)).isoformat()
     f = [x for x in (found or {}).get("forecasts") or [] if str(x[0]) <= edge]
-    c = [x for x in (found or {}).get("calls") or [] if str(x[0]) <= edge]
+    # 25 Dec 2026: a call made on 26 Nov and scored at 20 sessions ends on 24 Dec, whose close was revised that night; dated by its start it
+    # looked overdue. A score is dated by the session that ends it (its fifth field), so tonight's scoring run still has its days.
+    c = [x for x in (found or {}).get("calls") or [] if str(x[4] if len(x) > 4 else x[0]) <= edge]
     out = []
     if f:
         out.append(f"{len(f)} forecast score(s) no longer match the index closes as Zerodha gives them now (first: the forecast for {f[0][0]}, "

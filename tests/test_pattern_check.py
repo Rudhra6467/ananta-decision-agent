@@ -461,3 +461,12 @@ def test_the_hunt_asks_zerodha_nothing_in_the_hour_it_refuses_every_read_596():
     if app.exists():                                                    # the names it leans on are the app's own
         src = app.read_text()
         assert all(x in src for x in ("def _in_pause_window(", "_PAUSE = {", "PAUSED_WORDS = ", "def gift_now(", "if paused():"))
+
+
+def test_25_dec_a_long_call_is_dated_by_the_session_that_ends_it():
+    # 25 Dec 2026: the call of 26 Nov at 20 sessions ends on Thu 24 Dec, whose close was revised that night; dated by 26 Nov it was called overdue
+    found = {"calls": [["2026-11-26", 20, 1, 1, "2026-12-24"], ["2026-12-17", 5, 0, 0, "2026-12-24"]]}
+    assert P.scores(found, "2026-12-25") == []
+    late = {"calls": [["2026-11-26", 20, 1, 0, "2026-12-15"]]}             # ended ten days ago and still not written: a finding
+    assert P.scores(late, "2026-12-25") and "daily-call score" in P.scores(late, "2026-12-25")[0]
+    assert P.scores({"calls": [["2026-11-26", 20, 1, 0]]}, "2026-12-25")   # an answer without its end is still read by its start

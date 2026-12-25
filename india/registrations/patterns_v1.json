@@ -110,7 +110,9 @@
     545,
     546,
     550,
-    562
+    562,
+    585,
+    599
    ],
    "hunt": "each file Ananta speaks from has an age limit; the options line's model is of the session's own year, or Madhav's decision to keep it is on file and has not run out (534); an event day the options line reads is official ten days before it (541); a rule or a decision with an end is said ten days before it runs out (546); the official closes of the last session, for the Nifty, Bank Nifty and the fear gauge, were on file before the morning note (550)",
    "ask": "How old can this get, and who says so when it is old?",
@@ -153,7 +155,8 @@
     537,
     522,
     555,
-    566
+    566,
+    586
    ],
    "hunt": "Claude is shown as many open items as the list holds, and no part of any answer falls off its size limit but the old texts named here; Madhav's own words on an item are still on it; every need that waits on Madhav in the research tracker names its item on the open list (tests/test_golive_needs_536.py); a rehearsal night that died: its file still says running and no process holds its lock (522, since 22 Dec, when the nightly job began to start each night in a process of its own)",
    "ask": "What falls off here when it is too long or missing, and who would know?",
@@ -278,9 +281,10 @@
     556,
     562,
     572,
-    578
+    578,
+    585
    ],
-   "hunt": "a check whose own result is older than its rhythm (ages_hours holds the checks too); the two hooks that check a change are the ones on file; a thing said as known whose item is past its day is said again as new, since nobody looks twice at a known line (two lines of 22 Dec were wrong and stood there); every rehearsal night's backstop on the newest live code is held against its decision's value 1.25 stops away, by the live code itself (P10:far, 578); every saved exam run is among the key's cases, which hold the key to each old answer (P10:key, 552)",
+   "hunt": "a check whose own result is older than its rhythm (ages_hours holds the checks too); the two hooks that check a change are the ones on file; a thing said as known whose item is past its day is said again as new, since nobody looks twice at a known line (two lines of 22 Dec were wrong and stood there); every rehearsal night's backstop on the newest live code is held against its decision's value 1.25 stops away, by the live code itself (P10:far, 578); every saved exam run is among the key's cases, which hold the key to each old answer (P10:key, 552); a list of the scheduled tasks older than a task's card cannot call that task missing (585, link_check); a score is dated by the session that ends it, not the one it starts from (25 Dec, P1:scores)",
    "ask": "Can this check tell 'nothing wrong' from 'could not read', and has it been shown its own past case?",
    "weight": 1.5,
    "fits": {
@@ -415,11 +419,12 @@
   "P4:until": 546,
   "P2:kind": 547,
   "P1:clocks": 559,
-  "P4:close": 550,
+  "P4:close": 599,
   "P1:final": 550,
   "P1:note": 551,
   "P2:copies": 540,
-  "P3:restart": 576
+  "P3:restart": 576,
+  "P6:nights": 586
  },
  "may_be_cut": {
   "evidence": [

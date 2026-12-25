@@ -93,6 +93,18 @@ def test_a_task_changed_stopped_or_without_a_card():
     _one("with no card: 'new one'", *s, seen=[{"id": "trig_a", "enabled": True, "updated_at": "2026-12-19T21:00:00Z"}, {"id": "trig_z", "name": "new one", "enabled": True}])
 
 
+def test_585_a_list_older_than_the_card_cannot_call_its_task_missing():
+    # 24 Dec 2026: the tasks were listed at 14:35 UTC; build 32's task was set up at 14:48; the afternoon read that list and filed 585
+    s = _state(); s[3]["tasks"][0]["updated_at"] = "2026-12-24T14:48:39"
+    at = dt.datetime(2026, 12, 24, 14, 35, tzinfo=dt.timezone.utc)
+    bad = L.check_tasks(s[0], s[3], TODAY, [], at)
+    assert not any("not running" in x for x in bad), bad
+    assert any("set up after the tasks were listed" in x for x in bad), bad
+    # a list made after the card still says a missing task is missing
+    bad = L.check_tasks(s[0], s[3], TODAY, [], at + dt.timedelta(hours=1))
+    assert any("has a card and is not running" in x for x in bad), bad
+
+
 def test_22_dec_a_one_off_that_fired_on_its_day_is_not_stopped():
     s = _state(); s[3]["tasks"][0]["once"] = TODAY.isoformat()
     fired = [{"id": "trig_a", "enabled": False, "ended_reason": "run_once_fired", "updated_at": "2026-12-19T21:00:00Z"}]

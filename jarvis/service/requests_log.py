@@ -108,19 +108,27 @@ def get(j, ref: str | int) -> dict | None:
 
 
 CHECKS = ("ananta-auto", "claude")   # who files without Madhav: Ananta's own checks, and Claude
+NAMED_CRYPTO = ("flag:crypto", "note:crypto", "list:crypto")
+OF_NO_MARKET = ("ledger check",)     # Ananta's own checks that are about neither market
 
 
-def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None) -> str | None:
+def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None, check: bool = False) -> str | None:
     """23 Dec 2026 (flag 563, found in the clean-up of 22 Dec): while crypto is frozen (since 5 Dec, Madhav), a new crypto item from
     Ananta's own checks or from Claude arrives parked, as the due list's own rows have since 18 Dec (flag 484): the due list's copies (475,
     476), the missed moves (499), the officer and paper-against-backtest checks (411, 410) had filed work to do on a frozen market. Madhav's
-    own items keep the kind they are filed with. A frozen state that cannot be read changes nothing."""
-    if by not in CHECKS or waits == "PARKED":
+    own items keep the kind they are filed with. A frozen state that cannot be read changes nothing.
+    25 Dec 2026 (565, the second Claude's S9): the officer check, the night test and the reconstruction file under his name (fixflow.flag, by "owner"), so
+    they still arrived as work: check says that a check files it. And an item of Claude's that names no market counted as crypto, so a fault of the
+    phone app or the Mac was parked: from Claude only what is named crypto is."""
+    if waits == "PARKED" or not (check or by in CHECKS):
         return waits
     try:
         from jarvis.service import crypto_hold
         from jarvis.service.openlist import market_of
-        if crypto_hold.frozen() and market_of({"about": about, "text": text}) == "crypto":
+        a = str(about or "")
+        named = a.startswith(NAMED_CRYPTO) or str(text or "").startswith("[Crypto")
+        ours = (check or by == "ananta-auto") and a not in OF_NO_MARKET and market_of({"about": about, "text": text}) == "crypto"
+        if (named or ours) and crypto_hold.frozen():
             return "PARKED"
     except Exception:  # noqa: BLE001
         return waits
@@ -128,8 +136,8 @@ def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None
 
 
 def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", thread: str | None = None, topic: str | None = None,
-        waits: str | None = None, due: str | None = None) -> dict:
-    """topic (10 Nov 2026): what the item is about, in a few fixed words. A filing with the topic of an item that is still open joins that
+        waits: str | None = None, due: str | None = None, check: bool = False) -> dict:
+    """check (25 Dec 2026): one of Ananta's own checks files it, whatever name stands in by. topic (10 Nov 2026): what the item is about, in a few fixed words. A filing with the topic of an item that is still open joins that
     item (seen 2, seen 3 ...) and keeps its latest words; it is never a second item. On 10 Nov the board held the idle-cash check three
     times and one other-traders finding four times."""
     _table(j)
@@ -159,12 +167,16 @@ def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", th
     num = (j.db.execute("SELECT COALESCE(MAX(num), 0) FROM owner_requests").fetchone()[0] or 0) + 1
     rid = uuid.uuid4().hex[:8]
     exam = str(thread or "").startswith(EXAM_THREAD)        # the agent exam asks through the live path: kept, but closed and labelled
-    waits = parked_while_frozen(by, about, text, waits)
+    asked = waits
+    waits = parked_while_frozen(by, about, text, waits, check)
     j.db.execute(f"INSERT INTO owner_requests ({', '.join(COLS)}) VALUES ({', '.join('?' * len(COLS))})",
                  (rid, num, int(j.now()), "exam" if exam else by, kind, text, (about or "")[:120], thread,
                   "WONT" if exam else "OPEN", EXAM_NOTE if exam else "", int(j.now()), 1, 1,
                   (topic or "")[:120] or None, 1, None, waits, due, None, None, None, None, None))
     j.db.commit()
+    if waits == "PARKED" and asked != "PARKED":             # never in silence (565, S9)
+        return {"id": rid, "num": num, "kind": kind, "status": "OPEN", "waits": waits, "parked": True,
+                "say": f"Filed as {label(num)} and PARKED, because crypto is frozen. If it is not about crypto, file it with its market (india or both)."}
     return {"id": rid, "num": num, "kind": kind, "status": "OPEN",
             "say": f"Flagged as {label(num)}. It's on your flags list, and I'll tell you when it's fixed."}
 

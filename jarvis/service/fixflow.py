@@ -110,7 +110,8 @@ def flag(j, text: str, market: str = "crypto", screen: str = "", route: str = ""
     # 10 Nov 2026 (the open list): a finding Ananta files by itself (a failed check, a wrong test answer, a reconstruction finding) is work for
     # a work session, not a choice put to Madhav: it is noted with its kind, and the bar does not ask him to "pick a fix" for it
     notes_only = notes_only or waits in ("WORK", "DATE", "PARKED")
-    req = requests_log.add(j, "bug", where + text, about=f"flag:{market}:{screen or route}"[:120], by="owner", topic=topic, waits=waits)
+    req = requests_log.add(j, "bug", where + text, about=f"flag:{market}:{screen or route}"[:120], by="owner", topic=topic, waits=waits,
+                           check=waits in ("WORK", "DATE", "PARKED"))              # 25 Dec 2026 (565, S9): Ananta's own finding, so it parks while crypto is frozen
     num = req["num"]
     if req.get("joined"):                                     # 10 Nov 2026: seen again (the same topic): it joined the open item, no new flow
         return {"num": num, "duplicate": True, "joined": True, "seen": req.get("seen")}

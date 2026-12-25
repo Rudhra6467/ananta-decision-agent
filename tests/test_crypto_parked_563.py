@@ -48,3 +48,43 @@ def test_563_nothing_changes_when_crypto_is_not_frozen_or_cannot_be_read(monkeyp
     monkeypatch.setattr(crypto_hold, "frozen", lambda: 1 / 0)
     r = requests_log.add(j, "data", "another crypto check's finding", about="due list", by="ananta-auto", waits="WORK")
     assert _waits(j, r["num"]) == "WORK"
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S9)
+def test_565_the_checks_that_file_under_his_name_are_parked_too(frozen):
+    """The officer check (flag 411, one of the five cases) and the night test file through fixflow.flag, by "owner": both still arrived as work."""
+    from jarvis.service import discipline, nightcheck
+    j = _j()
+    a = discipline.file_failed_checks(j, [{"id": "stale_prices", "state": "FAIL", "words": "the crypto book reads prices 21 days old"}])
+    b = nightcheck.file_wrong(j, [{"id": "dial", "question": "Is the dial open?", "why": "said open, it is closed"}])
+    assert [_waits(j, n) for n in (*a, *b)] == ["PARKED", "PARKED"]
+
+
+def test_565_his_own_flag_in_the_app_is_never_parked(frozen):
+    from jarvis.service import fixflow
+    j = _j()
+    r = fixflow.flag(j, "The crypto chart is empty", market="crypto", screen="home", notes_only=True)
+    assert _waits(j, r["num"]) is None
+    r = fixflow.flag(j, "The Nifty page is wrong", market="india", screen="nifty", notes_only=True, waits="WORK")
+    assert _waits(j, r["num"]) == "WORK"
+
+
+def test_565_a_fault_that_names_no_market_is_not_crypto(frozen):
+    """"Nightly backup of the Mac failed twice" and "The phone app closes when the sheet is dragged" were parked without a word."""
+    j = _j()
+    for text, about, by in (("Nightly backup of the Mac failed twice", None, "claude"), ("The phone app closes when the sheet is dragged", None, "claude"),
+                            ("The tunnel service was down for 40 minutes", "flag:system", "claude"),
+                            ("The repair ledger disagrees with its own files (the nightly check): 3 lines", "ledger check", "ananta-auto")):
+        r = requests_log.add(j, "bug", text, about=about, by=by, waits="WORK")
+        assert _waits(j, r["num"]) == "WORK" and "parked" not in r, text
+
+
+def test_565_whoever_files_is_told_that_it_was_parked(frozen, monkeypatch):
+    from jarvis.service import openlist
+    j = _j()
+    r = requests_log.add(j, "data", "The due list says A-OVERDUE is past its day.", about="due list", by="ananta-auto")
+    assert r["parked"] and r["waits"] == "PARKED" and "PARKED, because crypto is frozen" in r["say"]
+    r = openlist.open_item(j, "Shall crypto's exam run again?", "YOU", market="crypto", line="Shall crypto's exam run again?")
+    assert _waits(j, r["num"]) == "PARKED" and "PARKED" in r["say"]
+    r = requests_log.add(j, "data", "already parked by hand", about="list:crypto", by="claude", waits="PARKED")
+    assert "parked" not in r

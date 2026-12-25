@@ -4,7 +4,9 @@ Madhav in chat, Wed 23 Dec 2026, 8:11 am Toronto: "It should be dealt in such a 
 
 A conflict is two chats on one job, two changes that do not fit, two of Ananta's records or checks that disagree, two jobs for one evening, or an alarm that nobody has. The rule is kept by code (`jarvis/service/openlist.py`, rule 11); this page says why, and shows it tried on conflicts we already had.
 
-## What Ananta is for, in this order
+## What comes first when two things collide
+
+What Ananta is for stands in Madhav's own words since 24 Dec: the first of the "decided" lines in `liveready_plan_v1.json`. In a collision this order serves it:
 
 1. No money is harmed, and the record stays true.
 2. Tonight's session runs and is recorded.

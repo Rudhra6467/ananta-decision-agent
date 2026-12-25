@@ -5,6 +5,7 @@
   "madhav_said": "it's not about going live right away. It's about making the system live ready ... until these things are done, we can't go live ... all these things should be planned and done.",
   "rule": "Live-ready means every before-live item is done (fixed, tested, landed and live after a restart), not accepted as a limit. Then the live-ready read checks every line again, and Madhav alone decides the day. Nothing trades real money without his written yes on that day (Rule A).",
   "decided": [
+    "What Ananta is for, in Madhav's own words (24 Dec 2026, his yes in chat; it takes the place of his lines of 13 Nov): \"Ananta looks after our family's money in the Indian market with care. It knows what we hold and what could hurt it, trades only by written rules, and explains every call in words my father and I can follow. It is judged by right decisions, not by profit. Real money comes one step at a time, each with my yes.\" Asked what Ananta is for, what its goal or its job is, this is the answer (said to him: your family's money, your father and you, your yes).",
     "Options first: Bank Nifty only, exactly 1 lot, Rs 75,000 of options money, a trade whose 1-lot premium is over Rs 37,500 is skipped, at most one options position overnight; the paper line stays Rs 50,000 and runs beside it.",
     "Route B (4 Dec): the Rs 75,000 is an accepted-risk sleeve with its own stops: no new options entry once the sleeve is 40% under its high-water mark, until Madhav says resume; no second entry on a day the first trade lost more than half its premium (flag 401: confirmed 4 Dec, built switched off on Wed 9 Dec).",
     "Scope freeze (Madhav's yes, 9 Dec): from Sat 19 Dec until the first live step, only fixes of findings and the dated reads land; anything new waits until after (flag 435).",
@@ -328,7 +329,7 @@
     {
       "date": "2026-12-24",
       "day": "Thu 24 Dec",
-      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare; 510 closed as built (its storms and rehearsal mode), its ten nights opened as 583; the main Mac restarted by Madhav's hand with macOS 27.3.1 (577): everything of Ananta back within two minutes, but not the rehearsal that was running (586); the update switched automatic updates on again, and he switched them off again at 16:11 (576); room made on the main Mac with his yes, 114 to 193 GB free, nothing of Ananta touched (587); the doors of that Mac closed by Madhav, the firewall on and two apps off it (588)",
+      "what": "the first rehearsal night read against the paper line, step by step, and 522 closed by its file (its lot was held to this morning's open); the first night on the fixed backstop (572); the live runner's storm drives (510; design: live_path_design_v1.md part 8): every trouble in the table, alone and in pairs, many seeds, the four truths checked after each; prelive/storms_latest.json and its page; the second rehearsal night, the first read that morning; the exam's answer key corrected and tested on every old answer, the pass marks unchanged, through the change door (552), with the question on 31 December 2026 asking about next year (545); automatic macOS updates switched off on the main Mac, Madhav's step of one minute, asked in chat on Wed 23 Dec (576); done: the first night read to its end and 522 closed by its file; found reading the second night: its backstop at Rs 7.25 under a Rs 368.55 put, near its value at twice the stop, because the repair of 23 Dec widened the rupee loss (578): fixed the same day, switched off, at the option's value 1.25 stops away, widened on the index (live-path 4cd5b930; 2,240 storm nights, none failed); the second night does not count either, so the ten nights needed are the ten from Mon 28 Dec, none spare; 510 closed as built (its storms and rehearsal mode), its ten nights opened as 583; the main Mac restarted by Madhav's hand with macOS 27.3.1 (577): everything of Ananta back within two minutes, but not the rehearsal that was running (586); the update switched automatic updates on again, and he switched them off again at 16:11 (576); room made on the main Mac with his yes, 114 to 193 GB free, nothing of Ananta touched (587); the doors of that Mac closed by Madhav, the firewall on and two apps off it (588); in the evening the page of all locks brought up to the day (593), and what Ananta is for in Madhav's own words (594)",
       "flags": [
         522,
         510,
@@ -338,7 +339,9 @@
         545,
         577,
         587,
-        588
+        588,
+        593,
+        594
       ]
     },
     {
@@ -375,11 +378,10 @@
     {
       "date": "2026-12-27",
       "day": "Sun 27 Dec",
-      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week; the project's pages of November and early December read for advice that never got an answer (570); what Ananta is for, in three new lines, if Madhav has not answered them in chat before (594)",
+      "what": "the exam of Sat 26 Dec read (is its line met?); with Madhav, about 20 minutes in chat: the small server with its fixed address, and both addresses registered with Zerodha (537), early enough for one correction, since Zerodha allows one change a week; the project's pages of November and early December read for advice that never got an answer (570)",
       "flags": [
         537,
-        570,
-        594
+        570
       ]
     },
     {

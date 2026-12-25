@@ -371,6 +371,18 @@ Madhav in chat, Thu 24 Dec 2026, 18:16 Toronto. He was asked whether live buying
 | His new yes | In his own words, through the change door, as the refill's. It says up to which trade it holds; when he names none, it is the next 20, with the reminder five trades before (Claude's reading, the stricter one; his to change) | flag 590 |
 | What stays as it was | The written review after every ten live trades (12 Dec) is still written; it stops nothing by itself, since he was offered a pause at ten and chose twenty. The money stops (40% under the high, Rs 40,000 left, no second entry after a bad first) and the read at 30 live trades stop live buying on their own, also before the 20th | "Decision of 12 Dec"; "Decisions of 20 Dec" |
 
+### Decision of 24 Dec, evening: what Ananta is for
+
+Madhav in chat, Thu 24 Dec 2026, 19:09 Toronto: "Yes to Ananta's written goal is also from 13 November and still has the old 60-session rule in it. I'd replace it with this:", and then these words, put to him the same evening:
+
+> Ananta looks after our family's money in the Indian market with care. It knows what we hold and what could hurt it, trades only by written rules, and explains every call in words my father and I can follow. It is judged by right decisions, not by profit. Real money comes one step at a time, each with my yes.
+
+| Item | Decision | Where |
+|---|---|---|
+| What Ananta is for (flag 594) | **these words, in place of the lines of 13 Nov** (one job until spring, the portfolio on paper; no real money before 60 graded paper sessions) | its one home: the first of the "decided" lines in `liveready_plan_v1.json`, which Ananta reads live |
+| What stays from 13 Nov | right calls, not profit; built for him and his father; every call graded on its sheet | project doc `claude/decision-2026-11-13-what-ananta-is-for.md` |
+| When it is read again | with him, at the first quarterly round, Thu 1 Apr 2027 (Claude's proposal, so that it cannot outlive its reason unseen) | flag 503 |
+
 ## 9. After the window
 
 Research that does not change a paper rule: the READY studies (C04, F07, I03, I04, I06, K01, EV5, EV6, EVC and the rest of the 52), the DEALS, FUNDS and TEACHER league traders, the shadow books with no history (futures, forex, commodities, results-day options; recording forward), the SP1 2027 refit (January), one voice across both markets (after each has stood alone), and live-readiness engineering built disabled in parallel (the order module behind leakcheck, broker-side stops, reconciliation, kill switch, drift alarm, cost profiles, per-account ledger, NAV units, the enforce switch) with a monthly India risk rehearsal, switch off.

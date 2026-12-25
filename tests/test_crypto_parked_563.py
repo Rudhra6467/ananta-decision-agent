@@ -109,3 +109,12 @@ def test_565_an_answer_never_promises_the_next_work_session_for_a_parked_gap(fro
     reply = {"kind": "answer", "answer": "I don't have the funding rate on ADA."}
     ask._self_flag(j, "what's the funding rate on ADA?", reply, [], "t1")
     assert reply["answer"].endswith("for the next work session.")
+
+
+def test_565_claudes_item_on_cryptos_list_is_parked_and_one_in_rupees_is_still_cryptos(frozen):
+    """Round 2: with "list:crypto" taken out no test turned red; and a bitcoin item that said "rupees" stayed work."""
+    j = _j()
+    r = requests_log.add(j, "idea", "Bitcoin's page is slow", about="list:crypto", by="claude", waits="WORK")
+    assert _waits(j, r["num"]) == "PARKED" and r["parked"]
+    r = requests_log.add(j, "data", "Bitcoin in rupees is a day old", about="due list", by="ananta-auto", waits="WORK")
+    assert _waits(j, r["num"]) == "PARKED"

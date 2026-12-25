@@ -141,3 +141,26 @@ def test_565_his_answers_still_pass(j):
     r = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we move the stop?", advice="No.")
     openlist.answer(j, f"ask:{r['num']}", "no", now=NOW)
     assert requests_log.get(j, r["num"])["status"] in ("DONE", "WONT")
+
+
+def test_565_a_chat_that_gives_a_card_back_never_moves_its_advice(j):
+    """S28: free() put "Looked at it again. Advice: No, stop them." in front of "Yes, keep them.", and a hand-back of 300 letters pushed the advice off."""
+    long = "Yes, keep them: the comparison needs about sixty nights to say anything, and they cost nothing on paper. Without them nobody can tell skill from luck."
+    n = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we keep the five picks?", advice=long)["num"]
+    openlist.take(j, n, "Vol Regimes", "https://x/1")
+    openlist.free(j, n, "Vol Regimes", "Looked at it again. Advice: No, stop them.", "https://x/1")
+    assert openlist.advice_of(requests_log.get(j, n)["note"], whole=True) == long and "Looked at it again" in requests_log.get(j, n)["note"]
+    openlist.take(j, n, "Vol Regimes", "https://x/1")
+    with pytest.raises(openlist.CardRefused, match="characters are left"):
+        openlist.free(j, n, "Vol Regimes", "The nightly file with the random picks is read, " * 6, "https://x/1")
+    openlist.take(j, n, "Another chat", "https://x/2", his_words="take it over")                         # the other road that writes in front of a note
+    assert openlist.advice_of(requests_log.get(j, n)["note"], whole=True) == long and "Taken over from Vol Regimes" in requests_log.get(j, n)["note"]
+    b = openlist.open_item(j, "Another.", "YOU", market="india", line="Shall we go on?")["num"]            # a card filed without advice gets none by the way
+    openlist.take(j, b, "Vol Regimes", "https://x/1")
+    with pytest.raises(openlist.CardRefused, match="advice never changes"):
+        openlist.free(j, b, "Vol Regimes", "Looked at it. Advice: No.", "https://x/1")
+    w = openlist.open_item(j, "Work.", "WORK", market="india", line="Some work.", topic="w")["num"]        # work is as before: the newest words in front
+    openlist.take(j, w, "Vol Regimes", "https://x/1")
+    openlist.free(j, w, "Vol Regimes", "First half is done.", "https://x/1"); openlist.take(j, w, "Vol Regimes", "https://x/1")
+    openlist.free(j, w, "Vol Regimes", "Second half is done.", "https://x/1")
+    assert requests_log.get(j, w)["note"].startswith("Second half is done. | First half is done.")

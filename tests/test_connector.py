@@ -363,3 +363,46 @@ def test_565_claude_may_ask_for_every_piece_an_outline_names():
 
     part = C.TOOLS["last_session"]["input"]["properties"]["part"]
     assert part["type"] == "string" and "enum" not in part and "learning.league.informed" in part["description"] and ":2" in part["description"]
+
+
+def test_565_long_texts_and_long_entries_come_whole_in_pieces():
+    """Round 2: a long text sent whole was cut again and no test saw it; one entry of 70,514 letters was cut; a name with a dot or a colon could not be asked for."""
+    from jarvis.service import connector as C
+
+    text = "".join(f"{i:06d} " for i in range(20_000))
+    parts = {"learning": {"note": text, "rows": [{"n": 0}, {"long": "x" * 70_514, "short": 1}, {"n": 2}], "a.b": {"c": 5}, "16:30": [1, 2]}}
+    got, p = "", 1
+    while True:
+        r = C.one_part("last_session", f"learning.note:{p}", parts)
+        assert C._size(r) < C.MAX_CHARS and r["page"] == p
+        got += r[next(iter(r))]
+        if p == r["pages"]:
+            break
+        p += 1
+    assert got == text and p > 1
+    r = C.one_part("last_session", "learning.rows", parts)
+    row = r["learning.rows"][1]
+    assert C._size(r) < C.MAX_CHARS and row["outline_only"] and row["short"] == 1 and "learning.rows.1.long" in row["long"] and r["learning.rows"][2] == {"n": 2}
+    whole = "".join(C.one_part("last_session", f"learning.rows.1.long:{i}", parts)["learning.rows.1.long"] for i in range(1, C.one_part("last_session", "learning.rows.1.long", parts)["pages"] + 1))
+    assert whole == "x" * 70_514
+    assert C.one_part("last_session", "learning.a.b.c", parts) == {"learning.a.b.c": 5} and C.one_part("last_session", "learning.16:30", parts)
+    assert "error" in C.one_part("last_session", "learning.rows.9", parts)
+
+
+def test_565_the_overview_reads_the_jobs_as_the_app_does(monkeypatch):
+    """S32: Claude's daily check heard of a failure that a clean run had already cleared."""
+    import sys
+    import types as T
+
+    from jarvis.service import connector as C
+
+    rm = {"built_at": "2026-12-25T10:20:00+00:00", "jobs": {"jobs": [{"label": "factmap", "ok": False, "problems": ["exit 1"]}], "signin": "automatic"}}
+    fresh = T.SimpleNamespace(now_list=lambda r: {"jobs": [{"label": "factmap", "ok": True, "problems": []}], "checked": "read at 4:05 pm", "cleared": ["factmap: ran again"], "live": True})
+    monkeypatch.setitem(sys.modules, "jarvis.india.jobsnow", fresh)
+    monkeypatch.setattr(sys.modules["jarvis.india"], "jobsnow", fresh, raising=False)
+    monkeypatch.setattr(C, "_read_model", lambda: rm)
+    o = C.overview({})["jobs"]
+    assert o["problems"] == [] and o["ok"] == o["total"] == 1 and o["checked"] == "read at 4:05 pm" and o["over_since_the_build"] == ["factmap: ran again"]
+    fresh.now_list = lambda r: 1 / 0
+    o = C.overview({})["jobs"]
+    assert [x["label"] for x in o["problems"]] == ["factmap"] and "at the read model's build" in o["checked"]

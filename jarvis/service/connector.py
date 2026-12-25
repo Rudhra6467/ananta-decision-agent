@@ -151,6 +151,17 @@ def _section(text: str, heading: str) -> str | None:
     return m.group(0).strip() if m else None
 
 
+def _jobs_now(rm: dict) -> dict:
+    """The India jobs as they stand now, like the app and Ananta's own answer (jarvis/india/jobsnow.py, flag 506), with how fresh the look is. 25 Dec 2026
+    (565, the second Claude's S32): Claude's overview kept the morning's list ("factmap, exit 1") while the app said all 25 were clean."""
+    try:
+        from jarvis.india import jobsnow
+        n = jobsnow.now_list(rm)
+        return {"jobs": n["jobs"], "checked": n["checked"], "cleared": n["cleared"]}
+    except Exception:  # noqa: BLE001  the read model's own list stands, and is said to be that
+        return {"jobs": (rm.get("jobs") or {}).get("jobs") or [], "checked": "judged at the read model's build (built_at)", "cleared": []}
+
+
 def _safe(fn: Callable[[], Any]) -> Any:
     try:
         return fn()
@@ -166,13 +177,15 @@ def overview(args: dict) -> dict:
     if rm.get("status") == "missing":
         return {"read_model": rm, "waiting": _safe(lambda: _waiting_line())}
     research = rm.get("research") or {}
-    jobs = (rm.get("jobs") or {}).get("jobs") or []
+    now = _jobs_now(rm)
+    jobs = now["jobs"]
     return {"as_of": {"built_at": rm.get("built_at"), "age_hours": rm.get("age_hours"), "data_through": rm.get("data_through"),
                       "next_session": rm.get("next_session"), "source": rm.get("source")},
             "brief": rm.get("brief"),
             "market": _pick(rm.get("market"), "words", "trend_state", "nifty_close", "vix_close", "newer_closes"),
             "options_line": (rm.get("sp1") or {}).get("words"),
             "jobs": {"problems": [j for j in jobs if not j.get("ok")], "ok": sum(1 for j in jobs if j.get("ok")), "total": len(jobs),
+                     "checked": now["checked"], "over_since_the_build": now["cleared"],
                      "signin": (rm.get("jobs") or {}).get("signin"), "lost": (rm.get("jobs") or {}).get("lost")},
             "gate": {"clean_sessions_D15": (research.get("gate_counters") or {}).get("D15"), "counters": research.get("gate_counters"),
                      "g02": research.get("gate"), "meaning": "D15 counts clean sessions in a row toward the go-live gate (G02 wants 30)"},
@@ -232,14 +245,19 @@ def one_part(tool: str, path: str, parts: dict) -> dict:
     """One part by its name, or a part of it with dots ("learning.league.informed"), whole when it fits; a long list or text comes in pages (":2").
     25 Dec 2026 (565, S11): the learning notes grow about 1,000 letters a session, and asked for alone they were 1,000 letters from being cut again,
     at an answer that said "ask for one part"."""
-    name, _, page = path.partition(":")
-    x, seen = parts, []
-    for step in name.split("."):
+    name, page = re.fullmatch(r"(.*?)(?::(\d+))?", path, re.S).groups()
+    x, seen, steps = parts, [], name.split(".")
+    while steps:
+        if isinstance(x, (list, tuple)) and steps[0].isdigit() and int(steps[0]) < len(x):          # one entry of a list, by its number
+            seen.append(steps[0]); x = x[int(steps.pop(0))]
+            continue
         inside = x if isinstance(x, dict) else {}
-        hit = next((k for k in inside if str(k) == step), None)
-        if hit is None:
+        n = next((n for n in range(len(steps), 0, -1) if any(str(k) == ".".join(steps[:n]) for k in inside)), 0)          # a name may hold a dot of its own
+        if not n:
             return {"error": f"no part {path!r}; " + (f"in {'.'.join(seen)} there are: " if seen else "the parts are ") + (", ".join(str(k) for k in inside)[:1_500] or "no named parts")}
-        x = inside[hit]; seen.append(step)
+        key = ".".join(steps[:n])
+        x = inside[next(k for k in inside if str(k) == key)]
+        seen.append(key); steps = steps[n:]
     room = FIT_CHARS - 3_000                                  # what stands around it: the head, the page's own words
     if _size(x) <= room:
         return {name: x}
@@ -250,7 +268,9 @@ def one_part(tool: str, path: str, parts: dict) -> dict:
         if isinstance(x, str):
             pages = [x[i:i + room // 2] for i in range(0, len(x), room // 2)]
         else:
-            for r in x:
+            for i, r in enumerate(x):
+                if _size(r) > room:                          # one entry longer than an answer: its outline stands in its place, and it is asked for by its number
+                    r = _outline(tool, f"{name}.{i}", r)
                 s = _size(r) + 40 + (json.dumps(_clean(r), ensure_ascii=False, default=str, indent=1).count("\n") + 1) * 4
                 if rows and n + s > room:
                     pages.append(rows); rows, n = [], 0

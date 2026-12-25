@@ -24,13 +24,15 @@ def claude_shut(why: str, code: int | None = None) -> str | None:
     (flag 535, found by 565's second Claude): only the empty credit was named. For the other three the phone said "an empty credit would not be seen" and
     the voice said "ask me again in a minute". One place, so the alarm and the answer mean the same."""
     w = (why or "").lower()
+    m = re.search(r"\bhttp (\d{3})\b", w)               # on the answer's road the number travels in the words ("HTTP 402")
+    code = code or (int(m[1]) if m else None)
     if "credit balance" in w:
         return "credit"
     if "usage limit" in w:
         return "limit"
     if code == 402 or "billing" in w:
         return "billing"
-    if code in (401, 403) or "x-api-key" in w or "api key" in w or "authentication" in w:
+    if code in (401, 403) or "x-api-key" in w or "api key" in w or "authentication" in w or re.search(r"organi[sz]ation (?:has|is|was) (?:been )?disabled|disabled api access", w):
         return "key"
     return None
 

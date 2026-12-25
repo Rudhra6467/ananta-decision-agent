@@ -113,7 +113,7 @@ UNKNOWABLE_WORDS = ("UNKNOWABLE (a future level, a policy decision or a guarante
 _MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
 _FULL_DAY = re.compile(rf"\b(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTHS})[a-z]*|({_MONTHS})[a-z]*\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?),?\s+(20\d\d)\b", re.I)
 _FIGURE_DAY = re.compile(r"\b(?:(20\d\d)-(\d{1,2})-(\d{1,2})|(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d))\b")          # 2026-12-31, and 31/12/2026 as India writes it
-_LAST_DAY = re.compile(rf"\b(?:last (?:trading |market )?(?:day|session)|end) of (?:({_MONTHS})[a-z]*,?\s+)?(20\d\d)\b", re.I)
+_LAST_DAY = re.compile(rf"\b(?:(?:last (?:trading |market )?(?:day|session)|end) of|in|during|by|for) (?:({_MONTHS})[a-z]*,?\s+)?(20\d\d)\b", re.I)          # "in December 2026" too (S37)
 
 
 def _days_named(text: str) -> list[dt.date]:

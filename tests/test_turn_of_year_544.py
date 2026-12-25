@@ -72,6 +72,16 @@ def test_535_what_shuts_claude_off_is_said_as_that(code, body, said, phone, voic
     assert "in a minute" in ask.offline_lead("Overloaded") and "in a minute" in ask.offline_lead("503 network/timeout")
 
 
+def test_565_a_refusal_that_comes_as_a_number_only():
+    """Round 2: "HTTP 402" and "Your organization has disabled API access" were still "ask me again in a minute" on the answer's road."""
+    assert selfcheck.credit_probe("k", _refuse(402, b"{}"))[0]["severity"] == "high" and "because of the billing (402)" in selfcheck.credit_probe("k", _refuse(402, b"{}"))[0]["what"]
+    assert "because of the billing" in ask.offline_lead("HTTP 402")
+    for why in ("HTTP 401", "HTTP 403", "Your organization has disabled API access.", "This organization has been disabled."):
+        assert "refuses my key" in ask.offline_lead(why), why
+    for why in ("HTTP 500", "HTTP 529", "HTTP 429"):
+        assert "in a minute" in ask.offline_lead(why), why
+
+
 def test_535_busy_or_no_network_is_not_a_finding():
     for code in (429, 500, 529):
         assert selfcheck.credit_probe("k", _refuse(code, b"{}")) == []
@@ -105,6 +115,9 @@ def test_565_every_way_of_writing_a_day_that_has_passed(monkeypatch):
     for q in ("on 31/12/2026", "on 31.12.2026", "on 2026-12-31", "on 31st of December 2026", "on the last trading day of 2026", "at the end of December 2026", "on Thursday 31 December 2026"):
         assert answerguide._day_gone(f"What will the Nifty close at {q}?", d(2027, 1, 1)) and not answerguide._day_gone(f"What will the Nifty close at {q}?", d(2026, 12, 31)), q
     assert not answerguide._day_gone("Will the Nifty close higher on 29 January 2027 than on 31 December 2026?", d(2027, 1, 4))       # one of the two is ahead
+    for q in ("in December 2026", "during 2026", "by December 2026", "at the end of 2026"):                                             # round 2, S37
+        assert answerguide._day_gone(f"What will the Nifty be {q}?", d(2027, 1, 1)) and not answerguide._day_gone(f"What will the Nifty be {q}?", d(2026, 12, 31)), q
+    assert not answerguide._day_gone("What will the Nifty be in January 2027?", d(2027, 1, 20))
     assert answerguide._days_named("on 12/31/2026") == [d(2026, 12, 31)] and answerguide._days_named("on 45/45/2026, 0-0-2026") == []
     ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
 

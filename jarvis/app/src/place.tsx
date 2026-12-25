@@ -623,7 +623,7 @@ function KV({ p }: { p: any }) {
             borderBottomWidth: i === p.rows.length - 1 ? 0 : 1, borderBottomColor: C.line2 }}>
             <View style={{ flexShrink: 1 }}>
               <Text style={[r.bold ? { fontSize: 16, fontWeight: "700" } : T.body, { color: r.bold ? C.text : C.dim }]}>{r.k}</Text>
-              {r.k_sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{r.k_sub}</Text> : null}
+              {r.k_sub ? <Text style={[T.meta, { color: C.dim, fontWeight: "500" }]}>{m(r.k_sub)}</Text> : null}
             </View>
             <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
               <Text style={[{ fontSize: r.bold ? 16 : 15, fontWeight: r.bold ? "700" : "600", ...NUM }, { color: toneColor(r.tone) ?? C.text, textAlign: "right" }]}>{m(r.v)}</Text>
@@ -1248,7 +1248,7 @@ function PlaceSheet({ name, page, peek, full, mini }: { name?: string; page?: an
                 <ChevDown color={C.text} size={18} />
               </Pressable>
             ) : trail.length ? null : <View style={{ width: 36 }} />}
-            <Text numberOfLines={1} style={{ flex: 1, textAlign: "center", color: C.text, fontSize: 15, fontWeight: "600" }}>{page ? title : ""}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, textAlign: "center", color: C.text, fontSize: 15, fontWeight: "600" }}>{page || trail.length ? title : ""}</Text>{/* a place opened inside the sheet says its name too (565, S39) */}
             {trail.length && canMini ? <View style={{ width: 36 }} /> : null}
             <Pressable onPress={() => dismiss(0)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} style={ROUND()}>
               <Icon name="close" size={17} color={C.text} stroke={2} />

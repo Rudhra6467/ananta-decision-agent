@@ -327,3 +327,10 @@ def test_565_two_quick_taps_are_one_step(india, monkeypatch, tmp_path):
     assert t["the same trade twice"]["on"] == "Options trade" and t["the same trade twice"]["trail"] == ["options_pnl"]
     assert t["one step back"]["on"] == "options_pnl" and t["one step back"]["trail"] == []
     assert t["the same place twice"]["on"] == "nifty" and t["the same place twice"]["trail"] == ["options_pnl"]
+
+
+def test_565_a_place_in_the_sheet_says_its_name_and_the_eye_hides_the_small_print():
+    """The second Claude's round 2 (25 Dec): "All options trades" opened in the sheet with nothing between the arrow and the X (S39); and with the eye closed
+    "held: ..." and "NIFTYBEES: ..." on Your account still showed their amounts (S41)."""
+    src = (ROOT / "jarvis" / "app" / "src" / "place.tsx").read_text()
+    assert "{page || trail.length ? title : \"\"}" in src and "{m(r.k_sub)}" in src and "{r.k_sub}</Text>" not in src

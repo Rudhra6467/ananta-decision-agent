@@ -45,5 +45,5 @@ def test_the_go_live_line_and_the_two_next_sessions():
     g = ask.go_live_facts({"research": {"gate_counters": {"D15": "46 of 30 nightly runs; 29 clean sessions in a row (the gate needs 30 in a row)"}}})
     assert "29 clean sessions in a row" in g["g02_clean_sessions"] and "flag 238" in g["decision"] and g["live_rules"] is ask.LIVE_RULES
     src = inspect.getsource(ask.facts)
-    assert '"next_session_after_the_nightly_data": rm.get("next_session")' in src and '"go_live": go_live_facts(rm)' in src
+    assert '"next_session_after_the_nightly_data": rm.get("next_session")' in src and '"go_live": go_live_facts(rm, owner)' in src      # a guest never hears whose account (519, 565)
     assert '"next_session": rm.get("next_session")' not in src

@@ -11,7 +11,7 @@ def _rm(ok=True):
 def test_a_failed_job_is_named(monkeypatch):
     monkeypatch.setattr(ask.views, "readmodel", lambda: _rm(False))
     r = ask.health_flow("Is everything running? What is down, since when, and what do I do?")
-    assert r and "1 of 2 India jobs" in r["answer"] and "openingview" in r["answer"] and "23 Nov, 17:50 IST" in r["answer"]
+    assert r and "1 of 2 India jobs" in r["answer"] and "openingview" in r["answer"] and "Mon 23 Nov, 7:20 am Toronto" in r["answer"] and "IST" not in r["answer"].split("Off:")[0]      # his clock (559, 565)
 
 
 def test_all_clean(monkeypatch):

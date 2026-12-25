@@ -91,3 +91,10 @@ def test_what_was_said_aloud_is_written_too_and_once(monkeypatch):
     assert spoken.startswith("The NSE session is open now. Sir, Bank Nifty is flat.") and written.startswith("The NSE session is open now. ")
     said = "The NSE session is open now. The Nifty is flat."
     assert L.say_open(said, _live("open"), Q, spoken=True) == said
+
+
+def test_the_guard_against_an_open_that_is_not_so_still_stands():
+    """565: the first repair of this flag gave its own words the name of the guard's (SAYS_OPEN), and "Monday's session is happening in India" passed after the close."""
+    assert L.SAYS_OPEN.search("Yes, sir, Monday's session is happening in India") and not L.SAYS_OPEN.search("So far the Nifty is up")
+    src = inspect.getsource(L)
+    assert src.count("\nSAYS_OPEN = ") == 1

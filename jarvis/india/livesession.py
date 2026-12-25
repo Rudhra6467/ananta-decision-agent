@@ -1125,7 +1125,7 @@ MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currentl
 NOT_NOW_Q = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
                        r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|crypto|bitcoin|rsi|macd|average|averages|support|resistance|delta|"
                        r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation)\b", re.I)
-SAYS_OPEN = re.compile(r"\b(?:right now|so far|is (?:still )?open|session is (?:on|under ?way|live)|open (?:now|session)|live (?:now|prices?|at))\b", re.I)
+FIRST_SAYS_IT = re.compile(r"\b(?:right now|so far|is (?:still )?open|session is (?:on|under ?way|live)|open (?:now|session)|live (?:now|prices?|at))\b", re.I)
 
 
 def open_lead(question: str, live: dict | None) -> str | None:
@@ -1136,7 +1136,7 @@ def open_lead(question: str, live: dict | None) -> str | None:
 
 
 def says_open(sentence: str) -> bool:
-    return bool(SAYS_OPEN.search(str(sentence or "")))
+    return bool(FIRST_SAYS_IT.search(str(sentence or "")))
 
 
 def first_sentence(answer: str) -> str:

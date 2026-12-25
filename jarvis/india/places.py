@@ -449,6 +449,15 @@ def _spark(key: str) -> list:
         return []
 
 
+def _box_since(p: dict) -> str | None:
+    """Home's box is half a screen wide and gives this one line, with the change before it: about 19 letters in all. 25 Dec 2026 (565, S2): "+0.1% Mon 28 Dec,
+    not final yet" was cut to "+0.1% Mon 28 Dec, ..." by the phone, so the one thing he had to know never reached him. The day stands in Home's first
+    line; here the box says "not final yet", or "not checked", and else the day. Why prices stand still is said on Markets."""
+    if IS.final_mark(p):
+        return IS.final_mark(p)
+    return str(p.get("sub2") or "").split(" · live prices paused")[0].replace(" close", "") or None
+
+
 def _index_boxes(t: dict) -> list[dict]:
     """Home's first box: the Nifty 50 and Bank Nifty, each with its day's change and its last 60 closes."""
     out = []
@@ -456,7 +465,7 @@ def _index_boxes(t: dict) -> list[dict]:
         p, chg = _index_box(t, name)
         if p.get("label") != name:
             continue
-        out.append(K.box(name, p.get("value") or "—", change=chg, tone=p.get("tone"), since=str(p.get("sub2") or "").replace(" close", "") or None,
+        out.append(K.box(name, p.get("value") or "—", change=chg, tone=p.get("tone"), since=_box_since(p),
                          spark=_spark(key), to=K.place({"NIFTY 50": "nifty", "NIFTY BANK": "banknifty"}[key])))
     return out
 
@@ -1371,21 +1380,16 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
             bars = [b for b in allb if day(b) in keep]
         if not bars:
             raise ValueError("no candles came back")
-        base, official, final, behind = CK.before(allb, bars), None, None, None
+        base, behind = CK.before(allb, bars), None
         clk = _clk() if r == "1D" else {}
-        if r == "1D" and key in ("NIFTY 50", "NIFTY BANK"):          # flag 564: one close for the day, as the top of the page
-            base, official, final, behind = _day_base(key, bars, allb, base, clk.get("latest_session"))
+        if r == "1D":                                 # flag 564: one close for the day, as the top of the page
+            base, behind = _day_base(key, bars, allb, base, clk.get("latest_session"))
         out = CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(bars[-1]) == end, note=FEED_NOTE, base=base)
         if behind:                                    # the top keeps its own day's change; the chart says which day it draws
             out.pop("since_words", None)
             out["over"] = f"on {IS._dw(behind)}: Zerodha's candles of {IS._dw(clk.get('latest_session'))} are not in yet"
-        elif official is not None and out.get("first"):
-            out.update({"last": official, "change": round(official - out["first"], 2),
-                        "change_pct": round(100 * (official / out["first"] - 1), 2)})
-        elif final is False and not (day(bars[-1]) == end and clk.get("state") == "open"):
-            out["over"] = f"{out.get('over') or 'over the day'}, {IS.NOT_FINAL}"      # the words beside the change: the day's last trade
-            if out.get("since_words"):
-                out["since_words"] = f"{out['since_words']}, {IS.NOT_FINAL}"
+        elif r == "1D" and clk.get("state") not in (None, "open"):
+            _end_of_day(out, IS.closes_now(clk=clk).get(key), str(day(bars[-1])))
         if key == "INDIA VIX":                        # a falling fear gauge is calmer, not a loss: no green or red on its change
             out["neutral"] = True
         return out
@@ -1401,6 +1405,18 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
                        fell_back=words + (", so these are the daily closes on file." if bars else "; no closes on file for this one yet."))
         if len(bars) > 1:
             out["over"] = f"over the last {len(bars) - 1} sessions"
+            if r != "1D" and len(bars) - 1 < CK.SESSIONS[r]:                  # "past 5 years" is not said of the closes of one
+                out["since_words"] = out["over"]
+        if r == "1D":
+            # 25 Dec 2026 (565, S3): from 6:30 to 8:10 pm, and signed out, the page wrote the change of a week as "today" (28 Dec: -1.67% on a day that rose).
+            # The line shows the closes on file; the change is the day's own, from the figure at the top, or it is not said.
+            out.pop("since_words", None)
+            top = (IS.closes_now() or {}).get(key) or {}
+            if bars and isinstance(top.get("num"), (int, float)) and isinstance(top.get("prev"), (int, float)):
+                n = len(bars) - 1
+                out["first"] = top["prev"]
+                _end_of_day(out, top, top["day"])
+                out["over"] = f"{out['over']} (the line: the last {n + 1} closes on file)"
         return out
 
 
@@ -1651,35 +1667,47 @@ def _vix_change(v: dict) -> str | None:
 
 
 def _last_close_row(tech: dict, p: dict) -> dict:
-    """24 Dec 2026 (flag 564): the page's "Last close" is the figure at its top when both are of the same day (23 Dec: 25,526 on top and
-    25,459.95 here, the day's last trade), and it says "not final yet" until the official close is proven (surfaces.one_close)."""
-    day = str(tech.get("as_of") or "")[:10]
-    same = bool(day) and isinstance(p.get("num"), (int, float)) and p.get("final") is not None and IS._dw(day) in str(p.get("sub2") or "")
-    v = p["num"] if same else tech.get("close")
-    final = p.get("final") if same else (tech.get("provisional") is False if "provisional" in tech else None)
-    sub = (IS._dw(day) + ("" if final else f", {IS.NOT_FINAL}" if final is False else "")) if day else None
-    return K.kvrow("Last close", _num(v), v_sub=sub)
+    """24 Dec 2026 (flag 564): the page's "Last close" is the figure at its top whenever that is a day's close (23 Dec: 25,526 on top and 25,459.95
+    here, the day's last trade), and it says "not final yet" until the official close is proven (surfaces.one_close). While the market is open it is
+    the newest close on file. 25 Dec (565, S14): also when the file has not read the top's day yet, so the two never name two days."""
+    if p.get("day") and isinstance(p.get("num"), (int, float)):
+        day, v, mark = p["day"], p["num"], IS.final_mark(p)
+    else:
+        day, v = str(tech.get("as_of") or "")[:10], tech.get("close")
+        mark = IS.NOT_FINAL if tech.get("provisional") is True else ""
+    return K.kvrow("Last close", _num(v), v_sub=(IS._dw(day) + (f", {mark}" if mark else "")) if day else None)
+
+
+def _end_of_day(out: dict, top: dict | None, day: str) -> None:
+    """A one-day chart after the close: its change ends at the figure on top of the page (surfaces.closes_now), under that day's own date, with "not final
+    yet" until it is proven. 25 Dec 2026 (565, S1): the price was one close and the change under it the other's. The rule of flag 559 too: a market
+    day by its date, never "today" (his evening is India's next day)."""
+    if top and top.get("day") == day and isinstance(top.get("num"), (int, float)) and out.get("first"):
+        out.update({"last": top["num"], "change": round(top["num"] - out["first"], 2), "change_pct": round(100 * (top["num"] / out["first"] - 1), 2)})
+        mark = IS.final_mark(top)
+    else:
+        mark = ""
+    out["since_words"] = f"on {IS._dw(day)}" + (f", {mark}" if mark else "")
+    out["over"] = out["since_words"]
 
 
 def _day_base(key: str, bars: list, allb: list, base: float | None, latest: str | None = None) -> tuple:
-    """24 Dec 2026 (flag 564): a one-day chart counts its change from the previous session's official close and, once it is proven, to the
-    day's official close, as the top of the page does; before, both ends were last trades (23 Dec: +0.05% beside +0.2%). Returns (base, close,
-    final, behind): close is the proven official close of the chart's day, or None; final False when that day's close is not proven yet;
-    behind the chart's own day when Zerodha's candles stop before the latest session (latest, the market clock's), else None."""
+    """24 Dec 2026 (flag 564): a one-day chart counts its change from the previous session's official close, as the top of the page does; before,
+    both ends were last trades (23 Dec: +0.05% beside +0.2%). Returns (base, behind): behind is the chart's own day when Zerodha's candles stop
+    before the latest session (latest, the market clock's), else None. Where the change ends: _end_of_day."""
     import datetime as _dt
     from jarvis.india import livesession as L
 
     t = (_tech().get(key) or {})
     if not bars:
-        return base, None, None, None
+        return base, None
     d = _dt.datetime.fromtimestamp(bars[-1][0], L.IST).date().isoformat()
     if latest and d < str(latest)[:10]:
-        return base, None, None, d
+        return base, d
     as_of = str(t.get("as_of") or "")[:10]
     if as_of == d and isinstance(t.get("prev_close"), (int, float)):
         base = float(t["prev_close"])                       # the previous session's close as the records hold it (the top's own base)
-    official = IS.proven_close(key, d, {key: t})
-    return base, official, (True if official is not None else False if IS.not_final(key, d, {key: t}) else None), None
+    return base, None
 
 
 def index_page(slug: str, full: bool = True) -> dict:
@@ -1721,7 +1749,7 @@ def index_page(slug: str, full: bool = True) -> dict:
               K.kvrow("Support", _num(sup.get("swing_low") or sup.get("round"))), K.kvrow("Resistance", _num(res.get("swing_high") or res.get("round"))),
               _last_close_row(tech, p),
               K.kvrow("RSI, 14 days", f"{tech['rsi14']:.0f}" if isinstance(tech.get("rsi14"), (int, float)) else "—", v_sub=tech.get("rsi_zone"))] if tech else []
-        words = re.sub(r"^NIFTY (50|BANK) ", "", str(tech.get("words") or ""))
+        words = re.sub(r"^NIFTY (50|BANK) ", "", str(IS.one_panel(key, tech, {key: p}).get("words") or ""))        # 565, S1: the page's one figure
         pts = [K.clip(x[:1].upper() + x[1:], 22, 160) for x in re.split(r";\s+|:\s+(?=above|below)", words.rstrip(".")) if x.strip()][:4]
         src = "Candles from Zerodha's feed, read-only. Numbers from the daily closes on file. A description, never a rule."
     else:

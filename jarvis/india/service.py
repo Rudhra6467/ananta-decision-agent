@@ -749,6 +749,10 @@ def chart(name: str, who: str = Depends(signed_in)) -> dict:
     panel = (j.get("indices") or {}).get(key) or (j.get("stocks") or {}).get(key)
     if not panel:
         raise HTTPException(status_code=404, detail=f"no chart for {name}: the panel covers the indices and the picks of the day")
+    if panel.get("provisional") is True:                       # 25 Dec 2026 (565, S1): the day's one figure, as on the index pages
+        from jarvis.india import surfaces as _sf
+
+        panel = _sf.one_panel(key, panel)
     ch = panel.get("chart") or {}
     return {"name": panel.get("name"), "kind": panel.get("kind"), "as_of": panel.get("as_of"), "close": panel.get("close"), "chart": ch,
             "support": panel.get("support"), "resistance": panel.get("resistance"), "words": panel.get("words"),

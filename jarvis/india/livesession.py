@@ -461,15 +461,21 @@ def _say_final(out: dict, clk: dict) -> dict:
         from jarvis.india import surfaces as IS
         tech = IS.tech_file()
         day = clk.get("latest_session")
-        names = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k in ("NIFTY 50", "NIFTY BANK")
-                 if k in (out.get("rows") or {}) and IS.not_final(k, day, tech)]
+        said = {k: IS.close_state(k, day, tech) for k in ("NIFTY 50", "NIFTY BANK") if k in (out.get("rows") or {})}
+        names = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k, s in said.items() if s == "not_final"]
+        blind = [{"NIFTY 50": "Nifty", "NIFTY BANK": "Bank Nifty"}[k] for k, s in said.items() if s == "unchecked"]
     except Exception:  # noqa: BLE001  never in the way of the prices themselves
         return out
     if names and out.get("words"):
         both = " and ".join(names)
-        out["words"] = (out["words"].rstrip() + f" {both}'s close{' is' if len(names) == 1 else 's are'} not final yet: the day's last trade, "
-                        "before the official close.")
+        # 25 Dec 2026 (565, S1): "the day's last trade" was said of Zerodha's own figure too, which is not that; only the closing bars on file are
+        what = "the day's last trade" if out.get("rows_are_closing_bars") else "Zerodha's figure"
+        out["words"] = (out["words"].rstrip() + f" {both}'s close{' is' if len(names) == 1 else 's are'} not final yet: {what}, "
+                        "before the official close is confirmed.")
         out["not_final"] = names
+    if blind and out.get("words"):
+        out["words"] = out["words"].rstrip() + f" I could not check whether {' and '.join(blind)}'s close{' is' if len(blind) == 1 else 's are'} the official one."
+        out["not_checked"] = blind
     return out
 
 

@@ -107,7 +107,13 @@ def _shares(x) -> str:
 
 def _panel(rm: dict) -> dict:
     t = rm.get("technicals") or {}
-    return t if t.get("status") == "ok" else {}
+    if t.get("status") != "ok":
+        return {}
+    if any((p or {}).get("provisional") is True for p in (t.get("indices") or {}).values()):     # 25 Dec 2026 (565, S1): the day's one figure here too
+        from jarvis.india import surfaces
+        tops = surfaces.closes_now(rm)
+        t = {**t, "indices": {n: surfaces.one_panel(n, p, tops) for n, p in t["indices"].items()}}
+    return t
 
 
 def facts_part(rm: dict) -> dict:

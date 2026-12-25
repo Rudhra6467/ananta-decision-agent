@@ -107,6 +107,8 @@ def _index_page(name: str, last: float, prev: float | None, when: str) -> dict:
 
 
 NOT_FINAL = "not final yet"
+NOT_CHECKED = "not checked"        # the records' own file of closes cannot be read: nobody can say whether the figure is final
+INDEX_NAMES = {"NIFTY 50": "Nifty 50", "NIFTY BANK": "Bank Nifty"}
 
 
 def tech_file() -> dict:
@@ -132,6 +134,56 @@ def not_final(key: str, day: str | None, tech: dict | None = None) -> bool:
     return bool(day) and str(t.get("as_of") or "")[:10] == str(day)[:10] and t.get("provisional") is True
 
 
+def close_state(key: str, day: str | None, tech: dict | None = None) -> str:
+    """What the records say of that day's close: "proven", "not_final" (its last trade, or a day they have not read yet), "unchecked" (no answer: the file
+    is missing or broken) or "older" (they have read a later day since, or the file was written before 22 Dec 2026, when the mark came). 25 Dec 2026 (565, the second Claude's S14): from 5:00 to 5:21 am, all day after a
+    failed reading, and with a half-written file, Home said "Mon 28 Dec close" of a figure nobody had proven; no answer is never a proof (P11)."""
+    t = (tech if tech is not None else tech_file()).get(key) or {}
+    has, d = str(t.get("as_of") or "")[:10], str(day or "")[:10]
+    if not has or not d:
+        return "unchecked"
+    if has != d:
+        return "not_final" if has < d else "older"
+    return {False: "proven", True: "not_final"}.get(t.get("provisional"), "older")
+
+
+def final_mark(page: dict) -> str:
+    """The words beside a day's figure: "", "not final yet" or "not checked"."""
+    return NOT_FINAL if page.get("final") is False else NOT_CHECKED if page.get("unchecked") else ""
+
+
+def closes_now(rm: dict | None = None, clk: dict | None = None) -> dict:
+    """25 Dec 2026 (565, S1): the one figure of each index's latest close, {key: the box}, as the top of its page and Home show it; {} while the market is
+    open. Its page's chart, its "Last close", what the page says, the technicals and Ananta's answers read it here, so one day never has two closes:
+    on 23 Dec at 1 pm the page wrote -5.20 (-0.02%) in red under 25,526, the change of the day's last trade, 25,459.95, while Home said +0.2%."""
+    try:
+        from jarvis.india import livesession
+        rm = rm if rm is not None else views.readmodel()
+        clk = clk or livesession.clock(rm.get("data_through"))
+        if clk.get("state") == "open":
+            return {}
+        by = {p.get("label"): p for p in _index_tile(rm, clk)["pages"]}
+        return {k: by[n] for k, n in INDEX_NAMES.items() if (by.get(n) or {}).get("day")}
+    except Exception:  # noqa: BLE001  the callers fall back to the closes on file, with their own mark
+        return {}
+
+
+def one_panel(key: str, panel: dict, tops: dict | None = None) -> dict:
+    """An index's technicals panel with the one figure of the day (closes_now) in the place of the day's last trade: its close, its change, its words."""
+    if not isinstance(panel, dict) or key not in INDEX_NAMES or panel.get("provisional") is not True:
+        return panel
+    top = (tops if tops is not None else closes_now()).get(key) or {}
+    if top.get("day") != str(panel.get("as_of") or "")[:10] or not isinstance(top.get("num"), (int, float)):
+        return panel
+    prev = panel.get("prev_close") or top.get("prev")
+    ch = top["num"] / prev - 1 if isinstance(prev, (int, float)) and prev else None
+    mark = final_mark(top)
+    note = ", ".join(x for x in (f"{100 * ch:+.1f}%" if ch is not None else "", mark) if x)
+    words = _re.sub(r"closed at [\d,]+(?:\.\d+)? on ([^(:]+?) \([^)]*\)", lambda m: f"closed at {top['num']:,.2f} on {m.group(1)}" + (f" ({note})" if note else ""),
+                   str(panel.get("words") or ""), count=1)
+    return {**panel, "close": top["num"], "change_1d": ch if ch is not None else panel.get("change_1d"), "words": words}
+
+
 def one_close(page: dict, key: str, day: str | None, tech: dict | None = None) -> dict:
     """24 Dec 2026 (flag 564): from about 5 am to 8:25 pm Toronto on a trading day the screens showed two closes of one day, Zerodha's figure
     on top and the day's last trade below (23 Dec: 25,526 and 25,459.95), and neither said which was final. A box at the close of a day
@@ -145,13 +197,14 @@ def one_close(page: dict, key: str, day: str | None, tech: dict | None = None) -
         if abs(official - page["num"]) >= 0.005:            # the proven close replaces a read taken before it was proven
             keep = {k: page[k] for k in ("focus",) if k in page}
             page = {**_index_page(page["label"], official, page.get("prev"), str(page.get("sub2") or head)), **keep}
-        page["final"] = True
+        return {**page, "final": True, "day": str(day)[:10]}
+    page = {**page, "day": str(day)[:10]}
+    state = close_state(key, day, tech)
+    if state == "older":                                  # a day the records have long passed: left as it was
         return page
-    if not not_final(key, day, tech):                     # the records say nothing of that day's close: it is left as it was
-        return page
-    page["final"] = False
+    page.update({"final": False} if state == "not_final" else {"unchecked": True})
     if str(page.get("sub2") or "").startswith(head):
-        page["sub2"] = f"{_dw(day)}, {NOT_FINAL}" + str(page["sub2"])[len(head):]
+        page["sub2"] = f"{_dw(day)}, {final_mark(page)}" + str(page["sub2"])[len(head):]
     return page
 
 
@@ -245,7 +298,8 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
         close, d1, day = (n.get("close"), n.get("d1"), n.get("date")) if n.get("close") else (t.get("close"), t.get("change_1d"), t.get("as_of"))
         if isinstance(close, (int, float)):
             prev = close / (1 + d1) if isinstance(d1, (int, float)) else None
-            pages[key] = one_close(_index_page(name, close, prev, f"{_dw(day)} close"), key, day)       # flag 564
+            own = {key: {"as_of": day, "close": close, "provisional": (n if n.get("close") else t).get("provisional")}}      # the read model's own mark
+            pages[key] = one_close(_index_page(name, close, prev, f"{_dw(day)} close"), key, day, tech_file() or own)       # flag 564
         else:
             pages[key] = {"label": name, "value": "—", "sub": "no price on file", "focus": "options"}
     return {"id": "market", "pages": [pages["NIFTY 50"], pages["NIFTY BANK"]], "vix": vix}

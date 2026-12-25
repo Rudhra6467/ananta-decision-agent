@@ -208,6 +208,21 @@ def market_facts(m: dict, rm: dict | None = None) -> dict:
     return out
 
 
+def one_figure(closes: dict, tops: dict) -> dict:
+    """25 Dec 2026 (565, the second Claude's S1): one question could get two closes of one day, the day's last trade from here and Zerodha's figure from
+    today's block. While a day's close is not final, the figure every screen shows (surfaces.closes_now) takes the last trade's place, with its mark."""
+    from jarvis.india import surfaces
+    out = {}
+    for n, c in closes.items():
+        top = tops.get(n) or {}
+        if top.get("day") == c["date"] and isinstance(top.get("num"), (int, float)) and (top.get("final") is False or top.get("unchecked")) \
+                and abs(top["num"] - c["close"]) >= 0.005:
+            c = {"date": c["date"], "close": top["num"], "change_1d": round(top["num"] / top["prev"] - 1, 4) if top.get("prev") else None, "source": "Zerodha's figure after the close",
+                 "not_final_yet": f"{surfaces.final_mark(top)}: Zerodha's figure, before the official close is confirmed; say so when you give it"}
+        out[n] = c
+    return out
+
+
 def latest_closes(rm: dict) -> dict:
     """27 Oct (17:02 voice: "today's Nifty at 22,753 on 26 Oct" while the 27 Oct close was already in): the newest dated close of Nifty, Bank
     Nifty and India VIX, whichever source is newest (the market section's newer_closes, the technicals panel, the market context), so 'today /
@@ -252,6 +267,9 @@ def latest_closes(rm: dict) -> dict:
              "words": (f"on {answerguide.day_words(p.get('as_of'))} the Nifty was {abs(vs['50']) * 100:.1f}% {'above' if vs['50'] >= 0 else 'below'} its 50-day average "
                        f"and {abs(vs['200']) * 100:.1f}% {'above' if vs['200'] >= 0 else 'below'} its 200-day"
                        if vs.get("50") is not None and vs.get("200") is not None else None)} if p else None)
+    if any("not_final_yet" in x for x in best.values()):
+        from jarvis.india import surfaces
+        best = one_figure(best, surfaces.closes_now(rm))
     return {"closes": best, "newest_date": newest, "nifty_vs_averages": gaps,
             "how_to_say_it": "for 'today', 'the latest close' or 'how did the Nifty close', use these newest dated closes and say their date; the Nifty's "
                              "gap to its 50- and 200-day averages is always nifty_vs_averages (not market.nifty_vs_sma50/200, which is the older decision "

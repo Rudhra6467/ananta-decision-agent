@@ -33,7 +33,7 @@ def test_the_fear_gauge_is_read_with_the_index_boxes_under_their_day(india_refer
     L._CACHE.clear()
     clk = L.clock("2026-11-06", dt.datetime(2026, 11, 9, 10, 30, tzinfo=UTC))           # Mon 9 Nov 16:00 IST, after the close
     tile = IS._index_tile({}, clk, fetch)
-    assert tile["pages"][0]["sub2"] == "Mon 9 Nov close"
+    assert tile["pages"][0]["sub2"] == "Mon 9 Nov, not checked"      # 25 Dec 2026 (565, S14): this test's folder has no file of closes to check it by
     # 12 Nov evening (repair 2's outside check, N4): after the close Zerodha's number is called its last price, never "the close", which
     # the closing-bars path keeps for the index file's value (the voice's)
     assert tile["vix"]["value"] == "17.56" and tile["vix"]["when"] == "Mon 9 Nov · last price" and tile["vix"]["source"] == "Zerodha's last price"

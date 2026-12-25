@@ -180,9 +180,10 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
     if vix is None and (clk or {}).get("state") != "open":
         # 18 Dec 2026 (flag 146, Q3): from midnight in India until the nightly build, the closing bars on file have no fear gauge, so it left
         # Markets and its own page showed a candle with no day. The read model's own close is shown instead, under its own day
-        v, day = (rm.get("market") or {}).get("vix_close"), str(rm.get("data_through") or "")[:10]
-        if isinstance(v, (int, float)) and day:
-            vix = {"value": f"{v:.2f}", "when": f"{_dw(day)} close", "change_pct": None}
+        # 25 Dec 2026 (565, S15): Monday's gauge was on file and the box went on showing Thursday's; the newest one is read (views.vix_close)
+        v = views.vix_close(rm)
+        if v:
+            vix = {"value": f"{v['close']:.2f}", "when": f"{_dw(v['day'])} close", "change_pct": None}
     newer = (rm.get("market") or {}).get("newer_closes") or {}
     tech = ((rm.get("technicals") or {}).get("indices")) or {}
     for key, name in (("NIFTY 50", "Nifty 50"), ("NIFTY BANK", "Bank Nifty")):

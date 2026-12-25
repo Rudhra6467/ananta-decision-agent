@@ -192,7 +192,7 @@ def open_counts(sb: dict) -> dict:
                       "at the open inside the held count, and never say one count became another."}
 
 
-def market_facts(m: dict) -> dict:
+def market_facts(m: dict, rm: dict | None = None) -> dict:
     """The decision day's market for the facts. Flag 531 (21 Dec 2026): when Zerodha revised the close, the distances from the averages are the
     ones worked out on the revised close, so the facts never pair 25,729 with the first read's +5.1% (it is +4.8%)."""
     out = {k: m.get(k) for k in ("nifty_close", "close_final", "close_revised", "nifty_vs_sma50", "nifty_vs_sma200", "trend_state", "vix_close",
@@ -200,6 +200,11 @@ def market_facts(m: dict) -> dict:
     for k, f in (("nifty_vs_sma50", "vs_sma50_final"), ("nifty_vs_sma200", "vs_sma200_final")):
         if m.get("close_revised") and m.get(f) is not None:
             out[k] = m[f]
+    if m.get("close_not_final") is True:                      # 25 Dec 2026 (565, S10): the mark travels with the number
+        out["close_is"] = "not final yet: the day's last trade, before Zerodha's official close; say so when you give it"
+    v = views.vix_close(rm) if rm else None
+    if v and out.get("vix_close") is not None and v["day"] == str(m.get("data_through") or (rm or {}).get("data_through") or "")[:10]:
+        out["vix_close"] = v["close"]
     return out
 
 
@@ -209,33 +214,36 @@ def latest_closes(rm: dict) -> dict:
     the latest close' is never the bhavcopy day's number."""
     best: dict[str, dict] = {}
 
-    def put(name, date, close, d1=None, src=""):
+    def put(name, date, close, d1=None, src="", last_trade=None):
         if close is None or not date:
             return
         date = str(date)[:10]
         if name not in best or date > best[name]["date"]:
             best[name] = {"date": date, "close": close, "change_1d": d1, "source": src}
+            if last_trade:                                    # 25 Dec 2026 (565, S1 and S10): given without a word that it is no official close yet
+                best[name]["not_final_yet"] = "the day's last trade, before Zerodha's official close: say so when you give it"
     m = rm.get("market") or {}
     for n, v in ((m.get("newer_closes") or {}).items() if isinstance(m.get("newer_closes"), dict) else []):
-        if isinstance(v, dict):
-            put(n, v.get("date"), v.get("close"), v.get("d1"), "newer closes")
+        if isinstance(v, dict) and n != "INDIA VIX":
+            put(n, v.get("date"), v.get("close"), v.get("d1"), "newer closes", v.get("provisional"))
     if m.get("nifty_close") is not None:
         # flag 531 (21 Dec 2026): the close as Zerodha gives it now; when it was revised after the stock book decided, the first read is named
         rv = m.get("close_revised") or {}
         put("NIFTY 50", m.get("data_through") or rm.get("data_through"), m.get("close_final") if m.get("close_final") is not None else m.get("nifty_close"), None,
-            f"decision day; revised by Zerodha after the first read of {rv['decided']:,.2f}, which the stock book decided on" if rv.get("decided") else "decision day")
-    if m.get("vix_close") is not None:
-        put("INDIA VIX", m.get("data_through") or rm.get("data_through"), m.get("vix_close"), None, "decision day")
+            f"decision day; revised by Zerodha after the first read of {rv['decided']:,.2f}, which the stock book decided on" if rv.get("decided") else "decision day",
+            m.get("close_not_final"))
+    vx = views.vix_close(rm)                                 # one owner for the gauge (565, S10): its newest day, as Zerodha gives it now
+    if vx:
+        mv = (rm.get("market_context") or {}).get("india_vix") or {}
+        put("INDIA VIX", vx["day"], vx["close"], mv.get("change_1") if str(mv.get("as_of") or "")[:10] == vx["day"] else None, "the fear gauge's daily close",
+            vx["final"] is False)
     for n, p in ((rm.get("technicals") or {}).get("indices") or {}).items():
         if isinstance(p, dict):
-            put(n, p.get("as_of"), p.get("close"), p.get("change_1d"), "technicals panel")
+            put(n, p.get("as_of"), p.get("close"), p.get("change_1d"), "technicals panel", p.get("provisional"))
     mc = rm.get("market_context") or {}
     for n, g in (((mc.get("opening_gaps") or {}).get("rows")) or {}).items():
         if isinstance(g, dict):
-            put(n, g.get("date"), g.get("close"), g.get("day"), "market context")
-    v = mc.get("india_vix") or {}
-    if v.get("status") == "ok":
-        put("INDIA VIX", v.get("as_of"), v.get("value"), v.get("change_1"), "market context")
+            put(n, g.get("date"), g.get("close"), g.get("day"), "market context", g.get("provisional"))
     newest = max((x["date"] for x in best.values()), default=None)
     # 27 Oct night (outside review: 2.5% / 5.5% in one answer, 2.6% / 5.6% in the next): one value for the Nifty's gap to its averages, the panel's
     p = ((rm.get("technicals") or {}).get("indices") or {}).get("NIFTY 50") or {}
@@ -333,7 +341,7 @@ def facts(owner: bool = False) -> dict:
             "today_live": _today_live(rm),
             "latest_closes": latest_closes(rm),
             # flag 531: close_final is the close as Zerodha gives it now; nifty_close is the one the stock book decided on (close_revised says when they differ)
-            "market": market_facts(rm.get("market") or {}),
+            "market": market_facts(rm.get("market") or {}, rm),
             "daily_call": {**call_state(rm),
                            # 30 Oct outside grade (jd2, lv2, cv1.2): two records with near-identical numbers were read as one. They are two things:
                            "not_the_same_as": "the morning view's 'rule forecast' (base-rate odds for up/down/flat, no skill claimed, scored by error score) "

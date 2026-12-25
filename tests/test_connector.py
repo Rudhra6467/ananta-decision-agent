@@ -406,3 +406,13 @@ def test_565_the_overview_reads_the_jobs_as_the_app_does(monkeypatch):
     fresh.now_list = lambda r: 1 / 0
     o = C.overview({})["jobs"]
     assert [x["label"] for x in o["problems"]] == ["factmap"] and "at the read model's build" in o["checked"]
+
+
+def test_565_the_overview_names_no_lost_run_of_a_job_that_is_fine_now(monkeypatch):
+    """S45: "ok 25 of 25, problems none", and beside it "lost: replay: plist present but the job is not loaded"."""
+    from jarvis.service import connector as C
+
+    rm = {"built_at": "2026-12-25T10:20:00+00:00", "jobs": {"jobs": [], "lost": ["replay: lost run: due 00:30", "nightly: lost run: due 05:20"]}}
+    monkeypatch.setattr(C, "_read_model", lambda: rm)
+    monkeypatch.setattr(C, "_jobs_now", lambda r: {"jobs": [{"label": "replay", "ok": True, "problems": []}, {"label": "nightly", "ok": False, "problems": ["exit 1"]}], "checked": "now", "cleared": []})
+    assert C.overview({})["jobs"]["lost"] == ["nightly: lost run: due 05:20"]

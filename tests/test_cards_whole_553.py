@@ -75,8 +75,17 @@ def test_a_cards_words_never_change(j):
     openlist.set_kind(j, r["num"], "WORK", touch=True)                                         # a card that became work keeps its words
 
 
+def _old(j, *a, **k):
+    """A card filed before 24 Dec, when nothing looked at its length."""
+    seen = requests_log.CARD_LOOKED_AT.set(True)
+    try:
+        return requests_log.add(j, *a, **k)
+    finally:
+        requests_log.CARD_LOOKED_AT.reset(seen)
+
+
 def test_an_old_card_too_long_is_not_sent_and_the_list_says_why(j):
-    r = requests_log.add(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
+    r = _old(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
     assert not [x for x in waiting.collect(j, NOW)["items"] if x["id"] == f"ask:{r['num']}"]
     said = [p for p in openlist.problems(j) if requests_log.label(r["num"]) in p]
     assert said and "not shown to Madhav" in said[0] and "230 characters" in said[0]
@@ -85,5 +94,50 @@ def test_an_old_card_too_long_is_not_sent_and_the_list_says_why(j):
 def test_deliberate_break_the_old_cut_would_show_a_long_card(j, monkeypatch):
     """With the look taken out (as before 24 Dec), the same long card is sent cut: the test above is what holds it."""
     monkeypatch.setattr(openlist, "card_misfit", lambda q, a: [])
-    r = requests_log.add(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
+    r = _old(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
     assert [x for x in waiting.collect(j, NOW)["items"] if x["id"] == f"ask:{r['num']}"]
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S12)
+def test_565_the_advice_on_a_card_is_part_of_its_words(j):
+    """"Yes, keep them." became "No, stop them." on his phone, and nothing refused it."""
+    r = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we keep the five picks?", advice="Yes, keep them.")
+    for f in (lambda: openlist.set_kind(j, r["num"], "YOU", advice="No, stop them."),
+              lambda: openlist.write_note(j, r["num"], "Advice: Yes, keep them.", "Advice: No, stop them."),
+              lambda: openlist.write_note(j, r["num"], "Advice: Yes, keep them.", "a note without it"),
+              lambda: requests_log.set_status(j, r["num"], "OPEN", note="Advice: No, stop them.")):
+        with pytest.raises(openlist.CardRefused, match="advice never changes"):
+            f()
+    assert openlist.advice_of(requests_log.get(j, r["num"])["note"]) == "Yes, keep them."
+    openlist.write_note(j, r["num"], "Advice: Yes, keep them.", "Advice: Yes, keep them. | asked in chat on Friday")        # anything beside it may change
+    openlist.set_kind(j, r["num"], "YOU", advice="Yes, keep them.")
+    b = openlist.open_item(j, "Another.", "YOU", market="india", line="Shall we go on?")
+    with pytest.raises(openlist.CardRefused, match="at most 240"):
+        openlist.set_kind(j, b["num"], "YOU", advice="x" * 241)
+    openlist.set_kind(j, b["num"], "YOU", advice="Yes.")                                                                    # a card filed without advice gets one
+
+
+def test_565_no_road_brings_a_fourth_card(j):
+    """requests_log.add(waits="YOU") filed a fourth one, and so did opening a closed one again."""
+    ns = [openlist.open_item(j, f"Question {n}.", "YOU", market="india", line=f"Shall we do thing {n}?", topic=f"t{n}")["num"] for n in range(3)]
+    with pytest.raises(openlist.CardRefused, match="3 cards already wait"):
+        requests_log.add(j, "idea", "[Indian market · list] Shall we do thing 4?", about="list:india", by="claude", waits="YOU")
+    openlist.close(j, ns[0], "answered", by="Madhav")
+    openlist.open_item(j, "Question 5.", "YOU", market="india", line="Shall we do thing 5?")
+    with pytest.raises(openlist.CardRefused, match="3 cards already wait"):
+        requests_log.set_status(j, ns[0], "OPEN", note="reopened")
+    assert len(openlist.open_cards(j)) == 3
+    openlist.close(j, ns[1], "answered", by="Madhav")
+    requests_log.set_status(j, ns[0], "OPEN", note="reopened")                                    # with room for it, it comes back
+    assert len(openlist.open_cards(j)) == 3
+    with pytest.raises(openlist.CardRefused, match="must fit whole"):
+        requests_log.add(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
+
+
+def test_565_his_answers_still_pass(j):
+    r = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we keep the stop?", advice="Yes.")
+    openlist.answer(j, f"ask:{r['num']}", "yes", now=NOW)
+    assert requests_log.get(j, r["num"])["waits"] == "WORK"
+    r = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we move the stop?", advice="No.")
+    openlist.answer(j, f"ask:{r['num']}", "no", now=NOW)
+    assert requests_log.get(j, r["num"])["status"] in ("DONE", "WONT")

@@ -126,6 +126,30 @@ class CardRefused(ValueError):
     """A card that would not be shown whole, a fourth card, or a card's words changed: its words say what to do instead."""
 
 
+def is_open_card(r: dict | None) -> bool:
+    return bool(r) and r.get("waits") == "YOU" and r.get("status") in ("OPEN", "PLANNED")
+
+
+def same_advice(r: dict, advice: str | None) -> None:
+    """A card's advice is part of its words. 25 Dec 2026 (565, the second Claude's S12): set_kind(..., advice=...) on an open card turned "Yes, keep them."
+    into "No, stop them." on his phone, and a longer one made the card vanish. Refused when it changes, or when it would not fit; a card filed without
+    advice may still get one."""
+    old = advice_of(r.get("note"), whole=True)
+    if old and (advice or "").strip() != old:
+        raise CardRefused("a card's advice never changes once filed: close it as replaced and file a new one")
+    if advice and len(advice.strip()) > CARD_ADVICE:
+        raise CardRefused(f"its advice is {len(advice.strip())} characters, at most {CARD_ADVICE} fit whole: shorten it")
+
+
+def new_card(j, question: str | None, advice: str | None = None) -> None:
+    """Every road by which a card comes to him (filed, turned into one, opened again): whole, and never a fourth; else CardRefused."""
+    bad = card_misfit(question, advice)
+    if bad:
+        raise CardRefused("a card must fit whole: " + "; ".join(bad) + ". Shorten it, or file it as WORK and ask in the chat")
+    if len(open_cards(j)) >= MAX_CARDS:
+        raise CardRefused(f"{MAX_CARDS} cards already wait for Madhav: answer or close one first, or file this as WORK")
+
+
 def advice_of(note: str | None, whole: bool = False) -> str | None:
     """The advice written on an item ("Advice: ..."), without the older note kept after it. whole: never cut (flag 553 measures it)."""
     m = re.search(r"Advice:\s*(.+?)(?:\s\|\s|$)", " ".join(str(note or "").split()))
@@ -514,14 +538,14 @@ def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None 
     market = market if market in ("crypto", "india", "both") else "crypto"
     joins = bool(topic) and bool(requests_log._select(j, "WHERE topic=? AND status IN ('OPEN','PLANNED')", (topic[:120],)))
     if waits == "YOU" and not joins:                      # flag 553: a card is shown whole or not filed, and never a fourth
-        bad = card_misfit(line or card_words({"text": text}), advice)
-        if bad:
-            raise CardRefused("a card must fit whole: " + "; ".join(bad) + ". Shorten it, or file it as WORK and ask in the chat")
-        if len(open_cards(j)) >= MAX_CARDS:
-            raise CardRefused(f"{MAX_CARDS} cards already wait for Madhav: answer or close one first, or file this as WORK")
+        new_card(j, line or card_words({"text": text}), advice)
     before = [x["num"] for x in requests_log._select(j, "WHERE topic=? AND status='DONE'", (topic[:120],))] if topic else []
     where = {"india": "[Indian market · list] ", "crypto": "[Crypto · list] ", "both": "[Both markets · list] "}[market]
-    r = requests_log.add(j, "idea", where + text.strip(), about=f"list:{market}", by=by, topic=topic, waits=waits, due=due)
+    looked = requests_log.CARD_LOOKED_AT.set(True)              # the look above is the card's; add() looks at the cards that come to it straight
+    try:
+        r = requests_log.add(j, "idea", where + text.strip(), about=f"list:{market}", by=by, topic=topic, waits=waits, due=due)
+    finally:
+        requests_log.CARD_LOOKED_AT.reset(looked)
     if mistake:
         j.db.execute("UPDATE owner_requests SET mistake=? WHERE num=?", (mistake, r["num"]))
         j.db.commit()
@@ -866,12 +890,10 @@ def set_kind(j, num: int, waits: str, due: str | None = None, topic: str | None 
         raise ValueError(f"no item {num}")
     if r.get("waits") == "YOU" and line and line.strip() != (r.get("line") or "").strip():      # flag 553: a card's words never change
         raise CardRefused("a card's words never change once filed: close it as replaced and file a new one")
-    if waits == "YOU" and r.get("waits") != "YOU":                                               # flag 553: becoming a card, whole, never a fourth
-        bad = card_misfit(line or card_words(r), advice or advice_of(r.get("note")))
-        if bad:
-            raise CardRefused("a card must fit whole: " + "; ".join(bad) + ". Shorten its line first")
-        if len(open_cards(j)) >= MAX_CARDS:
-            raise CardRefused(f"{MAX_CARDS} cards already wait for Madhav: answer or close one first")
+    if waits == "YOU" and advice and is_open_card(r):
+        same_advice(r, advice)
+    if waits == "YOU" and r.get("waits") != "YOU" and r.get("status") not in ("DONE", "WONT"):       # flag 553: becoming a card, whole, never a fourth
+        new_card(j, line or card_words(r), advice or advice_of(r.get("note"), whole=True))
     j.db.execute("UPDATE owner_requests SET waits=?, due=COALESCE(?, due), topic=COALESCE(?, topic), seen=COALESCE(?, seen) WHERE id=?",
                  (waits, due, topic, seen, r["id"]))
     if advice:
@@ -978,6 +1000,8 @@ def write_note(j, num: int, was: str, new: str, now: float | None = None) -> dic
         raise ValueError(f"no item {num}")
     if len(new) > 400:
         raise ValueError(f"the note has {len(new)} characters and 400 are kept: shorten it, or put the rest in the item's words")
+    if is_open_card(r):                                       # its advice stands in the note (flag 553; 565, S12)
+        same_advice(r, advice_of(new, whole=True))
     done = j.db.execute("UPDATE owner_requests SET note=?, updated_t=? WHERE id=? AND COALESCE(note, '')=?",
                         (new, int(now or j.now()), r["id"], was or "")).rowcount
     if done == 1:

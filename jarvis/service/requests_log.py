@@ -14,6 +14,7 @@ readable at /v3/requests. The work session starts by reading the OPEN ones (docs
 """
 from __future__ import annotations
 
+import contextvars
 import re
 import uuid
 
@@ -33,6 +34,10 @@ COLS = ("id", "num", "t", "by", "kind", "text", "about", "thread", "status", "no
 # request 82 is flag 1, 96 is flag 15. The stored number never changes (the repair ledger and the locks cite it); people see and say
 # the flag number, and every lookup takes either.
 RESET_AFTER = 81
+
+
+# 25 Dec 2026 (flag 553; 565, the second Claude's S12): open_item has looked at the card already; a card that comes to add() by itself is looked at there
+CARD_LOOKED_AT: contextvars.ContextVar[bool] = contextvars.ContextVar("card_looked_at", default=False)
 
 
 def label(num) -> str:
@@ -117,6 +122,10 @@ def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", th
     text = (text or "").strip()[:900]
     if not text:
         raise ValueError("say what is missing or wrong")
+    if waits == "YOU" and not CARD_LOOKED_AT.get() and not (topic and _select(j, "WHERE topic=? AND status IN ('OPEN','PLANNED')", (topic[:120],))):
+        from jarvis.service import openlist
+
+        openlist.new_card(j, openlist.card_words({"text": text}))
     if topic:
         same = j.db.execute("SELECT id, num, seen, sightings FROM owner_requests WHERE status IN ('OPEN','PLANNED') AND topic=? ORDER BY num LIMIT 1",
                             (topic[:120],)).fetchone()
@@ -162,6 +171,11 @@ def set_status(j, ref: str | int, status: str, note: str = "") -> dict:
         raise ValueError(f"no request {ref}")
     from jarvis.service import openlist
 
+    if r.get("waits") == "YOU" and status in ("OPEN", "PLANNED"):
+        if r["status"] in ("DONE", "WONT"):                       # a closed card opened again is a card that comes to him (flag 553; 565, S12)
+            openlist.new_card(j, openlist.card_words(r), openlist.advice_of(note or r["note"], whole=True))
+        elif note and openlist.advice_of(r["note"], whole=True) and openlist.advice_of(note, whole=True) != openlist.advice_of(r["note"], whole=True):
+            raise openlist.CardRefused("a card's advice never changes once filed: keep it in the note, or close the card as replaced and file a new one")
     held = openlist.held_from_note(j, r, note) if note else r["held"]                 # "In hand: <chat>, ..." puts the name on the job, or is refused
     if status in ("DONE", "WONT"):
         held = None

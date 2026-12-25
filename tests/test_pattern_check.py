@@ -450,3 +450,14 @@ def test_p15_the_real_lock_page_is_read_every_morning_593():
     page = "**Read against the decisions up to 1 Jan 2030.**\n| Lock | Ends |\n|---|---|\n| One | with the test |\n"
     assert P.old_locks(page, (ROOT / "docs/INDIA_LOCK.md").read_text(), dt.date(2026, 12, 24)) == []                                  # its headings are found
     assert "no lock's end was looked at" in P.old_locks(page.replace("Ends", "Until"), DECIDED, dt.date(2026, 12, 24))[0]                 # a table renamed is no pass
+
+
+def test_the_hunt_asks_zerodha_nothing_in_the_hour_it_refuses_every_read_596():
+    """24 Dec 2026: three evening runs of this hunt built India's pages at about 05:30 India time, each asked Zerodha twice and was refused, and Ananta's own check of
+    refused reads rang over them. The page reader pauses the prices first, with the app's own window and words."""
+    head = P.CUT.split("def walk(")[0]
+    assert "LS._in_pause_window(time.time())" in head and "LS._PAUSE['until']" in head and "LS.gift_now" in head
+    app = P.APP / "jarvis" / "india" / "livesession.py"
+    if app.exists():                                                    # the names it leans on are the app's own
+        src = app.read_text()
+        assert all(x in src for x in ("def _in_pause_window(", "_PAUSE = {", "PAUSED_WORDS = ", "def gift_now(", "if paused():"))

@@ -882,8 +882,11 @@ def _behind() -> list[tuple[str, float]]:
 
 # every sentence on India's pages, as the phone gets them; a bracket that does not close is a sentence cut in two
 CUT = """
-import json, re
-from jarvis.india import places as P, plain, screenmap as SM
+import json, re, time
+from jarvis.india import livesession as LS, places as P, plain, screenmap as SM
+if LS._in_pause_window(time.time()):          # 05:00 to 06:40 in India Zerodha refuses every read before its reset (flag 447). On 24 Dec three evening runs of
+    LS._PAUSE['until'] = time.time() + 900    # this hunt asked all the same, and Ananta's own alarm rang over the refusals (596): the pages are read with prices paused
+    LS.gift_now = lambda *a, **k: {'error': LS.PAUSED_WORDS}
 out, n, lost = {}, 0, []
 def walk(where, x):
     global n

@@ -19,6 +19,28 @@ def ask_dir() -> Path:
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
+def claude_shut(why: str, code: int | None = None) -> str | None:
+    """'credit' | 'limit' | 'billing' | 'key': the refusals after which Claude answers nothing until somebody acts; None for anything else. 25 Dec 2026
+    (flag 535, found by 565's second Claude): only the empty credit was named. For the other three the phone said "an empty credit would not be seen" and
+    the voice said "ask me again in a minute". One place, so the alarm and the answer mean the same."""
+    w = (why or "").lower()
+    if "credit balance" in w:
+        return "credit"
+    if "usage limit" in w:
+        return "limit"
+    if code == 402 or "billing" in w:
+        return "billing"
+    if code in (401, 403) or "x-api-key" in w or "api key" in w or "authentication" in w:
+        return "key"
+    return None
+
+
+def limit_until(why: str) -> str:
+    """' until 1 Jan' when the refusal names the day the monthly limit starts again, else ''."""
+    m = re.search(r"regain access on (\d{4}-\d{2}-\d{2})", why or "", re.I)
+    return f" until {_day(m.group(1))}" if m else ""
+
+
 def _day(d) -> str:
     m = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(d or ""))
     return f"{int(m.group(3))} {MONTHS[int(m.group(2)) - 1]}" if m else str(d or "")

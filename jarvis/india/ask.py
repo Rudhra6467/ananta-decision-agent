@@ -1743,10 +1743,15 @@ def _alloc_path() -> Path:
 
 def offline_lead(why: str) -> str:
     """9 Nov 2026 (the outsider round): when Claude does not answer, the answer says so first, in plain words, before any fact."""
-    w = (why or "").lower()
-    if "credit balance" in w or "billing" in w:
-        return ("Sir, I can't think through your question right now: Claude's API credit has run out, so all I can do is read you the latest facts. "
-                "Once the credit is topped up in the Anthropic Console, under Plans and Billing, ask me again.")
+    from jarvis.india.selfparts import claude_shut, limit_until
+    w, shut = (why or "").lower(), claude_shut(why)
+    if shut:             # 25 Dec 2026 (flag 535, 565): "ask me again in a minute" is untrue for all four
+        what, then = {
+            "credit": ("Claude's API credit has run out", "Once the credit is topped up in the Anthropic Console, under Plans and Billing, ask me again."),
+            "limit": (f"the monthly limit set for Claude is used up{limit_until(why)}", "It can be raised in the Anthropic Console, under Limits; then ask me again."),
+            "billing": ("Claude refuses because of the billing", "Once that is put right in the Anthropic Console, under Plans and Billing, ask me again."),
+            "key": ("Claude refuses my key", "Once the key is put right in the Anthropic Console, under API keys, ask me again.")}[shut]
+        return f"Sir, I can't think through your question right now: {what}, so all I can do is read you the latest facts. {then}"
     if "overloaded" in w or "529" in w or "rate" in w:
         return "Sir, Claude is busy right now and didn't answer, so this is only the latest facts, not an answer to your question; ask me again in a minute."
     return "Sir, Claude didn't answer just now, so this is only the latest facts, not an answer to your question; ask me again in a minute."

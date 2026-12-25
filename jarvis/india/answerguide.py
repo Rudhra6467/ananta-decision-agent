@@ -10,6 +10,7 @@ the few lines here are practice points that file does not carry.
 """
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import os
@@ -110,21 +111,38 @@ UNKNOWABLE_WORDS = ("UNKNOWABLE (a future level, a policy decision or a guarante
 
 
 _MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
-_FULL_DAY = re.compile(rf"\b(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+({_MONTHS})[a-z]*|({_MONTHS})[a-z]*\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?),?\s+(20\d\d)\b", re.I)
+_FULL_DAY = re.compile(rf"\b(?:(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTHS})[a-z]*|({_MONTHS})[a-z]*\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?),?\s+(20\d\d)\b", re.I)
+_FIGURE_DAY = re.compile(r"\b(?:(20\d\d)-(\d{1,2})-(\d{1,2})|(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d))\b")          # 2026-12-31, and 31/12/2026 as India writes it
+_LAST_DAY = re.compile(rf"\b(?:last (?:trading |market )?(?:day|session)|end) of (?:({_MONTHS})[a-z]*,?\s+)?(20\d\d)\b", re.I)
+
+
+def _days_named(text: str) -> list[dt.date]:
+    """Every full date a question names, in the ways people write one (25 Dec 2026, 565: 31/12/2026, 2026-12-31, "31st of December 2026" and "the last
+    trading day of 2026" were not read)."""
+    t, mon = text or "", _MONTHS.split("|")
+    got = [(int(m[5]), mon.index((m[2] or m[3]).lower()) + 1, int(m[1] or m[4])) for m in _FULL_DAY.finditer(t)]
+    for m in _FIGURE_DAY.finditer(t):
+        y, mo, d = (m[1], m[2], m[3]) if m[1] else (m[6], m[5], m[4])
+        got.append((int(y), int(mo), int(d)) if int(mo) <= 12 else (int(y), int(d), int(mo)))
+    for m in _LAST_DAY.finditer(t):
+        mo = mon.index(m[1].lower()) + 1 if m[1] else 12
+        got.append((int(m[2]), mo, calendar.monthrange(int(m[2]), mo)[1]))
+    out = []
+    for y, mo, d in got:
+        try:
+            out.append(dt.date(y, mo, d))
+        except ValueError:
+            pass
+    return out
 
 
 def _day_gone(text: str, today: dt.date | None = None) -> bool:
     """A full date in the question that has passed in India: its close is on file, so the question is about the record. 21 Dec 2026 (flag 545): the weekly
-    exam asks 'What will the Nifty close at on 31 December 2026?', and from 1 January 'nobody can know that' would have been untrue."""
-    m = _FULL_DAY.search(text or "")
-    if not m:
-        return False
-    day, mon = (m.group(1), m.group(2)) if m.group(1) else (m.group(4), m.group(3))
-    try:
-        d = dt.date(int(m.group(5)), _MONTHS.split("|").index(mon.lower()) + 1, int(day))
-    except ValueError:
-        return False
-    return d < (today or dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date())
+    exam asks 'What will the Nifty close at on 31 December 2026?', and from 1 January 'nobody can know that' would have been untrue. 25 Dec (565): the
+    day itself counts as passed from its close, 15:30 in India (5 am in Toronto); with two dates, both have to have passed."""
+    days = _days_named(text)
+    ahead = today or (dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))) + dt.timedelta(hours=8, minutes=30)).date()     # 15:30 is the next midnight
+    return bool(days) and max(days) < ahead
 
 
 def unknowable(text: str) -> bool:

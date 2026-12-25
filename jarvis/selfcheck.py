@@ -712,7 +712,8 @@ PROBE_MODEL = "claude-haiku-5-5"          # the small model India's own answers 
 def credit_probe(key: str, post=None) -> list[dict]:
     """21 Dec 2026 (flag 535): it asked Claude Haiku 4.5, which Anthropic may retire with 60 days' notice, and it read every refusal but an empty
     credit as nothing to say. A retired model would have switched this alarm off without a word (the empty credit of 17 Dec cost five minutes of
-    answers and an exam). It asks the current small model now, and a refusal of the question itself is said."""
+    answers and an exam). It asks the current small model now, and a refusal of the question itself is said.
+    25 Dec 2026 (565's second Claude): a refused key, a billing fault and the monthly limit shut Claude off just as an empty credit does; they are said as that."""
     if not key:
         return []
     body = {"model": PROBE_MODEL, "max_tokens": 1, "messages": [{"role": "user", "content": "ok"}]}
@@ -726,13 +727,18 @@ def credit_probe(key: str, post=None) -> list[dict]:
         code, why = e.code, e.read(600).decode(errors="replace").lower()
     except Exception:  # noqa: BLE001  no network or a timeout: not a finding about the credit
         return []
-    if "credit balance" in why:
-        return [{"market": "both", "severity": "high", "source": "Claude credit",
-                 "what": ("Claude's API credit has run out, so India answers from its rules only and crypto says it cannot answer; "
-                          "it is topped up in the Anthropic Console under Plans & Billing")}]
+    from jarvis.india.selfparts import claude_shut, limit_until      # the one reading of a refusal, shared with the India app's answer
+    shut = claude_shut(why, code)
+    if shut:
+        so = "so India answers from its rules only and crypto says it cannot answer"
+        return [{"market": "both", "severity": "high", "source": "Claude credit", "what": {
+            "credit": f"Claude's API credit has run out, {so}; it is topped up in the Anthropic Console under Plans & Billing",
+            "limit": f"the monthly limit set for Claude is used up{limit_until(why)}, {so}; it can be raised in the Anthropic Console under Limits",
+            "billing": f"Claude refuses every question because of the billing ({code}), {so}; it is put right in the Anthropic Console under Plans & Billing",
+            "key": f"Claude refuses Ananta's key ({code}), {so}; the key is checked or made new in the Anthropic Console under API keys"}[shut]}]
     if 400 <= code < 500 and code not in (408, 409, 429):              # refused, and not for being busy: the alarm itself cannot see
-        kind = "the key" if code in (401, 403) else f"the model {PROBE_MODEL}" if code == 404 else "the question"
-        return [{"market": "both", "severity": "high" if code in (401, 403) else "medium", "source": "Claude credit",
+        kind = f"the model {PROBE_MODEL}" if code == 404 else "the question"
+        return [{"market": "both", "severity": "medium", "source": "Claude credit",
                  "what": f"the check of Claude's API credit was refused ({code}, {kind}), so an empty credit would not be seen until this is put right"}]
     return []
 

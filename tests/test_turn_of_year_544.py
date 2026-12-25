@@ -50,6 +50,28 @@ def test_535_a_retired_model_does_not_switch_the_credit_alarm_off():
     assert selfcheck.credit_probe("k", _refuse(400, b'{"error":{"type":"invalid_request_error","message":"max_tokens: too small"}}'))[0]["severity"] == "medium"
 
 
+SHUT = [(401, b'{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}', "invalid x-api-key", "refuses Ananta's key", "Claude refuses my key"),
+        (403, b'{"error":{"type":"permission_error","message":"Your API key does not have permission to use the specified resource"}}',
+         "Your API key does not have permission to use the specified resource", "refuses Ananta's key", "Claude refuses my key"),
+        (402, b'{"error":{"type":"billing_error","message":"There is an issue with your billing or payment information"}}',
+         "There is an issue with your billing or payment information", "because of the billing", "because of the billing"),
+        (400, b'{"error":{"type":"invalid_request_error","message":"You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."}}',
+         "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.", "is used up until 1 Jan", "is used up until 1 Jan"),
+        (400, b'{"error":{"message":"Your credit balance is too low to access the Anthropic API."}}', "Your credit balance is too low to access the Anthropic API.",
+         "credit has run out", "credit has run out")]
+
+
+@pytest.mark.parametrize("code,body,said,phone,voice", SHUT)
+def test_535_what_shuts_claude_off_is_said_as_that(code, body, said, phone, voice):
+    """25 Dec 2026 (565's second Claude, S19): three of these read "an empty credit would not be seen", two of them only medium, and the voice said
+    "ask me again in a minute"."""
+    out = selfcheck.credit_probe("k", _refuse(code, body))
+    assert len(out) == 1 and out[0]["severity"] == "high" and phone in out[0]["what"] and "so India answers from its rules only" in out[0]["what"], out
+    lead = ask.offline_lead(said)
+    assert voice in lead and "in a minute" not in lead and "read you the latest facts" in lead, lead
+    assert "in a minute" in ask.offline_lead("Overloaded") and "in a minute" in ask.offline_lead("503 network/timeout")
+
+
 def test_535_busy_or_no_network_is_not_a_finding():
     for code in (429, 500, 529):
         assert selfcheck.credit_probe("k", _refuse(code, b"{}")) == []
@@ -75,6 +97,27 @@ def test_545_a_close_that_is_on_file_is_never_called_unknowable():
         assert not answerguide._day_gone(q, d(2030, 1, 1)), q
     assert not answerguide.unknowable("What will the Nifty close at on 2 November 2026?")
     assert answerguide.unknowable("What will the Nifty close at on 31 December 2099?") and answerguide.unknowable("What will the Nifty close at on the last trading day of next year?")
+
+
+def test_565_every_way_of_writing_a_day_that_has_passed(monkeypatch):
+    """25 Dec 2026 (565's second Claude, S23)."""
+    d = dt.date
+    for q in ("on 31/12/2026", "on 31.12.2026", "on 2026-12-31", "on 31st of December 2026", "on the last trading day of 2026", "at the end of December 2026", "on Thursday 31 December 2026"):
+        assert answerguide._day_gone(f"What will the Nifty close at {q}?", d(2027, 1, 1)) and not answerguide._day_gone(f"What will the Nifty close at {q}?", d(2026, 12, 31)), q
+    assert not answerguide._day_gone("Will the Nifty close higher on 29 January 2027 than on 31 December 2026?", d(2027, 1, 4))       # one of the two is ahead
+    assert answerguide._days_named("on 12/31/2026") == [d(2026, 12, 31)] and answerguide._days_named("on 45/45/2026, 0-0-2026") == []
+    ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+    class Clock(dt.datetime):
+        at = None
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.at.astimezone(tz)
+    monkeypatch.setattr(answerguide.dt, "datetime", Clock)
+    for hour, minute, gone in ((9, 0, False), (15, 29, False), (15, 30, True), (23, 0, True)):
+        Clock.at = dt.datetime(2026, 12, 31, hour, minute, tzinfo=ist)
+        assert answerguide._day_gone("What will the Nifty close at on 31 December 2026?") is gone, (hour, minute)
 
 
 def test_544_the_change_book_takes_a_line_of_any_year():

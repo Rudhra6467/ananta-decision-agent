@@ -462,7 +462,7 @@ def _box_since(p: dict) -> str | None:
         from zoneinfo import ZoneInfo
         from jarvis.india import livesession as L
         t = dt.datetime.now(L.IST).replace(hour=int(m[2]), minute=int(m[3]), second=0, microsecond=0).astimezone(ZoneInfo("America/Toronto"))
-        return "before the open" if m[1] == "Pre-open" else f"live, {t:%-I:%M} {t:%p}".replace("AM", "am").replace("PM", "pm")
+        return "pre-open" if m[1] == "Pre-open" else f"live, {t:%-I:%M} {t:%p}".replace("AM", "am").replace("PM", "pm")
     return s or None
 
 
@@ -1438,6 +1438,8 @@ def _top_line(out: dict, top: dict | None, drawn: str, own: str | None = None) -
     if top and isinstance(top.get("num"), (int, float)) and isinstance(top.get("prev"), (int, float)):
         _end_of_day(out, top, top["day"])
         out["over"] = f"{out['over']} ({drawn})"
+        if own:                                               # another day is drawn: the dashed line would be the base of the day above it (S55)
+            out["first"] = None
     elif own:
         out["over"] = own                                     # nothing on top to go by: the drawn line's own change, under its own words
 

@@ -281,9 +281,11 @@ def nifty_second_source(t: dict, rm: dict) -> dict | None:
     is checked against the official close there, a second source. None while the session trades or before the nightly data has it.
     25 Dec 2026 (565, S35): it asked latest_closes one step too high and never looked; and latest_closes now gives the screen's own figure until the official
     close is proven, which is no second source. It reads the proven close on file (surfaces.proven_close)."""
-    clk = t.get("clock") or {}
-    live = ((t.get("index_now") or {}).get("rows") or {}).get("NIFTY 50") or {}
+    clk, idx = t.get("clock") or {}, t.get("index_now") or {}
+    live = (idx.get("rows") or {}).get("NIFTY 50") or {}
     if live.get("last") is None or clk.get("state") == "open":
+        return None
+    if idx.get("rows_are_closing_bars") and not idx.get("zerodhas_figure"):          # both from the same file: no second source, so nothing is claimed (S46)
         return None
     from jarvis.india import surfaces
     o, a = surfaces.proven_close("NIFTY 50", str(clk.get("latest_session") or "")), float(live["last"])

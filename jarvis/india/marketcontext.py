@@ -154,11 +154,16 @@ def market_context_flow(text: str) -> dict | None:
         elif k == "dollar":
             parts.append(_line(macro.get("DTWEXBGS", {})))
         elif k == "vix":
-            iv = dict(mc.get("india_vix") or {})
+            iv, mark = dict(mc.get("india_vix") or {}), ""
             try:                                         # 9 Nov (the outsider round): after the close the nightly file is a day behind; today's close wins
                 from jarvis.india import livesession as _ls
                 clk = _ls.clock(rm.get("data_through"))
-                if str(iv.get("as_of") or "")[:10] < clk["latest_session"] and LIVE_VIX:
+                # 25 Dec 2026 (565, the second Claude's S54): the page said 12.49, "not final yet", and this answer 12.61 and no word; it is the page's figure now
+                from jarvis.india import surfaces as _sf
+                top = (_sf.closes_now(rm, clk).get("INDIA VIX") or {}) if LIVE_VIX else {}
+                if top.get("day") and isinstance(top.get("prev"), (int, float)) and top["day"] >= str(iv.get("as_of") or "")[:10]:
+                    iv, mark = {"status": "ok", "value": top["num"], "as_of": top["day"], "change_1": top["num"] / top["prev"] - 1}, _sf.final_mark(top)
+                elif str(iv.get("as_of") or "")[:10] < clk["latest_session"] and LIVE_VIX:
                     r = (_ls.index_now(clk).get("rows") or {}).get("INDIA VIX") or {}
                     if r.get("last") is not None and r.get("prev_close"):
                         iv = {"status": "ok", "value": float(r["last"]), "as_of": clk["latest_session"], "change_1": float(r["last"]) / float(r["prev_close"]) - 1}
@@ -172,7 +177,7 @@ def market_context_flow(text: str) -> dict | None:
                 meaning = (f"That level is {band}: option prices are building in a Nifty move of about {v / 15.87:.1f}% a day, or about "
                            f"{v / 3.46:.1f}% over a month, either way. An option buyer only profits if the Nifty moves more than that, and a VIX that "
                            f"falls after you buy shrinks the premium even if the Nifty does not move; a seller wins when the move turns out smaller. ")
-            parts.append((f"India VIX {iv['value']:.2f} on {_dw(iv['as_of'])} ({_chg(iv)}). " + meaning if iv.get("status") == "ok" else "") + us)
+            parts.append((f"India VIX {iv['value']:.2f} on {_dw(iv['as_of'])} ({_chg(iv)}{', ' + mark if mark else ''}). " + meaning if iv.get("status") == "ok" else "") + us)
         elif k == "flows":
             f = mc.get("flows") or {}
             if f.get("status") == "ok":

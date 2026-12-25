@@ -150,7 +150,7 @@ def test_a_chart_a_day_behind_never_lends_its_change_to_the_top(monkeypatch):
     # 565, S40: the reason stands under the chart, whole, and the line under the price keeps the day at the top; sent without words, the phone left the
     # last range he had tapped there ("+9.31% past 3 months" with 1D chosen)
     assert c["fell_back"] == "The chart shows Wed 23 Dec: Zerodha's candles of Thu 24 Dec are not in yet."
-    assert c["since_words"] == "on Thu 24 Dec, not final yet" and c["change_pct"] == round(100 * (25263.65 / 25526.0 - 1), 2) and c["over"].endswith("(the chart: Wed 23 Dec)")
+    assert c["since_words"] == "on Thu 24 Dec, not final yet" and c["change_pct"] == round(100 * (25263.65 / 25526.0 - 1), 2) and c["over"].endswith("(the chart: Wed 23 Dec)") and c["first"] is None
     monkeypatch.setattr(IS, "closes_now", lambda rm=None, clk=None: {})
     c = P.index_candles("NIFTY 50", "1D", None)
     assert "since_words" not in c and c["over"] == "on Wed 23 Dec"                                       # nothing on top: the drawn day's change, by its date
@@ -318,7 +318,7 @@ def test_a_live_box_says_his_clock():
     from zoneinfo import ZoneInfo
     his = dt.datetime.now(IST).replace(hour=9, minute=40).astimezone(ZoneInfo("America/Toronto"))
     assert hour is None and b["since"] == f"live, {his:%-I}:10 pm" and b["label"] == "Nifty 50"
-    assert P._box_since({"sub2": "Pre-open · 09:09 IST"}) == "before the open"
+    assert P._box_since({"sub2": "Pre-open · 09:09 IST"}) == "pre-open"                    # "before the open" was cut (S49)
 
 
 VIX_THU = {"data_through": "2026-12-24", "market": {"vix_close": 12.70, "data_through": "2026-12-24", "newer_closes": {}},
@@ -411,3 +411,82 @@ def test_on_a_friday_afternoon_the_figure_he_saw_at_noon_stays(monkeypatch):
         tech[k]["provisional"] = True
     muhurat = {**clk, "special_session": {"name": "Muhurat", "day": "2027-01-02", "day_words": "Saturday 2 Jan", "phase": "over", "open": "18:00", "close": "19:00"}}
     assert L.index_now(muhurat)["rows"]["NIFTY 50"]["last"] == 25398.10          # that evening Zerodha's price is the special hour's
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, the second Claude's round 3 (565)
+def _gauge_road(monkeypatch, rows, rm=VIX_MON, state="closed", tech=None):
+    clk = {"state": state, "latest_session": "2026-12-28", "today_india": "2026-12-28", "latest_session_words": "Monday 28 Dec", "next_session_words": "Tuesday 29 Dec"}
+    monkeypatch.setattr(IS, "tech_file", lambda: tech or {})
+    monkeypatch.setattr(L, "clock", lambda through=None, now=None: clk)
+    monkeypatch.setattr(IS.views, "readmodel", lambda: rm)
+    monkeypatch.setattr(L, "index_now", lambda c, fetch=None: {"rows": rows, "kind": "at today's close"})
+    return clk
+
+
+def test_asked_for_the_fear_gauge_ananta_gives_the_pages_figure_and_its_mark(monkeypatch):
+    """S54: 12.49, -1.3%, "not final yet" on the page, and "India VIX 12.61 on Mon 28 Dec (-0.4% on the day)" in the answer."""
+    from jarvis.india import marketcontext as MC
+    rm = {**VIX_MON, "market_context": {"status": "ok", "macro": {}, "india_vix": {"status": "ok", "as_of": "2026-12-28", "value": 12.61, "change_1": -0.0039, "provisional": True}}}
+    _gauge_road(monkeypatch, {"INDIA VIX": {"last": 12.49, "prev_close": 12.66}}, rm)
+    monkeypatch.setattr(MC, "LIVE_VIX", True)
+    flow = next(f for n, f in vars(MC).items() if callable(f) and getattr(f, "__module__", "") == MC.__name__ and "flow" in n)
+    a = flow("What is India VIX at?")
+    a = a.get("answer") if isinstance(a, dict) else str(a)
+    assert "India VIX 12.49 on Mon 28 Dec (-1.3% on the day, not final yet)" in a and "12.61" not in a, a[:300]
+    done = {**rm, "market": {**rm["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.52, "d1": 12.52 / 12.66 - 1, "provisional": False}}},
+            "market_context": {**rm["market_context"], "india_vix": {**rm["market_context"]["india_vix"], "value": 12.52, "change_1": round(12.52 / 12.66 - 1, 4), "provisional": False}}}
+    _gauge_road(monkeypatch, {"INDIA VIX": {"last": 12.49, "prev_close": 12.66}}, done)
+    a = flow("What is India VIX at?")
+    a = a.get("answer") if isinstance(a, dict) else str(a)
+    assert "India VIX 12.52 on Mon 28 Dec (-1.1% on the day)" in a and "not final" not in a, a[:300]
+
+
+def test_the_gauge_of_a_day_not_on_file_is_not_final_and_its_row_is_the_top(monkeypatch):
+    """Two breaks of round 3 that no test noticed: every trading day from 5 am to 12:47 pm the read model holds the day before."""
+    assert IS.gauge_state("2026-12-28", VIX_THU) == "not_final"
+    g = IS.one_gauge({"num": 12.49, "prev": 12.66, "day": "2026-12-28"}, VIX_THU)
+    assert g["final"] is False and g["when"] == "Mon 28 Dec, not final yet"
+    page = {"label": "Nifty 50", "value": "1", "sub": "", "focus": "options"}
+    monkeypatch.setattr(IS, "today", lambda full=True: {"tiles": [{"id": "market", "pages": [page], "vix": g}]})
+    monkeypatch.setattr(P.IX, "levels", lambda slug: {"close": 12.61, "as_of": "2026-12-28", "high_52w": 20, "low_52w": 10, "rsi14": 50})
+    row = next(r for part in P.index_page("vix")["parts"] for r in (part.get("rows") or []) if r.get("k") == "Last close")
+    assert row["v"].startswith("12.49") and row["v_sub"] == "Mon 28 Dec, not final yet"
+
+
+def test_the_figure_stays_through_zerodhas_evening_pause(monkeypatch):
+    """S44: 25,311 at 1 pm, 25,298 at 7 pm, 25,311 at 8:50 pm."""
+    tech = {"NIFTY 50": {"as_of": "2026-12-28", "close": 25298.10, "prev_close": 25280.40, "provisional": True}, "NIFTY BANK": {"as_of": "2026-12-28", "close": 63030.2, "prev_close": 62977.1, "provisional": True}}
+    monkeypatch.setattr(IS, "tech_file", lambda: tech)
+    monkeypatch.setattr(IS.views, "readmodel", lambda: {})
+    monkeypatch.setattr(L, "_LAST_READ", {"day": None, "rows": {}})
+    bars = {"rows": {k: {"last": v["close"], "prev_close": v["prev_close"], "open": None, "high": None, "low": None, "change_pct": 0.07, "from_open_pct": None} for k, v in tech.items()},
+            "words": "At the close (the live feed is signed out until the morning sign-in, in this line): Nifty 25,298.10; Bank Nifty 63,030.20.", "kind": "from the closing bars on file"}
+    monkeypatch.setattr(L, "_closing_bars", lambda clk: dict(bars))
+    clk = {"state": "closed", "latest_session": "2026-12-28", "today_india": "2026-12-28", "latest_session_words": "Monday 28 Dec", "next_session_words": "Tuesday 29 Dec"}
+    paused = {"error": "paused", "paused": True, "rows": {}, "at": 0}
+    monkeypatch.setattr(L, "quotes", lambda syms, fetch=None: paused)
+    assert L.index_now(clk)["rows"]["NIFTY 50"]["last"] == 25298.10                       # nothing was read before: the closes on file, as today
+    read = {"rows": {L.INDEX["NIFTY 50"]: {"last": 25310.55, "prev_close": 25280.40, "open": 1, "high": 1, "low": 1}, L.INDEX["NIFTY BANK"]: {"last": 63050.25, "prev_close": 62977.1, "open": 1, "high": 1, "low": 1}}, "at": 0}
+    monkeypatch.setattr(L, "quotes", lambda syms, fetch=None: read)
+    monkeypatch.setattr(L, "_kind", lambda c, at: ("16:00 IST", "at today's close"))
+    assert L.index_now(clk)["rows"]["NIFTY 50"]["last"] == 25310.55
+    for q, why in ((paused, "live prices are paused"), ({"error": "signed out", "rows": {}, "at": 0}, "signed out until the morning sign-in")):
+        monkeypatch.setattr(L, "quotes", lambda syms, fetch=None, q=q: q)
+        out = L.index_now({**clk, "state": "before_open"})
+        assert out["rows"]["NIFTY 50"]["last"] == 25310.55 and "Nifty 25,310.55 (+0.12% on the previous close 25,280.40)" in out["words"] and why in out["words"], out["words"]
+        assert "are not final yet: Zerodha's figure" in out["words"] and bool(out.get("paused")) is bool(q.get("paused"))
+    assert L.index_now({**clk, "latest_session": "2026-12-29"})["rows"]["NIFTY 50"]["last"] == 25298.10          # another day's figure never moves in
+    for k in tech:
+        tech[k]["provisional"] = False
+    assert L.index_now(clk)["rows"]["NIFTY 50"]["last"] == 25298.10                       # proven: the official close on file
+    L._remember({"rows": {"x": {"last": 1.0}}}, {**clk, "state": "open"}); L._remember({"rows": {"x": {"last": 1.0}}}, {**clk, "special_session": {"day": "x"}})
+    assert "x" not in L._LAST_READ["rows"]                                                 # neither a live price nor a Muhurat hour's
+
+
+def test_the_fact_map_claims_no_second_source_where_there_is_none(monkeypatch):
+    from jarvis.india import factmap
+    monkeypatch.setattr(IS, "tech_file", lambda: {"NIFTY 50": {"as_of": "2026-12-24", "close": 25280.4, "provisional": False}})
+    t = {"clock": {"state": "no_session", "latest_session": "2026-12-24"}, "index_now": {"rows_are_closing_bars": True, "rows": {"NIFTY 50": {"last": 25280.4}}}}
+    assert factmap.nifty_second_source(t, {}) is None
+    t["index_now"].pop("rows_are_closing_bars")
+    assert factmap.nifty_second_source(t, {})["state"] == "PASS"

@@ -507,12 +507,31 @@ def _say_final(out: dict, clk: dict) -> dict:
     return out
 
 
+_LAST_READ: dict = {"day": None, "rows": {}}       # Zerodha's figures of the latest session as this service last read them after its close
+
+
+def _remember(q: dict, clk: dict) -> None:
+    """25 Dec 2026 (flag 564; 565, S44): every trading day at 6:30 pm in Toronto, when Zerodha pauses until the sign-in, the figure went back to the day's
+    last trade and returned after 8 pm. What Zerodha said of that day after its close is kept while this service runs (after a restart: as before)."""
+    if clk.get("state") in ("open", "pre_open") or clk.get("special_session"):
+        return
+    got = {s: {"last": r["last"]} for s, r in (q.get("rows") or {}).items() if isinstance((r or {}).get("last"), (int, float))}
+    if got:
+        _LAST_READ.update(day=clk.get("latest_session"), rows=got)
+
+
 def index_now(clk: dict, fetch=None) -> dict:
     # 2 Nov round: before the open (and on a day with no session) Kite still gives the latest session's close, high and low; only the label
     # changes ("no live prices" before the open made Ananta say it had no high or low for the day that had just finished)
     q = quotes(list(INDEX.values()), fetch)
     if q.get("error"):
         fb = _closing_bars(clk)
+        if fb and _LAST_READ["day"] and _LAST_READ["day"] == clk.get("latest_session"):
+            kept = _zerodhas_figure_stays(fb, _LAST_READ, clk)
+            if kept.get("zerodhas_figure"):
+                why = PAUSED_WORDS if q.get("paused") else "Zerodha's live feed is signed out until the morning sign-in"
+                kept = {**kept, "words": f"{kept['words']} This is the figure Zerodha gave after the close; {why}.", "kind": f"{kept['kind']}, as last read; {why}"}
+                return _say_final(kept | {"error": q["error"], "rows_are_closing_bars": True, **({"paused": True} if q.get("paused") else {})}, clk)
         if fb and q.get("paused"):                            # flag 447: what it is, not "signed out"
             fb["words"] = fb["words"].replace("the live feed is signed out until the morning sign-in", f"{PAUSED_WORDS}, Zerodha's daily reset")
             fb["kind"] = f"at the close of {clk['latest_session_words']} (from the closing bars on file; {PAUSED_WORDS})"
@@ -522,6 +541,7 @@ def index_now(clk: dict, fetch=None) -> dict:
         if q.get("paused"):
             return {"live": False, "error": q["error"], "paused": True, "words": f"{PAUSED_WORDS[0].upper() + PAUSED_WORDS[1:]} (Zerodha's daily reset); say so, do not guess."}
         return {"live": False, "error": q["error"], "words": "I could not reach the live prices from Kite just now (" + q["error"][:60] + "); say so, do not guess."}
+    _remember(q, clk)
     # 10 Nov 2026 (found while building the redesign): after midnight IST, before the next open, Kite rolls the day over and gives the last
     # close against itself (Nifty "0 (0.0%)" on Today, and "flat" in the voice); the closing bars on file have the real day change, as on a holiday
     flat = clk["state"] in ("before_open", "pre_open") and all(

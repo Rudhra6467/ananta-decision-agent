@@ -249,9 +249,7 @@ def latest_closes(rm: dict) -> dict:
             m.get("close_not_final"))
     vx = views.vix_close(rm)                                 # one owner for the gauge (565, S10): its newest day, as Zerodha gives it now
     if vx:
-        mv = (rm.get("market_context") or {}).get("india_vix") or {}
-        put("INDIA VIX", vx["day"], vx["close"], mv.get("change_1") if str(mv.get("as_of") or "")[:10] == vx["day"] else None, "the fear gauge's daily close",
-            vx["final"] is False)
+        put("INDIA VIX", vx["day"], vx["close"], round(vx["close"] / vx["prev"] - 1, 4) if vx.get("prev") else None, "the fear gauge's daily close", vx["final"] is False)
     for n, p in ((rm.get("technicals") or {}).get("indices") or {}).items():
         if isinstance(p, dict):
             put(n, p.get("as_of"), p.get("close"), p.get("change_1d"), "technicals panel", p.get("provisional"))

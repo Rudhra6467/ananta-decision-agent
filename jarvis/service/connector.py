@@ -162,13 +162,6 @@ def _jobs_now(rm: dict) -> dict:
         return {"jobs": (rm.get("jobs") or {}).get("jobs") or [], "checked": "judged at the read model's build (built_at)", "cleared": []}
 
 
-def _still_lost(rm: dict, jobs: list) -> list:
-    """The lost runs of the morning's build whose job is a problem still. 25 Dec 2026 (565, S45): "problems none" stood beside a lost run of the same job."""
-    down = [str(x.get("label")) for x in jobs if not x.get("ok")]
-    lost = (rm.get("jobs") or {}).get("lost") or []
-    return [x for x in lost if any(re.search(rf"\b{re.escape(d)}\b", x if isinstance(x, str) else json.dumps(x, default=str)) for d in down)]
-
-
 def _safe(fn: Callable[[], Any]) -> Any:
     try:
         return fn()
@@ -193,7 +186,7 @@ def overview(args: dict) -> dict:
             "options_line": (rm.get("sp1") or {}).get("words"),
             "jobs": {"problems": [j for j in jobs if not j.get("ok")], "ok": sum(1 for j in jobs if j.get("ok")), "total": len(jobs),
                      "checked": now["checked"], "over_since_the_build": now["cleared"],
-                     "signin": (rm.get("jobs") or {}).get("signin"), "lost": _still_lost(rm, jobs)},
+                     "signin": (rm.get("jobs") or {}).get("signin"), "lost": (rm.get("jobs") or {}).get("lost")},
             "gate": {"clean_sessions_D15": (research.get("gate_counters") or {}).get("D15"), "counters": research.get("gate_counters"),
                      "g02": research.get("gate"), "meaning": "D15 counts clean sessions in a row toward the go-live gate (G02 wants 30)"},
             "guardrails": rm.get("guardrails"),

@@ -408,11 +408,14 @@ def test_565_the_overview_reads_the_jobs_as_the_app_does(monkeypatch):
     assert [x["label"] for x in o["problems"]] == ["factmap"] and "at the read model's build" in o["checked"]
 
 
-def test_565_the_overview_names_no_lost_run_of_a_job_that_is_fine_now(monkeypatch):
-    """S45: "ok 25 of 25, problems none", and beside it "lost: replay: plist present but the job is not loaded"."""
+def test_565_what_went_wrong_and_is_no_jobs_fault_reaches_claude(monkeypatch):
+    """S57: a repair kept only the lines of the morning's list that named a job that is down, and a full disk, a backup with holes and a failed replay fell
+    out of Claude's overview in silence. Whoever filters this list next: what is not about a job stays."""
     from jarvis.service import connector as C
 
-    rm = {"built_at": "2026-12-25T10:20:00+00:00", "jobs": {"jobs": [], "lost": ["replay: lost run: due 00:30", "nightly: lost run: due 05:20"]}}
-    monkeypatch.setattr(C, "_read_model", lambda: rm)
-    monkeypatch.setattr(C, "_jobs_now", lambda r: {"jobs": [{"label": "replay", "ok": True, "problems": []}, {"label": "nightly", "ok": False, "problems": ["exit 1"]}], "checked": "now", "cleared": []})
-    assert C.overview({})["jobs"]["lost"] == ["nightly: lost run: due 05:20"]
+    others = ["disk: only 12 GB free (the floor is 30 GB); clear space before the recorder fills it", "backup: 41 files missing in R2, 2 with a different size",
+              "SP1 nightly replay 2026-12-24: FAIL (the live choice was D2, the same bars give D3)", "missed movers: no manifest for 2026-12-24"]
+    monkeypatch.setattr(C, "_read_model", lambda: {"built_at": "2026-12-25T10:20:00+00:00", "jobs": {"jobs": [], "lost": others + ["nightly: lost run: due 05:20"]}})
+    monkeypatch.setattr(C, "_jobs_now", lambda r: {"jobs": [{"label": "nightly", "ok": False, "problems": ["exit 1"]}], "checked": "now", "cleared": []})
+    got = C.overview({})["jobs"]["lost"]
+    assert [x for x in others + ["nightly: lost run: due 05:20"] if x not in got] == []

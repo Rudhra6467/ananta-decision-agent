@@ -1400,7 +1400,7 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
             base, behind = _day_base(key, bars, allb, base, clk.get("latest_session"))
         out = CK.shape(name, "india", r, t, ok, bars, tz_min=330, live=day(bars[-1]) == end, note=FEED_NOTE, base=base)
         if behind:                                    # the line under the price keeps the top's own day; which day the chart draws is said below it, whole
-            _top_line(out, IS.closes_now(clk=clk).get(key), f"the chart: {IS._dw(behind)}")
+            _top_line(out, IS.closes_now(clk=clk).get(key), f"the chart: {IS._dw(behind)}", f"on {IS._dw(behind)}")
             out["fell_back"] = f"The chart shows {IS._dw(behind)}: Zerodha's candles of {IS._dw(clk.get('latest_session'))} are not in yet."
         elif r == "1D" and clk.get("state") not in (None, "open"):
             _end_of_day(out, IS.closes_now(clk=clk).get(key), str(day(bars[-1])))
@@ -1431,15 +1431,15 @@ def index_candles(key: str, rng: str | None = None, tf: str | None = None, fetch
         return out
 
 
-def _top_line(out: dict, top: dict | None, drawn: str) -> None:
+def _top_line(out: dict, top: dict | None, drawn: str, own: str | None = None) -> None:
     """A one-day chart that cannot draw the day at the top of the page: the change under the price is the top's own, never the drawn line's, or it is not
     said. 25 Dec 2026 (565, S40): sent without words, the phone kept the last range he had tapped ("+9.31% past 3 months" with 1D chosen)."""
     out.pop("since_words", None)
     if top and isinstance(top.get("num"), (int, float)) and isinstance(top.get("prev"), (int, float)):
         _end_of_day(out, top, top["day"])
         out["over"] = f"{out['over']} ({drawn})"
-    else:
-        out["over"] = drawn
+    elif own:
+        out["over"] = own                                     # nothing on top to go by: the drawn line's own change, under its own words
 
 
 def stock_points() -> list[tuple[str, float]]:

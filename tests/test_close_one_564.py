@@ -153,7 +153,7 @@ def test_a_chart_a_day_behind_never_lends_its_change_to_the_top(monkeypatch):
     assert c["since_words"] == "on Thu 24 Dec, not final yet" and c["change_pct"] == round(100 * (25263.65 / 25526.0 - 1), 2) and c["over"].endswith("(the chart: Wed 23 Dec)")
     monkeypatch.setattr(IS, "closes_now", lambda rm=None, clk=None: {})
     c = P.index_candles("NIFTY 50", "1D", None)
-    assert "since_words" not in c and c["over"] == "the chart: Wed 23 Dec"
+    assert "since_words" not in c and c["over"] == "on Wed 23 Dec"                                       # nothing on top: the drawn day's change, by its date
 
 
 def test_during_the_session_the_day_is_live_not_unfinished(monkeypatch):

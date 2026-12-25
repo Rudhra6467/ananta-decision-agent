@@ -316,7 +316,9 @@ def _index_tile(rm: dict, clk: dict | None, fetch=None) -> dict:
                 zerodha = "closing bars" not in str(ix.get("kind") or "")
                 if muhurat:
                     vix = dict(vix, source="Zerodha's last price")       # flag 147: already named as the Muhurat hour's
-                elif clk["state"] != "open" and not kind.startswith("in the pre-open"):
+                elif clk["state"] != "open" and kind.startswith("in the pre-open"):
+                    vix = dict(vix, when=f"{_dw(clk['latest_session'])} · last price", source="Zerodha's last price")
+                elif clk["state"] != "open":
                     vix = one_gauge({"num": float(v["last"]), "prev": prev, "day": str(clk["latest_session"])[:10], **({"source": "Zerodha's last price"} if zerodha else {})}, rm)
         except Exception:  # noqa: BLE001
             pass

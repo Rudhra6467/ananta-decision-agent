@@ -73,6 +73,7 @@ def test_india_1d_keeps_the_last_session_and_4h_makes_two_a_day(monkeypatch):
             hourly += [[(t + dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%S%z"), 1, 2, 0.5, 1.5, 0] for h in range(7)]
         return hourly
 
+    monkeypatch.setattr(IP, "_clk", lambda: {"state": "closed", "latest_session": "2026-11-09"})      # the day of these candles, not of the day the test runs (565)
     c = IP.candles("NIFTY", "1D", None, fetch=fetch)
     assert c["kind"] == "candles" and c["tf"] == "5M" and len(c["bars"]) == 75 and c["tz_min"] == 330 and not c.get("fell_back")
     assert dt.datetime.fromtimestamp(c["bars"][0][0], L.IST).strftime("%Y-%m-%d %H:%M") == "2026-11-09 09:15"

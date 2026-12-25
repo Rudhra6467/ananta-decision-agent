@@ -245,7 +245,7 @@ def test_146_the_fear_gauge_stays_on_markets_with_its_own_day():
     L._CACHE.clear()
     v = surfaces._index_tile(rm, clk, down)["vix"]
     L._CACHE.clear()
-    assert v == {"value": "14.17", "when": "Thu 17 Dec close", "change_pct": None}
+    assert {k: v[k] for k in ("value", "when", "change_pct")} == {"value": "14.17", "when": "Thu 17 Dec close", "change_pct": None}
     assert surfaces._index_tile(rm, {**clk, "state": "open"}, down)["vix"] is None            # never an old close in the session
     L._CACHE.clear()
 

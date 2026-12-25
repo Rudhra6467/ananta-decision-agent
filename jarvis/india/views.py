@@ -251,6 +251,22 @@ def vix_close(rm: dict) -> dict | None:
     return {"close": float(close), "day": day, "final": final, "prev": round(close / (1 + ch), 2) if isinstance(ch, (int, float)) and ch > -1 else None}
 
 
+def vix_on(rm: dict, day: str | None) -> float | None:
+    """The fear gauge's close of one named day as Zerodha gives it now, when the read model still knows it: its newest day, or the session before that.
+    25 Dec 2026 (565, S50): from Monday's midday build on, Thursday's gauge went back from 12.66 to its first figure, 12.70, in the facts and for Claude."""
+    v = vix_close(rm)
+    if not v or not day:
+        return None
+    if v["day"] == str(day)[:10]:
+        return v["close"]
+    try:
+        from jarvis.india import livesession
+        before = livesession.prev_session(dt.date.fromisoformat(v["day"])).isoformat()
+    except Exception:  # noqa: BLE001  no calendar: only the day itself is certain
+        return None
+    return v["prev"] if before == str(day)[:10] else None
+
+
 def _gap50(m: dict):
     """The distance from the 50-day average that goes with _close(m): on the revised close, never the first read's beside it (flag 531)."""
     return m.get("vs_sma50_final") if m.get("vs_sma50_final") is not None else m.get("nifty_vs_sma50")

@@ -169,9 +169,9 @@ def _market(rm: dict) -> dict | None:
         m["close_is"] = "not final yet: the day's last trade, before Zerodha's official close"
     try:
         from jarvis.india import views
-        v = views.vix_close(rm)
-        if isinstance(m, dict) and v and v["day"] == str(rm.get("data_through") or "")[:10]:
-            m["vix_close"] = v["close"]
+        v = views.vix_on(rm, rm.get("data_through"))
+        if isinstance(m, dict) and v is not None:
+            m["vix_close"] = v
     except Exception:  # noqa: BLE001  the read model's own figure stands
         pass
     return m

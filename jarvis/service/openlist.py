@@ -141,17 +141,27 @@ def same_advice(r: dict, advice: str | None) -> None:
         raise CardRefused(f"its advice is {len(advice.strip())} characters, at most {CARD_ADVICE} fit whole: shorten it")
 
 
-def beside(r: dict, words: str) -> str:
+def beside(r: dict, words: str, clip: bool = False) -> str:
     """An item's note with new words on it: in front of what stands there. On an open card they go behind its advice, which is part of the card's words.
     25 Dec 2026 (565, the second Claude's S28): a chat that gave a card back wrote "Looked at it again. Advice: No, stop them." in front, and his phone
-    showed that; a hand-back of 300 letters pushed the advice off the end of the note."""
+    showed that; a hand-back of 300 letters pushed the advice off the end of the note. Round 3 (S47): after three hand-backs a card could be taken and never
+    given back; so when the note is full the older words beside the advice make room (they stay with the note's history, keep_note), and there are always
+    about 150 characters. clip: what is too long is cut with the sign instead of refused (a takeover on Madhav's word is never refused)."""
     old = r.get("note") or ""
     if not is_open_card(r):
         return whole_clip(words + (f" | {old}" if old else ""), 400)
-    new = f"{old} | {words}" if old else words
-    if len(new) > 400:
-        raise CardRefused(f"it is a card, and beside its advice {max(0, 397 - len(old))} characters are left: say it shorter")
-    if (advice_of(new, whole=True) or "") != (advice_of(old, whole=True) or ""):
+    advice = advice_of(old, whole=True)
+    if advice:
+        head = f"Advice: {advice}"
+        words = whole_clip(words, 397 - len(head)) if clip else words
+        rest = " | ".join(x for x in (" ".join(old.split()).replace(head, "", 1)).split(" | ") if x.strip(" |"))
+        new = " | ".join(x for x in (head, words, rest) if x)
+        new = new if len(new) <= 400 else f"{head} | {words}"
+        if len(new) > 400:
+            raise CardRefused(f"it is a card, and beside its advice {397 - len(head)} characters fit: say it shorter")
+    else:
+        new = whole_clip(words + (f" | {old}" if old else ""), 400)
+    if (advice_of(new, whole=True) or "") != (advice or ""):
         raise CardRefused("a card's advice never changes once filed: close it as replaced and file a new one")
     return new
 
@@ -973,7 +983,7 @@ def take(j, num: int, who: str, session: str = "", where: str = "", his_words: s
         if not his_words.strip() and not stood:
             raise _refuse(r, h)
         why = f'on his word: "{his_words.strip()}"' if his_words.strip() else "by the run, since it was due and had not moved since the day before"
-        note = beside(r, f"Taken over from {h['who']} {why}")
+        note = beside(r, f"Taken over from {h['who']} {why}", clip=True)
     held = {"who": who, "since": h["since"] if mine else now, "session": session or (h.get("session") if mine else "") or "",
             "where": where or (h.get("where") if mine else "") or ""}
     done = j.db.execute("UPDATE owner_requests SET held=?, note=?, updated_t=?, status='PLANNED', pushed=CASE WHEN status='OPEN' THEN 0 ELSE pushed END, "

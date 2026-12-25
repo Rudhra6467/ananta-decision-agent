@@ -124,14 +124,18 @@ def test_565_no_road_brings_a_fourth_card(j):
         requests_log.add(j, "idea", "[Indian market · list] Shall we do thing 4?", about="list:india", by="claude", waits="YOU")
     openlist.close(j, ns[0], "answered", by="Madhav")
     openlist.open_item(j, "Question 5.", "YOU", market="india", line="Shall we do thing 5?")
-    with pytest.raises(openlist.CardRefused, match="3 cards already wait"):
+    with pytest.raises(openlist.CardRefused, match="not opened again"):
         requests_log.set_status(j, ns[0], "OPEN", note="reopened")
     assert len(openlist.open_cards(j)) == 3
     openlist.close(j, ns[1], "answered", by="Madhav")
-    requests_log.set_status(j, ns[0], "OPEN", note="reopened")                                    # with room for it, it comes back
-    assert len(openlist.open_cards(j)) == 3
+    with pytest.raises(openlist.CardRefused, match="not opened again"):                           # not even with room for it: its advice went with the answer (S53)
+        requests_log.set_status(j, ns[0], "PLANNED", note="Advice: No, stop them.")
+    assert len(openlist.open_cards(j)) == 2
     with pytest.raises(openlist.CardRefused, match="must fit whole"):
         requests_log.add(j, "idea", "[Indian market · list] " + _q(230), about="list:india", by="claude", waits="YOU")
+    w = openlist.open_item(j, "Some work.", "WORK", market="india", line="Some work.", topic="work")["num"]
+    openlist.close(j, w, "done", by="x")
+    assert requests_log.set_status(j, w, "OPEN", note="not right yet")["status"] == "OPEN"          # work is opened again as before
 
 
 def test_565_his_answers_still_pass(j):
@@ -151,7 +155,7 @@ def test_565_a_chat_that_gives_a_card_back_never_moves_its_advice(j):
     openlist.free(j, n, "Vol Regimes", "Looked at it again. Advice: No, stop them.", "https://x/1")
     assert openlist.advice_of(requests_log.get(j, n)["note"], whole=True) == long and "Looked at it again" in requests_log.get(j, n)["note"]
     openlist.take(j, n, "Vol Regimes", "https://x/1")
-    with pytest.raises(openlist.CardRefused, match="characters are left"):
+    with pytest.raises(openlist.CardRefused, match="characters fit"):
         openlist.free(j, n, "Vol Regimes", "The nightly file with the random picks is read, " * 6, "https://x/1")
     openlist.take(j, n, "Another chat", "https://x/2", his_words="take it over")                         # the other road that writes in front of a note
     assert openlist.advice_of(requests_log.get(j, n)["note"], whole=True) == long and "Taken over from Vol Regimes" in requests_log.get(j, n)["note"]
@@ -164,3 +168,18 @@ def test_565_a_chat_that_gives_a_card_back_never_moves_its_advice(j):
     openlist.free(j, w, "Vol Regimes", "First half is done.", "https://x/1"); openlist.take(j, w, "Vol Regimes", "https://x/1")
     openlist.free(j, w, "Vol Regimes", "Second half is done.", "https://x/1")
     assert requests_log.get(j, w)["note"].startswith("Second half is done. | First half is done.")
+
+
+def test_565_a_card_can_always_be_given_back(j):
+    """S47: with an advice of 212 letters and three hand-backs on its note, free() asked for 9 characters and wants at least ten; the name stayed on the card."""
+    advice = "Yes, keep them: " + "x" * 196
+    n = openlist.open_item(j, "A question.", "YOU", market="india", line="Shall we keep the five picks?", advice=advice)["num"]
+    for i in range(6):
+        openlist.take(j, n, "Vol Regimes", "https://x/1")
+        openlist.free(j, n, "Vol Regimes", f"Hand-back {i}: the count per night is checked, the table is left.", "https://x/1")
+        note = requests_log.get(j, n)["note"]
+        assert openlist.advice_of(note, whole=True) == advice and f"Hand-back {i}" in note and len(note) <= 400
+    openlist.take(j, n, "Vol Regimes", "https://x/1")
+    openlist.take(j, n, "Another chat", "https://x/2", his_words="take it over, " * 40)                     # his word is never refused, only cut with the sign
+    note = requests_log.get(j, n)["note"]
+    assert note.startswith(f"Advice: {advice} | Taken over from Vol Regimes on his word") and note.endswith("…") and len(note) <= 400

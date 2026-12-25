@@ -172,8 +172,9 @@ def set_status(j, ref: str | int, status: str, note: str = "") -> dict:
     from jarvis.service import openlist
 
     if r.get("waits") == "YOU" and status in ("OPEN", "PLANNED"):
-        if r["status"] in ("DONE", "WONT"):                       # a closed card opened again is a card that comes to him (flag 553; 565, S12)
-            openlist.new_card(j, openlist.card_words(r), openlist.advice_of(note or r["note"], whole=True))
+        if r["status"] in ("DONE", "WONT"):
+            # 25 Dec 2026 (565, S12 and S53): a closed card came back as a fourth one, or with "No, stop them." where it had said "Yes, keep them."
+            raise openlist.CardRefused("a card that was answered or closed is not opened again: file a new one")
         elif note and openlist.advice_of(r["note"], whole=True) and openlist.advice_of(note, whole=True) != openlist.advice_of(r["note"], whole=True):
             raise openlist.CardRefused("a card's advice never changes once filed: keep it in the note, or close the card as replaced and file a new one")
     held = openlist.held_from_note(j, r, note) if note else r["held"]                 # "In hand: <chat>, ..." puts the name on the job, or is refused

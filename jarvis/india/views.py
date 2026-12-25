@@ -230,7 +230,8 @@ def close_words(m: dict) -> str:
 
 
 def vix_close(rm: dict) -> dict | None:
-    """The fear gauge's newest daily close, once for every screen, the voice and Ananta's answers: {"close", "day", "final"}, or None.
+    """The fear gauge's newest daily close, once for every screen, the voice and Ananta's answers: {"close", "day", "final", "prev"}, or None. prev: the
+    close of the session before, so that its change is never another figure's (S27).
     25 Dec 2026 (565, S10 and S15): Zerodha corrected the gauge of 24 Dec from 12.70 to 12.66; Markets, its own page, the voice and Claude's connector
     kept the first figure (the read model's vix_close, which the money split reads and which stays), and Ananta's answer gave the corrected one. The
     newest day wins; for one day the market summary's figure (the index data as Zerodha gives it now) before the one the stock book decided on."""
@@ -239,14 +240,15 @@ def vix_close(rm: dict) -> dict | None:
     n = m.get("newer_closes") if isinstance(m.get("newer_closes"), dict) else {}
     n = n.get("INDIA VIX") if isinstance(n.get("INDIA VIX"), dict) else {}
     v = (rm.get("market_context") or {}).get("india_vix") or {}
-    rows = [(str(m.get("data_through") or rm.get("data_through") or "")[:10], 0, m.get("vix_close"), None),
-            (str(n.get("date") or "")[:10], 1, n.get("close"), None if n.get("provisional") is None else not n["provisional"]),
-            (str(v.get("as_of") or "")[:10], 2, v.get("value") if v.get("status") == "ok" else None, None if v.get("provisional") is None else not v["provisional"])]
+    rows = [(str(m.get("data_through") or rm.get("data_through") or "")[:10], 0, m.get("vix_close"), None, None),
+            (str(n.get("date") or "")[:10], 1, n.get("close"), None if n.get("provisional") is None else not n["provisional"], n.get("d1")),
+            (str(v.get("as_of") or "")[:10], 2, v.get("value") if v.get("status") == "ok" else None, None if v.get("provisional") is None else not v["provisional"],
+             v.get("change_1"))]
     rows = [r for r in rows if r[0] and isinstance(r[2], (int, float))]
     if not rows:
         return None
-    day, _rank, close, final = max(rows, key=lambda r: (r[0], r[1]))
-    return {"close": float(close), "day": day, "final": final}
+    day, _rank, close, final, ch = max(rows, key=lambda r: (r[0], r[1]))
+    return {"close": float(close), "day": day, "final": final, "prev": round(close / (1 + ch), 2) if isinstance(ch, (int, float)) and ch > -1 else None}
 
 
 def _gap50(m: dict):

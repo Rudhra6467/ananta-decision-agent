@@ -52,7 +52,7 @@ def test_565_the_fear_gauge_is_one_figure_everywhere(monkeypatch, tmp_path):
     """24 Dec: 12.70 on Markets, the gauge's page, the voice and Claude's connector, 12.66 in Ananta's answer; Zerodha had corrected it."""
     from jarvis.india import livesession
     from jarvis.service import connector
-    assert views.vix_close(THU) == {"close": 12.66, "day": "2026-12-24", "final": True}
+    assert views.vix_close(THU) == {"close": 12.66, "day": "2026-12-24", "final": True, "prev": 13.07}
     assert ask.latest_closes(THU)["closes"]["INDIA VIX"]["close"] == 12.66
     assert ask.market_facts(THU["market"], THU)["vix_close"] == 12.66
     assert connector._market(THU)["vix_close"] == 12.66
@@ -67,8 +67,8 @@ def test_565_the_fear_gauge_is_one_figure_everywhere(monkeypatch, tmp_path):
 
 def test_565_the_newest_day_of_the_gauge_wins():
     """28 Dec, 3 pm: Monday's 12.61 was on file and the box showed Thursday's 12.70 under Monday's line (S15)."""
-    mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "provisional": True}}}}
-    assert views.vix_close(mon) == {"close": 12.61, "day": "2026-12-28", "final": False}
+    mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "d1": 12.61 / 12.66 - 1, "provisional": True}}}}
+    assert views.vix_close(mon) == {"close": 12.61, "day": "2026-12-28", "final": False, "prev": 12.66}
     t = surfaces._index_tile(mon, None)["vix"]
     assert t["value"] == "12.61" and t["when"] == "Mon 28 Dec close"
     assert "not_final_yet" in ask.latest_closes(mon)["closes"]["INDIA VIX"]
@@ -104,3 +104,14 @@ def test_565_every_sentence_and_distance_reads_the_revised_close(monkeypatch):
     assert "4.79" in said["exposure"], said["exposure"][:600]
     m = connector._market(rm)
     assert m["close_final"] == 25728.55 and m["close_revised"]["decided"] == 25808.10
+
+
+def test_565_the_gauges_change_belongs_to_its_own_day_and_figure():
+    """Round 2: with either of these broken no test turned red. The market summary may still hold Thursday's change (-3.1%) beside Monday's close; and what the
+    stock book decided on keeps its own day's gauge."""
+    mon = {**THU, "market": {**THU["market"], "newer_closes": {"INDIA VIX": {"date": "2026-12-28", "close": 12.61, "d1": 12.61 / 12.66 - 1, "provisional": True}}}}
+    assert ask.latest_closes(mon)["closes"]["INDIA VIX"]["change_1d"] == -0.0039
+    assert ask.latest_closes(THU)["closes"]["INDIA VIX"]["change_1d"] == -0.0314
+    assert ask.market_facts(mon["market"], mon)["vix_close"] == mon["market"]["vix_close"]            # Thursday's decision, never Monday's 12.61
+    no_change = {"data_through": "2026-12-24", "market": {"vix_close": 12.70}}
+    assert views.vix_close(no_change)["prev"] is None and ask.latest_closes(no_change)["closes"]["INDIA VIX"]["change_1d"] is None

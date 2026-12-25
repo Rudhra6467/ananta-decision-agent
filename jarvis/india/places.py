@@ -953,6 +953,9 @@ def _tech_all() -> dict:
         return {}
 
 
+FILING_WORDS = {"updates": "A company update", "trading window": "Its insiders may not trade for now", "esop/esos/esps": "Shares for its employees"}
+
+
 def _move_why(why) -> str:
     """A mover's reason in a few whole words. 18 Dec 2026 (flag 460): the desk's "no company filing found in the fetched days" was cut to
     "no company filing found…" on every row and took Markets over its word budget on real data; the short form says the same, whole."""
@@ -964,10 +967,12 @@ def _move_why(why) -> str:
     f = re.match(r"([^:]{3,70}):\s.*?\b(?:informed|intimated|submitted|notified)\b.{0,40}\bexchange", w, re.I)
     if f:
         t = f.group(1).strip()
-        head = re.search(r"titled\s+[\"\u201c']([^\"\u201d]{8,})", w)          # 25 Dec 2026 (565, S7): "Press Release" is no reason for a fall of 19%; its title is on file
+        # 25 Dec 2026 (565, S7): "Press Release" is no reason for a fall of 19%; its title is on file, sometimes cut there ("... tile export orders a")
+        head = re.search(r"titled\s+[\"\u201c']([^\"\u201d]{8,})([\"\u201d])?", w)
         if head:
-            return K.whole(head.group(1).strip(" '\u2019"), 60)
-        return {"updates": "A company update"}.get(t.lower(), "Investor meeting or call" if re.match(r"(?i)analysts?/", t) else K.whole(t, 44))
+            said = head.group(1).strip(" '\u2019")
+            return K.whole(said, 60) if head.group(2) or len(said) > 60 else said.rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+        return FILING_WORDS.get(t.lower(), "Investor meeting or call" if re.match(r"(?i)analysts?/", t) else K.whole(t, 44))
     if re.match(r"(?i)price movement:", w):
         return "The exchange asked about the move"
     return K.whole(w or "No reason on file", 44)

@@ -97,6 +97,9 @@ def test_565_a_reason_says_what_happened():
 
     said = P._move_why('Press Release: Shalimar Paints Limited has informed the Exchange regarding a press release dated December 22, 2026, titled "Shalimar wins 10.62 million of tile export orders"')
     assert said == "Shalimar wins 10.62 million of tile export orders"
+    cut = P._move_why('Press Release: Shalimar Paints Limited has informed the Exchange regarding a press release dated December 22, 2026, titled "Shalimar wins 10.62 million of tile export orders a')
+    assert cut == "Shalimar wins 10.62 million of tile export orders…"                       # cut in the file already: the sign says so
+    assert P._move_why("Trading Window: Hubtown Limited has informed the Exchange regarding the Trading Window closure") == "Its insiders may not trade for now"
     assert P._move_why("Results: net profit has fallen 40% on the year").startswith("Results: net profit has fallen 40%")      # only a filing loses what follows its name
     assert P._move_why("Price movement: Significant movement in price has been observed in X Limited. The Exchange ...") == "The exchange asked about the move"
 

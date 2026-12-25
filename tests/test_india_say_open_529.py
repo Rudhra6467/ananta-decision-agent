@@ -57,8 +57,8 @@ def test_his_yes_and_no_stay():
     assert L.say_open("Sir, the session is still open. The Nifty is flat.", _live("open"), Q).startswith("Sir, the session")
 
 
-def _voice(monkeypatch, question, answer, state="open"):
-    """The whole road with a made-up Claude: (what is written, what is spoken)."""
+def _voice(monkeypatch, question, answer, state="open", not_spoken=None):
+    """The whole road with a made-up Claude: (what is written, what is spoken). not_spoken: a sentence today's check keeps from being said aloud."""
     import json
     spoken = []
 
@@ -70,7 +70,7 @@ def _voice(monkeypatch, question, answer, state="open"):
         return raw, {"model": "made-up", "in": 1, "out": 1}
     monkeypatch.setattr(ask, "_call", fake)
     monkeypatch.setattr(ask, "facts", lambda owner=False: {"data_through": "2026-12-24", "today_live": {"clock": {"state": state, "latest_session": "2026-12-28"}, "words": "x"}})
-    monkeypatch.setattr(ask, "live_sentence", lambda s, live, f, q: s)
+    monkeypatch.setattr(ask, "live_sentence", lambda s, live, f, q: None if not_spoken and not_spoken in s else s)
     monkeypatch.setattr(ask, "DRY_RUN", True, raising=False)
     r = ask.ask("owner", question, voice=True, speak_live=spoken.append)
     return r["answer"], " ".join(spoken)
@@ -83,3 +83,11 @@ def test_the_voice_says_it_first_and_the_screen_says_the_same(monkeypatch):
     assert "NSE session" not in spoken + written and written.startswith("Yes, Sir")
     written, spoken = _voice(monkeypatch, Q, "Sir, the Nifty closed a little higher.", state="closed")
     assert "NSE session is open" not in spoken + written
+
+
+def test_what_was_said_aloud_is_written_too_and_once(monkeypatch):
+    """The voice left the first sentence out (today's check held it), so it said "The NSE session is open now."; the screen has to say the same."""
+    written, spoken = _voice(monkeypatch, Q, "So far the Nifty is up 3%. Sir, Bank Nifty is flat.", not_spoken="So far")
+    assert spoken.startswith("The NSE session is open now. Sir, Bank Nifty is flat.") and written.startswith("The NSE session is open now. ")
+    said = "The NSE session is open now. The Nifty is flat."
+    assert L.say_open(said, _live("open"), Q, spoken=True) == said

@@ -110,6 +110,7 @@ def get(j, ref: str | int) -> dict | None:
 CHECKS = ("ananta-auto", "claude")   # who files without Madhav: Ananta's own checks, and Claude
 NAMED_CRYPTO = ("flag:crypto", "note:crypto", "list:crypto")
 OF_NO_MARKET = ("ledger check",)     # Ananta's own checks that are about neither market
+INDIA_WORDS = re.compile(r"\b(?:nifty|sensex|indian?|nse|zerodha|rupees?)\b|₹", re.I)      # an item that names India is never taken for crypto's (565)
 
 
 def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None, check: bool = False) -> str | None:
@@ -127,7 +128,7 @@ def parked_while_frozen(by: str, about: str | None, text: str, waits: str | None
         from jarvis.service.openlist import market_of
         a = str(about or "")
         named = a.startswith(NAMED_CRYPTO) or str(text or "").startswith("[Crypto")
-        ours = (check or by == "ananta-auto") and a not in OF_NO_MARKET and market_of({"about": about, "text": text}) == "crypto"
+        ours = (check or by == "ananta-auto") and a not in OF_NO_MARKET and market_of({"about": about, "text": text}) == "crypto" and not INDIA_WORDS.search(f"{a} {text}")
         if (named or ours) and crypto_hold.frozen():
             return "PARKED"
     except Exception:  # noqa: BLE001

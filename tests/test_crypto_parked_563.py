@@ -88,3 +88,24 @@ def test_565_whoever_files_is_told_that_it_was_parked(frozen, monkeypatch):
     assert _waits(j, r["num"]) == "PARKED" and "PARKED" in r["say"]
     r = requests_log.add(j, "data", "already parked by hand", about="list:crypto", by="claude", waits="PARKED")
     assert "parked" not in r
+
+
+def test_565_an_item_that_names_india_is_never_taken_for_cryptos(frozen):
+    j = _j()
+    for text, about in (("Nifty data gap found on 24 Dec", "india news"), ("Gap found while answering: \"How did my Indian holdings do?\"", "auto-flag"),
+                        ("Zerodha's bill reader failed", "due list")):
+        assert _waits(j, requests_log.add(j, "data", text, about=about, by="ananta-auto", waits="WORK")["num"]) == "WORK", text
+    r = requests_log.add(j, "data", "The Nifty pair of the crypto pages", about="flag:crypto:home", by="claude", waits="WORK")          # filed as crypto's by name
+    assert _waits(j, r["num"]) == "PARKED"
+
+
+def test_565_an_answer_never_promises_the_next_work_session_for_a_parked_gap(frozen, monkeypatch):
+    from jarvis.service import ask
+    j = _j()
+    reply = {"kind": "answer", "answer": "I don't have the order book on SOL."}
+    r = ask._self_flag(j, "what's the order book on SOL?", reply, [], "t1")
+    assert r["parked"] and "it waits while crypto is frozen" in reply["answer"] and "next work session" not in reply["answer"]
+    monkeypatch.setattr(crypto_hold, "frozen", lambda: False)
+    reply = {"kind": "answer", "answer": "I don't have the funding rate on ADA."}
+    ask._self_flag(j, "what's the funding rate on ADA?", reply, [], "t1")
+    assert reply["answer"].endswith("for the next work session.")

@@ -464,7 +464,9 @@ def _self_flag(j, question: str, reply: dict, log: list, thread: str | None) -> 
                              by="ananta-auto", thread=thread)
     except Exception:  # noqa: BLE001
         return None
-    reply["answer"] = ans.rstrip() + (f" I've logged that gap as {requests_log.label(r['num'])} for the next work session." if not r.get("duplicate") else
+    # 25 Dec 2026 (565): while crypto is frozen the gap arrives parked (flag 563), so "for the next work session" would be untrue
+    when = "; it waits while crypto is frozen." if r.get("parked") else " for the next work session."
+    reply["answer"] = ans.rstrip() + (f" I've logged that gap as {requests_log.label(r['num'])}{when}" if not r.get("duplicate") else
                                       f" That gap is already on the list as {requests_log.label(r['num'])}.")
     reply["self_flag"] = r.get("num")
     return r

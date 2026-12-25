@@ -32,6 +32,7 @@ NODE = shutil.which("node")
 
 # go() and Home's box-to-sheet line as src/place.tsx has them; the driver below does the same, and the first test keeps the two in step
 GO_PLACE = 'if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek, full: !!to.full }); return; }'
+GO_INSIDE = 'if (to.place && !to.as && inStack(sheet) && !sheet.mini) { openSheet({ place: to.place, peek: to.peek, full: true }); return; }'
 GO_PAGE = 'if (to.page && to.as !== "screen") { openSheet({ page: to.page, key: `p${nextId++}` }); return; }'
 SHEET_TO = ('const sheetTo = (to: any, b: any, full = false) => (to && to.place ? { ...to, as: "sheet", full, peek: { label: b.label, value: b.value, '
             'change: b.change, tone: b.tone, since: b.since } } : to);')
@@ -43,6 +44,8 @@ const [trailPath, dataPath] = process.argv.slice(2);
 const T = await import(pathToFileURL(trailPath).href);
 const J = JSON.parse(readFileSync(dataPath, "utf8"));
 const BIG = 0.2;                                   // the 78% stop, as a share of the sheet (any number between 0 and 1)
+const inStack = T.inStack;
+const out = {};
 let sheet = null, nextId = 1;
 const open = (s) => { sheet = T.opened(sheet, s); };                       // openSheet
 const close = () => { sheet = null; };                                     // closeSheet
@@ -50,7 +53,9 @@ const back = () => { const b = T.back(sheet); if (!b) return false; sheet = b; r
 const sheetTo = (to, b, full = false) => (to && to.place ? { ...to, as: "sheet", full, peek: { label: b.label, value: b.value, change: b.change, tone: b.tone, since: b.since } } : to);
 const go = (to) => {                                                       // go(), the two sheet lines
   if (to.place && to.as === "sheet") { open({ place: to.place, peek: to.peek, full: !!to.full }); return; }
+  if (to.place && !to.as && inStack(sheet) && !sheet.mini) { open({ place: to.place, peek: to.peek, full: true }); return; }
   if (to.page && to.as !== "screen") { open({ page: to.page, key: `p${nextId++}` }); return; }
+  if (to.place) { close(); out.pushed = [...(out.pushed || []), to.place]; return; }        // router.push: a full screen, the sheet gone
   throw new Error("not a sheet: " + JSON.stringify(to).slice(0, 120));
 };
 const mount = () => { if (sheet && (sheet.place || sheet.page)) sheet.at = T.startStop(sheet, !!sheet.full, BIG); };   // PlaceSheet, as it opens
@@ -58,7 +63,6 @@ const name = (s) => (s ? (s.page ? s.page.title : s.place || s.title) : null);
 const titleOf = (s) => J.titles[s.place];
 const snap = (what) => ({ what, on: name(sheet), trail: (sheet?.trail || []).map(name), via: sheet?.via ?? null, at: sheet?.at ?? null,
   y: sheet?.y ?? null, starts: T.startFrom(sheet) ?? null, words: T.backWords(sheet, titleOf), mini_page: sheet?.page?.sheet === "mini" });
-const out = {};
 
 // A. the journey of the photos: Home, Options P&L, Options trades, one trade, then back, back
 let L = (out.journey = []);
@@ -115,13 +119,30 @@ go(J.list_to); mount(); L.push(snap("list from 78%"));
 back(); mount(); L.push(snap("back at 78%"));
 go({ place: "nifty", as: "sheet", full: true }); mount(); L.push(snap("full page from 78%"));
 close();
+
+// I. a row inside a sheet that opens a place: it opens in the sheet, and back brings the page he came from (565, S13)
+L = (out.inside = []);
+go(sheetTo(J.home_box.to, J.home_box)); mount(); go(J.trade_to); mount(); L.push(snap("a trade from the P&L sheet"));
+go({ place: "option_trades" }); mount(); L.push(snap("all options trades"));
+L.push({ what: "back", ok: back() }); mount(); L.push(snap("back at the trade"));
+sheet.mini = true; sheet.at = 1;
+go({ place: "option_trades" }); L.push(snap("from the screen behind a minimised trade"));
+close(); go({ place: "options" }); L.push(snap("from a screen, no sheet up"));
+
+// J. two quick taps on one row: one step, and the trail stays (565, S13)
+L = (out.twice = []);
+go(sheetTo(J.home_box.to, J.home_box)); mount(); go(J.trade_to); mount(); go(J.trade_to); mount(); L.push(snap("the same trade twice"));
+L.push({ what: "back", ok: back() }); mount(); L.push(snap("one step back"));
+go({ place: "nifty", as: "sheet", full: true }); mount(); go({ place: "nifty", as: "sheet", full: true }); mount(); L.push(snap("the same place twice"));
+close();
 console.log(JSON.stringify(out));
 """
 
 
 def test_go_and_the_home_box_still_open_sheets_as_the_driver_does():
-    assert GO_PLACE in PLACE and GO_PAGE in PLACE and SHEET_TO in PLACE
-    for line in (GO_PLACE, GO_PAGE):
+    assert GO_PLACE in PLACE and GO_PAGE in PLACE and GO_INSIDE in PLACE and SHEET_TO in PLACE
+    assert PLACE.index(GO_PLACE) < PLACE.index(GO_INSIDE) < PLACE.index(GO_PAGE) < PLACE.index("closeSheet();                                  // leaving")
+    for line in (GO_PLACE, GO_PAGE, GO_INSIDE):
         assert line.replace("openSheet", "open") in DRIVER, "the driver's go() must be the app's"
     assert SHEET_TO.replace("(to: any, b: any, full = false)", "(to, b, full = false)").replace("const sheetTo", "const sheetTo") in DRIVER
 
@@ -129,7 +150,7 @@ def test_go_and_the_home_box_still_open_sheets_as_the_driver_does():
 def test_the_trail_has_no_react_native_and_the_sheet_uses_it():
     src = TRAIL.read_text()
     assert "import " not in src and "require(" not in src, "node runs this file as it is"
-    assert 'import { back as trailBack, backWords, opened, startFrom, startStop } from "./sheettrail";' in PLACE
+    assert 'import { back as trailBack, backWords, inStack, opened, startFrom, startStop } from "./sheettrail";' in PLACE
     assert "export function openSheet(s: any) { sheet = opened(sheet, s); sheetSubs.forEach((f) => f()); }" in PLACE
     assert "export function backSheet(): boolean { const b = trailBack(sheet); if (!b) return false; sheet = b;" in PLACE
     assert "export function closeSheet() { if (sheet) { sheet = null; sheetSubs.forEach((f) => f()); } }" in PLACE, "closing lets the trail go"
@@ -286,3 +307,23 @@ def test_closing_minimising_cards_and_long_walks(india, monkeypatch, tmp_path):
     st = {s["what"]: s for s in out["stops"]}
     assert st["at 78%"]["at"] == 0.2 and st["list from 78%"]["at"] == 0.2 and st["back at 78%"]["at"] == 0.2
     assert st["full page from 78%"]["at"] == 0 and st["full page from 78%"]["starts"] == 0.2, "a stock page still opens full, from where the sheet was"
+
+
+@pytest.mark.skipif(not NODE, reason="node is on the Mac; the app's own check runs there")
+def test_565_a_row_inside_a_sheet_never_loses_the_page_he_came_from(india, monkeypatch, tmp_path):
+    """The second Claude's S13 (25 Dec): Home, Options P&L, a trade, "All options trades": the sheet closed, a full screen opened, and its back went Home."""
+    out = _drive(tmp_path, _journey_pages(monkeypatch))
+    s = {x["what"]: x for x in out["inside"] if "on" in x}
+    assert s["all options trades"]["on"] == "option_trades" and s["all options trades"]["trail"] == ["options_pnl", "Options trade"]
+    assert s["all options trades"]["at"] == 0, "a place opens full"
+    assert s["back at the trade"]["on"] == "Options trade" and s["back at the trade"]["trail"] == ["options_pnl"]
+    assert s["from the screen behind a minimised trade"]["on"] is None and s["from a screen, no sheet up"]["on"] is None
+    assert out["pushed"] == ["option_trades", "options"], "from a screen a place is still a screen"
+
+
+@pytest.mark.skipif(not NODE, reason="node is on the Mac; the app's own check runs there")
+def test_565_two_quick_taps_are_one_step(india, monkeypatch, tmp_path):
+    t = {x["what"]: x for x in _drive(tmp_path, _journey_pages(monkeypatch))["twice"] if "on" in x}
+    assert t["the same trade twice"]["on"] == "Options trade" and t["the same trade twice"]["trail"] == ["options_pnl"]
+    assert t["one step back"]["on"] == "options_pnl" and t["one step back"]["trail"] == []
+    assert t["the same place twice"]["on"] == "nifty" and t["the same place twice"]["trail"] == ["options_pnl"]

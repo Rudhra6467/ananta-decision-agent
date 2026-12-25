@@ -16,7 +16,7 @@ import { AnantaMark } from "./logo";
 import { goTab } from "./context";
 import { type Market, setMarket, useMarket } from "./market";
 import { ChevDown, ChoiceSheet } from "./choicesheet";
-import { back as trailBack, backWords, opened, startFrom, startStop } from "./sheettrail";
+import { back as trailBack, backWords, inStack, opened, startFrom, startStop } from "./sheettrail";
 import { TileArt, hasArt } from "./tileart";
 import { useData } from "./useData";
 import { soft, tap } from "./haptics";
@@ -33,6 +33,9 @@ export const pageOf = (id: string) => PAGES.get(id);
 export function go(to: To) {
   if (!to) return;
   if (to.place && to.as === "sheet") { openSheet({ place: to.place, peek: to.peek, full: !!to.full }); return; }   // a place drawn in a tall sheet over this screen
+  // 25 Dec 2026 (565, the second Claude's S13): "All options trades" on a trade's page, "The options line", "Your stocks" and the like closed the sheet and
+  // pushed a full screen, so the trade and the pages before it were gone. From inside a sheet a place opens in the sheet, full, with the way back.
+  if (to.place && !to.as && inStack(sheet) && !sheet.mini) { openSheet({ place: to.place, peek: to.peek, full: true }); return; }
   // 10 Dec 2026 (Madhav, build 28): a page one tap down (a trade, a note, a plan) opens in the sheet over this screen, which he can drag up to
   // full, down to a small bar above the tabs, or swipe away; "as": "screen" keeps the old pushed page.
   if (to.page && to.as !== "screen") { openSheet({ page: to.page, key: `p${nextId++}` }); return; }

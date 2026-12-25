@@ -24,19 +24,21 @@ export type SheetLike = {
 
 export const inStack = (s: any): boolean => !!(s && (s.place || s.page));
 
-/** The same sheet page: the same page by its key, or the same place. */
+/** The same sheet page: the same page by its key or its content (two quick taps on one row carry the same page), or the same place. */
 export function samePage(a: any, b: any): boolean {
   if (!a || !b) return false;
-  if (a.page || b.page) return !!a.key && a.key === b.key;
+  if (a.page || b.page) return (!!a.key && a.key === b.key) || (!!a.page && a.page === b.page);
   return !!a.place && a.place === b.place;
 }
 
 const stopOf = (s: SheetLike | null | undefined): number | undefined =>
   s && typeof s.at === "number" && s.at >= 0 && s.at < 1 ? s.at : undefined;
 
-/** What the sheet holds once s is opened over cur: s with the trail when both are sheet pages and cur is up (not the small bar); else s as it is. */
+/** What the sheet holds once s is opened over cur: s with the trail when both are sheet pages and cur is up (not the small bar); else s as it is.
+    The page that is up already stays, with its trail (25 Dec 2026, 565: a double tap put one trade in the trail twice, and back showed it again). */
 export function opened(cur: SheetLike | null | undefined, s: SheetLike): SheetLike {
-  if (!cur || !inStack(cur) || !inStack(s) || cur.mini || samePage(cur, s)) return s;
+  if (!cur || !inStack(cur) || !inStack(s) || cur.mini) return s;
+  if (samePage(cur, s)) return cur;
   return { ...s, trail: [...(cur.trail || []), cur].slice(-TRAIL_MAX), via: "push", from: stopOf(cur) };
 }
 

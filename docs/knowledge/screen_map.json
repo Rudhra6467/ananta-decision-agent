@@ -19,7 +19,7 @@
                  "holdings": "Your Zerodha holdings, reached from the header of its section"},
   "minimise": {"only": "trade pages", "titles": ["Options trade", "Trade", "Position", "Practice trade"],
                "why": "build 29 (Madhav, 10 Dec): 'Not everything needs that action'; every other sheet closes when dragged down"},
-  "back": {"flag": 582, "where": "a sheet page opened from another sheet page that is up: a place or a page in the sheet (Home's boxes, the options line, a trade, a stock, an index, a watchlist)",
+  "back": {"flag": 582, "where": "a sheet page opened from another sheet page that is up: a place or a page in the sheet (Home's boxes, the options line, a trade, a stock, an index, a watchlist); every row inside a sheet that opens a place opens it in the sheet (All options trades, The options line, Your stocks, the portfolio)",
            "how": "a back arrow at the top left, beside a trade's minimise; it, Android's back, a swipe in from the left edge and Escape go one step back, to the stop and the place on the page he left; the X, the dimmed screen and a drag or fling down close the whole sheet",
            "not": "the open list's cards, pages pushed as screens, a sheet opened from the screen behind while a trade's page is minimised",
            "why": "Madhav, 24 Dec 2026, with five photos from Home to one trade: 'There is no way back from that trade page, I can either close it or minimise it'"},

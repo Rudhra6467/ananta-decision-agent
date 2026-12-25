@@ -355,3 +355,11 @@ def test_565_an_outline_names_what_it_leaves_out(monkeypatch):
     o = connector._outline("last_session", "reconstruction", {**big, "ananta_missed": ["z" * 70] * 19, "headline": "one line"})
     named = set(o) | set(o.get("not_shown_here") or [])
     assert set(big) | {"ananta_missed", "headline"} <= named and connector._size(o) < 9_000
+
+
+def test_565_claude_may_ask_for_every_piece_an_outline_names():
+    """A list of allowed names in the tool's own form would refuse 'learning.league.informed' and 'learning.league.informed.rows:2'."""
+    from jarvis.service import connector as C
+
+    part = C.TOOLS["last_session"]["input"]["properties"]["part"]
+    assert part["type"] == "string" and "enum" not in part and "learning.league.informed" in part["description"] and ":2" in part["description"]

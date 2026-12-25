@@ -1254,7 +1254,6 @@ def onboard_owner(who: str = Depends(owner)) -> dict:
     _owner_only(who)
     import datetime as _dt
     import re as _re
-    from zoneinfo import ZoneInfo
 
     out: dict = {"voice": None, "zerodha": None, "people": []}
     try:
@@ -1289,18 +1288,28 @@ def onboard_owner(who: str = Depends(owner)) -> dict:
             out["people"].append({"name": names[0], "relation": rel})
     except Exception:  # noqa: BLE001
         pass
+    out["morning"] = _next_morning()
+    return out
+
+
+def _next_morning(now=None) -> dict:
+    """The day of the next morning view: 08:30 in India on the next day the NSE trades. 25 Dec 2026 (flag 554, found by 565's second Claude): it skipped
+    weekends only, so on Monday 25 January it would have named Tuesday the 26th, Republic Day. It reads the one calendar now."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+
+    from jarvis.india import livesession as _ls
+
     ist, tor = ZoneInfo("Asia/Kolkata"), ZoneInfo("America/Toronto")
-    now = _dt.datetime.now(ist)
-    day = now.date() if now.time() < _dt.time(8, 30) else now.date() + _dt.timedelta(days=1)
-    while day.weekday() >= 5:
+    now = (now or _dt.datetime.now(ist)).astimezone(ist)
+    day, hol = now.date() if now.time() < _dt.time(8, 30) else now.date() + _dt.timedelta(days=1), _ls._holidays()
+    while not _ls.is_session(day, hol):
         day += _dt.timedelta(days=1)
     at = _dt.datetime.combine(day, _dt.time(8, 30), ist)
-    lt = at.astimezone(tor)
+    lt, today_tor = at.astimezone(tor), now.astimezone(tor).date()
     clock = lt.strftime("%-I:%M %p").replace(":00", "").replace("AM", "am").replace("PM", "pm")
-    today_tor = _dt.datetime.now(tor).date()
     when = f"tonight, {clock}" if lt.date() == today_tor and lt.hour >= 17 else f"today, {clock}" if lt.date() == today_tor else f"{lt.strftime('%a')} {clock}"
-    out["morning"] = {"day": day.isoformat(), "words": f"{at.strftime('%A %-d %b')} at 08:30 Indian time ({when} Toronto)"}
-    return out
+    return {"day": day.isoformat(), "words": f"{at.strftime('%A %-d %b')} at 08:30 Indian time ({when} Toronto)"}
 
 
 class OnboardCapital(BaseModel):

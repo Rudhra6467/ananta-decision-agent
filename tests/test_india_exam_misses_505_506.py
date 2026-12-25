@@ -185,3 +185,63 @@ def test_565_another_question_with_the_same_word_goes_to_the_model(monkeypatch, 
     """S18: all of these were answered "none of the picks for Mon 28 Dec is marked"."""
     monkeypatch.setattr(ask.views, "readmodel", lambda: _picks(False))
     assert ask.marked_flow(q) is None, q
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, the second Claude's round 2 (565)
+def test_565_a_damaged_job_file_is_named_and_never_stops_an_answer(tmp_path, monkeypatch):
+    """S29: one job file cut in half, and every question to Claude failed with an error."""
+    agents = _agents(tmp_path, studies=BEFORE, nightly=BEFORE, evening=BEFORE)
+    for job, raw in (("studies", (agents / f"{jobsnow.PREFIX}studies.plist").read_bytes()[:140]), ("evening", b"")):
+        (agents / f"{jobsnow.PREFIX}{job}.plist").write_bytes(raw)
+    n = jobsnow.now_list(_rm(("studies", []), ("nightly", []), ("evening", [])), _list(studies=0, nightly=0, evening=0), agents, NOW)
+    by = {x["label"]: x for x in n["jobs"]}
+    assert by["nightly"]["ok"] and n["live"]
+    for job in ("studies", "evening"):
+        assert not by[job]["ok"] and "its job file on the Mac cannot be read" in by[job]["problems"][0], job
+    monkeypatch.setattr(jobsnow, "last_wrote", lambda *a: 1 / 0)                 # and whatever else goes wrong: the build's list stands, and it is said
+    n = jobsnow.now_list(_rm(("studies", [EXIT1]), ("nightly", [])), _list(studies=0, nightly=0), agents, NOW)
+    assert [x["ok"] for x in n["jobs"]] == [False, True] and not n["live"] and "did not work just now" in n["checked"]
+    assert jobsnow.now_list({"jobs": None}, "x", agents, NOW)["jobs"] == []
+
+
+def test_565_a_job_that_is_loaded_again_is_said_as_that(tmp_path):
+    """S38: "not loaded in launchd" stayed until the job had run, under a time of this minute, though the list just read showed it."""
+    gone = "plist present but the job is not loaded in launchd"
+    agents = _agents(tmp_path, studies=BEFORE, nightly=BEFORE)
+    n = jobsnow.now_list(_rm(("studies", [gone]), ("nightly", [gone, "lost run: due Fri 18 Dec 20:40"])), _list(studies=0, nightly=0), agents, NOW)
+    by = {x["label"]: x for x in n["jobs"]}
+    assert by["studies"]["ok"] and "studies: it was not loaded at the build, and it is loaded again" in n["cleared"]
+    assert not by["nightly"]["ok"] and by["nightly"]["problems"] == ["lost run: due Fri 18 Dec 20:40"]
+
+
+def test_565_the_macs_list_is_never_older_than_twenty_seconds(monkeypatch):
+    calls = []
+
+    class R:
+        stdout = _list(factmap=0)
+    monkeypatch.setattr(jobsnow.subprocess, "run", lambda *a, **k: calls.append(1) or R)
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(jobsnow.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setitem(jobsnow._SEEN, "text", None)
+    for t in (1000.0, 1019.0, 1021.0):
+        clock["t"] = t
+        jobsnow.launchd()
+    monkeypatch.setitem(jobsnow._SEEN, "text", None)
+    assert len(calls) == 2
+
+
+def test_565_a_teachers_file_that_is_cut_takes_no_answer_away(tmp_path, monkeypatch):
+    from jarvis.india import views
+    p = tmp_path / "gold" / "teachers" / "summary.json"
+    p.parent.mkdir(parents=True)
+    monkeypatch.setattr(views, "DATA", tmp_path)
+    monkeypatch.setattr(views, "_TEACH", {})
+    for raw in ('{"cards": [{"id": 1, "verd', "", "[]", "{}"):
+        p.write_text(raw)
+        assert views.teachers()["ready"] is False and views.teachers_brief() is None, raw
+
+
+def test_565_cryptos_picks_never_get_indias_answer(monkeypatch):
+    monkeypatch.setattr(ask.views, "readmodel", lambda: _picks(False))
+    for q in ("Why are the crypto picks marked old?", "Are the coin picks marked?"):
+        assert ask.marked_flow(q) is None, q

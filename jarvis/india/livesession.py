@@ -1114,7 +1114,7 @@ def name_the_day(answer: str, live: dict | None, question: str = "") -> str:
 
 
 OPEN_WORDS = "The NSE session is open now."
-_MKT = r"(?:market|markets|nifty|bank ?nifty|sensex|index|indices|nse)"
+_MKT = r"(?:market|markets|nifty|bank ?nifty|sensex|index|indices|nse|vix|fear gauge)"
 # a question about the market as it stands now: "How is the market doing right now?", "Where is the Nifty?", "How's the market?", "What's happening in the market?"
 MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currently|at the moment|so far|today|doing|going|moving|at)\b"
                           rf"|\b(?:right now|currently|at the moment|now)\b[^.?!]{{0,40}}\b{_MKT}\b"
@@ -1124,7 +1124,10 @@ MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currentl
 # another day, a daily indicator, a decision or another subject: the session's state does not answer it
 NOT_NOW_Q = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
                        r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|crypto|bitcoin|rsi|macd|average|averages|support|resistance|delta|"
-                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation)\b", re.I)
+                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation|market[- ]caps?|exposure|"
+                       # 25 Dec 2026 (565, S31): "Is the TSX market open now?" was answered "The NSE session is open now. No, Sir, ..."
+                       r"tsx|toronto|canad\w+|americas?|americans?|wall street|dow|nasdaq|s ?& ?p|asian?|nikkei|hang seng|chin(?:a|ese)|japan\w*|europe\w*|london|ftse|dax|"
+                       r"global|world|gift|gold|silver|oil|crude|bonds?|currency|currencies|dollar|forex|mcx|commodit\w+|(?-i:US|U\.S\.?|UK))(?!\w)", re.I)
 FIRST_SAYS_IT = re.compile(r"\b(?:right now|so far|is (?:still )?open|session is (?:on|under ?way|live)|open (?:now|session)|live (?:now|prices?|at))\b", re.I)
 
 

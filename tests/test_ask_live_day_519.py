@@ -30,3 +30,32 @@ def test_no_aim_is_written_by_hand_any_more():
 def test_565_the_facts_pass_on_who_is_asking():
     import inspect
     assert "go_live_facts(rm, owner)" in inspect.getsource(ask.facts)
+
+
+def _sent(monkeypatch, thread, **k):
+    """Everything that goes to the model for a question on the whole road; no call goes out."""
+    seen = {}
+
+    def fake(system, hist, user, *a, **kw):
+        seen["text"] = "\n".join(str(x) for x in (system, json.dumps(hist, default=str), user, *(kw.get("cached") or ())))
+        raise RuntimeError("stand-in: no call goes out")
+    monkeypatch.setattr(ask, "_call", fake)
+    monkeypatch.setattr(ask, "live_date_words", lambda path=None: "PLAN WORDS on the account of his kin.")
+    monkeypatch.setattr(ask, "DRY_RUN", True, raising=False)
+    ask.ask("owner", "When does Ananta start trading with real money?", thread=thread, **k)
+    return seen["text"]
+
+
+def test_565_on_the_whole_road_only_he_hears_whose_account_it_is(monkeypatch, tmp_path):
+    """S16 and round 2: a guest at the voice, and a voice the print is sure is not his; the first test looked at the facts alone."""
+    from jarvis.india import speaker, voiceid
+    monkeypatch.setattr(ask, "ASK_DIR", tmp_path, raising=False)
+    monkeypatch.setattr(ask, "facts", lambda owner=False: {"go_live": ask.go_live_facts({}, owner), "today_live": {}})
+    assert "PLAN WORDS" in _sent(monkeypatch, "t519a")
+    monkeypatch.setattr(voiceid, "clearly_other", lambda meta: True)
+    stranger = _sent(monkeypatch, "t519b", voice=True)
+    assert "PLAN WORDS" not in stranger and "no live date yet" in stranger
+    monkeypatch.setattr(voiceid, "clearly_other", lambda meta: False)
+    monkeypatch.setattr(speaker, "current", lambda thread: {"name": "Ravi", "call": "Ravi", "role": "friend"})
+    guest = _sent(monkeypatch, "t519c")
+    assert "PLAN WORDS" not in guest and "no live date yet" in guest

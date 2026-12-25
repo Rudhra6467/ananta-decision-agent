@@ -2105,6 +2105,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
     # an observer Madhav brought in (the grader) hears what he would; family and other guests do not get his account
     t_begin = time.time()                                      # 7 Nov 2026 (Madhav's yes): where a slow answer spends its time, per turn
     f = facts(owner=(who == "owner" or not str(who).startswith("guest:")) and (guest is None or guest.get("role") == "observer"))
+    if stranger:                                               # 25 Dec 2026 (flag 519; 565, S16): a voice that is surely not his hears no more of it than a guest
+        f["go_live"] = go_live_facts(views.readmodel(), False)
     tm = {"facts_ms": int((time.time() - t_begin) * 1000)}
     t_guard = None
     f["talking_to"] = speaker.label(thread)
@@ -3265,7 +3267,7 @@ def call_state(rm: dict) -> dict:
 MARKED_Q = re.compile(r"^\W*(?:(?:hey|hi|hello|ananta|jarvis|sir|ok|okay|so|and|please)\W+)*(?:(?:can|could) you (?:please )?(?:tell|explain to) me\s+|(?:please )?(?:tell me|explain)\s+)?"
                       r"(?:why|are|is|which|what|whether|if)\b[^?.!]{0,60}\bpicks?\b[^?.!]{0,30}\bmarked\b"
                       r"(?!\s+(?:to|up|down|at|against|the|a|an|in|on|for|by)\b)(?!\s+as\s+(?!(?:being\s+)?(?:old|stale|out of date|outdated)\b))[^?.!]{0,40}[?.!]?\s*$", re.I)
-MARKED_OTHER_DAY = re.compile(r"\b(?:yesterday|last (?:week|month|session)|earlier|previous|older|past|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2} (?:oct|nov|dec|jan)\w*)\b", re.I)
+MARKED_OTHER_DAY = re.compile(r"\b(?:crypto|coins?|bitcoin|yesterday|last (?:week|month|session)|earlier|previous|older|past|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2} (?:oct|nov|dec|jan)\w*)\b", re.I)
 _FAMILY_ONE = {"PULL": "pullback", "REV": "oversold reversal", "BRK": "breakout"}
 
 

@@ -720,7 +720,11 @@ def teachers() -> dict:
     except OSError:
         return {"ready": False, "cards": [], "counts": {}}
     if _TEACH.get("mt") != mt:
-        s = json.loads(p.read_text())
+        try:                                    # 25 Dec 2026 (565, S29): a summary cut in half or empty took every answer away
+            s = json.loads(p.read_text())
+            s["cards"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"ready": False, "cards": [], "counts": {}}
         for c in s.get("cards", []):
             c["word"] = TEACH_WORD.get(c.get("verdict"), c.get("verdict"))
         fo = (s.get("forward_options") or {}).get("systems") or {}

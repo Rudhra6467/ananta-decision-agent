@@ -27,6 +27,7 @@ AGENTS = Path.home() / "Library" / "LaunchAgents"
 TOR = ZoneInfo("America/Toronto")
 MAX_AGE = dt.timedelta(hours=36)          # the read model is built every day; an older one belongs to another day
 EXIT = re.compile(r"^exit -?\d+\b")
+NOT_LOADED = re.compile(r"\bnot loaded in launchd\b")          # the records' own words (india/morning.py)
 _SEEN: dict = {"t": 0.0, "text": None}    # launchd's list, kept 20 seconds: one screen asks for it several times
 
 
@@ -53,12 +54,19 @@ def launchd(text: str | None = None) -> dict[str, dict]:
     return out
 
 
-def last_wrote(job: str, agents: Path | None = None) -> tuple[dt.datetime | None, bool]:
-    """(when the job last wrote its log, whether it is a service that always runs)."""
+def last_wrote(job: str, agents: Path | None = None) -> tuple[dt.datetime | None, bool | None]:
+    """(when the job last wrote its log, whether it is a service that always runs); (None, None) when its file is there and cannot be read.
+    25 Dec 2026 (565, the second Claude's S29): a job file cut in half gives an error of its own kind (ExpatError), and with it every question to Claude
+    failed. Nothing here may stand in the way of an answer."""
     try:
-        pl = plistlib.loads(((agents or AGENTS) / f"{PREFIX}{job}.plist").read_bytes())
-    except (OSError, ValueError, plistlib.InvalidFileException):
+        raw = ((agents or AGENTS) / f"{PREFIX}{job}.plist").read_bytes()
+    except OSError:
         return None, False
+    try:
+        pl = plistlib.loads(raw)
+        pl.get
+    except Exception:  # noqa: BLE001
+        return None, None
     times = []
     for k in ("StandardOutPath", "StandardErrorPath"):
         try:
@@ -74,7 +82,17 @@ def _say(t: dt.datetime) -> str:
 
 
 def now_list(rm: dict, text: str | None = None, agents: Path | None = None, now: dt.datetime | None = None) -> dict:
-    """{"jobs": [{label, ok, problems}], "cleared": [words], "checked": words, "live": bool} from the read model `rm` and launchd."""
+    """{"jobs": [{label, ok, problems}], "cleared": [words], "checked": words, "live": bool} from the read model `rm` and launchd. Whatever goes wrong in
+    the fresh look, the build's own list stands and says so: an answer never fails over it (565, S29)."""
+    try:
+        return _now_list(rm, text, agents, now)
+    except Exception:  # noqa: BLE001
+        jobs = (rm.get("jobs") or {}) if isinstance(rm, dict) else {}
+        return {"jobs": [dict(x) for x in (jobs.get("jobs") or []) if isinstance(x, dict)], "cleared": [], "live": False,
+                "checked": "judged at the read model's last build; the fresh look at the Mac's own list did not work just now"}
+
+
+def _now_list(rm: dict, text: str | None, agents: Path | None, now: dt.datetime | None) -> dict:
     jobs = [dict(x) for x in ((rm.get("jobs") or {}).get("jobs") or [])]
     try:
         built = dt.datetime.fromisoformat(str(rm.get("built_at")).replace("Z", "+00:00"))
@@ -93,9 +111,17 @@ def now_list(rm: dict, text: str | None = None, agents: Path | None = None, now:
         if not st:                                                              # the Mac does not know this job: it will not run
             x.update(ok=False, problems=[f"not in the Mac's list of jobs, read at {_say(now)}: it will not run until it is loaded again"] + probs)
             continue
+        back = [p for p in probs if NOT_LOADED.search(p)]
+        if back:                                                                # it was not loaded at the build, and the list just read shows it (565, S38)
+            probs = [p for p in probs if p not in back]
+            x.update(ok=not probs, problems=probs)
+            cleared.append(f"{x['label']}: it was not loaded at the build, and it is loaded again")
+        wrote, service = last_wrote(x["label"], agents)
+        if service is None:                                                     # its file is damaged: what launchd holds in memory is lost at the next restart
+            x.update(ok=False, problems=[f"its job file on the Mac cannot be read, seen at {_say(now)}: it will not start again after a restart"] + probs)
+            continue
         if st["pid"] is not None or st["last_exit"] is None:                    # running now, or it has not run since it was loaded: the build's word stands
             continue
-        wrote, service = last_wrote(x["label"], agents)
         if service:
             if x.get("ok"):
                 x.update(ok=False, problems=[f"a service that should always run is not running, read at {_say(now)}"] + probs)

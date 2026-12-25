@@ -98,3 +98,19 @@ def test_the_guard_against_an_open_that_is_not_so_still_stands():
     assert L.SAYS_OPEN.search("Yes, sir, Monday's session is happening in India") and not L.SAYS_OPEN.search("So far the Nifty is up")
     src = inspect.getsource(L)
     assert src.count("\nSAYS_OPEN = ") == 1
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, the second Claude's round 2 (565, S31)
+def test_another_market_never_gets_indias_open():
+    """"Is the TSX market open now?" was answered "The NSE session is open now. No, Sir, the Toronto market is closed until 9:30 am."."""
+    for q in ("Is the TSX market open now?", "Is the US market open now?", "How is the bond market doing right now?", "What is the market cap of TCS now?", "What is my market exposure now?",
+              "How are the Asian markets doing today?", "How is the gold market right now?", "Is the S&P index up?", "How is the crypto market right now?"):
+        assert L.open_lead(q, _live("open")) is None, q
+    for q in ("What is the VIX now?", "Tell us how the market is doing now", "How is the fear gauge doing?", "How is the Indian market doing right now?"):
+        assert L.open_lead(q, _live("open")) == L.OPEN_WORDS, q
+
+
+def test_it_is_said_before_the_first_sentence_only(monkeypatch):
+    written, spoken = _voice(monkeypatch, Q, "Sir, the Nifty is up a little. Bank Nifty is flat. The fear gauge is calm.")
+    assert spoken.count("NSE session is open now") == 1 and written.count("NSE session is open now") == 1
+    assert L.says_open("So far the Nifty is up 0.2%.") and L.open_lead(Q, _live("open")) and L.say_open("So far the Nifty is up 0.2%.", _live("open"), Q) == "So far the Nifty is up 0.2%."

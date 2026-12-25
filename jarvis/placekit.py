@@ -63,10 +63,11 @@ def clip(s, words: int = 8, chars: int = 46) -> str:
 # 21 Dec 2026 (flag 533; Madhav's photo of words run off the screen, "Some places  has these type of issues in wordings here and there"): from app
 # build 31 a row's grey line takes up to three lines, so the server sends it whole instead of cutting it to 46 letters
 _LEAD_CLAUSE = re.compile(r"(?i)(when|if|while|after|before|once|only|on|asked|unless|since|with|though|although|until|from|as)\b")
-_BREAK = re.compile(r"; |: | \(|, (?=(?:and|so|instead|which|with|to|in build)\b)")
+_BREAK = re.compile(r"; |: | \(|, (?=(?:and|so|instead|which|in build)\b)")          # ", with" and ", to" broke a sentence off: "only a pass" lost ", with your yes, changes the live rule" (565, S34)
 
 _BAD_NEWS = re.compile(r"(?i)\b(fail\w*|lost|loses?|losing|loss(?:es)?|worse|wrong|broke\w*|miss\w*|too (?:few|little|small|late|long)|trail\w*|(?:did|does|do|could|can|was|were|is|are|would|might|may|has|have|had) ?n[o']t|"
-                       r"cannot|nothing|no|never|not|none|refus\w*|skip\w*|late|delay\w*|contradict\w*|halt\w*|stopp\w*|wait\w*|still|only|risk\w*|fell|fall\w*|drop\w*|less|down|unproven|open)\b")
+                       r"cannot|nothing|no|never|not|none|refus\w*|skip\w*|late|delay\w*|contradict\w*|halt\w*|stopp\w*|wait\w*|still|only|risk\w*|fell|fall\w*|drop\w*|less|down|unproven)\b")
+_FAULT = re.compile(r"(?i)\b(fail\w*|lost|losing|worse|wrong|broke\w*|miss\w*|skipp\w*|refus\w*|(?:did|could|would|was|were) ?n[o']t|cannot)\b")
 # 25 Dec 2026 (565, the second Claude's S7): what follows an "and", a semicolon or a colon is a thought of its own ("... picking which holding to cut" lost
 # ", and no way of picking a replacement stock beat simply buying the index fund"), so where one is left out the line ends in "…"
 _OWN_THOUGHT = re.compile(r"; |: |, and\b")
@@ -77,18 +78,22 @@ def whole(s, chars: int = 76) -> str:
     whole thought ends (a semicolon, a colon, a bracket, ", so ...", ", and ..."): never inside a leading "When ..." or "If ...", never inside
     a list, never before a "but", and never so that a failure or a loss is left out in silence. A second thought that is left out is marked with
     "…"; only an explanation of the first (", so ...", ", which ...", a bracket) falls off without. Failing that the line is cut between words
-    with "…", as clip does, so the reader sees there is more."""
+    with "…", as clip does, so the reader sees there is more. A second sentence is left out as well, with the "…" when it holds bad news."""
     s = re.sub(r"\s+", " ", str(s or "")).strip()
-    first = re.split(r"(?<=[^0-9])\.\s|(?<=\d)\.\s(?=[A-Z])", s, maxsplit=1)[0].rstrip(".")
+    first, *rest = re.split(r"(?<=[^0-9])\.\s|(?<=\d)\.\s(?=[A-Z])", s, maxsplit=1)
+    first = first.rstrip(".")
+    # a second sentence that holds something he should know is marked too ("Still switched off until the live day." fell off without a sign), and so is
+    # what became of a fault the first one tells (565, S34)
+    more = "…" if rest and (_BAD_NEWS.search(rest[0]) or _FAULT.search(first)) else ""
     if len(first) <= chars:
-        return first
+        return first + more
     lead = first.find(", ") if _LEAD_CLAUSE.match(first) else -1
     for m in reversed(list(_BREAK.finditer(first))):
         t = first[:m.start()]
         listed = first.startswith(", and", m.start()) and ", " in t[max(lead + 2, len(t) - 45):]
         if 12 <= len(t) <= chars and t.count("(") == t.count(")") and m.start() > lead and (lead >= 0 or not _LEAD_CLAUSE.match(first)) and not listed \
                 and ", but " not in first[m.start():] and not _BAD_NEWS.search(first[m.start():]):
-            return t + ("…" if _OWN_THOUGHT.match(first, m.start()) else "")
+            return t + ("…" if _OWN_THOUGHT.match(first, m.start()) else more)
     return clip(first, 40, chars)
 
 

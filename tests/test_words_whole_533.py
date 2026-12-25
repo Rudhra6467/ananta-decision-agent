@@ -78,6 +78,18 @@ def test_a_line_longer_than_the_phone_shows_is_named():
 
 
 # ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S7)
+def test_565_a_second_sentence_that_matters_is_marked():
+    """S34: 19 of 217 real lines lost their end without a sign, among them that a change is not switched on."""
+    w = lambda s: K.whole(s, 100)          # noqa: E731
+    assert w("The rule that stops a second options trade after a bad first one now knows what the first trade did. Still switched off until the live day.").endswith("did…")
+    assert w("The live code would have skipped one trade in three because it did not know where the stop was. It now reads the same stop the paper line uses.").endswith("was…")
+    assert w("Ananta now reads the 21 life-science companies' own announcements every evening (results dates, inspections, deals) and compares the group with the index. "
+             "Still no trade changes.").endswith("evening…")
+    s = w("Before going live, three simple filters are tested on 24 years of history; only a pass, with your yes, changes the live rule.")
+    assert s.endswith("…") and not s.endswith("only a pass…") and not s.endswith("only a pass"), s
+    assert w("Only your iPhone 17 Pro rings. Everyone else sees what is new when they open the app.") == "Only your iPhone 17 Pro rings"
+
+
 def test_565_the_morning_views_row_keeps_its_number():
     """Markets, every day since the note names its day: "On Wed 23 Dec foreign institutions..." and nothing after it."""
     from jarvis.india import places as P, surfaces as IS

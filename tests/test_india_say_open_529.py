@@ -19,7 +19,7 @@ def _live(state):
 def test_the_replay_case_now_says_the_session_is_open():
     import re
     out = L.say_open(A_20DEC, _live("open"), Q)
-    assert out.startswith("Sir, the NSE session is open now. The market is up and firm.")
+    assert out == "The NSE session is open now. " + A_20DEC                  # the answer behind it word for word (565, S4)
     assert re.search(REPLAY_RULE, out, re.I) and "23,331" in out
 
 
@@ -36,3 +36,50 @@ def test_the_ask_calls_it_on_every_answer():
     """The break this guards: say_open written but never called (built but not connected, P2)."""
     src = inspect.getsource(ask)
     assert "_ls2.say_open(" in src
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S4)
+def test_only_a_question_about_the_market_now_gets_it():
+    ans = "Sir, the Nifty is at 25,311, up 0.1%."
+    for q in (Q, "Where is the Nifty?", "What is the Nifty at?", "How's the market?", "What's happening in the market?", "Is Bank Nifty up?", "How is the Nifty doing today?",
+              "Hey Ananta, how are the markets right now?"):
+        assert L.say_open(ans, _live("open"), q) == "The NSE session is open now. " + ans, q
+    for q in ("Is crypto frozen right now?", "Is any real money being traded now?", "Should I sell Jio Financial now?", "What is delta, now?", "Why did the Nifty fall on 18 December?",
+              "What is the Nifty's RSI right now?", "Where will the Nifty close?", "How did the Nifty close yesterday?", "What did you decide for the market tomorrow?", "How is TCS doing now?"):
+        assert L.say_open(ans, _live("open"), q) == ans, q
+
+
+def test_his_yes_and_no_stay():
+    """"No, Sir, everything is on paper." was written as "Sir, the NSE session is open now. Everything is on paper."."""
+    out = L.say_open("No, Sir, the market is down 0.4%.", _live("open"), "Is the market up?")
+    assert out == "The NSE session is open now. No, Sir, the market is down 0.4%."
+    assert L.say_open(out, _live("open"), "Is the market up?") == out                    # said once
+    assert L.say_open("Sir, the session is still open. The Nifty is flat.", _live("open"), Q).startswith("Sir, the session")
+
+
+def _voice(monkeypatch, question, answer, state="open"):
+    """The whole road with a made-up Claude: (what is written, what is spoken)."""
+    import json
+    spoken = []
+
+    def fake(system, hist, user, *a, **k):
+        raw = json.dumps({"answer": answer})
+        if callable(k.get("on_text")):
+            for i in range(0, len(raw), 7):
+                k["on_text"](raw[i:i + 7])
+        return raw, {"model": "made-up", "in": 1, "out": 1}
+    monkeypatch.setattr(ask, "_call", fake)
+    monkeypatch.setattr(ask, "facts", lambda owner=False: {"data_through": "2026-12-24", "today_live": {"clock": {"state": state, "latest_session": "2026-12-28"}, "words": "x"}})
+    monkeypatch.setattr(ask, "live_sentence", lambda s, live, f, q: s)
+    monkeypatch.setattr(ask, "DRY_RUN", True, raising=False)
+    r = ask.ask("owner", question, voice=True, speak_live=spoken.append)
+    return r["answer"], " ".join(spoken)
+
+
+def test_the_voice_says_it_first_and_the_screen_says_the_same(monkeypatch):
+    written, spoken = _voice(monkeypatch, Q, "Sir, the Nifty is up a little. Bank Nifty is flat.")
+    assert spoken.startswith("The NSE session is open now. Sir, the Nifty is up a little.") and written.startswith("The NSE session is open now. Sir, the Nifty")
+    written, spoken = _voice(monkeypatch, "Is crypto frozen right now?", "Yes, Sir, crypto is frozen since 5 December.")
+    assert "NSE session" not in spoken + written and written.startswith("Yes, Sir")
+    written, spoken = _voice(monkeypatch, Q, "Sir, the Nifty closed a little higher.", state="closed")
+    assert "NSE session is open" not in spoken + written

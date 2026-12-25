@@ -77,7 +77,7 @@ AFTER, BEFORE = dt.datetime(2026, 12, 19, 13, 35, tzinfo=jobsnow.TOR), dt.dateti
 def test_506_a_clean_run_since_the_build_clears_the_error(tmp_path):
     n = jobsnow.now_list(_rm(("factmap", [EXIT1])), _list(factmap=0), _agents(tmp_path, factmap=AFTER), NOW)
     assert n["jobs"][0]["ok"] and not n["jobs"][0]["problems"]
-    assert "ended clean at Sat 19 Dec, 13:35 Toronto" in n["cleared"][0] and "16:08" in n["checked"]
+    assert "ended clean at Sat 19 Dec, 1:35 pm Toronto" in n["cleared"][0] and "4:08 pm" in n["checked"]
 
 
 def test_506_an_error_with_no_run_since_stays(tmp_path):
@@ -87,7 +87,7 @@ def test_506_an_error_with_no_run_since_stays(tmp_path):
 
 def test_506_a_job_that_failed_after_the_build_is_a_problem_now(tmp_path):
     n = jobsnow.now_list(_rm(("nightly", [])), _list(nightly=2), _agents(tmp_path, nightly=AFTER), NOW)
-    assert not n["jobs"][0]["ok"] and "exit 2" in n["jobs"][0]["problems"][0] and "13:35" in n["jobs"][0]["problems"][0]
+    assert not n["jobs"][0]["ok"] and "exit 2" in n["jobs"][0]["problems"][0] and "1:35 pm" in n["jobs"][0]["problems"][0]
 
 
 def test_506_a_failed_sign_in_is_left_to_its_own_record(tmp_path):
@@ -97,14 +97,14 @@ def test_506_a_failed_sign_in_is_left_to_its_own_record(tmp_path):
 
 def test_506_a_lost_or_half_done_run_is_never_cleared_by_an_exit_code(tmp_path):
     n = jobsnow.now_list(_rm(("evening", ["empty run: no file"])), _list(evening=0), _agents(tmp_path, evening=AFTER), NOW)
-    assert not n["jobs"][0]["ok"] and n["jobs"][0]["problems"][0].startswith("empty run: no file (as judged at Sat 19 Dec, 07:20") and not n["cleared"]
+    assert not n["jobs"][0]["ok"] and n["jobs"][0]["problems"][0].startswith("empty run: no file (as judged at Sat 19 Dec, 7:20 am") and not n["cleared"]
 
 
 def test_506_without_launchd_or_on_an_old_read_model_the_build_stands_and_says_its_time(tmp_path):
     agents = _agents(tmp_path, factmap=AFTER)
     for n in (jobsnow.now_list(_rm(("factmap", [EXIT1])), "", agents, NOW),
               jobsnow.now_list(_rm(("factmap", [EXIT1])), _list(factmap=0), agents, NOW + dt.timedelta(days=3))):
-        assert not n["live"] and n["jobs"][0]["problems"] == [EXIT1] and "Sat 19 Dec, 07:20 Toronto" in n["checked"]
+        assert not n["live"] and n["jobs"][0]["problems"] == [EXIT1] and "Sat 19 Dec, 7:20 am Toronto" in n["checked"]
 
 
 def test_506_the_asks_facts_and_the_health_answer_use_it(monkeypatch, tmp_path):
@@ -118,4 +118,70 @@ def test_506_the_asks_facts_and_the_health_answer_use_it(monkeypatch, tmp_path):
     monkeypatch.setattr(sp, "scan", lambda: [])
     a = ask.health_flow("is everything running?")["answer"]
     assert a.startswith("Sir, yes: all 2 India jobs") and "Over since this morning: factmap" in a
-    assert "missed runs were last checked Sat 19 Dec, 17:50 IST" in a            # an exit code does not show a run that never started
+    assert "missed runs were last checked Sat 19 Dec, 7:20 am Toronto" in a            # an exit code does not show a run that never started
+    assert "IST" not in a                                                               # his clock, once (565, S5)
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565)
+def test_565_the_notes_home_and_more_read_the_jobs_as_the_answer_does(monkeypatch, tmp_path):
+    """S5: the answer said "all 25 ran cleanly", the note under that same answer "Not running cleanly: factmap", and Home "1 part down"."""
+    from jarvis.india import places, surfaces, views
+    rm = {**_rm(("factmap", [EXIT1]), ("nightly", [])), "data_through": "2026-12-18"}
+    real = jobsnow.now_list
+    now = {"codes": dict(factmap=0, nightly=0)}
+    monkeypatch.setattr(jobsnow, "now_list", lambda r: real(r, _list(**now["codes"]), _agents(tmp_path, factmap=AFTER, nightly=BEFORE), NOW))
+    monkeypatch.setattr(views, "readmodel", lambda: rm)
+    assert views._health(rm)["all_ok"] and views._health(rm)["ok"] == 2
+    assert not any("Not running cleanly" in x for x in views.ask_flags()["flags"]) if isinstance(views.ask_flags(), dict) and "flags" in views.ask_flags() else True
+    assert "factmap" not in str(views.ask_flags())
+    assert all(s["ok"] for s in views.cockpit()["systems"])
+    assert "factmap" not in places._down_story({"running": {"words": "Everything is running"}})[1]
+    now["codes"] = dict(factmap=0, nightly=2)                       # and a job that fails after the build is down everywhere
+    monkeypatch.setattr(jobsnow, "now_list", lambda r: real(r, _list(**now["codes"]), _agents(tmp_path, factmap=AFTER, nightly=AFTER), NOW))
+    assert views._health(rm)["down"] == ["nightly"] and "nightly" in str(views.ask_flags()) and "nightly" in places._down_story({"running": {}})[1]
+    assert surfaces._running(views._health(rm))["ok"] is False
+
+
+def test_565_a_job_that_could_not_start_or_is_not_loaded_is_named(tmp_path):
+    """S17: exit 78 with no log, and jobs gone from launchd's list, both counted as run cleanly, "as of Sat 26 Dec, 14:05"."""
+    agents = _agents(tmp_path, studies=BEFORE, nightly=BEFORE)
+    n = jobsnow.now_list(_rm(("studies", []), ("nightly", []), ("evening", [])), _list(studies=78, nightly=0), agents, NOW)
+    by = {x["label"]: x for x in n["jobs"]}
+    assert not by["studies"]["ok"] and by["studies"]["problems"][0].startswith("exit 78")
+    assert by["nightly"]["ok"]
+    assert not by["evening"]["ok"] and "not in the Mac's list of jobs" in by["evening"]["problems"][0]
+    n = jobsnow.now_list(_rm(("studies", [EXIT1]),), _list(studies=1), agents, NOW)
+    assert n["jobs"][0]["problems"] == [EXIT1]                           # an error the build knew is said once
+
+
+def test_565_a_service_that_is_down_is_named(tmp_path):
+    log = tmp_path / "web.log"; log.write_text("x")
+    (tmp_path / f"{jobsnow.PREFIX}web.plist").write_bytes(plistlib.dumps({"StandardOutPath": str(log), "KeepAlive": True}))
+    n = jobsnow.now_list(_rm(("web", [])), _list(web=1), tmp_path, NOW)
+    assert not n["jobs"][0]["ok"] and "is not running" in n["jobs"][0]["problems"][0]
+
+
+def test_565_launchds_list_is_asked_once_for_a_screen(monkeypatch):
+    calls = []
+
+    class R:
+        stdout = _list(factmap=0)
+    monkeypatch.setattr(jobsnow.subprocess, "run", lambda *a, **k: calls.append(1) or R)
+    monkeypatch.setitem(jobsnow._SEEN, "text", None)
+    assert jobsnow.launchd() == jobsnow.launchd() == {"factmap": {"pid": None, "last_exit": 0}} and len(calls) == 1
+    monkeypatch.setitem(jobsnow._SEEN, "text", None)
+
+
+@pytest.mark.parametrize("q", ["Hey Ananta, why are the latest stock picks marked?", "Tell me why the latest picks are marked", "Can you tell me why the picks are marked?",
+                               "Why are the picks marked as old?", "Are the latest picks marked stale?"])
+def test_565_his_own_ways_to_ask_it_are_answered(monkeypatch, q):
+    monkeypatch.setattr(ask.views, "readmodel", lambda: _picks(False))
+    assert ask.marked_flow(q) and "none of the picks" in ask.marked_flow(q)["answer"], q
+
+
+@pytest.mark.parametrize("q", ["Which picks are marked as pullbacks?", "Which pick marked the biggest gain?", "Are last week's picks marked?", "Were yesterday's picks marked?",
+                               "Why were the picks of 19 Nov marked?", "Which picks are marked for a sale?"])
+def test_565_another_question_with_the_same_word_goes_to_the_model(monkeypatch, q):
+    """S18: all of these were answered "none of the picks for Mon 28 Dec is marked"."""
+    monkeypatch.setattr(ask.views, "readmodel", lambda: _picks(False))
+    assert ask.marked_flow(q) is None, q

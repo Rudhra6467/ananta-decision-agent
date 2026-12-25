@@ -265,9 +265,18 @@ def _signed_in_since(rm: dict) -> bool:
         return False
 
 
+def jobs_now(rm: dict) -> list[dict]:
+    """The India jobs as they stand now (jobsnow.py), for Home, More and the notes under an answer. 25 Dec 2026 (565, S5): Ananta's answer read them now and
+    these read the morning's list, so one screen said "all 25 ran cleanly" and "Not running cleanly: factmap"."""
+    try:
+        from jarvis.india import jobsnow
+        return jobsnow.now_list(rm)["jobs"]
+    except Exception:  # noqa: BLE001  the morning's list stands
+        return (rm.get("jobs") or {}).get("jobs") or []
+
+
 def _health(rm: dict) -> dict:
-    j = rm.get("jobs") or {}
-    jobs = j.get("jobs") or []
+    jobs = jobs_now(rm)
     if _signed_in_since(rm):      # a failure that only says "the Zerodha token was dead" is over once a later sign-in worked
         jobs = [x for x in jobs if x.get("ok") or not re.search(r"token dead|token rejected|token expired|NeedLogin", " ".join(x.get("problems") or []), re.I)]
     down = [x["label"] for x in jobs if not x.get("ok")]
@@ -743,7 +752,7 @@ def teachers_brief() -> dict | None:
 def cockpit() -> dict:
     rm = readmodel()
     j = rm.get("jobs") or {}
-    systems = [{"label": f"India · {JOB_WORDS.get(x['label'], x['label'])}", "ok": bool(x.get("ok"))} for x in j.get("jobs", [])]
+    systems = [{"label": f"India · {JOB_WORDS.get(x['label'], x['label'])}", "ok": bool(x.get("ok"))} for x in jobs_now(rm)]
     actions = []
     for day in reversed(_decision_days()[-5:]):
         d = _json(DATA / "paper" / "decisions" / f"{day}.json", {}) or {}

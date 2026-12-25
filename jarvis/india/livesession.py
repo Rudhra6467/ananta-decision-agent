@@ -1113,26 +1113,48 @@ def name_the_day(answer: str, live: dict | None, question: str = "") -> str:
     return f"{words}: {a.lstrip()}"
 
 
-NOW_Q = re.compile(r"\b(?:right now|now|currently|at the moment|so far today|how is (?:it|the market|the nifty|bank nifty) (?:doing|going)|"
-                   r"market (?:today|now))\b", re.I)
-SAYS_NOW = re.compile(r"\b(?:open|right now|so far|live)\b", re.I)
+OPEN_WORDS = "The NSE session is open now."
+_MKT = r"(?:market|markets|nifty|bank ?nifty|sensex|index|indices|nse)"
+# a question about the market as it stands now: "How is the market doing right now?", "Where is the Nifty?", "How's the market?", "What's happening in the market?"
+MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currently|at the moment|so far|today|doing|going|moving|at)\b"
+                          rf"|\b(?:right now|currently|at the moment|now)\b[^.?!]{{0,40}}\b{_MKT}\b"
+                          rf"|\bwhere(?:'s| is| are)\b[^.?!]{{0,20}}\b{_MKT}\b|\bhow(?:'s| is| are)\b[^.?!]{{0,20}}\b{_MKT}\b"
+                          rf"|\bwhat(?:'s| is)\b[^.?!]{{0,30}}\b(?:happening|going on)\b[^.?!]{{0,30}}\b{_MKT}\b"
+                          rf"|\b(?:is|are)\b[^.?!]{{0,12}}\b{_MKT}\b[^.?!]{{0,12}}\b(?:up|down|flat|open|green|red)\b", re.I)
+# another day, a daily indicator, a decision or another subject: the session's state does not answer it
+NOT_NOW_Q = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
+                       r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|crypto|bitcoin|rsi|macd|average|averages|support|resistance|delta|"
+                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation)\b", re.I)
+SAYS_OPEN = re.compile(r"\b(?:right now|so far|is (?:still )?open|session is (?:on|under ?way|live)|open (?:now|session)|live (?:now|prices?|at))\b", re.I)
 
 
-def say_open(answer: str, live: dict | None, question: str = "") -> str:
+def open_lead(question: str, live: dict | None) -> str | None:
+    """The sentence that says the session is open, when the question is about the market now and it is open; else None (flag 529)."""
+    if not question or not isinstance(live, dict) or (live.get("clock") or {}).get("state") != "open":
+        return None
+    return OPEN_WORDS if MARKET_NOW_Q.search(question) and not NOT_NOW_Q.search(question) else None
+
+
+def says_open(sentence: str) -> bool:
+    return bool(SAYS_OPEN.search(str(sentence or "")))
+
+
+def first_sentence(answer: str) -> str:
+    return re.split(r"(?<=[.!?])\s+(?=[A-Z])", str(answer or "").strip(), maxsplit=1)[0]
+
+
+def say_open(answer: str, live: dict | None, question: str = "", spoken: bool = False) -> str:
     """Flag 529 (the never-again replay, night of 20 Dec; Madhav's yes of 21 Dec): "How is the market doing right now?" was answered at
     11:30 IST with the right prices and times, but never said that the session is open, so he could not tell a live figure from the last
-    close. In code, free: while the session is open, an answer about now that says neither 'open', 'right now', 'so far' nor 'live' gets
-    one plain sentence in front."""
+    close. In code, free: while the session is open, an answer about the market now whose first sentence does not say so gets one plain sentence
+    in front. 25 Dec 2026 (565, the second Claude's S4): any question with "now" in it got it ("Is crypto frozen right now?"), a "No, Sir," was cut off
+    behind it, and the voice never said it. Now only a question about the market does, the answer behind it stays word for word, and the voice speaks it
+    first (ask.py, open_lead); spoken: it was said aloud, so the written answer has it too."""
     a = str(answer or "")
-    if not a.strip() or not question or not NOW_Q.search(question) or not isinstance(live, dict):
+    lead = open_lead(question, live)
+    if not a.strip() or a.lstrip().startswith(OPEN_WORDS) or not (spoken or (lead and not says_open(first_sentence(a)))):
         return a
-    if (live.get("clock") or {}).get("state") != "open" or SAYS_NOW.search(a):
-        return a
-    m = re.match(r"\s*(?:yes,?\s+|no,?\s+)?sir,\s+", a, re.I)
-    if m:
-        rest = a[m.end():]
-        return f"Sir, the NSE session is open now. {rest[:1].upper()}{rest[1:]}"
-    return f"The NSE session is open now. {a.lstrip()}"
+    return f"{OPEN_WORDS} {a.lstrip()}"
 
 
 def correction_note(problems: list[str], live: dict) -> str:

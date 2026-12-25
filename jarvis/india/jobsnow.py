@@ -6,7 +6,11 @@ launchd's own list (each job's last exit code) and when each job last wrote its 
 
   - an "exit N" problem whose job has run again since the build and ended with exit 0 is not a problem any more: it moves to `cleared`
   - a job that was fine at the build and has since ended with an error is a problem now
+  - so is a job whose last exit code is an error the build did not know, with or without a log (a job that could not start writes none), and a job
+    that is no longer in launchd's list (25 Dec 2026, the second Claude's S17: both counted as "ran cleanly", with today's time)
   - every other problem (a lost run, an empty run, a step that failed inside) is judged at the build only: it stays, with its time said
+Home, More and the notes under an answer read the same list (views._health, places._down_story; S5: the answer said "all 25 ran cleanly" over a note
+that said "Not running cleanly: factmap").
 When launchd cannot be read, or the read model is old (an 'as if' replay of another day), the build's list stands and says when it is from."""
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ import datetime as dt
 import plistlib
 import re
 import subprocess
+import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,15 +27,20 @@ AGENTS = Path.home() / "Library" / "LaunchAgents"
 TOR = ZoneInfo("America/Toronto")
 MAX_AGE = dt.timedelta(hours=36)          # the read model is built every day; an older one belongs to another day
 EXIT = re.compile(r"^exit -?\d+\b")
+_SEEN: dict = {"t": 0.0, "text": None}    # launchd's list, kept 20 seconds: one screen asks for it several times
 
 
 def launchd(text: str | None = None) -> dict[str, dict]:
     """{job: {pid, last_exit}} from `launchctl list`; {} when it cannot be read."""
     if text is None:
-        try:
-            text = subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=5).stdout
-        except (OSError, subprocess.SubprocessError):
-            return {}
+        if _SEEN["text"] is not None and time.monotonic() - _SEEN["t"] < 20:
+            text = _SEEN["text"]
+        else:
+            try:
+                text = subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=5).stdout
+            except (OSError, subprocess.SubprocessError):
+                return {}
+            _SEEN.update(t=time.monotonic(), text=text)
     out = {}
     for line in text.splitlines():
         p = line.split()
@@ -59,7 +69,8 @@ def last_wrote(job: str, agents: Path | None = None) -> tuple[dt.datetime | None
 
 
 def _say(t: dt.datetime) -> str:
-    return f"{t.astimezone(TOR):%a %-d %b, %H:%M} Toronto"
+    """His clock, one way (flag 559): "Sat 26 Dec, 2:05 pm Toronto"."""
+    return f"{t.astimezone(TOR):%a %-d %b, %-I:%M %p} Toronto".replace("AM", "am").replace("PM", "pm")
 
 
 def now_list(rm: dict, text: str | None = None, agents: Path | None = None, now: dt.datetime | None = None) -> dict:
@@ -78,12 +89,21 @@ def now_list(rm: dict, text: str | None = None, agents: Path | None = None, now:
     cleared = []
     for x in jobs:
         st = live.get(x["label"])
-        if not st or st["pid"] is not None or st["last_exit"] is None:          # running now, or not in launchd's list: the build's word stands
+        probs = list(x.get("problems") or [])
+        if not st:                                                              # the Mac does not know this job: it will not run
+            x.update(ok=False, problems=[f"not in the Mac's list of jobs, read at {_say(now)}: it will not run until it is loaded again"] + probs)
+            continue
+        if st["pid"] is not None or st["last_exit"] is None:                    # running now, or it has not run since it was loaded: the build's word stands
             continue
         wrote, service = last_wrote(x["label"], agents)
-        if service or wrote is None or wrote <= built:                          # no run since the build
+        if service:
+            if x.get("ok"):
+                x.update(ok=False, problems=[f"a service that should always run is not running, read at {_say(now)}"] + probs)
             continue
-        probs = list(x.get("problems") or [])
+        if wrote is None or wrote <= built:                                     # it has written nothing since the build
+            if st["last_exit"] != 0 and x.get("ok") and x["label"] != "autologin":
+                x.update(ok=False, problems=[f"exit {st['last_exit']}: its last start ended with an error and it wrote nothing (read at {_say(now)})"] + probs)
+            continue
         if st["last_exit"] != 0:
             if x["label"] != "autologin":                       # a sign-in by hand ends that failure, which launchd cannot show: its own record says it
                 x.update(ok=False, problems=[f"exit {st['last_exit']} (that run ended {_say(wrote)})"] + [p for p in probs if not EXIT.match(p)])

@@ -486,7 +486,7 @@ def _down_story(t: dict) -> tuple[str, str, str]:
     said only '1 part down')."""
     run = t.get("running") or {}
     try:
-        jobs = (views.readmodel().get("jobs") or {}).get("jobs") or []
+        jobs = views.jobs_now(views.readmodel())            # as they stand now, like the answer and the status line (565, S5)
     except Exception:  # noqa: BLE001
         jobs = []
     bad = [x for x in jobs if not x.get("ok")]

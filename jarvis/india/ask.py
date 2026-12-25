@@ -321,7 +321,7 @@ def facts(owner: bool = False) -> dict:
             "next_session_after_the_nightly_data": rm.get("next_session"),
             "next_session_rule": "for 'when is the next session', say today_live's clock; next_session_after_the_nightly_data is only the read model's own",
             "built_at": rm.get("built_at"), "brief": rm.get("brief"),
-            "go_live": go_live_facts(rm),     # 3 Dec 2026 (flags 295, 296, 297): the go-live line, the live rules, the yardstick
+            "go_live": go_live_facts(rm, owner),     # 3 Dec 2026 (flags 295, 296, 297): the go-live line, the live rules, the yardstick
 
             # 2 Nov 2026 (Madhav: "huge mistakes ... make sure these things don't repeat"): today, read directly - the clock, Kite's index prices,
             # the options line's own ledger, his stocks and the managed plan at today's prices (jarvis/india/livesession.py)
@@ -778,12 +778,17 @@ def next_read_words(path: Path | None = None) -> str:
 
 def live_date_words(path: Path | None = None) -> str:
     """20 Dec 2026 (flag 519, found by the pattern check: one fact written in two places): what is said about the live day, from the plan on file.
-    It stood here by hand as "aimed at early January" while the plan had moved on."""
-    p = _json_file(path or RECORDS / "india" / "registrations" / "liveready_plan_v1.json") or {}
+    It stood here by hand as "aimed at early January" while the plan had moved on. 25 Dec 2026 (565, S16): a plan that cannot be read is said as that."""
+    p = _json_file(path or RECORDS / "india" / "registrations" / "liveready_plan_v1.json")
+    if not isinstance(p, dict) or not p:
+        return "The live-ready plan could not be read just now, so say that you cannot give the live day; do not guess it."
     return str(p.get("live_date_words") or "").strip() or "There is no live date on file."
 
 
-def go_live_facts(rm: dict) -> dict:
+GUEST_LIVE_DAY = "There is no live date yet; whose account trades first, and when, is Madhav's own matter: say that he can tell them."
+
+
+def go_live_facts(rm: dict, owner: bool = True) -> dict:
     """3 Dec 2026 (pre-live T6, flags 297 and 295): the go-live line, apart from the open list (which reaches the Ask cut to its first items):
     the gate's clean-session count, what the decision waits for, and the live rules decided but not live."""
     gc = ((rm.get("research") or {}).get("gate_counters") or {})
@@ -792,7 +797,7 @@ def go_live_facts(rm: dict) -> dict:
                          "every before-live item of the live-ready plan done (fixed, tested, landed, live after a restart), not accepted as a limit; "
                          f"then the live-ready read ({next_read_words()}; flag 400) checks every line of the go-live checklist again (records "
                          "india/registrations/pass_marks_v1.md, Going live), and Madhav alone decides the day (flag 238). "
-                         f"{live_date_words()} "
+                         f"{live_date_words() if owner else GUEST_LIVE_DAY} "           # 565, S16: the plan's words name his father's account
                          "Options first; live stocks wait until the options test is settled. Nothing switches on without his "
                          "written yes on the day. What is still open, by day, is live_ready (read live from the open list); the latest test "
                          "results are live_ready.tests"),
@@ -2258,6 +2263,7 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
                   f"{json.dumps({k: f[k] for k in per_turn if k in f}, default=str)}\n\n"
                   "Reply with the JSON object only: begin with { and end with }, no markdown, no text outside it.")
         tap = None
+        opening = {"begun": False, "said": False}
         if speak_live is not None and not batch:
             # 5 Nov 2026 (Madhav: "start speaking while it's still writing the answer"): what code already said (the flag line, the
             # welcome) goes first, then each sentence of the model's answer as soon as it is written and has passed today's check.
@@ -2270,7 +2276,20 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
             if lead:
                 speak_live(_addr(lead))
             live_now = f.get("today_live") or {}
-            tap = AnswerTap(lambda s: (lambda c: speak_live(_addr(c)) if c else None)(live_sentence(s, live_now, f, text_q)))
+
+            def _speak(s: str) -> None:
+                c = live_sentence(s, live_now, f, text_q)
+                if not c:
+                    return
+                if not opening["begun"]:                       # flag 529 (565, S4): "The NSE session is open now." was written and never spoken
+                    opening["begun"] = True
+                    from jarvis.india import livesession as _lso
+                    lead_open = _lso.open_lead(text_q, live_now)
+                    if lead_open and not _lso.says_open(c):
+                        opening["said"] = True
+                        speak_live(_addr(lead_open))
+                speak_live(_addr(c))
+            tap = AnswerTap(_speak)
         try:
             t_model = time.time()
             raw, usage = _call(SYSTEM + "\n" + appmap.for_prompt(), hist, user, post=post, max_tokens=budget, cached=(facts_text, user_c),
@@ -2350,8 +2369,8 @@ def ask(who: str, text: str, thread: str | None = None, mode: str | None = None,
         try:                                   # flag 226: a day recap names its session ("Sir, on Monday 2 Nov, the Nifty closed ...")
             from jarvis.india import livesession as _ls2
             reply["answer"] = _ls2.name_the_day(str(reply.get("answer") or ""), f.get("today_live") or {}, text_q)
-            # flag 529: while the session is open, an answer about now says so ("Sir, the NSE session is open now. ...")
-            reply["answer"] = _ls2.say_open(str(reply.get("answer") or ""), f.get("today_live") or {}, text_q)
+            # flag 529: while the session is open, an answer about the market now says so ("The NSE session is open now. Sir, ...")
+            reply["answer"] = _ls2.say_open(str(reply.get("answer") or ""), f.get("today_live") or {}, text_q, spoken=opening["said"])
         except Exception:  # noqa: BLE001  never in the way of an answer
             pass
     reply = finish(reply, text, model=usage.get("model") not in ("rule", "none"))
@@ -2945,13 +2964,13 @@ def health_flow(text: str) -> dict | None:
         return None
     if not jobs:
         return None
-    try:
-        b = dt.datetime.fromisoformat(str(rm.get("built_at")).replace("Z", "+00:00")).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-        when = b.strftime("%a %-d %b, %H:%M IST")
+    try:                                                # his clock, one way, in the whole sentence (565, S5: one answer had Toronto's and India's)
+        b = dt.datetime.fromisoformat(str(rm.get("built_at")).replace("Z", "+00:00"))
+        when = jobsnow._say(b if b.tzinfo else b.replace(tzinfo=dt.timezone.utc))
     except (TypeError, ValueError):
         when = "the last read-model build"
     if nl["live"]:
-        when = f"{dt.datetime.now(jobsnow.TOR):%a %-d %b, %H:%M} Toronto; missed runs were last checked {when}"
+        when = f"{jobsnow._say(dt.datetime.now(jobsnow.TOR))}; missed runs were last checked {when}"
     head = (f"Sir, {len(jobs) - len(bad)} of {len(jobs)} India jobs ran cleanly at their last run (as of {when})."
             if bad else f"Sir, yes: all {len(jobs)} India jobs ran cleanly at their last run (as of {when}).")
     lines = [f"{x['label']}: {'; '.join(x.get('problems') or ['failed'])}" for x in bad[:5]]
@@ -3241,13 +3260,18 @@ def call_state(rm: dict) -> dict:
 
 # 19 Dec 2026 (flag 505): "Why are the latest stock picks marked?" was answered with a question back (also 12 and 30 Nov), though the facts held
 # the answer: none is marked. "Marked to market", "marked up" and the like are other questions and go to the model.
-MARKED_Q = re.compile(r"^\W*(?:(?:ananta|jarvis|sir|ok|okay|so|and)\W+)*(?:why|are|is|which|what)\b[^?.!]{0,60}\bpicks?\b[^?.!]{0,30}\bmarked\b(?!\s+(?:to|up|down|at|against)\b)[^?.!]{0,40}[?.!]?\s*$", re.I)
+# 25 Dec 2026 (565, S18): "Which picks are marked as pullbacks?", "Which pick marked the biggest gain?" and last week's picks got the same answer, and
+# "Hey Ananta, why ..." or "Tell me why ..." went past it to the model.
+MARKED_Q = re.compile(r"^\W*(?:(?:hey|hi|hello|ananta|jarvis|sir|ok|okay|so|and|please)\W+)*(?:(?:can|could) you (?:please )?(?:tell|explain to) me\s+|(?:please )?(?:tell me|explain)\s+)?"
+                      r"(?:why|are|is|which|what|whether|if)\b[^?.!]{0,60}\bpicks?\b[^?.!]{0,30}\bmarked\b"
+                      r"(?!\s+(?:to|up|down|at|against|the|a|an|in|on|for|by)\b)(?!\s+as\s+(?!(?:being\s+)?(?:old|stale|out of date|outdated)\b))[^?.!]{0,40}[?.!]?\s*$", re.I)
+MARKED_OTHER_DAY = re.compile(r"\b(?:yesterday|last (?:week|month|session)|earlier|previous|older|past|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2} (?:oct|nov|dec|jan)\w*)\b", re.I)
 _FAMILY_ONE = {"PULL": "pullback", "REV": "oversold reversal", "BRK": "breakout"}
 
 
 def marked_flow(text: str) -> dict | None:
     """Whether the latest picks carry the old-data mark, and why, from the decision's own inputs. None (the model answers) when that is not on file."""
-    if not MARKED_Q.match(text or ""):
+    if not MARKED_Q.match(text or "") or MARKED_OTHER_DAY.search(text or ""):
         return None
     try:
         rm = views.readmodel()

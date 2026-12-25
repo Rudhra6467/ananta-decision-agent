@@ -110,6 +110,10 @@ def item_sheet_parts(it: dict, row: dict | None = None, today=None) -> dict:
             pass
     note = re.sub(r"^(First answer[^:]*:|Morning review[^:]*:|Advice:)\s*", "", str(row.get("note") or ""), flags=re.I).strip()
     note = re.sub(r"\s*\((?:[0-9a-f]{7,40}|commit [0-9a-f]{7,40})\)", "", note)          # a commit's code is for the record, not the sheet
+    hand = openlist.held_of(row)                          # 23 Dec 2026 (flag 555): which chat has the job, so he sees it when he is about to ask another
+    if hand:
+        cards.append({"label": "In hand", "value": hand["who"], "sub": "since " + openlist._when(hand.get("since") or 0).split(",")[0]})
+    note = re.sub(r"^In hand:[^|]*?\.\s+", "", note)          # the old way to say it, in the note
     note = note.split(" | ")[0].strip()                                                     # the newest step comes first; older ones are history
     if "Proposal:" in note:                                                                  # a review's first answer is a label; the proposal says what happens
         note = note.split("Proposal:", 1)[1].strip()
@@ -482,7 +486,7 @@ def _why_points(why: str) -> list[str]:
             why = " ".join(ss[1:])
     why = re.sub(r"\s*\b(?:Register|Open list board|Board)\s+[A-Z]?-?\d+[^.]*\.?", "", why)
     for s in S._sentences(why):
-        for part in re.split(r";\s+", s):
+        for part in K.split_outside(r";\s+", s):
             part = _calm(part).strip(" .")
             if len(part.split()) >= 3:
                 out.append(part[:1].upper() + part[1:] + ".")

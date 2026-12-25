@@ -287,7 +287,9 @@ CRYPTO_DB = HOME / "code" / "ananta-decision-agent" / "jarvis.sqlite"
 CRYPTO_TABLES = {
     "conversations": {"ask_messages": "every chat and voice turn with its answer, model, cost and time", "ask_chips": "the follow-up chips shown and tapped",
                       "ask_misunderstood": "questions it did not understand", "people_session": "who it is talking to in each conversation"},
-    "your requests and approvals": {"owner_requests": "your flags and requests with their status and fix notes", "fix_flow": "the fix options offered for a flag and your pick",
+    "your requests and approvals": {"owner_requests": "your flags and requests with their status and fix notes",
+                                    "owner_calls": "the calls Claude took when two things collided, each with the way back and your word on it",
+                                    "owner_notes": "the older notes of an item, kept when a new one takes their place", "fix_flow": "the fix options offered for a flag and your pick",
                                     "pending_actions": "cards waiting for your yes (paper orders, settings, mandate changes)", "journal": "notes you asked it to remember"},
     "paper books and trades": {"evidence_trades": "every $100 evidence trade of the setups", "manual_fills": "your own paper fills", "manual_orders": "your own paper orders",
                                "book500": "the $500 NDAX book", "book500_fills": "its fills", "trade_reviews": "the review of each closed trade", ("trade_gu" "ard_log"): "every refusal by the trade guard",   # spelled in two parts: the guard's coverage test scans files for its name

@@ -26,7 +26,9 @@ COLS = ("id", "num", "t", "by", "kind", "text", "about", "thread", "status", "no
         # 10 Nov 2026 (the open list, jarvis/service/openlist.py): what the item is about (a repeat with the same topic joins it), how many
         # times it was seen, the last sightings, its kind (YOU | WORK | DATE | PARKED), its date, and what closed it
         "topic", "seen", "sightings", "waits", "due", "closed_by", "line",       # line: the item in one plain sentence, when its first words are not one
-        "on_yes")                    # 11 Nov 2026: what his yes in the app does to a YOU item: "done" closes it; empty turns it into work to do
+        "on_yes",                    # 11 Nov 2026: what his yes in the app does to a YOU item: "done" closes it; empty turns it into work to do
+        # 23 Dec 2026 (flags 555 and 568): which chat has the job in hand (openlist.take), and its kind in the pattern book ("P8"), so repeats count themselves
+        "held", "mistake")
 # The flag numbers restart after the 23 Oct reset (Madhav, 25 Oct: "the flag number is 90 plus. didn't we discuss to update the number?"):
 # request 82 is flag 1, 96 is flag 15. The stored number never changes (the repair ledger and the locks cite it); people see and say
 # the flag number, and every lookup takes either.
@@ -60,7 +62,8 @@ def _table(j) -> None:
                  "thread TEXT, status TEXT, note TEXT)")
     have = {r[1] for r in j.db.execute("PRAGMA table_info(owner_requests)")}
     for c, typ in (("num", "INTEGER"), ("updated_t", "INTEGER"), ("pushed", "INTEGER"), ("told", "INTEGER"), ("topic", "TEXT"), ("seen", "INTEGER"),
-                   ("sightings", "TEXT"), ("waits", "TEXT"), ("due", "TEXT"), ("closed_by", "TEXT"), ("line", "TEXT"), ("on_yes", "TEXT")):
+                   ("sightings", "TEXT"), ("waits", "TEXT"), ("due", "TEXT"), ("closed_by", "TEXT"), ("line", "TEXT"), ("on_yes", "TEXT"),
+                   ("held", "TEXT"), ("mistake", "TEXT")):
         if c not in have:
             j.db.execute(f"ALTER TABLE owner_requests ADD COLUMN {c} {typ}")
     if "num" not in have:                                    # number the requests logged before numbers existed, oldest first
@@ -83,7 +86,8 @@ def _select(j, where: str = "", args: tuple = ()) -> list[dict]:
 
 def get(j, ref: str | int) -> dict | None:
     """By id, by flag number ("flag 15", "15") or by stored number ("request 96", "96"). A small number is a flag number when that
-    flag exists (every request before the reset is closed)."""
+    flag exists (every request before the reset is closed). "flag 551" is flag 551 and no other job (flag 555, 23 Dec 2026): from flag 82 on
+    it was read as a stored number and gave flag 470, so a chat's name or his comment could land on somebody else's job."""
     s = str(ref).strip().lower().lstrip("#")
     rows = _select(j, "WHERE id=?", (s,))      # 5 Nov 2026: an id can be all digits ("08332008"); an exact id is never read as a number
     if rows:
@@ -91,6 +95,9 @@ def get(j, ref: str | int) -> dict | None:
     m = re.fullmatch(r"(flag|request)?\s*#?\s*(\d+)", s)
     if m:
         n = int(m.group(2))
+        if m.group(1) == "flag" and n > RESET_AFTER:
+            rows = _select(j, "WHERE num=?", (n + RESET_AFTER,))
+            return rows[0] if rows else None
         if m.group(1) != "request" and n <= RESET_AFTER:
             rows = _select(j, "WHERE num=?", (n + RESET_AFTER,))
             if rows:
@@ -135,7 +142,7 @@ def add(j, kind: str, text: str, about: str | None = None, by: str = "owner", th
     j.db.execute(f"INSERT INTO owner_requests ({', '.join(COLS)}) VALUES ({', '.join('?' * len(COLS))})",
                  (rid, num, int(j.now()), "exam" if exam else by, kind, text, (about or "")[:120], thread,
                   "WONT" if exam else "OPEN", EXAM_NOTE if exam else "", int(j.now()), 1, 1,
-                  (topic or "")[:120] or None, 1, None, waits, due, None, None, None))
+                  (topic or "")[:120] or None, 1, None, waits, due, None, None, None, None, None))
     j.db.commit()
     return {"id": rid, "num": num, "kind": kind, "status": "OPEN",
             "say": f"Flagged as {label(num)}. It's on your flags list, and I'll tell you when it's fixed."}
@@ -153,7 +160,15 @@ def set_status(j, ref: str | int, status: str, note: str = "") -> dict:
     r = get(j, ref)
     if not r:
         raise ValueError(f"no request {ref}")
+    from jarvis.service import openlist
+
+    held = openlist.held_from_note(j, r, note) if note else r["held"]                 # "In hand: <chat>, ..." puts the name on the job, or is refused
+    if status in ("DONE", "WONT"):
+        held = None
     changed = r["status"] != status or (note and note != r["note"])
+    if note:
+        openlist.keep_note(j, r["num"], r["note"], note[:400])
+    j.db.execute("UPDATE owner_requests SET held=? WHERE id=?", (held, r["id"]))
     j.db.execute("UPDATE owner_requests SET status=?, note=?, updated_t=?, pushed=?, told=? WHERE id=?",
                  (status, (note or r["note"] or "")[:400], int(j.now()), 0 if changed and status != "OPEN" else r["pushed"],
                   0 if changed and status != "OPEN" else r["told"], r["id"]))

@@ -1124,7 +1124,7 @@ MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currentl
 # another day, a daily indicator, a decision or another subject: the session's state does not answer it
 NOT_NOW_Q = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
                        r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|crypto|bitcoin|rsi|macd|average|averages|support|resistance|delta|"
-                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation|market[- ]caps?|exposure|"
+                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation|market[- ](?:caps?|shares?|orders?|lots?)|exposure|"
                        # 25 Dec 2026 (565, S31): "Is the TSX market open now?" was answered "The NSE session is open now. No, Sir, ..."
                        r"tsx|toronto|canad\w+|americas?|americans?|wall street|dow|nasdaq|s ?& ?p|asian?|nikkei|hang seng|chin(?:a|ese)|japan\w*|europe\w*|london|ftse|dax|"
                        r"global|world|gift|gold|silver|oil|crude|bonds?|currency|currencies|dollar|forex|mcx|commodit\w+|(?-i:US|U\.S\.?|UK))(?!\w)", re.I)

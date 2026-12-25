@@ -103,7 +103,7 @@ def test_the_guard_against_an_open_that_is_not_so_still_stands():
 # ---------------------------------------------------------------- 25 Dec 2026, the second Claude's round 2 (565, S31)
 def test_another_market_never_gets_indias_open():
     """"Is the TSX market open now?" was answered "The NSE session is open now. No, Sir, the Toronto market is closed until 9:30 am."."""
-    for q in ("Is the TSX market open now?", "Is the US market open now?", "How is the bond market doing right now?", "What is the market cap of TCS now?", "What is my market exposure now?",
+    for q in ("Is the TSX market open now?", "Is the US market open now?", "How is the bond market doing right now?", "What is the market cap of TCS now?", "What is the market share of Jio now?", "What is my market exposure now?",
               "How are the Asian markets doing today?", "How is the gold market right now?", "Is the S&P index up?", "How is the crypto market right now?"):
         assert L.open_lead(q, _live("open")) is None, q
     for q in ("What is the VIX now?", "Tell us how the market is doing now", "How is the fear gauge doing?", "How is the Indian market doing right now?"):

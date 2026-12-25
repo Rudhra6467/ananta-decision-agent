@@ -121,3 +121,25 @@ def test_565_activity_and_cryptos_home_keep_their_lengths(monkeypatch):
     assert K.nwords(K.short_sub(long)["sub"]) <= 9 and "K.short_sub(r) for r in did" in inspect.getsource(SP.home)
     t = K.whole("Every index page now counts its change from the exchange's own close, which Zerodha's app does as well, but the movers do so from Monday on.", 100)
     assert t.endswith("…"), t          # the "but" is left out: the reader has to see that something is
+
+
+def test_565_how_a_change_was_checked_reads_as_a_sentence():
+    """25 Dec 2026 (565's second Claude, S24): "A test: 11): the trail file itself run with node", "A test: app) and (records", and "Who asked for it: Seen
+    again at 00:30"."""
+    import re
+
+    from jarvis.service import places as SP
+
+    f = SP._checked_points
+    assert f("tests/test_sheet_back_582.py (11): the trail file itself run with node (no copy of it)") == ["11 tests: the trail file itself run with node (no copy of it)"]
+    assert f("tests/test_a.py (app) and tests/test_b.py (records); the full suite on the branch") == ["2 tests of the change", "The full suite on the branch"]
+    assert f("tests/test_x.py (23); ten breaks on purpose each turned it red.") == ["23 tests of the change", "Ten breaks on purpose each turned it red"]
+    assert f("tests/test_w.py (the side named; one blip low); the live check (~/ananta_runs/x.md)")[0] == "A test: the side named; one blip low"
+    assert f("tests/test_r.py (4 tests, one with a real runaway regular expression stopped in one second)") == ["4 tests: one with a real runaway regular expression stopped in one second"]
+    rows = [json.loads(x) for x in (ROOT / "docs" / "knowledge" / "changes.jsonl").read_text().splitlines() if x.strip()]
+    for ch in rows:                                                     # the whole book: no count or word with only the closing half of its bracket
+        for x in f(ch.get("checked")):
+            assert not re.match(r"(?:A|\d+) tests?: [\w ]{1,24}\)", x), (ch.get("date"), x)
+    titles = lambda why: [p.get("title") for p in SP.change_page({"date": "2026-12-25", "words": "The first. The second.", "why": why, "status": "built", "market": "india"})["parts"]]          # noqa: E731
+    assert "Why it was needed" in titles("Seen again at 00:30 Indian time on 25 Dec, with no candles of 24 Dec at hand.") and "Who asked for it" not in titles("Seen again at 00:30 Indian time on 25 Dec.")
+    assert "Who asked for it" in titles("Madhav, 11 Nov: \"simple language\"")

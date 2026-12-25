@@ -510,12 +510,19 @@ def _checked_points(text) -> list[str]:
     """How a change was checked, as points: a test file says what it checks (its brackets); a bare test file and a path on the Mac are
     left out of the words, and a change checked only by tests says so once."""
     out, tests = [], 0
-    for part in _split_top(text):
-        m = re.match(r"tests/[\w/.-]+\.py\s*(?:\((.+)\))?$", part, re.S)
+    # 25 Dec 2026 (flag 533, found by 565's second Claude): "test_x.py (11): the trail file run with node (...)" read "A test: 11): the trail file ...", and
+    # two files in one part read "A test: app) and (records": the first bracket is the one that closes, its number is a count, and each file is its own
+    for part in [y for x in _split_top(text) for y in re.split(r"(?:,| and)\s+(?=tests/[\w/.*-]+\.py)", x)]:
+        m = re.match(r"tests/[\w/.*-]+\.py\s*(?:\(((?:[^()]|\([^()]*\))*)\))?\s*(?::\s+(.+))?$", part, re.S)
         if m:
-            tests += 1
-            if m.group(1):
-                out.append(f"A test: {_calm(m.group(1)).strip(' .')}")
+            said, n = (m.group(1) or "").strip(), 1
+            k = re.match(r"(\d+)(?:\s+(?:new\s+)?(?:tests?|checks?))?(?:\s*[:,;]\s*|$)", said)
+            if k:
+                said, n = said[k.end():], int(k.group(1))
+            tests += n
+            x = _calm(re.sub(r"\s*\(?~/[^\s)]+\)?", "", "; ".join(y for y in (said, m.group(2)) if y))).strip(" .:,;")
+            if len(x.split()) >= 3:
+                out.append(f"{'A test' if n == 1 else f'{n} tests'}: {x}")
             continue
         part = re.sub(r"\s*\(?~/[^\s)]+\)?", "", part)
         part = _calm(part).strip(" .;,")
@@ -524,7 +531,7 @@ def _checked_points(text) -> list[str]:
             part = (part[:i] + part[i + 1:]).strip(" .;,")
         if len(part.split()) >= 3:
             out.append(part[:1].upper() + part[1:])
-    if tests and not any(x.startswith("A test") for x in out):
+    if tests and not any(re.match(r"(?:A|\d+) tests?: ", x) for x in out):
         out.insert(0, "A test of the change" if tests == 1 else f"{tests} tests of the change")
     return out[:4]
 
@@ -617,7 +624,8 @@ def change_page(ch: dict) -> dict:
                           K.points([{"text": x, "icon": "dot"} for x in short], title="What changed"),
                           K.ba(ba, title="Before and after") if ba else None,
                           K.points([{"text": x, "icon": "info"} for x in before], title="What was wrong before") if before else None,
-                          K.points([{"text": x, "icon": "person" if x.startswith("You") else "info"} for x in asked], title="Who asked for it") if asked else None,
+                          K.points([{"text": x, "icon": "person" if x.startswith("You") else "info"} for x in asked],
+                                   title="Who asked for it" if _asked_points(ch.get("why")) else "Why it was needed") if asked else None,      # a reason is not a person (533, 565)
                           K.points([{"text": nxt.strip(), "icon": "check"}], title="What happens next"),
                           change_actions(gist, day, full),
                           K.trust(f"From the change book · {day}")],

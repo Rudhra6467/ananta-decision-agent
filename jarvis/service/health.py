@@ -53,7 +53,7 @@ FIX = {"explorer": "Restart it from the main checkout (RUNBOOK_SAFETY.md, 'Explo
                       "and the hourly watch stand still until it works (they cannot read the kill switch).",
        "tier30": "Check Jarvis's daily jobs (tier30.run after the daily close) and the internet (Binance daily candles).",
        "universe_feed": "Restart Jarvis (deploy_jarvis.sh); if it stays down, check the internet and Binance's public API (api.binance.com).",
-       "worker": "Check that the old MacBook Air is plugged in, awake and on the home network, then run: ssh ananta-worker '~/ananta_worker/status'"}
+       "worker": "Open its lid and check that it is plugged in and on the home Wi-Fi. Paper trading does not need it."}
 STATE: dict[str, Any] = {"last_run": None, "jobs_t": None, "running": False, "parts": {}}
 WORKER_QUIET_S = 2 * 3600       # the worker counts as down only after 2 hours unreachable (Madhav, 24 Nov 2026; was 15 minutes)
 # Oct 21: the time of the last round, kept as a row of health_state (last_push = the epoch time, fails = parts checked), so the run
@@ -225,7 +225,8 @@ def checks(j, get: Callable = _get, now: float | None = None) -> dict[str, dict]
         # 24 Nov 2026 (Madhav: "Both"): the worker keeps recording while the main Mac cannot reach it, and the pull takes the missed
         # days later, so a short gap loses nothing. It counts as down after 2 hours (was 15 minutes: three phone notes in one morning).
         out["worker"] = {"ok": w["ok"] or quiet < WORKER_QUIET_S,
-                         "detail": (w["line"][:120] if w["ok"] else f"{w['state'].lower()} for {_mins(quiet)}: {w['line'][:80]}")}
+                         "detail": w["line"][:120] if w["ok"] else worker_words(w, quiet),
+                         "answered": bool(w["ok"])}
     if crypto_frozen():                 # 5 Dec 2026: crypto is switched off on purpose; its parts are not checked, so nothing calls them down
         for part in CRYPTO_PARTS:
             out.pop(part, None)
@@ -237,6 +238,18 @@ def checks(j, get: Callable = _get, now: float | None = None) -> dict[str, dict]
 # crypto is frozen (docs/knowledge/crypto_hold.json), its parts are not checked, and a part already counted down is closed quietly as
 # switched off. Shared parts (Jarvis's jobs, the voice server, the tunnel, the disk, the worker Mac) are still checked.
 CRYPTO_PARTS = ("explorer", "hourly_watch", "eye", "candles", "universe_feed", "hands", "hands_login", "tier30")
+
+
+def worker_words(w: dict, quiet: float) -> str:
+    """Why the worker counts as down, in plain words (Madhav, 20 Dec 2026, on a note that read "ssh: connect to host ... port 22: Host is
+    down": "Error ssh connect is coming again"). The raw line stays in worker.status()."""
+    if w.get("state") == "STALE":
+        return f"the old MacBook Air answers, but has recorded nothing new for {_mins(quiet)}"
+    if w.get("state") == "NEVER":
+        return "the old MacBook Air answers, but has not recorded anything yet"
+    if w.get("state") == "UNREACHABLE" or str(w.get("line", "")).startswith("ssh:"):
+        return f"the old MacBook Air has not answered for {_mins(quiet)}; it is asleep, off, or off the Wi-Fi"
+    return f"the old MacBook Air's check has failed for {_mins(quiet)}: {str(w.get('line', ''))[:80]}"
 
 
 def crypto_frozen() -> bool:
@@ -277,7 +290,9 @@ def watch(j, push: Callable | None = None, get: Callable = _get, now: float | No
         row = j.db.execute("SELECT ok, fails, down_t, last_push FROM health_state WHERE part=?", (part,)).fetchone()
         ok0, fails, down_t, last_push = row if row else (1, 0, None, None)
         name = NAMES.get(part, part)
-        if r["ok"]:
+        # 20 Dec 2026 (flag 509): since when the old MacBook is silent is kept in memory, so a restart started its 2 hours of patience again and
+        # "Back" was sent two minutes later, though it had not answered. A part already down is back only when it has answered.
+        if r["ok"] and not (down_t and r.get("answered") is False):
             if down_t:                                                     # it was DOWN and is back
                 mins = (now - down_t) / 60
                 j.db.execute("UPDATE health_log SET up_t=? WHERE part=? AND up_t IS NULL", (int(now), part))

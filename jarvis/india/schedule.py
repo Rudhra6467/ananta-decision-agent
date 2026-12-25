@@ -67,6 +67,10 @@ TARGETS: dict[str, tuple[list[str], tuple[int, ...] | None]] = {
     # couple of minutes after each options decision point (09:15, 09:30, 09:45, 10:15 IST), session days only. GET and the margin
     # calculator; nothing is ever sent. Here so the March clock change keeps it on Indian time.
     "com.ananta.india.dryrun_realtime": (["09:17", "09:32", "09:47", "10:17"], WEEKDAYS),
+    # 22 Dec 2026 (flag 522; Madhav in chat that day: "yes to that . Please add that to my mac"): the live runner's rehearsal night (records
+    # tests/rehearsal_night.py on the live path, flag 510), started at 09:08 IST on session days, in a process of its own (--detach); it follows
+    # the paper line's decisions against a paper exchange priced by GET and sends nothing. Here so the March clock change keeps it on Indian time.
+    "com.ananta.india.rehearsal": (["09:08"], WEEKDAYS),
     # 18 Dec 2026 (flag 473): the open-high / open-low paper line (flag 443), as installed on 14 Dec: the signal job starts a minute before its
     # 10:15:05 IST read, the score runs after the close. Monday to Saturday in India, as their plists are (a Saturday run finds no session and
     # writes nothing), so today's plists already match and nothing is rewritten until Toronto's clock changes

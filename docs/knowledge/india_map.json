@@ -1,10 +1,10 @@
 {
  "summary": {
-  "built_at": "2026-12-19T09:22:40",
+  "built_at": "2026-12-24T20:50:16",
   "studies": 178,
   "variants": 1551,
   "gap_counts": {
-   "A planned, not done": 35,
+   "A planned, not done": 36,
    "B done, not noted": 0,
    "C proved, not in the paper rules": 15,
    "D in the paper rules, not in the voice's facts": 0,
@@ -12,16 +12,16 @@
    "F the voice has it, but no plain-words name": 2,
    "G a result the screens do not show": 2
   },
-  "gaps_total": 91,
+  "gaps_total": 92,
   "needs_yes": 15,
-  "seconds": 4.3,
+  "seconds": 4.4,
   "later_looks": {
    "held_again": 11,
    "one_look": 23,
    "did_not_hold": 3,
    "words": "Of the 37 versions that held up, 11 held again on other data, 23 rest on one look and are not yet trusted, and 3 did not hold on a later look."
   },
-  "words": "The map holds 178 studies and 1551 variants. 91 mismatches between layers: 35 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 15 need Madhav's yes."
+  "words": "The map holds 178 studies and 1551 variants. 92 mismatches between layers: 36 planned, not done, 15 proved, not in the paper rules, 37 tested, but not at full scale, 2 the voice has it, but no plain-words name, 2 a result the screens do not show; 15 need Madhav's yes."
  },
  "rows": [
   {
@@ -15301,7 +15301,7 @@
    "id": "D27",
    "what": "tracker: WAIT_MADHAV: External SSD and UPS",
    "lane": "SAFE",
-   "fix": "data moves to the SSD when it arrives"
+   "fix": "data moves to the SSD when it arrives; the road for live orders when the home line fails is flag 537 on the open list"
   },
   {
    "class": "A",
@@ -15309,7 +15309,7 @@
    "id": "D28",
    "what": "tracker: WAIT_MADHAV: Residential-status answer (Zerodha, accountant)",
    "lane": "SAFE",
-   "fix": "decides NRO conversion timing; not needed for research"
+   "fix": "on the open list as flag 547 since 21 Dec 2026: whose account makes the first real trade (the connected one is his fathe"
   },
   {
    "class": "A",
@@ -15491,6 +15491,14 @@
    "class": "A",
    "meaning": "planned, not done",
    "id": "EXIT_LESSON:BRK:GAVE_BACK",
+   "what": "an approved draft with no study answering it",
+   "lane": "SAFE",
+   "fix": "register and run it, or record why not"
+  },
+  {
+   "class": "A",
+   "meaning": "planned, not done",
+   "id": "LEAGUE_GAP:others:H20:run_extension",
    "what": "an approved draft with no study answering it",
    "lane": "SAFE",
    "fix": "register and run it, or record why not"

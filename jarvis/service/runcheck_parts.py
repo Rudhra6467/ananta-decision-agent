@@ -331,12 +331,30 @@ PARTS: list[dict] = [
      "severity": "low", "since": "2026-11-16", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
      "min_work": 1,
      "proof": {"log": "{india}/paper/shadow/sf1/rows.jsonl", "regex": r'"entry_session": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
+    # 20 Dec 2026: LS1, the LifeSci-AI theme watch (records india/ls1.py), one sealed row per entry session from the evening run, after SF1
+    {"id": "india_ls1", "name": "India LS1 LifeSci-AI watch: the next session's row recorded (evening run)", "job": "com.ananta.india.evening", "area": "india",
+     "severity": "low", "since": "2026-12-21", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
+     "min_work": 1,
+     "proof": {"log": "{india}/paper/shadow/ls1/rows.jsonl", "regex": r'"entry_session": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
+    # 20 Dec 2026: LS1-E, the watch's event lines (records india/ls1events.py), rebuilt each evening
+    {"id": "india_ls1_events", "name": "India LS1 LifeSci-AI watch: the event lines rebuilt (evening run)", "job": "com.ananta.india.evening", "area": "india",
+     "severity": "low", "since": "2026-12-21", "cadence": {"daily": "06:50", "tz": IST, "days": "01234", "holidays": True, "grace": 3 * 3600},
+     "min_work": 1,
+     "proof": {"log": "{india}/paper/shadow/ls1/events.json", "regex": r'"built_on": "(?P<d>\d{4}-\d\d-\d\d)"', "tz": IST}},
     # 10 Dec 2026 (flag 437): the live dry run's real-time job (flag 424, installed 9 Dec): its file for each session, named by the Indian
     # date (records scripts/live_dry_run.py reads today's Indian date since 10 Dec). Read-only; a missed run is seen the same morning.
     {"id": "india_dryrun_realtime", "name": "India live dry run, real-time form (09:17-10:17 IST, nothing sent)", "job": "com.ananta.india.dryrun_realtime",
      "area": "india", "severity": "low", "since": "2026-12-11",
      "cadence": {"daily": "09:17", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
      "proof": {"files": "{runs}/../ananta_live/india_dryrun/realtime/dryrun_{date}.json", "min_bytes": 100, "must_contain": '"nothing_sent": true'}},
+    # 22 Dec 2026 (flag 522): the rehearsal night's job (installed that day with Madhav's yes): each session's file, named by the Indian date and
+    # written as the night starts, so a night that never started is seen the same morning. A night that started and then died is named by the
+    # records' morning hunt (scripts/pattern_check.py P6: its file still says running, and no process holds its lock).
+    {"id": "india_rehearsal", "name": "India rehearsal night of the live runner (from 09:08 IST, nothing sent)", "job": "com.ananta.india.rehearsal",
+     "area": "india", "severity": "medium", "since": "2026-12-23",
+     "cadence": {"daily": "09:08", "tz": IST, "days": "01234", "holidays": True, "grace": 2 * 3600},
+     "proof": {"files": "{runs}/../ananta_live/india_rehearsal/{date}/rehearsal.json", "min_bytes": 50,
+               "must_contain": '"nothing_sent_to_zerodha": true'}},
     # 18 Dec 2026 (flag 473): the open-high / open-low paper line's two jobs (flag 443, installed 14 Dec): each session's signals at 10:15 IST
     # and its score after the close. The score takes every unscored closed session, so a late one is not a miss until the next morning.
     {"id": "india_ohl1_signal", "name": "India open-high/open-low paper line: the session's signals (10:15 IST)", "job": "com.ananta.india.ohl1paper.signal",

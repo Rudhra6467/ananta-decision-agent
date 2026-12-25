@@ -25,6 +25,17 @@ THE RULES (kept by code, not by memory)
   8. What closed lately travels with the list (closed_lately: the last CLOSED_HOURS, newest first, each by its name with what closed it and
      the proof), so every reader can say what got done, not only what is open (11 Nov 2026, Madhav: "it also gets updates back when done
      and keeps a track of them as well").
+  9. One job, one chat (23 Dec 2026, flag 555; Madhav, 22 Dec: "Are there anything that can overlap like this"). A job in hand carries the
+     name of its chat in a field of its own (take, free). Another chat is refused, and told who has it. A note is written only over the words
+     it was read with (write_note). On 22 Dec one job was built twice, and one fault was found twice.
+ 10. Nothing found is left (23 Dec 2026, flags 557 and 568; Madhav: "found something that needs attention. Do not leave it unattended"). A
+     fault on the list carries its kind in the pattern book (mistake="P8"), so repeats count themselves; work past its day is overdue, as a
+     date is; and a fault that comes back after its repair says so: the second time, find where it was born.
+
+ 11. When two things collide, somebody takes the call (23 Dec 2026; Madhav: "someone to take a call in case of conflicts ... so Claude can take
+     decisions in that scenario which are aligned with Ananta's goal"). The chat that meets the conflict decides by CALL_LINES, in their order,
+     writes the call down (call) and tells him in one line. What is his (NOT_CLAUDES) is asked, never decided. He can turn every call around,
+     and how often he does is counted (call_answer): that is how we see whether the calls are his.
 
   collect(j)        the list
   short(j)          a few lines of it for every turn of a conversation
@@ -32,12 +43,16 @@ THE RULES (kept by code, not by memory)
   apply_closes(j)   the change book's `closes` applied (the 15-minute loop)
   open_item(j, ...) put a new hand-kept item on the board with its kind
   set_kind(j, ...)  set an item's kind, date or topic
+  take(j, ...)      a chat takes a job, or is told who has it; free(j, ...) gives it back with what is left
+  write_note(j, ..) a new note, only over the words it was read with; notes_of(j, num) the older ones, which are kept
+  repeats(j)        the kinds of mistake on the list, each with its flags
+  call(j, ...)      a conflict decided by Claude, with the reason and the way back; call_answer(j, ...) his word on it; calls(j) the last ones
   answer(j, ...)    his answer from the app: yes, no, done, or later (clears it from his notifications for a week); logged
   clear_all(j)      everything waiting cleared from his notifications for a week; it all stays on the list
   quiet_keys(j)     what is cleared from his notifications now (the bell, Home's Needs you, the phone reminders)
   problems(j)       what is wrong with the list itself
   text(j)           the list as plain lines (python scripts/open_list.py)
-Read-only except close / apply_closes / open_item / set_kind / answer / clear_all. Nothing here trades or changes a rule."""
+Read-only except close / apply_closes / open_item / set_kind / take / free / write_note / call / call_answer / answer / clear_all. Nothing here trades or changes a rule."""
 from __future__ import annotations
 
 import json
@@ -50,7 +65,9 @@ CHANGES = ROOT / "docs" / "knowledge" / "changes.jsonl"
 KINDS = ("YOU", "WORK", "DATE", "PARKED")
 KIND_WORDS = {"YOU": "needs your yes", "WORK": "work to do", "DATE": "waiting for a date or for evidence", "PARKED": "parked on purpose"}
 STALE_DAYS = 14
+MISTAKE_FROM = 1798174800                   # Fri 25 Dec 2026, 00:00 Toronto: from then on every new India item says its kind of mistake, or none
 FLOW_FINAL = ("deployed", "cancelled", "noted")
+RUNNING = "ananta-agent-research"          # the folder the services run from
 _APPLIED: dict = {"m": None}
 
 
@@ -83,6 +100,14 @@ def advice_of(note: str | None) -> str | None:
 
 def _day(t) -> str:
     return time.strftime("%Y-%m-%d", time.gmtime(float(t or 0)))
+
+
+def _his_day(t) -> str:
+    """The day in Toronto. 23 Dec 2026: a due day is his day; read in UTC, an item due today was overdue from 7 pm on."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    return dt.datetime.fromtimestamp(float(t or 0), ZoneInfo("America/Toronto")).date().isoformat()
 
 
 _NOTE_PREFIX = re.compile(r"^(First answer[^:]*:|Morning review[^:]*:|Advice:)\s*", re.I)
@@ -153,8 +178,12 @@ def _board(j, now: float) -> list[dict]:
             it["advice"] = advice_of(note)
         if kind in ("YOU", "WORK") and now - last > STALE_DAYS * 86400:
             it["stale"] = True
-        if kind == "DATE" and r.get("due") and r["due"] < _day(now):
+        if kind != "PARKED" and r.get("due") and r["due"] < _his_day(now):          # work too, since 23 Dec 2026: two jobs stood past their day unsaid
             it["overdue"] = True
+        if h := held_of(r):
+            it["in_hand"] = held_words(h)
+        if r.get("mistake"):
+            it["mistake"] = r["mistake"]
         out.append(it)
     return out
 
@@ -228,7 +257,7 @@ def collect(j, now: float | None = None) -> dict:
     work = sorted([x for x in board if x["kind"] == "WORK"], key=lambda x: not x.get("first"))        # his "do this first" items lead
     dated = sorted([x for x in board if x["kind"] == "DATE"] + [x for x in due if x["kind"] == "DATE"], key=lambda x: (x.get("due") or "9999", str(x["id"])))
     parked = [x for x in board if x["kind"] == "PARKED"] + [x for x in due if x["kind"] == "PARKED"] + _strategies()
-    nxt = next((x for x in dated if x.get("due") and x["due"] >= _day(now)), None)
+    nxt = next((x for x in dated if x.get("due") and x["due"] >= _his_day(now)), None)
     counts = {"YOU": sum(x["count"] for x in you), "WORK": len(work), "DATE": len(dated), "PARKED": len(parked)}
     s = lambda n, one, many: f"{n} {one if n == 1 else many}"                          # noqa: E731
     line = (f"Open list: {s(counts['YOU'], 'thing needs', 'things need')} your yes, {s(counts['WORK'], 'is', 'are')} work to do, "
@@ -239,6 +268,7 @@ def collect(j, now: float | None = None) -> dict:
             "you": you, "work": work, "dated": dated, "parked": parked, "stale": stale, "problems": problems(j, board=board),
             "quiet": sorted(quiet_keys(j, now)),
             "closed_lately": closed_lately(j, now=now)[:12],
+            "calls": [{"id": f"call {c['num']}", "who": c["who"], "flags": c["flags"], "words": call_words(c), "when": _when(c["t"]), "his": c["his"]} for c in calls(j, now=now)],
             "kinds": KIND_WORDS,
             "how": ("This is the only place that says what is open. Say an item by its name ('flag 53', 'CHECKPOINT-30'). Something not on this "
                     "list is not open: it is done, dropped or was never filed. A dated note or the morning page is history, not the list.")}
@@ -275,7 +305,7 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
     except (OSError, ValueError):
         return {"state": "the live-ready plan is not on file (records india/registrations/liveready_plan_v1.json)"}
     skip = set(plan.get("not_before_live") or [])
-    today = _day(now)
+    today = _his_day(now)
     left, done_n, open_n, seen = [], 0, 0, set()
     # 8 Dec 2026 (readiness run, flag 428): an item the plan moved to a later day stays listed on its first day too, and was counted there:
     # asked "are we ready to go live?", Ananta said "Mon 7 Dec (overdue): done: ..." for items whose day is now Wed 9, Thu 10 or Fri 18.
@@ -294,7 +324,9 @@ def liveready(j, now: float | None = None, path: Path | None = None) -> dict:
             if rows and rows[0].get("status") in ("DONE", "WONT"):
                 closed.append(f)
             else:
-                still.append({"flag": f, "line": (whole_clip(plain(rows[0].get("text") or "", 140), 140) if rows else "not on the list")})
+                # 20 Dec 2026: his own plain line first. The record's first sentence is its source ("Found 20 Dec by ..."), so "what is left?"
+                # named five items without saying what any of them is
+                still.append({"flag": f, "line": (whole_clip(rows[0].get("line") or plain(rows[0].get("text") or "", 140), 220) if rows else "not on the list")})
         done_n += len(closed)
         open_n += len(still)
         if still:
@@ -379,7 +411,8 @@ def close(j, num: int, how: str, done: bool = True, by: str = "", quiet: bool = 
         return {**r, "already": True}
     now = int(j.now())
     status = "DONE" if done else "WONT"
-    j.db.execute("UPDATE owner_requests SET status=?, note=?, closed_by=?, updated_t=?, pushed=?, told=? WHERE id=?",
+    keep_note(j, num, r["note"], (how or r["note"] or "")[:400])
+    j.db.execute("UPDATE owner_requests SET status=?, note=?, closed_by=?, updated_t=?, pushed=?, told=?, held=NULL WHERE id=?",
                  (status, (how or r["note"] or "")[:400], (by or "")[:240], now, 1 if quiet else 0, 1 if quiet else 0, r["id"]))
     try:
         f = j.db.execute("SELECT state, log FROM fix_flow WHERE num=?", (int(num),)).fetchone()
@@ -394,8 +427,12 @@ def close(j, num: int, how: str, done: bool = True, by: str = "", quiet: bool = 
 
 def apply_closes(j, path: Path | None = None, force: bool = False) -> list[int]:
     """Rule 5: the change book's `closes` close their items. Each entry is a stored number (134) or {"num": 134, "how": "...", "done": true,
-    "quiet": true}. Cheap: the file is read again only when it has changed."""
+    "quiet": true}. Cheap: the file is read again only when it has changed.
+    Only the running folder's book closes anything (23 Dec 2026): a side copy holds lines of work that is not in yet, and reading the list from
+    there closed their items before the repair existed (run note of 18 Dec)."""
     p = path or CHANGES
+    if path is None and ROOT.name != RUNNING and ROOT in Path(p).parents:
+        return []
     try:
         m = p.stat().st_mtime
     except OSError:
@@ -427,8 +464,10 @@ def apply_closes(j, path: Path | None = None, force: bool = False) -> list[int]:
 
 
 def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None = None, topic: str | None = None, advice: str | None = None,
-              by: str = "claude", on_yes: str | None = None, line: str | None = None) -> dict:
+              by: str = "claude", on_yes: str | None = None, line: str | None = None, mistake: str | None = None) -> dict:
     """A new hand-kept item on the board with its kind. The same words or the same topic as an open item join it (no second copy).
+    mistake: its kind in the pattern book, "P1" to "P14" (records india/registrations/patterns_v1.json), or "none" when it is no fault but a task,
+    a date or a question (flag 568, 23 Dec 2026). A fault filed again under the topic of a closed item says that it came back.
     line: the item in one plain sentence for the app (5 Dec 2026, Madhav: "What is the language used in here? Why is it still very bad"):
     `text` is the record, with its sources and codes; `line` is what he reads. An India item opened without one is named in problems()."""
     from jarvis.service import requests_log
@@ -437,11 +476,21 @@ def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None 
         raise ValueError(f"kind is one of {KINDS}")
     if line and RECORD_WORDS.search(line):
         raise ValueError("the plain line carries a file path or a code: write it for Madhav, in plain words")
+    mistake = _mistake(mistake)
     market = market if market in ("crypto", "india", "both") else "crypto"
+    before = [x["num"] for x in requests_log._select(j, "WHERE topic=? AND status='DONE'", (topic[:120],))] if topic else []
     where = {"india": "[Indian market · list] ", "crypto": "[Crypto · list] ", "both": "[Both markets · list] "}[market]
     r = requests_log.add(j, "idea", where + text.strip(), about=f"list:{market}", by=by, topic=topic, waits=waits, due=due)
-    if advice and not r.get("duplicate"):
-        j.db.execute("UPDATE owner_requests SET note=? WHERE num=?", (("Advice: " + advice)[:400], r["num"]))
+    if mistake:
+        j.db.execute("UPDATE owner_requests SET mistake=? WHERE num=?", (mistake, r["num"]))
+        j.db.commit()
+    came_back = (f"It came back: {requests_log.label(before[0])} was closed as done. The second time, find where it was born before you repair it."
+                 if before and not r.get("duplicate") else "")
+    if came_back:
+        r["came_back"], r["say"] = [requests_log.label(n) for n in before], f"{r['say']} {came_back}"
+    if (advice or came_back) and not r.get("duplicate"):
+        note = " | ".join(x for x in (f"Advice: {advice}" if advice else "", came_back) if x)
+        j.db.execute("UPDATE owner_requests SET note=? WHERE num=?", (whole_clip(note, 400), r["num"]))
         j.db.commit()
     if on_yes and not r.get("duplicate"):                # "done": his yes closes it (a look, a confirmation); otherwise a yes makes it work to do
         j.db.execute("UPDATE owner_requests SET on_yes=? WHERE num=?", (on_yes, r["num"]))
@@ -450,6 +499,27 @@ def open_item(j, text: str, waits: str, market: str = "crypto", due: str | None 
         j.db.execute("UPDATE owner_requests SET line=? WHERE num=?", (whole_clip(line, 300), r["num"]))
         j.db.commit()
     return r
+
+
+def _mistake(x: str | None) -> str | None:
+    if x is None:
+        return None
+    x = str(x).strip()
+    if x.lower() == "none":
+        return "none"
+    if not re.fullmatch(r"P\d{1,2}", x.upper()):
+        raise ValueError("the kind of mistake is its name in the pattern book (P1, P2 ...), or none")
+    return x.upper()
+
+
+def repeats(j) -> dict[str, list[int]]:
+    """Every fault on the list by its kind in the pattern book: {"P8": [flag numbers, oldest first]}. The book's own past cases stand in the book."""
+    from jarvis.service import requests_log
+
+    out: dict[str, list[int]] = {}
+    for r in requests_log._select(j, "WHERE COALESCE(mistake, 'none') != 'none'"):
+        out.setdefault(r["mistake"], []).append(requests_log.flag_no(r["num"]) or r["num"])
+    return {k: sorted(v) for k, v in sorted(out.items(), key=lambda x: int(x[0][1:]))}
 
 
 # 5 Dec 2026: what marks a line as the record's words rather than Madhav's: a file path or name, an audit or test code, an internal name
@@ -745,8 +815,9 @@ def clear_all(j, by: str = "Madhav", now: float | None = None) -> dict:
 
 
 def set_kind(j, num: int, waits: str, due: str | None = None, topic: str | None = None, seen: int | None = None, advice: str | None = None,
-             line: str | None = None, touch: bool = False) -> dict:
-    """line: the item in one plain sentence. touch: it was looked at and kept today (rule 7: the 14 days start again)."""
+             line: str | None = None, touch: bool = False, mistake: str | None = None) -> dict:
+    """line: the item in one plain sentence. touch: it was looked at and kept today (rule 7: the 14 days start again). mistake: its kind in the
+    pattern book ("P8"), or "none"."""
     if waits not in KINDS:
         raise ValueError(f"kind is one of {KINDS}")
     r = _get(j, num)
@@ -760,8 +831,220 @@ def set_kind(j, num: int, waits: str, due: str | None = None, topic: str | None 
         j.db.execute("UPDATE owner_requests SET line=? WHERE id=?", (whole_clip(line, 300), r["id"]))
     if touch:
         j.db.execute("UPDATE owner_requests SET updated_t=? WHERE id=?", (int(j.now()), r["id"]))
+    if mistake:
+        j.db.execute("UPDATE owner_requests SET mistake=? WHERE id=?", (_mistake(mistake), r["id"]))
     j.db.commit()
     return _get(j, num)
+
+
+# ---------------------------------------------------------------- one job, one chat (flag 555, 23 Dec 2026)
+class Held(ValueError):
+    """The job is with another chat. Its words say with whom: stop, and tell Madhav."""
+
+
+def held_of(r: dict | None) -> dict | None:
+    """Who has this job in hand: {"who", "since", "where", "session"}; None when nobody does."""
+    try:
+        h = json.loads((r or {}).get("held") or "null")
+    except (TypeError, ValueError):
+        return None
+    return h if isinstance(h, dict) and h.get("who") else None
+
+
+def held_words(h: dict) -> str:
+    """"Ananta project brief edits, since Wed 23 Dec, 7:50 am Toronto, in ananta-records-memory"."""
+    return f"{h['who']}, since {_when(h.get('since') or 0)}" + (f", in {h['where']}" if h.get("where") else "")
+
+
+def _chat_id(session: str | None) -> str:
+    return re.split(r"[/_]", str(session or "").strip().rstrip("/"))[-1]
+
+
+def same_chat(h: dict, who: str = "", session: str = "") -> bool:
+    """By the chat's link when both sides have one, else by its name (a scheduled run has a new link every day, and one name)."""
+    name = lambda x: " ".join(str(x or "").split()).casefold()                      # noqa: E731
+    return bool(_chat_id(session) and _chat_id(session) == _chat_id(h.get("session"))) or bool(name(who) and name(who) == name(h.get("who")))
+
+
+def _refuse(r: dict, h: dict) -> Held:
+    return Held(f"{r['label']} is with {held_words(h)}. Stop and tell Madhav: he may not know that the other chat has it.")
+
+
+def take(j, num: int, who: str, session: str = "", where: str = "", his_words: str = "", run: bool = False, now: float | None = None) -> dict:
+    """A chat takes a job before it begins. who: the chat's name as Madhav sees it. session: its link. where: the folder or branch.
+    Refused (Held) while another chat has it, except on Madhav's word (his_words, kept on the note), or for a scheduled run (run=True) when the
+    job is due by today and nothing on it has moved since the day before. 22 Dec 2026: two chats built 558, and nothing on the job said so."""
+    r = _get(j, num)
+    if not r or r["status"] in ("DONE", "WONT"):
+        raise ValueError(f"no open item {num}")
+    who = " ".join(str(who or "").split())[:80]
+    if len(who) < 3 or who.lower().startswith("nobody"):
+        raise ValueError("say which chat takes it, by the name Madhav sees")
+    now, h, note = int(now or j.now()), held_of(r), r.get("note") or ""
+    mine = bool(h) and same_chat(h, who, session)
+    if h and not mine:
+        stood = run and r.get("due") and r["due"] <= _his_day(now) and _his_day(r.get("updated_t") or h.get("since") or now) < _his_day(now)
+        if not his_words.strip() and not stood:
+            raise _refuse(r, h)
+        why = f'on his word: "{his_words.strip()}"' if his_words.strip() else "by the run, since it was due and had not moved since the day before"
+        note = whole_clip(f"Taken over from {h['who']} {why}" + (f" | {note}" if note else ""), 400)
+    held = {"who": who, "since": h["since"] if mine else now, "session": session or (h.get("session") if mine else "") or "",
+            "where": where or (h.get("where") if mine else "") or ""}
+    done = j.db.execute("UPDATE owner_requests SET held=?, note=?, updated_t=?, status='PLANNED', pushed=CASE WHEN status='OPEN' THEN 0 ELSE pushed END, "
+                        "told=CASE WHEN status='OPEN' THEN 0 ELSE told END WHERE id=? AND COALESCE(held, '')=? AND COALESCE(note, '')=?",
+                        (json.dumps(held, ensure_ascii=False), note, now, r["id"], r.get("held") or "", r.get("note") or "")).rowcount
+    j.db.commit()
+    if done == 1:
+        keep_note(j, num, r.get("note"), note)
+        j.db.commit()
+    if done != 1:                                           # another chat was quicker by a moment: read it again and answer from what stands there now
+        return take(j, num, who, session, where, his_words, run, now)
+    return _get(j, num)
+
+
+def free(j, num: int, who: str, left: str, session: str = "", now: float | None = None) -> dict:
+    """The chat that has the job gives it back, with what is left and where the work stands (a chat that stops takes its promises with it: 564)."""
+    r = _get(j, num)
+    h = held_of(r)
+    if not h:
+        raise ValueError(f"nobody has item {num} in hand")
+    if not same_chat(h, who, session):
+        raise _refuse(r, h)
+    if len(left.strip()) < 10:
+        raise ValueError("say what is left and where the work stands")
+    new = whole_clip(left.strip() + (f" | {r['note']}" if r.get("note") else ""), 400)
+    done = j.db.execute("UPDATE owner_requests SET held=NULL, note=?, updated_t=? WHERE id=? AND COALESCE(note, '')=?",
+                        (new, int(now or j.now()), r["id"], r.get("note") or "")).rowcount
+    if done == 1:
+        keep_note(j, num, r.get("note"), new)
+    j.db.commit()
+    return _get(j, num) if done == 1 else free(j, num, who, left, session, now)           # the note moved in between: put it before what stands there now
+
+
+def write_note(j, num: int, was: str, new: str, now: float | None = None) -> dict:
+    """A new note, only over the words it was read with (20 Dec 2026: a run wrote over his "Do this first"). Nothing is cut in silence: a note
+    keeps 400 characters, and a longer one is refused."""
+    r = _get(j, num)
+    if not r:
+        raise ValueError(f"no item {num}")
+    if len(new) > 400:
+        raise ValueError(f"the note has {len(new)} characters and 400 are kept: shorten it, or put the rest in the item's words")
+    done = j.db.execute("UPDATE owner_requests SET note=?, updated_t=? WHERE id=? AND COALESCE(note, '')=?",
+                        (new, int(now or j.now()), r["id"], was or "")).rowcount
+    if done == 1:
+        keep_note(j, num, was, new)
+    j.db.commit()
+    if done != 1:
+        raise ValueError(f"{r['label']}'s note changed since you read it, and nothing was written. It says now: {_get(j, num).get('note') or 'nothing'}")
+    return _get(j, num)
+
+
+def keep_note(j, num: int, old: str | None, new: str | None) -> None:
+    """The words a new note takes the place of are kept (20 Dec 2026: a run wrote over his "Do this first"; a note holds 400 characters, so an older part
+    falls off its end). notes_of() reads them back."""
+    if old and old != new and old not in str(new or ""):
+        j.db.execute("CREATE TABLE IF NOT EXISTS owner_notes (t INTEGER, num INTEGER, note TEXT)")
+        j.db.execute("INSERT INTO owner_notes VALUES (?,?,?)", (int(j.now()), int(num), old))
+
+
+def notes_of(j, num: int) -> list[dict]:
+    """The older notes of an item, newest first."""
+    if not j.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='owner_notes'").fetchone():
+        return []
+    return [{"t": t, "when": _when(t), "note": x} for t, x in j.db.execute("SELECT t, note FROM owner_notes WHERE num=? ORDER BY t DESC, rowid DESC", (int(num),))]
+
+
+def held_from_note(j, r: dict, note: str) -> str | None:
+    """The old way to take a job, a note "In hand: <chat>, since ..., in <folder>. ..." (22 Dec 2026), puts the name on the job too, and is refused
+    like take(). "In hand: nobody" and "Free again" take the name off. Any other note leaves the name as it is."""
+    if re.match(r"\s*(?:free again\b|in hand:\s*nobody\b)", note or "", re.I):
+        return None
+    m = re.match(r"\s*In hand:\s*([^|]+)", note or "", re.I)
+    if not m:
+        return r.get("held")
+    first = re.split(r"\.(?:\s|$)", m.group(1).strip())[0]
+    who = re.split(r",\s*(?:since|in)\b", first)[0].strip(" .,")[:80]
+    where = re.search(r",\s*in\s+(.+)$", first)
+    h = held_of(r)
+    if h and not same_chat(h, who):
+        raise _refuse(r, h)
+    return json.dumps({"who": who, "since": h["since"] if h else int(j.now()), "session": (h or {}).get("session") or "",
+                       "where": where.group(1).strip()[:120] if where else (h or {}).get("where") or ""}, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------- when two things collide (23 Dec 2026)
+# The first line that tells the two apart decides. The order is what Ananta is for: first that no money and no record is harmed, then that tonight's
+# session runs, then the next live-ready check; only then what is nearer to being finished, and who was there first.
+CALL_LINES = {"both": "both can be kept", "safe": "it keeps the money, the record or a check safe", "tonight": "tonight's session needs it",
+              "golive": "the next live-ready check needs it", "finished": "it is tested and finished, and the other is not", "first": "it was there first"}
+# Madhav's, always: real money and anything at Zerodha, the locked rules and marks, the live day, accounts and sign-ins, spending, his family, and
+# whatever cannot be undone. A call that reads like one of these is refused here, and asked.
+NOT_CLAUDES = re.compile(r"\breal (?:money|order|trade)s?\b|\blive (?:day|date|order)s?\b|LIVE_ORDERS|ENFORCE|\bpass marks?\b|\bpaper rules?\b|\b(?:un)?lock(?:ed)?\b|"
+                         r"\bZerodha account\b|\bpasswords?\b|\bpay(?:s|ing|ment)?\b|\bspend(?:s|ing)?\b|\bdelet(?:e|es|ed|ing)\b|\bfather\b|\bfamily\b", re.I)
+CALL_DAYS = 7
+
+
+def _call_table(j) -> None:
+    j.db.execute("CREATE TABLE IF NOT EXISTS owner_calls (num INTEGER PRIMARY KEY, t INTEGER, who TEXT, session TEXT, flags TEXT, what TEXT, decided TEXT, "
+                 "because TEXT, undo TEXT, his TEXT, his_words TEXT, his_t INTEGER)")
+
+
+def calls(j, days: float = CALL_DAYS, now: float | None = None) -> list[dict]:
+    """The calls of the last days, newest first. Reading writes nothing: before the first call there is no table, and that is no call."""
+    keys = ("num", "t", "who", "session", "flags", "what", "decided", "because", "undo", "his", "his_words", "his_t")
+    if not _has_calls(j):
+        return []
+    return [{**dict(zip(keys, r)), "flags": json.loads(r[4] or "[]")} for r in
+            j.db.execute(f"SELECT {', '.join(keys)} FROM owner_calls WHERE t >= ? ORDER BY num DESC", (int((now or j.now()) - days * 86400),))]
+
+
+def _has_calls(j) -> bool:
+    return j.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='owner_calls'").fetchone() is not None
+
+
+def call_words(c: dict) -> str:
+    return (f"{c['what'].rstrip('. ')}. Decided: {c['decided'].rstrip('. ')}, because {CALL_LINES[c['because']]}. To turn it around: {c['undo'].rstrip('. ')}.")
+
+
+def call(j, who: str, what: str, decided: str, because: str, undo: str, flags=(), session: str = "", push=None, now: float | None = None) -> dict:
+    """One conflict, decided by Claude. what: the two things that collided. because: a line of CALL_LINES, the first one that tells them apart.
+    undo: how to turn it around; a thing with no way back is Madhav's. flags: the jobs it touches. push: his phone (one line, once)."""
+    if because not in CALL_LINES:
+        raise ValueError(f"because is one of {', '.join(CALL_LINES)}: the first one, in this order, that tells the two apart")
+    for name, x in (("what collided", what), ("what was decided", decided), ("how to turn it around", undo)):
+        if len(str(x or "").strip()) < 10:
+            raise ValueError(f"say {name}, in one plain sentence" + (". What cannot be undone is Madhav's to decide" if x is undo else ""))
+    if m := NOT_CLAUDES.search(f"{decided} {undo}"):
+        raise ValueError(f"this is Madhav's call, not Claude's (\"{m.group(0)}\"): ask him, and leave everything as it stands until he answers")
+    if len(" ".join(str(who or "").split())) < 3:
+        raise ValueError("say which chat takes the call, by the name Madhav sees")
+    _call_table(j)
+    now = int(now or j.now())
+    n = (j.db.execute("SELECT COALESCE(MAX(num), 0) FROM owner_calls").fetchone()[0] or 0) + 1
+    j.db.execute("INSERT INTO owner_calls (num, t, who, session, flags, what, decided, because, undo) VALUES (?,?,?,?,?,?,?,?,?)",
+                 (n, now, " ".join(who.split())[:80], session, json.dumps([int(x) for x in flags]), what.strip()[:400], decided.strip()[:400], because, undo.strip()[:300]))
+    j.db.commit()
+    c = calls(j, 1, now)[0]
+    if push:
+        c["told"] = push("Claude took a call", f"Call {n}: {call_words(c)}"[:480])
+    return c
+
+
+def call_answer(j, num: int, his: str, words: str = "", now: float | None = None) -> dict:
+    """His word on a call: "right", or "wrong" (then it is turned around, and the reason goes into the rule)."""
+    if his not in ("right", "wrong"):
+        raise ValueError("his word on a call is right or wrong")
+    _call_table(j)
+    if j.db.execute("UPDATE owner_calls SET his=?, his_words=?, his_t=? WHERE num=?", (his, words[:300], int(now or j.now()), int(num))).rowcount != 1:
+        raise ValueError(f"no call {num}")
+    j.db.commit()
+    return next(c for c in calls(j, 36500) if c["num"] == int(num))
+
+
+def calls_score(j) -> dict:
+    """How often his word was the same: the one measure of whether the calls are his."""
+    n = {} if not _has_calls(j) else dict(j.db.execute("SELECT COALESCE(his, 'open'), COUNT(*) FROM owner_calls GROUP BY 1").fetchall())
+    return {"all": sum(n.values()), "right": n.get("right", 0), "wrong": n.get("wrong", 0), "open": n.get("open", 0)}
 
 
 # ---------------------------------------------------------------- the list checks itself
@@ -786,6 +1069,12 @@ def problems(j, board: list[dict] | None = None) -> list[str]:
         # 5 Dec 2026 (Madhav: "Why is it still very bad"): an India item the app shows in the record's words, not a plain line
         if x.get("market") in ("india", "both") and x.get("source") == "board" and (not x.get("own_line") or RECORD_WORDS.search(x.get("line") or "")):
             out.append(f"{x['id']} has no plain line for the app: write one (set_kind line=)")
+    try:                                                        # rule 10: a new item says whether it is a fault, and of which kind
+        for r in requests_log._select(j, "WHERE status IN ('OPEN','PLANNED') AND by='claude' AND t >= ? AND COALESCE(mistake, '')=''", (MISTAKE_FROM,)):
+            if market_of(r) in ("india", "both"):
+                out.append(f"{r['label']} does not say its kind of mistake: give it one from the pattern book, or none (set_kind mistake=)")
+    except Exception:  # noqa: BLE001
+        pass
     try:
         have = {r[0] for r in j.db.execute("SELECT num FROM owner_requests")}
         for ln in CHANGES.read_text().splitlines():
@@ -800,19 +1089,19 @@ def problems(j, board: list[dict] | None = None) -> list[str]:
 
 
 def text(j, now: float | None = None) -> str:
-    """The list as plain lines, for the morning page and for a work session."""
+    """The list as plain lines, for the morning page and for a work session. Every item is printed (flag 555): it stopped at 40 in each part, and
+    on 22 Dec 2026 a chat told Madhav that a fault was not on the list; it was the 45th."""
     d = collect(j, now)
     L = [d["line"], f"(as of {d['as_of']})", ""]
 
-    def block(title: str, rows: list[dict], cap: int = 40) -> None:
+    def block(title: str, rows: list[dict]) -> None:
         L.append(f"## {title} ({len(rows)})")
-        for x in rows[:cap]:
-            bits = [f"due {x['due']}" if x.get("due") else "", f"seen {x['seen']} times" if x.get("seen") else "", "STALE" if x.get("stale") else "",
-                    "OVERDUE" if x.get("overdue") else "", x.get("state") or ""]
+        for x in rows:
+            bits = [f"IN HAND: {x['in_hand']}" if x.get("in_hand") else "", f"due {x['due']}" if x.get("due") else "",
+                    f"seen {x['seen']} times" if x.get("seen") else "", "STALE" if x.get("stale") else "",
+                    "OVERDUE" if x.get("overdue") else "", x["mistake"] if str(x.get("mistake") or "none") != "none" else "", x.get("state") or ""]
             tail = "; ".join(b for b in bits if b)
             L.append(f"- {x['id']} [{x.get('market')}] {x['line']}" + (f" ({tail})" if tail else "") + (f" Advice: {x['advice']}" if x.get("advice") else ""))
-        if len(rows) > cap:
-            L.append(f"- … and {len(rows) - cap} more")
         if not rows:
             L.append("- nothing")
         L.append("")
@@ -820,7 +1109,14 @@ def text(j, now: float | None = None) -> str:
     block("Needs your yes", d["you"])
     block("Work to do", d["work"])
     block("Waiting for a date or for evidence", d["dated"])
-    block("Parked on purpose", d["parked"], cap=12)
+    cold = [x for x in d["parked"] if x.get("market") == "crypto"]                    # crypto is frozen: each is named, in one line
+    block("Parked on purpose", [x for x in d["parked"] if x not in cold])
+    if cold:
+        L[-1:] = [f"- crypto, {len(cold)} more: {', '.join(str(x['id']) for x in cold)}", ""]
+    if d["calls"]:
+        n = calls_score(j)
+        L.append(f"## Calls Claude took, the last {CALL_DAYS} days ({n['all']} in all: he agreed with {n['right']}, turned {n['wrong']} around)")
+        L += [f"- {c['id']} [{c['who']}, {c['when']}] {c['words']}" + (f" His word: {c['his']}." if c["his"] else "") for c in d["calls"]] + [""]
     if d["problems"]:
         L.append("## The list's own problems")
         L += [f"- {p}" for p in d["problems"]]

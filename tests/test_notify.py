@@ -13,7 +13,7 @@ def _g():
                        now=lambda: 1_800_000_000, db_file="jarvis_guest_lee_x_com.sqlite")
 
 
-def test_subscribe_and_push_to_each_device(monkeypatch, tmp_path):
+def test_no_browser_or_home_screen_app_gets_notes(monkeypatch, tmp_path):
     monkeypatch.setattr(notify, "KEYS", tmp_path)
     monkeypatch.setattr(notify, "PRIV", tmp_path / "p.pem")
     monkeypatch.setattr(notify, "PUB", tmp_path / "p.txt")
@@ -24,12 +24,17 @@ def test_subscribe_and_push_to_each_device(monkeypatch, tmp_path):
         pass
     else:
         raise AssertionError("a bad subscription was stored")
+    # 20 Dec 2026 (Madhav: "No other phone needs it"): a browser or a Home Screen app can no longer turn notes on
     sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}}
-    assert notify.subscribe(g, sub)["devices"] == 1
+    try:
+        notify.subscribe(g, sub)
+    except ValueError as exc:
+        assert "only on Madhav's iPhone" in str(exc)
+    else:
+        raise AssertionError("another device was let in")
     sent = []
     monkeypatch.setattr(pywebpush, "webpush", lambda s, data, **k: sent.append((s["endpoint"], data)))
-    assert notify.web_push(g, "BTC: your watch fired", "waiting for your yes") == 1
-    assert sent and "your watch fired" in sent[0][1]
+    assert notify.devices(g) == 0 and notify.web_push(g, "BTC: your watch fired", "waiting for your yes") == 0 and sent == []
     assert len(notify.public_key()) > 40
 
 

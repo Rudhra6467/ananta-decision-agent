@@ -83,7 +83,7 @@ def test_reads_agent_data_and_audits_actions():
         fills = j.approve("o@x.com", "all")
         assert isinstance(fills, list) and not j.portfolio()["pending"]
     assert j.set_mode("o@x.com", "auto", confirm=True) == "AUTO"
-    j.register_push("o@x.com", "ExponentPushToken[abc]", "iPhone")
+    j.register_push("o@x.com", "ExponentPushToken[abc]", "iPhone 17 Pro")
     assert j.push_tokens() == ["ExponentPushToken[abc]"]
     snap = j.record_snapshot()
     assert snap and snap["explorer"] > 0 and j.history(1)["points"]

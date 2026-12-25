@@ -1388,13 +1388,13 @@ class Lookups:
     def t_comment_flag(self, num: float, words: str) -> dict:
         from jarvis.service import fixflow, requests_log
 
-        row = requests_log.get(self.j, int(num))               # the flag number he says; the stored number works too
+        row = requests_log.get(self.j, f"flag {int(num)}") or requests_log.get(self.j, int(num))               # the flag number he says; the stored number works too
         return fixflow.comment(self.j, int(row["num"]) if row else int(num), words)
 
     def t_choose_fix(self, num: float, option: float, words: str = "") -> dict:
         from jarvis.service import fixflow, requests_log
 
-        row = requests_log.get(self.j, int(num))               # he says the flag number (25 Oct); the stored number works too
+        row = requests_log.get(self.j, f"flag {int(num)}") or requests_log.get(self.j, int(num))               # he says the flag number (25 Oct); the stored number works too
         r = fixflow.choose(self.j, int(row["num"]) if row else int(num), max(0, int(option) - 1), words)
         try:
             requests_log.notify(self.j)

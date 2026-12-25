@@ -115,3 +115,18 @@ def test_a_high_item_reaches_the_phone_once_a_day_and_the_scan_is_in_the_self_ch
     assert selfcheck.tell(items, lambda t, b: sent.append((t, b)), NOW + 3600, state) == [] and len(sent) == 1, "not twice in a day"
     assert len(selfcheck.tell(items, lambda t, b: sent.append((t, b)), NOW + 90000, state)) == 1, "again the next day if still wrong"
     assert "agree" in [k for k, _ in selfcheck.CHECKS] and selfcheck.SOURCE_CHECK["self-scan"] == "agree"
+
+
+def test_india_scan_does_not_call_madhavs_own_answer_a_disagreement(tmp_path, monkeypatch):
+    """20 Dec 2026: he said yes to the one draft at 07:31, after the card was built at 21:30 the night before; the scan called the card wrong."""
+    from jarvis.india import views
+
+    now = calendar.timegm(time.strptime("2026-11-07 13:00", "%Y-%m-%d %H:%M"))
+    c = {"day": "2026-11-06", "built_at": "2026-11-07T02:30:30+00:00", "headline": "6 Nov: ... ; 1 draft waits for your yes or skip.", "market": {},
+         "not_done": {"summary": {"up": {"movers": 5}}}, "ananta": {"chosen": [{"symbol": "A"}]}}
+    row = lambda at: [{"key": "k", "lane": "DECISION", "state": "APPROVED", "decided_at": at}]
+    _india(tmp_path, monkeypatch, [c])
+    monkeypatch.setattr(views, "_queue_rows", lambda: row("2026-11-07T12:31:58+00:00"))
+    assert not [x for x in selfparts.scan(now=now) if "waiting" in x["what"]]
+    monkeypatch.setattr(views, "_queue_rows", lambda: row("2026-11-07T01:00:00+00:00"))       # answered before the card: the card is wrong
+    assert [x for x in selfparts.scan(now=now) if "says 1 draft waits for Madhav's yes, but none is waiting" in x["what"]]

@@ -38,6 +38,9 @@ BUILD_READERS = [RECORDS / "india" / n for n in ("readmodel.py", "morningview.py
 INTERNAL = [
     ("manifests/*.jsonl", "an ingest or run log; the data it records reaches Ananta through the built tables"),
     ("manifests/*_build.json", "a build receipt"),
+    # 23 Dec 2026 (flag 566): the close's repair of 22 Dec (flag 550) left one of each, and the fact map failed from 00:30 that night
+    ("manifests/*.before_*", "a copy kept so a change can be taken back; nothing reads it"),
+    ("manifests/*.lock", "a file lock: one reader of Zerodha's closes at a time (records india/kite_index.py)"),
     ("manifests/quotebook_names.json", "the name list behind the quote book"),
     ("manifests/data_inventory.json", "ops: the data inventory (read by lineage and the morning review)"),
     ("manifests/datacheck.json", "ops: freshness check (morning review)"), ("manifests/firewall.json", "ops: sealed-data firewall"),
@@ -88,6 +91,21 @@ INTERNAL = [
     ("paper/shadow/sf1/score.json", "SF1's score: nothing is scored before the 20th session after 16 Nov and no verdict before 60 falling evenings; "
                                     "saying its clock in the Ask is an open item"),
     ("paper/shadow/sf1/scores.jsonl", "SF1's score rows, one per evening: no verdict before 60 falling evenings; saying its clock is flag 204"),
+    # 20 Dec 2026: LS1, the LifeSci-AI theme watch (records india/ls1.py), a shadow; the Ask reads it through the read model (ask.lifesci_facts)
+    ("paper/shadow/ls1/.lock", "LS1's file lock (one writer at a time)"),
+    ("paper/shadow/ls1/rows.jsonl", "LS1's sealed rows: each member's standing on the evening, the basket and the control; read through the read model"),
+    ("paper/shadow/ls1/scores.jsonl", "LS1's score rows: basket vs control vs Nifty over 20 sessions; no reading before 20 rows, no claim before 240"),
+    ("paper/shadow/ls1/score.json", "LS1's summary (the read model's lifesci_watch section carries the same words)"),
+    ("paper/shadow/ls1/events.json", "LS1-E: the watched companies' exchange announcements since 16 Oct sorted into kinds (records india/ls1events.py); "
+                                      "the read model's lifesci_watch.events carries the totals and the newest"),
+    ("paper/shadow/ls1/ai_evidence.jsonl", "LS1-E: each announcement in which a watched company names AI, appended once with the time Ananta first saw it"),
+    # 20 Dec 2026 20:22 (Madhav: "tell Ananta what to do with results"): the documents, the results read and its suggestions (records india/ls1events.py
+    # docs, india/ls1results.py); the Ask reads them through the read model's lifesci_watch section
+    ("paper/shadow/ls1/docs.json", "LS1-E docs: the watched companies' investor presentations, press releases and call transcripts read since 16 Oct (AI, R&D and outlook lines)"),
+    ("paper/shadow/ls1/results.json", "LS1-R: each watched company's latest quarter read by the results playbook, with its suggestion to Madhav (words, never orders)"),
+    ("paper/shadow/ls1/suggestions.jsonl", "LS1-R: one suggestion per company per quarter, written once with the close and the Nifty Pharma at the time"),
+    ("paper/shadow/ls1/suggestion_scores.jsonl", "LS1-R: each suggestion scored 20 sessions on against the Nifty Pharma"),
+    ("paper/shadow/ls1/suggestion_score.json", "LS1-R: the suggestions' record; nothing read before 20 are scored"),
     # 18 Dec 2026 (flags 474, 482, 458): the open-high / open-low paper line's sessions are counted from its scored files by the Ask
     # (ask.ohl1_facts) and the loss review's JSON is read by ask.loss_review_facts; the rest are the proof behind them
     ("paper/ohl1/summary.json", "the open-high/open-low line's summary, written by hand at its 20- and 40-session reads; the Ask counts the scored files itself"),

@@ -44,6 +44,7 @@ READ_EXT = (".md", ".json", ".jsonl", ".txt", ".csv")
 READ_ROOTS = ("india/registrations", "docs")                  # read_record's reach inside the records checkout
 NEVER = (("docs", "library"),)                                # 11 Dec 2026 (the outside review): the knowledge library is never read, whatever the checkout holds
 MAX_BATCH = 20
+MAX_LIST = 80                                                 # 20 Dec 2026: 25 cut the newest items (512-515) off what Claude was shown, unsaid
 OK_ORIGINS = re.compile(r"^https://([a-z0-9-]+\.)*(claude\.ai|claude\.com|anthropic\.com|livetrading247\.com)$")
 router = APIRouter()
 
@@ -272,13 +273,14 @@ def what_needs_me(args: dict) -> dict:
         board = _safe(lambda: openlist._board(j, now))
         due = _safe(lambda: openlist._due(j))
         rows = (board if isinstance(board, list) else []) + (due if isinstance(due, list) else [])
-        keep = ("id", "kind", "market", "line", "due", "since", "overdue", "stale", "advice", "source")
+        rows = sorted(rows, key=lambda r: r.get("market") == "crypto")          # India and shared first; crypto is frozen
+        keep = ("id", "kind", "market", "line", "due", "since", "overdue", "stale", "advice", "source", "in_hand", "mistake")
         by_kind = {k: [{x: r[x] for x in keep if r.get(x) is not None} for r in rows if r.get("kind") == k] for k in openlist.KINDS}
         return {"as_of": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(now)),
                 "needs_your_yes": ({"line": w.get("line"), "count": w.get("count"),
                                     "items": [{k: x.get(k) for k in ("id", "market", "title", "line", "say") if x.get(k)} for x in w.get("items") or []]}
                                    if isinstance(w, dict) and "items" in w else w),
-                "open_list": {"you": by_kind["YOU"], "work": by_kind["WORK"][:25], "dated": by_kind["DATE"][:25], "parked_count": len(by_kind["PARKED"]),
+                "open_list": {"you": by_kind["YOU"], "work": by_kind["WORK"][:MAX_LIST], "dated": by_kind["DATE"][:MAX_LIST], "parked_count": len(by_kind["PARKED"]),
                               "kinds": openlist.KIND_WORDS, **({"error": board} if isinstance(board, dict) else {})},
                 "live_ready": _safe(lambda: openlist.liveready(j, now=now, path=_plan()))}
     finally:
@@ -299,25 +301,14 @@ def paper_books(args: dict) -> dict:
             "guardrails": rm.get("guardrails")}
 
 
-_RESULT = re.compile(r"Result:\s*\**\s*(PASS|FAIL)\b\**\s*[.:]?\**\s*([^\n]*)", re.I)
-
-
 def _prelive_tests() -> dict:
-    """The latest result of each pre-live test (records india/registrations/prelive/T<n>_<date>.md), as jarvis/india/ask.py reads them."""
-    folder = records() / "india" / "registrations" / "prelive"
-    best: dict = {}
-    for p in sorted(folder.glob("T*_20??-??-??.md")):
-        m = re.match(r"(T\d+)(?:_([a-z]+))?_(\d{4}-\d{2}-\d{2})\.md$", p.name)
-        r = _RESULT.search(p.read_text()) if m else None
-        if not (m and r):
-            continue
-        name = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
-        if name in best and best[name]["date"] >= m.group(3):
-            continue
-        best[name] = {"test": name, "date": m.group(3), "result": r.group(1).upper(), "line": re.sub(r"[*_`]", "", r.group(2)).strip()[:220],
-                      "source": _where(p)}
-    rows = sorted(best.values(), key=lambda x: (int(re.sub(r"\D", "", x["test"].split()[0]) or 0), x["test"]))
-    return {"tests": rows, "passed": [x["test"] for x in rows if x["result"] == "PASS"], "failed": [x["test"] for x in rows if x["result"] == "FAIL"]}
+    """The latest result of each pre-live test, by the Ask's own reader (jarvis/india/ask.py latest_tests), so Ananta and Claude can never say
+    two different things. 20 Dec 2026: this file had its own copy, which missed the Ask's fix of 18 Dec (flag 495): it still called T14
+    failed after its pass of 13 Dec."""
+    from jarvis.india import ask
+
+    d = ask.latest_tests(records() / "india" / "registrations" / "prelive")
+    return {"tests": d["prelive"], "passed": d["passed"], "failed": d["failed"], "meaning": d["meaning"]}
 
 
 def evidence(args: dict) -> dict:
@@ -329,11 +320,20 @@ def evidence(args: dict) -> dict:
             "gate": {"counters": research.get("gate_counters"), "g02": research.get("gate"),
                      "meaning": "D15 is the clean-session count toward G02's 30; D16 and D32 are the gate's other rows (D32 the weekly India exam)"},
             "exam": research.get("exam"),
-            "research": _pick(research, "studies", "verdicts", "versions_tested", "ledger_result_rows", "stale_input_sessions", "exit_book"),
-            "trials": rm.get("trials"),
-            "notable_results": rm.get("notable_results"),
+            # 20 Dec 2026: the short, dated parts stand first. The answer is cut at MAX_CHARS, and the tests and the replay stood last, behind
+            # 80,000 characters of studies, so Claude never saw them
             "prelive_tests": _safe(_prelive_tests),
-            "nightly_replay": _safe(lambda: {**(_json_file(replay).get("summary") or {}), "source": _where(replay)} if replay.exists() else _missing(replay))}
+            "nightly_replay": _safe(lambda: {**(_json_file(replay).get("summary") or {}), "source": _where(replay)} if replay.exists() else _missing(replay)),
+            "trials": rm.get("trials"),
+            "research": _pick(research, "studies", "verdicts", "versions_tested", "ledger_result_rows", "stale_input_sessions", "exit_book"),
+            "notable_results": rm.get("notable_results")}
+
+
+def newest_read(folder: Path) -> Path | None:
+    """The newest go-live read by the day in its name. 20 Dec 2026: the second read is called liveready_read_<day>.md, and only golive_read_*
+    was looked for, so Claude was handed the read of 4 Dec as the latest on the day the new one was written."""
+    found = [(m.group(1), p) for p in folder.glob("*_read_*.md") if (m := re.fullmatch(r"(?:golive|liveready)_read_(\d{4}-\d{2}-\d{2})\.md", p.name))]
+    return max(found)[1] if found else None
 
 
 def golive_checklist(args: dict) -> dict:
@@ -341,7 +341,7 @@ def golive_checklist(args: dict) -> dict:
     and the latest go-live read. Nothing goes live without Madhav's written yes on the day."""
     reg = records() / "india" / "registrations"
     pm = reg / "pass_marks_v1.md"
-    reads = sorted((reg / "prelive").glob("golive_read_*.md")) if (reg / "prelive").is_dir() else []
+    read = newest_read(reg / "prelive")
     from jarvis.service import openlist
 
     def live_ready():
@@ -351,12 +351,14 @@ def golive_checklist(args: dict) -> dict:
         finally:
             j.close()
 
-    return {"checklist": ({"text": _section(pm.read_text(), "Going live"), "source": _where(pm)} if pm.exists() else _missing(pm)),
-            "plan": ({"text": (reg / "golive_plan_v1.md").read_text()[:20000], "source": _where(reg / "golive_plan_v1.md")}
-                     if (reg / "golive_plan_v1.md").exists() else _missing(reg / "golive_plan_v1.md")),
+    # 20 Dec 2026: what is newest stands first. The answer is cut at MAX_CHARS, and the newest read stood last, so its end (Madhav's own
+    # answers) and the rule were what fell off; now only the old plan's text can be cut
+    return {"rule": "Nothing switches on without Madhav's written yes on the day (INDIA_LOCK.md Rule A). This connector cannot switch anything.",
+            "latest_read": ({"text": read.read_text()[:20000], "source": _where(read)} if read else None),
             "live_ready": _safe(live_ready),
-            "latest_read": ({"text": reads[-1].read_text()[:20000], "source": _where(reads[-1])} if reads else None),
-            "rule": "Nothing switches on without Madhav's written yes on the day (INDIA_LOCK.md Rule A). This connector cannot switch anything."}
+            "checklist": ({"text": _section(pm.read_text(), "Going live"), "source": _where(pm)} if pm.exists() else _missing(pm)),
+            "plan": ({"text": (reg / "golive_plan_v1.md").read_text()[:20000], "source": _where(reg / "golive_plan_v1.md")}
+                     if (reg / "golive_plan_v1.md").exists() else _missing(reg / "golive_plan_v1.md"))}
 
 
 def read_record(args: dict) -> dict:
@@ -476,6 +478,14 @@ def _capped(data: Any) -> str:
     if len(text) <= MAX_CHARS:
         return text
     return text[:MAX_CHARS] + f"\n... [cut: the record is {len(text):,} characters; ask for one part, or read the file with read_record]"
+
+
+def lost_in_the_cut(data: Any) -> list[str]:
+    """The top-level parts of an answer that MAX_CHARS cuts into or off, so the morning hunt can say it (records scripts/pattern_check.py)."""
+    if not isinstance(data, dict) or len(json.dumps(_clean(data), ensure_ascii=False, default=str, indent=1)) <= MAX_CHARS:
+        return []
+    keys = list(data)
+    return [k for n, k in enumerate(keys) if len(json.dumps(_clean({x: data[x] for x in keys[:n + 1]}), ensure_ascii=False, default=str, indent=1)) > MAX_CHARS]
 
 
 def _call(params: dict) -> dict:

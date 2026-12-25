@@ -114,3 +114,15 @@ def test_it_is_said_before_the_first_sentence_only(monkeypatch):
     written, spoken = _voice(monkeypatch, Q, "Sir, the Nifty is up a little. Bank Nifty is flat. The fear gauge is calm.")
     assert spoken.count("NSE session is open now") == 1 and written.count("NSE session is open now") == 1
     assert L.says_open("So far the Nifty is up 0.2%.") and L.open_lead(Q, _live("open")) and L.say_open("So far the Nifty is up 0.2%.", _live("open"), Q) == "So far the Nifty is up 0.2%."
+
+
+def test_which_market_is_asked_about_not_which_words_are_beside_it():
+    """Round 3, S43: "Is the market falling because of oil today?" had lost the sentence, and "How is the Hong Kong market now?" had it."""
+    for q in ("Is the market falling because of oil today?", "Is the Nifty falling because of the US today?", "How is the market now, and the dollar?", "How is the market reacting to the world news now?",
+              "How is the market today, Tuesday?", "What is the market doing on this Tuesday?", "How is the market now compared to last week?", "Is the market closed now?", "How is the stock market in India right now?",
+              "What did gold do to the market today?", "Is the Nifty above its support now?", "How is the Nifty now, and what is its RSI?", "Market now?", "Why is the market up today after the Fed?"):
+        assert L.open_lead(q, _live("open")) == L.OPEN_WORDS, q
+    for q in ("How is the Hong Kong market now?", "How are the German markets now?", "how are us markets doing now", "Is the U.S. market open now?", "Is the US stock market open now?", "How is the housing market now?",
+              "What is the market price of Reliance now?", "What does the index fund cost now?", "How many sessions has the index options line recorded so far?", "What is the GIFT Nifty at now?",
+              "Is the market for gold open now?", "Is the market in Toronto open now?", "What is the VIX in the US now?", "Is an index put cheap at the moment?", "Which index do you use now?", "Is the market open on Monday?"):
+        assert L.open_lead(q, _live("open")) is None, q

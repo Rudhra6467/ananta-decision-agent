@@ -100,6 +100,23 @@ def say(r: dict) -> str:
             f"{STATUS_WORDS.get(r.get('status'), '')}{why}")
 
 
+def newest(rows: list[dict], n: int, cut: int) -> list[str]:
+    """The newest n lines for an answer, oldest first. 25 Dec 2026 (565, the second Claude's S56): the repairs of one Friday were to push the whole week, and
+    his pause after the 20th live trade, out of what Claude reads, and nothing said that the list was cut. His own decisions keep their place, and the first
+    line says how many are left out, of which days."""
+    if len(rows) <= n:
+        return [say(r)[:cut] for r in rows]
+    his = [r for r in rows if r.get("status") == "decided"][-(n - 2):]
+    others = [r for r in rows if not any(r is x for x in his)]
+    kept = {id(r) for r in his + others[-(n - 1 - len(his)):]}
+    left: dict = {}
+    for r in rows:
+        if id(r) not in kept:
+            left[_day(r.get("date"))] = left.get(_day(r.get("date")), 0) + 1
+    head = f"(not all: {len(kept)} of {len(rows)} lines; left out: " + ", ".join(f"{c} of {d}" for d, c in left.items())
+    return [(head[: cut - 2].rstrip(", ") + ")")] + [say(r)[:cut] for r in rows if id(r) in kept]
+
+
 def recent(days: float = 7, market: str | None = None, now: float | None = None, limit: int = 40) -> list[dict]:
     since = time.strftime("%Y-%m-%d", time.localtime((now or time.time()) - days * 86400))
     return [r for r in changes() if str(r.get("date") or "") >= since and _mkt(r, market)][-limit:]
@@ -439,8 +456,7 @@ def brief(market: str, now: float | None = None) -> dict:
     out = {"how": ("Ananta's book about itself, in short, present on every turn: use it ONLY when the question is about Ananta itself (what "
                    "changed, is anything wrong, how does a part work, what do you keep); the full book (about_ananta) comes with a clear "
                    "question about Ananta. Never say you cannot know what was done in the back end.")}
-    rows = recent(3, now=now)[-8:]
-    out["changes_last_3_days"] = [say(r)[:160] for r in rows]
+    out["changes_last_3_days"] = newest(recent(3, now=now, limit=400), 8, 160)
     out["audits_and_reviews_last_7_days"] = reviews(7, now=now)[-6:]
     try:
         if market == "crypto":
@@ -495,6 +511,6 @@ def about_ananta(text: str, market: str, check: bool = True) -> dict:
     except Exception as exc:  # noqa: BLE001
         out["morning_review"] = {"error": type(exc).__name__}
     out["changes_on_this"] = [say(r)[:320] for r in search(text, limit=8)]
-    out["changes_last_7_days"] = [say(r)[:200] for r in recent(7)][-10:]
+    out["changes_last_7_days"] = newest(recent(7, limit=400), 10, 200)
     out["parts"] = parts(market)
     return out

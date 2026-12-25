@@ -1121,13 +1121,32 @@ MARKET_NOW_Q = re.compile(rf"\b{_MKT}\b[^.?!]{{0,40}}\b(?:right now|now|currentl
                           rf"|\bwhere(?:'s| is| are)\b[^.?!]{{0,20}}\b{_MKT}\b|\bhow(?:'s| is| are)\b[^.?!]{{0,20}}\b{_MKT}\b"
                           rf"|\bwhat(?:'s| is)\b[^.?!]{{0,30}}\b(?:happening|going on)\b[^.?!]{{0,30}}\b{_MKT}\b"
                           rf"|\b(?:is|are)\b[^.?!]{{0,12}}\b{_MKT}\b[^.?!]{{0,12}}\b(?:up|down|flat|open|green|red)\b", re.I)
-# another day, a daily indicator, a decision or another subject: the session's state does not answer it
-NOT_NOW_Q = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
-                       r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|crypto|bitcoin|rsi|macd|average|averages|support|resistance|delta|"
-                       r"should (?:i|we)|would you|will the|close[sd]?|expiry|holiday|holidays|p/?e|valuation|market[- ](?:caps?|shares?|orders?|lots?)|exposure|"
-                       # 25 Dec 2026 (565, S31): "Is the TSX market open now?" was answered "The NSE session is open now. No, Sir, ..."
-                       r"tsx|toronto|canad\w+|americas?|americans?|wall street|dow|nasdaq|s ?& ?p|asian?|nikkei|hang seng|chin(?:a|ese)|japan\w*|europe\w*|london|ftse|dax|"
-                       r"global|world|gift|gold|silver|oil|crude|bonds?|currency|currencies|dollar|forex|mcx|commodit\w+|(?-i:US|U\.S\.?|UK))(?!\w)", re.I)
+# 25 Dec 2026 (565, S43): a list of other subjects took the sentence away from "Is the market falling because of oil today?" and left it before "How is the
+# Hong Kong market now?". What counts is which market is named: the Nifty and the like are India's; "market" and "index" are by the word before them and behind.
+_INDIAS = re.compile(r"(?<!gift )(?<!gift-)\b(?:bank ?nifty|nifty(?: ?50)?|sensex|nse|vix|fear gauge)\b(?!(?:['\u2019]s)?\s+(?:index\s+)?(?:funds?|etfs?|bees|options?|lots?|puts?|calls?|futures?)\b)"
+                     r"(?!\s+in\s+(?:the\s+)?(?:us\b|u\.s|america))", re.I)
+_A_MARKET = re.compile(r"\b(?:markets?|index|indices)\b(?!\s+(?:caps?|capitali[sz]ation|shares?|prices?|values?|orders?|lots?|exposure|funds?|options?|puts?|calls?|etfs?|makers?|hours?|"
+                       r"holidays?|research)\b)(?!\s+(?:in|of|at|for)\s+(?!(?:the\s+)?(?:indian?|mumbai|nse|general|total|moment|whole|day)\b))", re.I)
+_KIND_OF = {"stock", "share", "equity", "cash", "whole", "overall", "broad", "broader", "entire", "wider"}          # words that may stand between
+_OURS = {"the", "our", "this", "today's", "indian", "india's", "india", "a", "is", "are", "was", "were", "how's", "what's", "where's", "of", "in", "and", "or", "nse", "domestic", "local", "did", "does", "has"}
+OTHER_SUBJECT = re.compile(r"\b(?:crypto|bitcoin|rsi|macd|delta|should (?:i|we)|would you|will the|expiry|holidays?|p/?e|valuation)\b", re.I)
+OTHER_DAY = re.compile(r"\b(?:yesterday|tomorrow|last (?:week|month|session|year)|next|close[sd]?|" + "|".join(WEEKDAYS) + r"|\d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|"
+                       r"nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2})\b", re.I)
+NOW_WORD = re.compile(r"\b(?:right now|now|currently|at the moment|today|so far|this (?:" + "|".join(WEEKDAYS) + r"))\b", re.I)
+
+
+def _asks_of_india(q: str) -> bool:
+    if _INDIAS.search(q):
+        return True
+    for m in _A_MARKET.finditer(q):
+        before = [w.lower().replace("\u2019", "'").strip(".'") for w in re.findall(r"[\w'\u2019&.]+", q[:m.start()])]
+        while before and before[-1] in _KIND_OF:
+            before.pop()
+        if not before or before[-1] in _OURS:
+            return True
+    return False
+
+
 FIRST_SAYS_IT = re.compile(r"\b(?:right now|so far|is (?:still )?open|session is (?:on|under ?way|live)|open (?:now|session)|live (?:now|prices?|at))\b", re.I)
 
 
@@ -1135,7 +1154,10 @@ def open_lead(question: str, live: dict | None) -> str | None:
     """The sentence that says the session is open, when the question is about the market now and it is open; else None (flag 529)."""
     if not question or not isinstance(live, dict) or (live.get("clock") or {}).get("state") != "open":
         return None
-    return OPEN_WORDS if MARKET_NOW_Q.search(question) and not NOT_NOW_Q.search(question) else None
+    for q in (question, *re.split(r"[,;?!]\s+|(?<=\w\w)\.\s+", question)):          # "How is the Nifty now, and what is its RSI?": the first half asks it
+        if MARKET_NOW_Q.search(q) and _asks_of_india(q) and not OTHER_SUBJECT.search(q) and (NOW_WORD.search(q) or not OTHER_DAY.search(q)):
+            return OPEN_WORDS
+    return None
 
 
 def says_open(sentence: str) -> bool:

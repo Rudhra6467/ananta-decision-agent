@@ -255,3 +255,19 @@ def test_the_book_tells_the_audits_apart_and_fits_under_the_tool_cap(tmp_path, m
     keys = list(o.keys())
     assert keys.index("audits_and_reviews_last_7_days") < keys.index("parts") and "changes_on_this" in o
     assert len(_json.dumps(o, default=str)) < 20000, "the whole block must fit the Ask's tool cap with room to spare"
+
+
+def test_565_the_list_of_changes_says_what_it_leaves_out_and_keeps_his_decisions():
+    """25 Dec 2026 (565, the second Claude's S56): ten repairs of one Friday pushed the week, and Madhav's pause after the 20th live trade, out of what Claude
+    reads, and nothing said that the list was cut."""
+    from jarvis import selfknow as SK
+    rows = ([{"date": "2026-12-23", "market": "india", "status": "live", "words": f"Wednesday {i}."} for i in range(4)]
+            + [{"date": "2026-12-24", "market": "india", "status": "decided", "words": "Madhav's pause after the 20th live trade."}]
+            + [{"date": "2026-12-25", "market": "india", "status": "built", "words": f"Friday {i}."} for i in range(10)])
+    out = SK.newest(rows, 8, 160)
+    assert len(out) == 8 and out[0].startswith("(not all: 7 of 15 lines; left out: 4 of ") and out[0].endswith(")") and "4 of" in out[0].split(",")[1]
+    assert "pause after the 20th" in out[1] and out[-1].split(": ")[1].startswith("Friday 9") and all(len(x) <= 160 for x in out)
+    assert SK.newest(rows[:8], 8, 160) == [SK.say(r)[:160] for r in rows[:8]]                     # nothing left out, nothing said
+    his = [{**rows[4], "words": f"His {i}."} for i in range(12)] + rows[-3:]
+    out = SK.newest(his, 8, 160)
+    assert len(out) == 8 and out[-1].split(": ")[1].startswith("Friday 9")                         # many decisions: the newest repair is still there

@@ -55,15 +55,11 @@ def launchd(text: str | None = None) -> dict[str, dict]:
 
 
 def last_wrote(job: str, agents: Path | None = None) -> tuple[dt.datetime | None, bool | None]:
-    """(when the job last wrote its log, whether it is a service that always runs); (None, None) when its file is there and cannot be read.
+    """(when the job last wrote its log, whether it is a service that always runs); (None, None) when its file is gone or cannot be read (S51).
     25 Dec 2026 (565, the second Claude's S29): a job file cut in half gives an error of its own kind (ExpatError), and with it every question to Claude
     failed. Nothing here may stand in the way of an answer."""
     try:
-        raw = ((agents or AGENTS) / f"{PREFIX}{job}.plist").read_bytes()
-    except OSError:
-        return None, False
-    try:
-        pl = plistlib.loads(raw)
+        pl = plistlib.loads(((agents or AGENTS) / f"{PREFIX}{job}.plist").read_bytes())
         pl.get
     except Exception:  # noqa: BLE001
         return None, None
@@ -118,7 +114,7 @@ def _now_list(rm: dict, text: str | None, agents: Path | None, now: dt.datetime 
             cleared.append(f"{x['label']}: it was not loaded at the build, and it is loaded again")
         wrote, service = last_wrote(x["label"], agents)
         if service is None:                                                     # its file is damaged: what launchd holds in memory is lost at the next restart
-            x.update(ok=False, problems=[f"its job file on the Mac cannot be read, seen at {_say(now)}: it will not start again after a restart"] + probs)
+            x.update(ok=False, problems=[f"its job file on the Mac is gone or cannot be read, seen at {_say(now)}: it will not start again after a restart"] + probs)
             continue
         if st["pid"] is not None or st["last_exit"] is None:                    # running now, or it has not run since it was loaded: the build's word stands
             continue

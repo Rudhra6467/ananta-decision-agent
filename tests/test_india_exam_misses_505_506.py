@@ -197,7 +197,10 @@ def test_565_a_damaged_job_file_is_named_and_never_stops_an_answer(tmp_path, mon
     by = {x["label"]: x for x in n["jobs"]}
     assert by["nightly"]["ok"] and n["live"]
     for job in ("studies", "evening"):
-        assert not by[job]["ok"] and "its job file on the Mac cannot be read" in by[job]["problems"][0], job
+        assert not by[job]["ok"] and "its job file on the Mac is gone or cannot be read" in by[job]["problems"][0], job
+    (agents / f"{jobsnow.PREFIX}nightly.plist").unlink()                       # round 3, S51: gone, and still loaded: "all 25 ran cleanly"
+    n = jobsnow.now_list(_rm(("nightly", [])), _list(nightly=0), agents, NOW)
+    assert not n["jobs"][0]["ok"] and "will not start again after a restart" in n["jobs"][0]["problems"][0]
     monkeypatch.setattr(jobsnow, "last_wrote", lambda *a: 1 / 0)                 # and whatever else goes wrong: the build's list stands, and it is said
     n = jobsnow.now_list(_rm(("studies", [EXIT1]), ("nightly", [])), _list(studies=0, nightly=0), agents, NOW)
     assert [x["ok"] for x in n["jobs"]] == [False, True] and not n["live"] and "did not work just now" in n["checked"]

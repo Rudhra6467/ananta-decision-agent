@@ -193,11 +193,12 @@ def last_session(args: dict) -> dict:
              "reconstruction": rm.get("reconstruction"),
              "learning": rm.get("learning"),
              "shadow_trader": rm.get("shadow_trader")}
-    part = str((args or {}).get("part") or "")
+    revised = ((rm.get("market") or {}).get("close_revised") or {}).get("words")
+    if revised:                                            # 25 Dec 2026 (565, S10): the decisions below stand on the first read; say which one is the close
+        head["nifty_close_revised"] = revised
+    part = str((args or {}).get("part") or "").strip()
     if part:
-        if part not in parts:
-            return {**head, "error": f"no part {part!r}; the parts are {', '.join(parts)}"}
-        return {**head, part: parts[part]}
+        return {**head, **one_part("last_session", part, parts)}
     return fit({**head, **parts}, list(parts), "last_session")
 
 
@@ -211,14 +212,57 @@ def _size(x: Any) -> int:
     return len(json.dumps(_clean(x), ensure_ascii=False, default=str, indent=1))
 
 
-def _outline(tool: str, name: str, x: Any) -> dict:
+def _outline(tool: str, name: str, x: Any, most: int = 6_000) -> dict:
+    """A part too long to send whole: its short fields as they are, each long one by its length and how to ask for it. What does not fit even so is
+    named, never dropped in silence (25 Dec 2026, 565, the second Claude's S11: with a large reconstruction 41 fields vanished, "ananta_missed" among them)."""
     ask = f"{tool} with part='{name}'"
     if isinstance(x, dict):
-        keep = {k: (f"{len(v)} entries: ask {ask}" if isinstance(v, (list, dict)) and _size(v) > 1_500 else v) for k, v in x.items()}
-        if _size(keep) > 6_000:
-            keep = {k: v for k, v in keep.items() if not isinstance(v, (list, dict))}
-        return {"outline_only": True, "whole": ask, **keep}
+        keep = {k: (f"{len(v)} entries: ask {tool} with part='{name}.{k}'" if isinstance(v, (list, dict)) and _size(v) > 1_500 else
+                    f"{len(v)} letters: ask {tool} with part='{name}.{k}'" if isinstance(v, str) and len(v) > 1_500 else v) for k, v in x.items()}
+        gone = []
+        for k in sorted(keep, key=lambda k: -_size(keep[k])):
+            if _size(keep) <= most:
+                break
+            gone.append(k); keep.pop(k)
+        return {"outline_only": True, "whole": ask, **keep, **({"not_shown_here": [str(k) for k in x if k in gone]} if gone else {})}
     return {"outline_only": True, "whole": ask, "entries": len(x) if isinstance(x, (list, str)) else None}
+
+
+def one_part(tool: str, path: str, parts: dict) -> dict:
+    """One part by its name, or a part of it with dots ("learning.league.informed"), whole when it fits; a long list or text comes in pages (":2").
+    25 Dec 2026 (565, S11): the learning notes grow about 1,000 letters a session, and asked for alone they were 1,000 letters from being cut again,
+    at an answer that said "ask for one part"."""
+    name, _, page = path.partition(":")
+    x, seen = parts, []
+    for step in name.split("."):
+        inside = x if isinstance(x, dict) else {}
+        hit = next((k for k in inside if str(k) == step), None)
+        if hit is None:
+            return {"error": f"no part {path!r}; " + (f"in {'.'.join(seen)} there are: " if seen else "the parts are ") + (", ".join(str(k) for k in inside)[:1_500] or "no named parts")}
+        x = inside[hit]; seen.append(step)
+    room = FIT_CHARS - 3_000                                  # what stands around it: the head, the page's own words
+    if _size(x) <= room:
+        return {name: x}
+    if isinstance(x, dict):
+        return {name: {**_outline(tool, name, x, most=room), "outline_only": "too long to send in one piece: its long parts are named with how to ask for each"}}
+    if isinstance(x, (list, tuple, str)):
+        pages, rows, n = [], [], 0
+        if isinstance(x, str):
+            pages = [x[i:i + room // 2] for i in range(0, len(x), room // 2)]
+        else:
+            for r in x:
+                s = _size(r) + 40 + (json.dumps(_clean(r), ensure_ascii=False, default=str, indent=1).count("\n") + 1) * 4
+                if rows and n + s > room:
+                    pages.append(rows); rows, n = [], 0
+                rows.append(r); n += s
+            pages.append(rows)
+        try:
+            p = min(max(int(page or 1), 1), len(pages))
+        except ValueError:
+            p = 1
+        return {name: pages[p - 1], "page": p, "pages": len(pages), "entries": len(x),
+                "how_to_read": f"page {p} of {len(pages)}, in the record's own order (the newest is on page {len(pages)}); ask {tool} with part='{name}:{min(p + 1, len(pages))}' for another"}
+    return {name: x}
 
 
 def fit(out: dict, parts: list[str], tool: str) -> dict:
@@ -459,9 +503,11 @@ TOOLS: dict[str, dict] = {
                                     "decisions for the next session, the nightly reconstruction (what the market and others did, what Ananta did and "
                                     "did not do), the learning notes and the shadow trader's record. A part too long to send whole is outlined "
                                     "and named; ask for it whole with part.",
-                     "input": {"type": "object", "properties": {"part": {"type": "string", "enum": ["options_line", "stock_decisions",
-                                                                                                     "reconstruction", "learning", "shadow_trader"],
-                                                                         "description": "one part, whole; default all of them"}},
+                     "input": {"type": "object", "properties": {"part": {"type": "string",
+                                                                         "description": "one part: options_line, stock_decisions, reconstruction, learning or "
+                                                                                        "shadow_trader; a part of it with dots, as an outline names it "
+                                                                                        "(learning.league.informed); a page of a long list with a colon "
+                                                                                        "(learning.league.informed.rows:2). Default: all of them"}},
                                "additionalProperties": False}},
     "dry_run": {"fn": dry_run, "title": "Live dry run records",
                 "description": "The 10-session live dry run: for a day (default the latest), what the live path would have sent for each paper "

@@ -316,7 +316,42 @@ def test_523_a_long_last_session_reaches_claude_whole_with_its_largest_part_outl
     assert out["reconstruction"]["outline_only"] and out["reconstruction"]["words"] == "a busy day"
     assert "part='reconstruction'" in out["reconstruction"]["whole"]
     whole = connector.last_session({"part": "reconstruction"})
-    assert whole["reconstruction"] == rm["reconstruction"] and "learning" not in whole
+    assert connector.lost_in_the_cut(whole) == [] and "learning" not in whole and "part='reconstruction.trips'" in whole["reconstruction"]["trips"]
+    trips = [connector.last_session({"part": f"reconstruction.trips:{n}"}) for n in (1, 2, 3)]         # 120,000 letters: three pages, each whole (565, S11)
+    assert trips[0]["pages"] == 3 and sum((x["reconstruction.trips"] for x in trips), []) == rm["reconstruction"]["trips"]
+    assert all(connector.lost_in_the_cut(x) == [] for x in trips)
     assert "error" in connector.last_session({"part": "nothing"})
     _, s = call(world["client"], "last_session", {"part": "learning"})
     assert s["learning"] == rm["learning"]
+
+
+# ---------------------------------------------------------------- 25 Dec 2026, what the second Claude found (565, S11)
+def test_565_a_part_that_outgrows_the_limit_still_arrives(monkeypatch):
+    """The learning notes grow about 1,000 letters a session: asked for alone, they would have been cut again after one or two more."""
+    rows = [{"day": f"2026-12-{i % 28 + 1:02d}", "who": f"trader {i}", "words": "x" * 180} for i in range(400)]
+    rm = {"data_through": "2026-12-28", "learning": {"line": "short", "league": {"informed": {"rows": rows, "note": "kept"}}}, "reconstruction": {f"f{i}": ["y" * 60] * 20 for i in range(60)},
+          "market": {"close_revised": {"words": "Zerodha revised Nifty's 2026-12-24 close: 25,280.40, not 25,263.65 as first read"}}}
+    monkeypatch.setattr(connector, "_read_model", lambda: rm)
+    out = connector.last_session({"part": "learning"})
+    assert connector._size(out) <= connector.MAX_CHARS and not connector.lost_in_the_cut(out)
+    assert "part='learning.league'" in out["learning"]["league"] and out["learning"]["line"] == "short"
+    assert "revised" in out["nifty_close_revised"]                                    # S10: the decisions stand on the first read
+    got, p = [], 1
+    while True:                                                                      # every row arrives, page by page, none twice
+        o = connector.last_session({"part": f"learning.league.informed.rows:{p}"})
+        assert connector._size(o) <= connector.MAX_CHARS, connector._size(o)
+        got += o["learning.league.informed.rows"]
+        if p == o["pages"]:
+            break
+        p += 1
+    assert got == rows and p >= 2 and o["entries"] == 400
+    assert connector.last_session({"part": "learning.league.informed.note"})["learning.league.informed.note"] == "kept"
+    assert "informed" in connector.last_session({"part": "learning.league.nothing"})["error"]
+
+
+def test_565_an_outline_names_what_it_leaves_out(monkeypatch):
+    """With a large reconstruction 41 fields vanished from the outline without a word."""
+    big = {f"f{i}": ["y" * 60] * 20 for i in range(60)}
+    o = connector._outline("last_session", "reconstruction", {**big, "ananta_missed": ["z" * 70] * 19, "headline": "one line"})
+    named = set(o) | set(o.get("not_shown_here") or [])
+    assert set(big) | {"ananta_missed", "headline"} <= named and connector._size(o) < 9_000

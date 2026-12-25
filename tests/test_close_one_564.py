@@ -384,3 +384,30 @@ def test_the_phone_app_keeps_no_colour_on_the_gauge_and_no_old_range(monkeypatch
     from pathlib import Path as _P
     src = (_P(P.__file__).resolve().parents[1] / "app" / "src" / "place.tsx").read_text()
     assert "neutral: !!d.neutral" in src and "rc && !rc.neutral" in src and "else if (d) setRangeChange(p.sym, null);" in src
+
+
+def test_on_a_friday_afternoon_the_figure_he_saw_at_noon_stays(monkeypatch):
+    """S30: Fri 1 Jan, 25,411 at 1 pm and 25,398, the day's last trade, at 2 pm: midnight in India, and the next day has no session."""
+    tech = {"NIFTY 50": {"as_of": "2027-01-01", "close": 25398.10, "prev_close": 25380.40, "provisional": True},
+            "NIFTY BANK": {"as_of": "2027-01-01", "close": 63130.20, "prev_close": 63077.10, "provisional": True}}
+    monkeypatch.setattr(IS, "tech_file", lambda: tech)
+    monkeypatch.setattr(IS.views, "readmodel", lambda: {})
+    q = {"rows": {L.INDEX["NIFTY 50"]: {"last": 25410.55, "prev_close": 25410.55}, L.INDEX["NIFTY BANK"]: {"last": 63150.25, "prev_close": 63150.25}}, "at": "00:30"}
+    monkeypatch.setattr(L, "quotes", lambda syms, fetch=None: q)
+    bars = {"rows": {k: {"last": v["close"], "prev_close": v["prev_close"], "open": None, "high": None, "low": None, "change_pct": 0.07, "from_open_pct": None} for k, v in tech.items()},
+            "words": "At the close (..., in this line): Nifty 25,398.10; Bank Nifty 63,130.20.", "kind": "from the closing bars on file"}
+    monkeypatch.setattr(L, "_closing_bars", lambda clk: dict(bars))
+    clk = {"state": "no_session", "latest_session": "2027-01-01", "today_india": "2027-01-02", "latest_session_words": "Friday 1 Jan", "next_session_words": "Monday 4 Jan"}
+    out = L.index_now(clk)
+    assert out["rows"]["NIFTY 50"]["last"] == 25410.55 and round(out["rows"]["NIFTY 50"]["change_pct"], 2) == 0.12
+    assert "Nifty 25,410.55 (+0.12% on the previous close 25,380.40)" in out["words"] and "25,398" not in out["words"]
+    assert out["words"].endswith("are not final yet: Zerodha's figure, before the official close is confirmed.") and "closing bars" not in out["kind"]
+    page = IS._index_tile({}, clk)["pages"][0]
+    assert (page["num"], page["final"]) == (25410.55, False) and page["sub2"].startswith("Fri 1 Jan") and page["sub2"].endswith(", not final yet")
+    for k in tech:                                              # proven at 8:25 pm: the official close on file
+        tech[k]["provisional"] = False
+    assert L.index_now(clk)["rows"]["NIFTY 50"]["last"] == 25398.10
+    for k in tech:
+        tech[k]["provisional"] = True
+    muhurat = {**clk, "special_session": {"name": "Muhurat", "day": "2027-01-02", "day_words": "Saturday 2 Jan", "phase": "over", "open": "18:00", "close": "19:00"}}
+    assert L.index_now(muhurat)["rows"]["NIFTY 50"]["last"] == 25398.10          # that evening Zerodha's price is the special hour's

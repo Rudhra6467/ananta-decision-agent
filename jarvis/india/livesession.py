@@ -417,6 +417,31 @@ def stocks_now(clk: dict, symbols: list[str], fetch=None) -> dict:
             "words": f"{clk['latest_session_words']}, {kind}: " + "; ".join(parts) + ". This is newer than the nightly 'closed ... on' lines; lead with it."}
 
 
+def _close_parts(rows: dict) -> list[str]:
+    return [f"{ {'NIFTY 50': 'Nifty', 'NIFTY BANK': 'Bank Nifty', 'INDIA VIX': 'India VIX'}[n] } {r['last']:,.2f}"
+            + (f" ({r['change_pct']:+.2f}% on the previous close {r['prev_close']:,.2f})" if r["change_pct"] is not None else "") for n, r in rows.items()]
+
+
+def _zerodhas_figure_stays(fb: dict, q: dict, clk: dict) -> dict:
+    """25 Dec 2026 (flag 564; 565, S30): at 1:30 pm in Toronto, midnight in India before a day without a session (every Friday, the eve of a holiday), the
+    figure of the day went back from Zerodha's to the day's last trade on file, 17 to 80 points away on four of ten such days. Until the official close is
+    proven Zerodha's own figure stays, its change counted from the close on file before it: the figure he saw at noon. Not on a Muhurat day, whose price
+    is the special hour's."""
+    if clk.get("special_session"):
+        return fb
+    from jarvis.india import surfaces as IS
+    tech, day, rows, kept = IS.tech_file(), clk.get("latest_session"), dict(fb.get("rows") or {}), False
+    for name, sym in INDEX.items():
+        r, z = rows.get(name), ((q.get("rows") or {}).get(sym) or {}).get("last")
+        state = IS.gauge_state(day) if name == "INDIA VIX" else IS.close_state(name, day, tech)
+        if r and state == "not_final" and isinstance(z, (int, float)) and isinstance(r.get("prev_close"), (int, float)):
+            rows[name], kept = {**r, "last": z, "change_pct": _pct(z, r["prev_close"])}, True
+    if not kept:
+        return fb
+    return {**fb, "rows": rows, "zerodhas_figure": True, "kind": f"at the close of {clk['latest_session_words']}, the last regular session (Zerodha's figure; the next session opens {clk['next_session_words']} 09:15 IST)",
+            "words": f"{clk['latest_session_words']}, at the close, the last regular session: " + "; ".join(_close_parts(rows)) + "."}
+
+
 def _closing_bars(clk: dict) -> dict | None:
     """Independent audit, 2 Nov: Zerodha's sign-in lapses at 06:00 IST and the automatic sign-in ran at 07:10 IST, so from 7:30 to 8:40 pm Toronto
     (winter) live prices failed. It runs at 06:05 IST from 2 Nov; this still covers a failed sign-in. Outside the session the closing bars already on disk (manifests/technicals.json, from Kite's index bars after the
@@ -444,8 +469,7 @@ def _closing_bars(clk: dict) -> dict | None:
             rows["INDIA VIX"] = {"last": v["close"], "prev_close": v.get("prev"), "open": None, "high": None, "low": None, "change_pct": _pct(v["close"], v.get("prev")), "from_open_pct": None}
     except Exception:  # noqa: BLE001
         pass
-    parts = [f"{ {'NIFTY 50': 'Nifty', 'NIFTY BANK': 'Bank Nifty', 'INDIA VIX': 'India VIX'}[n] } {r['last']:,.2f}"
-             + (f" ({r['change_pct']:+.2f}% on the previous close {r['prev_close']:,.2f})" if r["change_pct"] is not None else "") for n, r in rows.items()]
+    parts = _close_parts(rows)
     return {"live": False, "as_of": None, "kind": f"at the close of {clk['latest_session_words']} (from the closing bars on file; Zerodha's live feed is "
             "signed out until the morning sign-in)", "rows": rows,
             "words": f"{clk['latest_session_words']}, at the close (from the closing bars on file; the live feed is signed out until the morning sign-in, "
@@ -473,7 +497,7 @@ def _say_final(out: dict, clk: dict) -> dict:
     if names and out.get("words"):
         both = listed(names)
         # 25 Dec 2026 (565, S1): "the day's last trade" was said of Zerodha's own figure too, which is not that; only the closing bars on file are
-        what = "the day's last trade" if out.get("rows_are_closing_bars") else "Zerodha's figure"
+        what = "the day's last trade" if out.get("rows_are_closing_bars") and not out.get("zerodhas_figure") else "Zerodha's figure"
         out["words"] = (out["words"].rstrip() + f" {both}'s close{' is' if len(names) == 1 else 's are'} not final yet: {what}, "
                         "before the official close is confirmed.")
         out["not_final"] = names
@@ -510,6 +534,7 @@ def index_now(clk: dict, fetch=None) -> dict:
         if fb:
             fb["kind"] = f"at the close of {clk['latest_session_words']}, the last regular session (the closing bars on file; the next session opens {clk['next_session_words']} 09:15 IST)"
             fb["words"] = f"{clk['latest_session_words']}, at the close, the last regular session: " + fb["words"].split("in this line): ", 1)[-1]
+            fb = _zerodhas_figure_stays(fb, q, clk)
             sp = clk.get("special_session")
             if sp:
                 prints = []

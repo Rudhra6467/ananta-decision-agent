@@ -347,7 +347,7 @@
     {
       "date": "2026-12-25",
       "day": "Fri 25 Dec",
-      "what": "no session (Christmas); Saturday's branch made ready (india-ask-1226 brought up to date with jarvis-4, both suites run); by noon every job due on Saturday built, on its branch; from 12:10 a second Claude, which built none of them, tries to break them put together, what it finds is repaired and tried again, and only what it passes goes in on Saturday (565, Madhav's yes of 22 Dec); what went in on Wed 23 Dec is tried with them: the look before a change, the commit check, the names on the jobs, the calls; the one-time run that makes app build 32 on Saturday (582) is on its card but not among the scheduled tasks on Thu 24: looked at again, and put to Madhav if it is still missing (585)",
+      "what": "no session (Christmas); Saturday's branch made ready (india-ask-1226 brought up to date with jarvis-4, both suites run); by noon every job due on Saturday built, on its branch; from 12:10 a second Claude, which built none of them, tried to break them put together, in four rounds, what it found repaired and tried again: all 15 can go in on Saturday, 559 stays open (565, Madhav's yes of 22 Dec; prelive/second_claude_2026-12-25.md); what went in on Wed 23 Dec was tried with them: the look before a change, the commit check, the names on the jobs, the calls; the one-time run that makes app build 32 on Saturday (582) is on its card but not among the scheduled tasks on Thu 24: looked at again, and put to Madhav if it is still missing (585)",
       "flags": [
         565,
         585
@@ -427,9 +427,11 @@
     {
       "date": "2027-01-02",
       "day": "Sat 2 Jan",
-      "what": "the week's fixes land before 13:30, live after the 14:00 restart, the exam at night; among them Ananta's own sentence on the live money rules, which gets Madhav's pause after 20 live trades (595)",
+      "what": "the week's fixes land before 13:30, live after the 14:00 restart, the exam at night; among them Ananta's own sentence on the live money rules, which gets Madhav's pause after 20 live trades (595); and two small things the second Claude left for that day: what he adds to a note of his is never refused (600), and a change that runs no longer reads 'not switched on yet' (601)",
       "flags": [
-        595
+        595,
+        600,
+        601
       ]
     },
     {

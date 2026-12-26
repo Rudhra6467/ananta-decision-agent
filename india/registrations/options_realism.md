@@ -50,7 +50,7 @@ Rule: an options result can feed a decision only if it is positive at 2x, and it
 - F05 (O-04 synthetic) loses even with zero spread, so spread realism cannot rescue it; its doubt is the synthetic price itself (flat IV through the afternoon, which if anything flatters a long straddle, since implied volatility usually falls into expiry). R01 on recorded expiry days settles it.
 - Nothing options-related feeds a decision until (a) measured spreads exist (india.spreads, needs a Kite sign-in after 20:30 Toronto) and (b) the expiry-eve settle check below has rows.
 
-## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-12-24, 41550 contract-days, 65 sessions)
+## Were settlement prices tradable? (recorded live contracts 2026-09-21..2026-12-24, 41562 contract-days, 65 sessions)
 
 Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule scored) against the volume-weighted price actually traded in the last 30 minutes (Kite minutes from the recorder). Signed gap > 0: settle above what traded (overstates a seller's credit).
 
@@ -59,19 +59,19 @@ Settle (NSE bhavcopy, 2026 holdout-period rows read by india.calibrate; no rule 
 | BANKNIFTY | no | <2 | 37 | 59.5% | +0.26% | 3.15% | 87.25% |
 | BANKNIFTY | no | 2-5 | 75 | 12.0% | +0.00% | 1.26% | 6.55% |
 | BANKNIFTY | no | 5-20 | 275 | 8.4% | +1.01% | 2.52% | 9.10% |
-| BANKNIFTY | no | 20-50 | 230 | 0.4% | +0.14% | 1.60% | 6.67% |
+| BANKNIFTY | no | 20-50 | 231 | 0.4% | +0.17% | 1.57% | 6.67% |
 | BANKNIFTY | no | 50-150 | 592 | 0.5% | +0.26% | 1.48% | 5.31% |
-| BANKNIFTY | no | 150+ | 13492 | 27.5% | +0.00% | 0.67% | 2.83% |
+| BANKNIFTY | no | 150+ | 13497 | 27.5% | +0.00% | 0.67% | 2.83% |
 | BANKNIFTY | yes | 5-20 | 13 | 0.0% | +0.22% | 1.09% | 3.04% |
 | BANKNIFTY | yes | 20-50 | 9 | 0.0% | -4.62% | 4.62% | 7.09% |
 | BANKNIFTY | yes | 50-150 | 9 | 0.0% | -4.87% | 4.87% | 6.34% |
 | BANKNIFTY | yes | 150+ | 161 | 0.6% | +13428.59% | 13428.59% | 6170870.08% |
 | NIFTY | no | <2 | 427 | 24.6% | +0.63% | 3.09% | 10.54% |
-| NIFTY | no | 2-5 | 707 | 10.5% | +0.00% | 2.38% | 8.77% |
-| NIFTY | no | 5-20 | 2087 | 5.8% | +0.01% | 2.06% | 6.94% |
-| NIFTY | no | 20-50 | 2275 | 4.3% | +0.00% | 1.71% | 5.76% |
+| NIFTY | no | 2-5 | 708 | 10.4% | +0.00% | 2.38% | 8.75% |
+| NIFTY | no | 5-20 | 2088 | 5.8% | +0.00% | 2.07% | 6.93% |
+| NIFTY | no | 20-50 | 2276 | 4.3% | +0.00% | 1.71% | 5.76% |
 | NIFTY | no | 50-150 | 4624 | 5.4% | +0.00% | 1.34% | 4.45% |
-| NIFTY | no | 150+ | 15115 | 20.9% | +0.00% | 0.81% | 3.14% |
+| NIFTY | no | 150+ | 15118 | 20.9% | +0.00% | 0.81% | 3.14% |
 | NIFTY | yes | <2 | 98 | 0.0% | +0.66% | 4.33% | 9.08% |
 | NIFTY | yes | 2-5 | 76 | 0.0% | -0.01% | 3.70% | 13.12% |
 | NIFTY | yes | 5-20 | 65 | 0.0% | -5.57% | 9.49% | 21.21% |
